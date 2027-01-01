@@ -22,7 +22,11 @@ Object.assign(window, { look: () => look, code: () => C.encodeAvatarLook(look), 
       await page.route('**/src/avatarpreview.js*', async (r) => { const response = await r.fetch(); await r.fulfill({ response, body: (await response.text()).replace('this.canvas = canvas;', 'this.canvas = canvas; window.__preview = this;') }); });
       await page.goto(origin + '/'); await page.waitForFunction(() => window.ready); await page.evaluate(() => U.openAvatarCustomizer());
       const tab = (t) => page.getByRole('tab', { name: t, exact: true }).click(), field = (key) => page.locator(`#avatar-extra-${key}`), seen = (key) => field(key).isVisible();
-      const extras = () => page.evaluate(() => look().extras ?? {}), choose = (key, label) => field(key).selectOption({ label });
+      const extras = () => page.evaluate(() => look().extras ?? {}), choose = async (key, label) => { // a list, or (#3574) a field with swatches or pictures
+        if (await field(key).evaluate((e) => e.tagName) === 'SELECT') return field(key).selectOption({ label });
+        if (await field(key).getAttribute('aria-expanded') !== 'true') await field(key).click();
+        await page.locator(`#avatar-extra-${key}-list`).getByRole('button', { name: label, exact: true }).click();
+      };
       const slide = (key, v) => field(key).evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, String(v));
       const worn = async () => { await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await page.waitForFunction(() => window.__preview?.avatar && !__preview.avatar.headPending && __preview.avatar.human?.person, null, { timeout: 90000 }); await page.waitForTimeout(150); };
       const shot = async (n) => { if (!out) return; await worn(); await page.screenshot({ type: 'jpeg', quality: 88, path: path.join(out, `${name}-${n}.jpg`) }); };
@@ -41,6 +45,18 @@ Object.assign(window, { look: () => look, code: () => C.encodeAvatarLook(look), 
       await tab('Tillbehör'); await choose('hat', 'Partyhatt'); await choose('partyPattern', 'Stjärnor'); await choose('hatColour', 'Lila'); assert(await fits()); await field('hat').scrollIntoViewIfNeeded(); await shot('partyhatt');
       await page.locator('select[data-type=hat]').selectOption('1'); assert.equal((await extras()).hat, undefined);
       await tab('Ansikte'); await choose('complexion', 'Fräknig'); await slide('noseTip', 8); await field('moles').scrollIntoViewIfNeeded(); await shot('ansikte'); assert(await fits());
+      // #3574: colours as swatches, patterns as pictures of the cloth, and the nearest of the look's own beneath
+      await tab('Kläder'); const seenNow = (key) => page.locator(`.swatches button[data-extra=${key}]:visible`).count();
+      assert(await seenNow('shirt') > 14 && await seenNow('bottomColour') > 18 && await seenNow('shoes') > 20);
+      await page.getByRole('button', { name: 'Lavendel (tröjans färg)' }).click(); assert.equal(await page.locator('button[data-type=top][aria-pressed=true]').count(), 0);
+      assert.equal(await seen('shirtAccent'), false); await choose('pattern', 'Blommor'); assert(await seen('shirtAccent'));
+      await page.waitForFunction(() => [...document.querySelectorAll('#avatar-extra-pattern-list button')].filter((b) => /url|gradient/.test(b.style.background)).length === 15);
+      await page.locator('[data-group=top]').scrollIntoViewIfNeeded(); await shot('monster'); assert(await fits());
+      await choose('shirtAccent', 'Gul'); assert.equal(await page.locator('#avatar-extra-pattern-list').isHidden(), true); // one open at a time
+      await page.getByRole('button', { name: 'Gräddvit (byxornas eller kjolens färg)' }).click(); await choose('trouserPattern', 'Skotskrutor'); await choose('trouserAccent', 'Röd');
+      await page.getByRole('button', { name: 'Mintgrön (skornas färg)' }).click(); await choose('shoePattern', 'Prickar'); await field('shoePattern').scrollIntoViewIfNeeded(); await shot('farger'); assert(await fits());
+      const worn2 = await page.evaluate(() => { const l = look(); return [l.extras, l.pattern]; }); assert.equal(worn2[1], 0); assert.deepEqual(['shirt', 'pattern', 'shirtAccent', 'trouserPattern', 'shoePattern'].filter((k) => worn2[0][k] === undefined), []);
+      await choose('pattern', 'Randig'); assert.equal((await extras()).pattern, undefined); await page.locator('button[data-type=top][data-index="1"]').click(); assert.equal((await extras()).shirt, undefined);
       // v0.29.0: make-up no longer puts the local figure back, and its fields are for grown-ups
       await tab('Tillbehör'); await page.locator('select[data-type=lipstick]').selectOption('1'); await tab('Ansikte');
       assert(await page.locator('#avatar-panel-face [data-extras] [role=status]').isHidden());

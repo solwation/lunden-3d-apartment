@@ -11,7 +11,7 @@ internal static class AvatarWire
 
     // #3470: src/avatarextras.js, the web's further choices for Foundry's person, as `_` and two characters each. The Unreal figure does
     // not show them yet, so the game gets the code without them and the launcher puts them back when it saves the look.
-    static readonly Regex Tail = new(@"_(?:[A-Za-z][0-9a-z]){1,50}\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+    static readonly Regex Tail = new(@"_(?:[A-Za-z][0-9a-z]){1,110}\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     internal static string Extras(string? code) => code == null ? "" : Tail.Match(code).Value;
     internal static string Base(string? code) => code == null ? "" : code[..^Extras(code).Length];
 

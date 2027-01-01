@@ -185,7 +185,7 @@ function textileTangents(geometry, channel) {
 }
 
 // src/realism-foundry-3d/people.js
-import { BoxGeometry as BoxGeometry2, BufferAttribute as BufferAttribute15, ClampToEdgeWrapping as ClampToEdgeWrapping6, Color as Color15, DataTexture as DataTexture13, DoubleSide as DoubleSide10, Group as Group2, LinearFilter as LinearFilter12, LinearMipmapLinearFilter as LinearMipmapLinearFilter10, Matrix4 as Matrix48, Mesh as Mesh5, MeshStandardMaterial as MeshStandardMaterial8, Skeleton as Skeleton3, SkinnedMesh as SkinnedMesh4, SRGBColorSpace as SRGBColorSpace13, Vector3 as Vector326 } from "three";
+import { BoxGeometry as BoxGeometry2, BufferAttribute as BufferAttribute15, ClampToEdgeWrapping as ClampToEdgeWrapping6, Color as Color16, DataTexture as DataTexture13, DoubleSide as DoubleSide10, Group as Group2, LinearFilter as LinearFilter12, LinearMipmapLinearFilter as LinearMipmapLinearFilter10, Matrix4 as Matrix48, Mesh as Mesh5, MeshStandardMaterial as MeshStandardMaterial8, Skeleton as Skeleton3, SkinnedMesh as SkinnedMesh4, SRGBColorSpace as SRGBColorSpace13, Vector3 as Vector326 } from "three";
 
 // src/realism-foundry-3d/apron.js
 import { Color as Color7, DataTexture as DataTexture6, DoubleSide as DoubleSide6, LinearFilter as LinearFilter6, SRGBColorSpace as SRGBColorSpace6, Vector3 as Vector39 } from "three";
@@ -312,10 +312,10 @@ function pack(cells) {
         y += row;
         row = 0;
       }
-      const spot = [x, y];
+      const spot2 = [x, y];
       x += cell.width;
       row = max(row, cell.height);
-      return spot;
+      return spot2;
     }), height = y + row;
     if (!best || width * height < best.width * best.height) best = { width, height, spots };
   }
@@ -934,9 +934,9 @@ function skirtHanger(root, skeleton) {
       }, 0);
       let best = 0;
       for (let turn4 = -10; turn4 <= 10; turn4++) if (match(turn4) > match(best) + 1e-9) best = turn4;
-      const [a, b, c] = [match(best - 1), match(best), match(best + 1)], phase = (best + clamp(0.5 * (a - c) / (a - 2 * b + c || 1), -0.5, 0.5)) / marks;
+      const [a, b, c] = [match(best - 1), match(best), match(best + 1)], phase2 = (best + clamp(0.5 * (a - c) / (a - 2 * b + c || 1), -0.5, 0.5)) / marks;
       out.push(Array.from({ length: columns }, (_, c2) => {
-        const [x, z] = round2(ring, c2 / columns + phase), p = middle2.clone().addScaledVector(left, x).addScaledVector(front, z);
+        const [x, z] = round2(ring, c2 / columns + phase2), p = middle2.clone().addScaledVector(left, x).addScaledVector(front, z);
         const turn4 = tau * c2 / columns, side = 0.5 + 0.5 * Math.sin(turn4);
         p.addScaledVector(up2, 0.5 * Math.cos(turn4) * mix(raised2[1], raised2[0], side) * ease(shares[r], 0.2, 0.86) * shares[r] * legs[0].hip.distanceTo(legs[0].knee));
         const seat = r < fitted ? mix(bent[1], bent[0], side) * ease(Math.cos(turn4), -0.1, 0.6) : 0;
@@ -3247,25 +3247,61 @@ var vertices = (mesh) => {
 var repeat = (pattern2) => pattern2 === "marl" ? 0.08 : pattern2 === "stripes" ? 0.038 : 0.06;
 var lightness = (base) => 0.3 * base.r + 0.55 * base.g + 0.15 * base.b;
 var secondYarn = (base) => lightness(base) > 0.2 ? base.clone().multiplyScalar(0.42) : base.clone().lerp(new Color6(0.8, 0.78, 0.7), 0.7);
-function fabric(mesh, sleeves, pattern2, laid2) {
-  const base = mesh.material.color, light = lightness(base), alt = secondYarn(base);
+var phase = (x) => x - Math.floor(x);
+var spot = (u, v4, flower) => {
+  const x = phase(2 * u + 0.5 * Math.floor(2 * v4)) - 0.5, y = phase(2 * v4) - 0.5;
+  const r = Math.hypot(x, y);
+  return +(flower ? r > 0.06 && r < 0.19 + 0.08 * Math.cos(5 * Math.atan2(y, x)) : r < 0.18);
+};
+var motifs = {
+  pinstripes: (u) => +(phase(4 * u) < 1 / 16),
+  "wide-stripes": (u, v4) => +(v4 < 0.5),
+  "vertical-stripes": (u) => +(phase(2 * u) < 0.5),
+  gingham: (u, v4) => 0.5 * (+(phase(3 * u) < 0.5) + +(phase(3 * v4) < 0.5)),
+  tartan: (u, v4) => {
+    const thread = (t) => t < 0.04 || Math.abs(t - 0.67) < 0.025 ? 1 : t > 0.12 && t < 0.42 ? 0.62 : 0;
+    return 0.65 * Math.max(thread(u), thread(v4)) + 0.35 * Math.min(thread(u), thread(v4));
+  },
+  houndstooth: (u, v4) => {
+    const x = phase(3 * u), y = phase(3 * v4);
+    if (x < 0.5 && y < 0.5) return 1;
+    if (x >= 0.5 && y >= 0.5) return 0;
+    return +(phase(4 * (x - y)) < 0.5);
+  },
+  herringbone: (u, v4) => 0.15 + 0.7 * (phase(8 * v4 + 4 * Math.abs(phase(4 * u) - 0.5)) < 0.5),
+  "polka-dots": (u, v4) => spot(u, v4, false),
+  flowers: (u, v4) => spot(u, v4, true),
+  camouflage: (u, v4) => {
+    const wave = (t) => Math.sin(turn * t);
+    const field = wave(u + v4 + 0.28 * wave(2 * v4)) + wave(2 * u - v4 + 0.22 * wave(3 * u + v4)) + 0.4 * wave(4 * u + 3 * v4);
+    return field < -0.65 ? 0 : field < 0.55 ? 0.42 : 1;
+  }
+};
+var fabricPatterns = ["plain", "stripes", "checks", "marl", ...Object.keys(motifs)];
+var topPatterns = [...fabricPatterns, "two-tone", "colour-block"];
+function fabric(mesh, sleeves, pattern2, laid2, accent) {
+  const base = mesh.material.color, light = lightness(base), alt = accent ?? secondYarn(base);
   const marl = pattern2 === "marl", size = marl ? 128 : 64, period = repeat(pattern2);
   const data = new Uint8Array(4 * size * size), colour = new Color6(), grey = new Color6(light, light, light);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = (x + 0.5) / size, v4 = (y + 0.5) / size;
-    if (marl) {
+    if (Object.hasOwn(motifs, pattern2)) {
+      colour.copy(base).lerp(alt, motifs[pattern2](u, v4));
+    } else if (marl) {
       const a = Math.sin(turn * (11 * u + 8 * v4) + 1.3) * Math.sin(turn * 9 * v4 + 0.4);
       const b = Math.sin(turn * (10 * u - 15 * v4) + 2.1) * Math.sin(turn * 11 * v4 + 1.1);
-      colour.copy(base).lerp(grey, 0.3).multiplyScalar(1 + 0.45 * (0.6 * a + 0.4 * b));
+      colour.copy(base).lerp(accent ?? grey, 0.3).multiplyScalar(1 + 0.45 * (0.6 * a + 0.4 * b));
     } else if (pattern2 === "checks") {
       const row = v4 < 0.3, column = u < 0.3;
       colour.copy(base).lerp(alt, row || column ? 0.62 : 0).multiplyScalar(row && column ? 0.72 : 1);
-    } else colour.copy(v4 < 0.5 ? alt : base);
+    } else colour.copy(v4 < (pattern2 === "colour-block" ? 0.22 : 0.5) ? alt : base);
     colour.convertLinearToSRGB();
     data.set([byte3(colour.r), byte3(colour.g), byte3(colour.b), 255], 4 * (y * size + x));
   }
   for (const piece of sleeves ? [mesh, sleeves] : [mesh]) {
-    const uv = laid2 ?? vertices(piece).flatMap((p) => [p.x / period, p.y / period]);
+    const flat = Object.hasOwn(motifs, pattern2) ? void 0 : laid2;
+    const pitch = piece.name === "Shoes" ? 0.85 : 0;
+    const uv = flat ?? vertices(piece).flatMap((p) => [p.x / period, (p.y - pitch * p.z) / period]);
     piece.geometry.setAttribute("uv", new BufferAttribute7(new Float32Array(uv), 2));
   }
   mesh.material.color.set(16777215);
@@ -3283,8 +3319,8 @@ function fabric(mesh, sleeves, pattern2, laid2) {
   if (sleeves) sleeves.material.map = mesh.material.map;
 }
 var acrossSeam = 130;
-function twoTone(shirt, sleeves, mm) {
-  const base = shirt.material.color.clone(), alt = secondYarn(base), size = 128, data = new Uint8Array(4 * 4 * size), colour = new Color6();
+function twoTone(shirt, sleeves, mm, accent) {
+  const base = shirt.material.color.clone(), alt = accent ?? secondYarn(base), size = 128, data = new Uint8Array(4 * 4 * size), colour = new Color6();
   for (let i = 0; i < 4 * size; i++) {
     const x = i % size - size / 2;
     colour.copy(x < 0 ? base : alt).multiplyScalar(x === 0 || x === -1 ? 0.5 : x === 1 || x === -2 ? 0.8 : 1).convertLinearToSRGB();
@@ -4049,7 +4085,7 @@ function* bindRim(part, ties, piece, points2, ring, { dye, detail, width, offset
     }
   }
 }
-function* bindEdges(root, mesh, { top, sleeves, pattern: pattern2, jacket, height, trousers, trouserDetail, detail, tank, shorts, loose, shoeStyle, fittedSocks }, stored, tucked, spent, tuckedTrousers = false) {
+function* bindEdges(root, mesh, { shirtYarn, top, sleeves, pattern: pattern2, jacket, height, trousers, trouserDetail, detail, tank, shorts, loose, shoeStyle, fittedSocks }, stored, tucked, spent, tuckedTrousers = false) {
   const size = height / 1.75, thread = [], cuffs = [], swing = [];
   const legs = root.getObjectByName("Trousers"), shirt = root.getObjectByName("Shirt");
   const cover = shirt && !tuckedTrousers ? Math.min(...vertices(shirt).map((p) => p.y)) : Infinity;
@@ -4083,7 +4119,7 @@ function* bindEdges(root, mesh, { top, sleeves, pattern: pattern2, jacket, heigh
       }
       if (name === "Shirt" && ring !== bottom && !(top === "t-shirt" || top === "long-sleeve" && centre.y === highest)) continue;
       if (name === "Trousers" && shirt && !tuckedTrousers && detail === "low" && centre.y === highest) continue;
-      const dye = name === "Shirt" && pattern2 === "two-tone" && ring !== bottom && centre.y < highest ? secondYarn(piece.material.color) : piece.material.color;
+      const dye = name === "Shirt" && pattern2 === "two-tone" && ring !== bottom && centre.y < highest ? shirtYarn ?? secondYarn(piece.material.color) : piece.material.color;
       const ankle = name === "Trousers" && centre.y < highest && tucked && shoeStyle === "leather";
       const width = name === "SportsTop" || name === "Briefs" ? 6e-3 : ankle ? 0.011 * size : 0.011;
       yield* bindRim(part, ties, piece, points2, ring, { dye, detail, width, offset: ankle ? 1 : 0 }, paint && ((a, p) => thread.push([paint, a, p])), spent);
@@ -4147,7 +4183,7 @@ function tuckWaist({ geometry }, depth) {
   const waist = rims(geometry.index.array).reduce((a, b) => height(b) > height(a) ? b : a);
   for (const i of waist) position.setXYZ(i, position.getX(i) - depth * normal.getX(i), position.getY(i), position.getZ(i) - depth * normal.getZ(i));
 }
-function* sewSkirt(mesh, skirt, { name, dye, pattern: pattern2, low, follow, seat, coat }, spent) {
+function* sewSkirt(mesh, skirt, { name, dye, pattern: pattern2, accent, low, follow, seat, coat }, spent) {
   const part = yield* skirtSurface(skirt, { low, follow, seat, coat, period: repeat(pattern2) }, spent);
   const piece = yield* mesh(
     coat ? "Coattails" : "Skirt",
@@ -4161,7 +4197,7 @@ function* sewSkirt(mesh, skirt, { name, dye, pattern: pattern2, low, follow, sea
     const normal = piece.geometry.attributes.normal;
     skirt.edge.forEach(([, , n], i) => normal.setXYZ(part.seam + i, n.x, n.y, n.z));
   }
-  if (pattern2 !== "plain") fabric(piece, null, pattern2, coat ? void 0 : part.uv);
+  if (pattern2 !== "plain") fabric(piece, null, pattern2, coat ? void 0 : part.uv, accent);
   return part.keep;
 }
 function tuckShirt({ geometry }, { waist, size, inside: inside2 }, pattern2) {
@@ -4205,7 +4241,7 @@ function* necking(skin, index, rim, mm, spent) {
     return neck < Infinity ? Math.min(34 * mm, Math.max(0, rim2 - neck - 3 * mm)) : 0;
   };
 }
-function* wearJacket(root, { jacket, bottom: lower, tails, jacketPattern, pocketSquare: square, lapelFlower: flower, top, detail }, mesh, { shirt, points: points2, cut: cut3, arms, ties, coarse, leans, dye, pocketSquareDye, facing, vest, mm }, spent) {
+function* wearJacket(root, { jacket, bottom: lower, tails, jacketYarn, jacketPattern, pocketSquare: square, lapelFlower: flower, top, detail }, mesh, { shirt, points: points2, cut: cut3, arms, ties, coarse, leans, dye, pocketSquareDye, facing, vest, mm }, spent) {
   const low = detail === "low", front = frontOf(jacket, cut3, mm), blazer = jacket !== "zip", part = new Cut(), { normal } = shirt.geometry.attributes;
   const normals = points2.map((_, i) => new Vector38().fromBufferAttribute(normal, i)), at = new Map(points2.map((p, i) => [p, i]));
   if (tails) front.seam = tails.waist;
@@ -4218,7 +4254,7 @@ function* wearJacket(root, { jacket, bottom: lower, tails, jacketPattern, pocket
   if (blazer && square !== "none") breastWelt(part, { shell, points: part.points.slice(), front, low, mm });
   const tie = tied(ties);
   const piece = yield* mesh("Jacket", part, { name: blazer ? "suiting" : "cotton", color: dye, ...jacketMaterial }, (i) => tie(part.anchors[i]), 1);
-  if (jacketPattern !== "plain") fabric(piece, null, jacketPattern);
+  if (jacketPattern !== "plain") fabric(piece, null, jacketPattern, void 0, jacketYarn);
   if (tails) tails.edge = front.edge.map((i) => [part.points[i], tails.first !== void 0 && tie(part.anchors[i]), new Vector38().fromBufferAttribute(piece.geometry.attributes.normal, i)]);
   const paint = !tails && (yield* hang(root, piece, part.points, bottom, "hem", null, 180 * mm, spent));
   const metal = new Cut();
@@ -4340,7 +4376,7 @@ function* dressHuman(root, { top, sleeves: length, jacket, pattern: pattern2, ..
     if (buttoned || top === "polo") {
       if (buttoned && o.tie !== "none") fit3 = { skin, index: skinIndex ?? body.geometry.index.array, length: o.neck, wing: o.collar === "wing", snug: jacket === "zip", flat: !!leans, anchors: /* @__PURE__ */ new Map() };
       const bind = (p) => fit3?.anchors.has(p) ? weightedTies(body, fit3.anchors.get(p)) : shirtTies(p);
-      yield* trim(mesh, "Tailoring", buttoned ? "poplin" : "rib knit", bind, (part) => tailoring(part, index, points2, { ...cut3, sleeves: jacketed ? [] : cut3.sleeves, sleeveDye: pattern2 === "two-tone" ? secondYarn(dye) : dye }, dye, mm, buttoned, detail === "low", spent, tuck, jacket === "zip", fit3, buttoned && o.shirtButtons === "studs", leans), follow);
+      yield* trim(mesh, "Tailoring", buttoned ? "poplin" : "rib knit", bind, (part) => tailoring(part, index, points2, { ...cut3, sleeves: jacketed ? [] : cut3.sleeves, sleeveDye: pattern2 === "two-tone" ? o.shirtYarn ?? secondYarn(dye) : dye }, dye, mm, buttoned, detail === "low", spent, tuck, jacket === "zip", fit3, buttoned && o.shirtButtons === "studs", leans), follow);
       if (under2) mark(root.getObjectByName("Tailoring"), vertices(root.getObjectByName("Tailoring")).map(under2));
       if (buttoned) {
         const indices = body.geometry.index.array, covered = rest.map(([x, y]) => Math.abs(x) > 140 && y < -365 && y > -580);
@@ -4375,8 +4411,8 @@ function* dressHuman(root, { top, sleeves: length, jacket, pattern: pattern2, ..
   }
   if (spent()) yield;
   if (christmas) christmasKnit(shirt, sleeves, dye, mm);
-  else if (pattern2 === "two-tone") twoTone(shirt, sleeves, mm);
-  else if (pattern2 !== "plain") fabric(shirt, sleeves, pattern2);
+  else if (pattern2 === "two-tone") twoTone(shirt, sleeves, mm, o.shirtYarn);
+  else if (pattern2 !== "plain") fabric(shirt, sleeves, pattern2, void 0, o.shirtYarn);
   return fit3?.throat;
 }
 
@@ -4607,6 +4643,16 @@ function under({ geometry }, inside2) {
   for (let i = 0; i < index.length; i += 3) if (![0, 1, 2].every((k) => inside2(index[i + k]))) kept.push(index[i], index[i + 1], index[i + 2]);
   geometry.setIndex(kept);
 }
+function underTop(skin, shirt, wide, mm) {
+  const cloth = vertices(shirt), index = shirt.geometry.index.array, solid = Array.from(index).flatMap((i) => cloth[i].toArray()), low = min5(...cloth.map((p) => p.y)) + 2 * wide;
+  const edges = rims(index).flat().map((i) => cloth[i]).filter((p) => p.y > low), points2 = vertices(skin), { position, normal } = skin.geometry.attributes, way = new Vector310();
+  const fixed = new Set(rims(skin.geometry.index.array).flat());
+  for (const [i, p] of points2.entries()) if (!fixed.has(i)) {
+    const gap = hit(solid, p, way.fromBufferAttribute(normal, i).negate());
+    if (gap < 12 * mm && hit(solid, p, way.clone().negate()) > 30 * mm) p.addScaledVector(way, gap + 2 * mm).toArray(position.array, 3 * i);
+  }
+  under(skin, (i) => edges.every((p) => p.distanceTo(points2[i]) > wide) && hit(solid, points2[i], way.fromBufferAttribute(normal, i)) < wide);
+}
 function* edge(root, mesh, piece, chosen, { dye, detail, follow, step: step2 = 4e-3 }, spent) {
   const points2 = vertices(piece), part = { position: [], colours: [], uv: [], index: [] }, ties = [], marks = [];
   for (const ring of rims(piece.geometry.index.array).filter((ring2) => chosen(ring2.map((i) => points2[i])))) {
@@ -4677,6 +4723,8 @@ function* cropTop(root, mesh, { height, detail, pattern: pattern2, dye }, spent)
     const gap = hit(skin, p, way.fromBufferAttribute(normal, i).negate());
     if (gap > 5 * mm && gap < 50 * mm) p.addScaledVector(way, near2 * (gap - 5 * mm)).toArray(position.array, 3 * i);
   }
+  if (spent()) yield;
+  underTop(root.getObjectByName("Shoulders"), shirt, 50 * mm, mm);
   yield* edge(root, mesh, shirt, (ring) => min5(...ring.map((p) => p.y)) > low, { dye: pattern2 === "two-tone" ? secondYarn(dye) : dye, detail, step: detail === "low" ? 0.012 : 4e-3 }, spent);
 }
 function* cropTrousers(root, mesh, { height, detail, knee }, spent) {
@@ -6743,8 +6791,8 @@ function* gaitSteps(root, p, size, held, pattern2, spent = never) {
   for (let i = 0; i <= samples; i++) {
     if (spent()) yield;
     restore();
-    const phase = i % samples / samples, a = 2 * Math.PI * phase, spread2 = Math.cos(a - 0.25);
-    const feet = legs.map(({ foot: foot2 }, k) => step((phase + 0.5 * k) % 1, stride, size, foot2, run2));
+    const phase2 = i % samples / samples, a = 2 * Math.PI * phase2, spread2 = Math.cos(a - 0.25);
+    const feet = legs.map(({ foot: foot2 }, k) => step((phase2 + 0.5 * k) % 1, stride, size, foot2, run2));
     const yaw = (name, turn3) => {
       p.bones.get(name).rotation.y = turn3;
     };
@@ -7171,7 +7219,7 @@ function* holdMug(p, side, size, skin, spent) {
   along3.applyQuaternion(p.facing(side + "Hand")).setY(0).normalize();
   const up2 = new Vector317(0, 1, 0), across2 = along3.clone().cross(up2), palm = across2.clone().multiplyScalar(side === "left" ? 1 : -1);
   const base = p.place(side + "IndexProximal");
-  const spot = (x2, y2, z2) => base.clone().addScaledVector(palm, x2).addScaledVector(up2, y2).addScaledVector(along3, z2);
+  const spot2 = (x2, y2, z2) => base.clone().addScaledVector(palm, x2).addScaledVector(up2, y2).addScaledVector(along3, z2);
   function curl(digit, angles) {
     const bones = ["Proximal", "Intermediate", "Distal"].map((part) => side + digit + part);
     for (const name of bones) p.bones.get(name).quaternion.identity();
@@ -7238,11 +7286,11 @@ function* holdMug(p, side, size, skin, spent) {
   curl("Ring", [0.95, 2.25, 3.2]);
   curl("Little", [0.95, 2.24, 3.2]);
   const meta = side + "ThumbMetacarpal", thumb3 = side + "ThumbProximal", tip = side + "ThumbDistal";
-  p.aim(meta, p.place(thumb3), spot(0.017 * size, 0.024 * size, -0.045 * size));
-  yield* fit3("Thumb", (h) => p.aim(thumb3, p.place(tip), spot(x, h * size, 2e-3 * size)), 0.022, 0.059);
+  p.aim(meta, p.place(thumb3), spot2(0.017 * size, 0.024 * size, -0.045 * size));
+  yield* fit3("Thumb", (h) => p.aim(thumb3, p.place(tip), spot2(x, h * size, 2e-3 * size)), 0.022, 0.059);
   const grip = new Object3D2();
   grip.name = side + "Grip";
-  grip.position.copy(spot(x, y, z));
+  grip.position.copy(spot2(x, y, z));
   grip.quaternion.setFromRotationMatrix(new Matrix45().makeBasis(along3.negate(), up2, across2.negate()));
   root.position.set(-reach3, -attachment, 0);
   grip.add(root);
@@ -7498,9 +7546,9 @@ var ease6 = (x, a, b) => {
 };
 var V = (x, y, z) => new Vector319(x, y, z);
 var tieShapes = ["none", "long", "bow"];
-var tiePatterns = ["plain", "stripes", "dots"];
+var tiePatterns = ["plain", "stripes", "dots", ...Object.keys(motifs)];
 var scarfShapes = ["none", "loop"];
-var scarfPatterns = ["plain", "stripes", "checks"];
+var scarfPatterns = ["plain", "stripes", "checks", ...Object.keys(motifs)];
 var Cloth = class extends Form {
   uv = [];
   anchors = [];
@@ -7763,7 +7811,7 @@ function* dressNeck(root, mesh, o, dyes, follow, spent, tail, button) {
     if (button) seat.y -= 21;
     yield* (o.tie === "bow" ? bowTie : longTie)({ throat: seat, front, low, stopAt, tucked, knot }, cloth, spent);
     if (spent()) yield;
-    yield* put("Tie", cloth, woven("silk " + o.tiePattern, dyes.tie, 24, (u, v4) => [silk[o.tiePattern](u, v4), twill(u, v4)], dyes.accent), { name: "silk", roughness: 0.5 });
+    yield* put("Tie", cloth, woven("silk " + o.tiePattern, dyes.tie, 24, (u, v4) => [(silk[o.tiePattern] ?? motifs[o.tiePattern])(u, v4), twill(u, v4)], dyes.accent), { name: "silk", roughness: 0.5 });
     if (knot) yield* put("Knot", knot, woven("silk knot", dyes.knot, 24, (u, v4) => [0, twill(u, v4)]), { name: "silk", roughness: 0.5 });
     for (const piece of knot ? [cloth, knot] : [cloth]) {
       for (const i of piece.index) drawn2.push(i + worn3.length);
@@ -7782,7 +7830,7 @@ function* dressNeck(root, mesh, o, dyes, follow, spent, tail, button) {
       if (t.some(near2)) for (const p of t) wall.push(p.x, p.y, p.z);
     }
     const loop = yield* loopedScarf({ neck, front: lying(frontAt(drawn2, worn3, 125)), over: reach2(drawn2, worn3.map((p) => p.clone().divideScalar(1e3)), ["x", "y", "z"], 0), wall, low }, cloth, spent), hair = root.getObjectByName("Hair");
-    yield* put("Scarf", cloth, woven("wool " + o.scarfPattern, dyes.scarf, 72, (u, v4) => [wool[o.scarfPattern](u, v4), 0.84 + 0.16 * abs7(sin6(PI6 * 12 * u)) - 0.05 * cos6(tau6 * 18 * v4)]), { name: "wool", roughness: 0.95 });
+    yield* put("Scarf", cloth, woven("wool " + o.scarfPattern, dyes.scarf, 72, (u, v4) => [(wool[o.scarfPattern] ?? motifs[o.scarfPattern])(u, v4), 0.84 + 0.16 * abs7(sin6(PI6 * 12 * u)) - 0.05 * cos6(tau6 * 18 * v4)], dyes.scarfAccent), { name: "wool", roughness: 0.95 });
     if (hair) yield* overScarf(hair, mm, loop, spent, tail);
   }
 }
@@ -7791,10 +7839,72 @@ function* dressNeck(root, mesh, o, dyes, follow, spent, tail, button) {
 import { DoubleSide as DoubleSide9, Vector3 as Vector320 } from "three";
 
 // src/realism-foundry-3d/face-detail.js
-import { ClampToEdgeWrapping as ClampToEdgeWrapping4, Color as Color10, DataTexture as DataTexture10, LinearFilter as LinearFilter10, LinearMipmapLinearFilter as LinearMipmapLinearFilter8, SRGBColorSpace as SRGBColorSpace10 } from "three";
+import { ClampToEdgeWrapping as ClampToEdgeWrapping4, Color as Color11, DataTexture as DataTexture10, LinearFilter as LinearFilter10, LinearMipmapLinearFilter as LinearMipmapLinearFilter8, SRGBColorSpace as SRGBColorSpace10 } from "three";
 
 // src/realism-foundry-3d/hair.js
-import { DataTexture as DataTexture9, LinearFilter as LinearFilter9, LinearMipmapLinearFilter as LinearMipmapLinearFilter7, RepeatWrapping as RepeatWrapping6, SRGBColorSpace as SRGBColorSpace9 } from "three";
+import { Color as Color10, DataTexture as DataTexture9, Float32BufferAttribute as Float32BufferAttribute3, LinearFilter as LinearFilter9, LinearMipmapLinearFilter as LinearMipmapLinearFilter7, RepeatWrapping as RepeatWrapping6, SRGBColorSpace as SRGBColorSpace9 } from "three";
+
+// src/realism-foundry-3d/human-colours.js
+var skinTones = {
+  porcelain: 16111557,
+  fair: 15845800,
+  light: 14724746,
+  olive: 13874067,
+  tan: 13011043,
+  golden: 11373160,
+  bronze: 10118723,
+  brown: 9199182,
+  umber: 7029808,
+  deep: 4993833
+};
+var hairColours = {
+  black: 1381658,
+  espresso: 2826520,
+  brown: 4862752,
+  chestnut: 8017202,
+  auburn: 7023903,
+  honey: 12030034,
+  blond: 14271114,
+  grey: 9079952,
+  white: 14079182
+};
+var eyeColours = { brown: 6835516, hazel: 8219198, green: 6257237, blue: 5997478, grey: 8161424 };
+var clothColours = {
+  white: 15263968,
+  charcoal: 3817290,
+  navy: 2766416,
+  blue: 3108277,
+  teal: 3050128,
+  green: 3963470,
+  sand: 12035716,
+  ochre: 13209902,
+  red: 10827823,
+  purple: 6965904,
+  denim: 4150899,
+  black: 2040101,
+  "dark-green": 2049843,
+  wine: 7021105,
+  plum: 5844558,
+  orange: 13130788,
+  brown: 6044971,
+  grey: 8422538,
+  "light-pink": 15710405,
+  "dark-pink": 11745640,
+  coral: 14315872,
+  yellow: 14990400,
+  mint: 9554348,
+  olive: 7566909,
+  turquoise: 2796969,
+  "light-blue": 9879519,
+  lavender: 11444431,
+  burgundy: 5249584,
+  cream: 15655356,
+  khaki: 10918763,
+  rust: 11029550,
+  "light-grey": 12435907
+};
+
+// src/realism-foundry-3d/hair.js
 var { sin: sin7, cos: cos7, abs: abs8, exp: exp3, PI: PI7, min: min8, max: max8, hypot: hypot7, atan2: atan24 } = Math;
 var TAU = 2 * PI7;
 var clamp6 = (x, a = 0, b = 1) => min8(b, max8(a, x));
@@ -7885,9 +7995,9 @@ function strandFinish() {
   if (gloss) return gloss;
   const size = 256, data = new Uint8Array(size * size * 4);
   for (let x = 0, i = 0; x < size; i++) {
-    const wide = min8(size - x, 2 + Math.floor(3.4 * jitter(i, 1))), own = jitter(i, 21), phase = 9 * jitter(i, 22);
+    const wide = min8(size - x, 2 + Math.floor(3.4 * jitter(i, 1))), own = jitter(i, 21), phase2 = 9 * jitter(i, 22);
     for (let k = 0; k < wide; k++, x++) for (let y = 0; y < size; y++) {
-      const v4 = (y + 0.5) / size, patchy = noise2(v4 * 9 + phase, i * 0.35, 2.5) + 0.5 * noise2(v4 * 31, i * 0.9, 7.5);
+      const v4 = (y + 0.5) / size, patchy = noise2(v4 * 9 + phase2, i * 0.35, 2.5) + 0.5 * noise2(v4 * 31, i * 0.9, 7.5);
       const at = 4 * (y * size + x);
       data[at] = data[at + 3] = 255;
       data[at + 1] = Math.round(255 * (v4 < DEEP ? 0.95 : clamp6(0.6 + 0.32 * (own - 0.5) + 0.36 * patchy, 0.3, 0.95)));
@@ -8081,7 +8191,7 @@ function overHood(shirt, top) {
     return [x, y + 50 * roll3, z - 64 * bag];
   }));
 }
-function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathered = false, age, figure, seed = 0, detail = "high", length = 1, grid: grid2 = length }, spent = never) {
+function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathered = false, age, figure, seed = 0, detail = "high", length = 1, grid: grid2 = length, hat }, spent = never) {
   const cut3 = hairStyles[name];
   if (!cut3) return null;
   const style = length === 1 ? cut3 : { ...cut3, top: cut3.top * length, front: cut3.front * length, sides: cut3.sides * length, fall: cut3.fall && { ...cut3.fall, length: cut3.fall.length * length } };
@@ -8337,6 +8447,21 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
       sheet.band = [from, sheet.tones.length];
     }
   }
+  if (hat) {
+    const { width, depth, top, rim, z = centre[2] } = hat;
+    if (![width, depth, top, rim, z].every(Number.isFinite) || width <= 0 || depth <= 0 || top <= rim) throw RangeError("Check hat dimensions");
+    for (let i = 0; i < sheet.position.length; i += 3) {
+      if (!(i % 192) && spent()) yield;
+      const p = sheet.position.slice(i, i + 3), d = sub2(p, centre);
+      const r = hypot7(...d), layer = r && skull(d) + 3;
+      const f = ease7(p[1], min8(rim - 42, -54), rim);
+      if (!f) continue;
+      const q2 = Number.isFinite(layer) && layer < r ? add(centre, d, layer / r) : p;
+      const scale = 1 / max8(1, hypot7(2 * q2[0] / width, 2 * (q2[2] - z) / depth));
+      const limited = [q2[0] * scale, min8(top, q2[1]), z + (q2[2] - z) * scale];
+      for (let j = 0; j < 3; j++) sheet.position[i + j] = mix7(p[j], limited[j], f);
+    }
+  }
   return sheet;
 }
 var fullBeard = { cheeks: 1, chin: 1, lip: 1, length: 13, paint: 0.95, stands: 1 };
@@ -8377,6 +8502,199 @@ function beardAt(style, d, up2, z) {
   const side = burn * ease7(z, -80, -62) * mix7(0.75, 1, ease7(z, -66, -40)), down2 = 1 - ease7(-up2, 0.5, 0.8) * (1 - ease7(z, -62, -36));
   const chin = (1 - ease7(d, 0.34, 0.46)) * ease7(-up2, 0.05, 0.12), cover = max8(style.cheeks, style.chin * chin);
   return [grown * side * down2 * (1 - ease7(-up2, 0.98, 1.2)) * cover, lip];
+}
+var browsOf = (o) => ((1 + 0.45 * o.brows) * (0.6 + 0.4 * o.figure) - 1) / 0.45;
+function browAt([x, y, z], eyeX, full, rise2 = 0) {
+  const t = (Math.abs(x) - eyeX + 16) / 40;
+  if (t < -0.1 || t > 1.05 || z < -40) return 0;
+  const centre = 14.5 + 5 * Math.sin(clamp6(t) * Math.PI) - 4 * t + rise2;
+  const half = 3.5 * (1 + 0.45 * full) * (1 - 0.72 * clamp6(t) ** 2);
+  return ease7(half + 0.8 - Math.abs(y - centre), 0, 1.8) * ease7(t, -0.06, 0.14) * (1 - 0.5 * ease7(t, 0.7, 1));
+}
+function shadeUnder(o, skin, facialHair, eyeX, seam) {
+  const beard = beardStyles[o.beard], brows = browsOf(o), silver = new Color10(11906982);
+  const ratios = Object.fromEntries(Object.entries(facialHair).map(([region, colour]) => {
+    const tone = colour.clone().lerp(silver, 0.8 * o.grey);
+    return [region, ["r", "g", "b"].map((k) => Math.min(1.25, tone[k] / (skin[k] || 1e-8)))];
+  }));
+  return (p, seed) => {
+    let cover = 0.6 * browAt(p, eyeX, brows, 4 * o.browHeight), ratio = ratios.eyebrow;
+    if (beard) {
+      const [cheek, lip] = beardAt(beard, Math.abs(p[0]) / (2 * eyeX), (p[1] - seam) / (2 * eyeX), p[2]), grown = Math.max(cheek, lip) * ease7(p[1], -127, -114);
+      const point2 = seed === void 0 ? 0.34 + 0.66 * 0.35 : jitter(seed, 3) < 0.34 ? 1 : 0.35;
+      const growth2 = o.detail === "low" && !o.host ? 0.86 + 0.47 * point2 : 0.8 + 0.2 * point2;
+      const shade = grown * beard.paint * (beard.length ? growth2 : point2 * 1.25);
+      if (shade > cover) {
+        cover = shade;
+        ratio = lip > cheek ? ratios.moustache : ratios.beard;
+      }
+    }
+    if (o.host && ratio !== ratios.beard && !(o.detail === "low" && ratio === ratios.moustache)) cover *= 0.65;
+    return { cover, ratio };
+  };
+}
+function* dyeSteps(hair, { base, band, skin, grey, facialHair }, spent = never) {
+  const silver = new Color10(12893876), tie = hair.band;
+  return (yield* mapped(hair.tones, (tone, i) => {
+    if (tie && i >= tie[0] && i < tie[1]) return [band.r, band.g, band.b];
+    const strand = hair.regions && Math.floor(i / hair.strandSize);
+    const colour = hair.regions ? facialHair[hair.regions[strand]] : base;
+    const c = colour.clone().lerp(silver, hair.regions ? jitter(hair.dyeOrder?.[strand] ?? strand, 91) < grey ? 0.9 : 0.25 * grey : grey ** 1.4);
+    c.multiplyScalar(tone * (hair.regions ? 1.15 : 1.35));
+    if (hair.scalp?.[i]) c.lerp(skin, hair.scalp[i]);
+    return [c.r, c.g, c.b];
+  }, spent)).flat();
+}
+function raisedRoot(patches, x, y) {
+  let nearest = -Infinity, hit2;
+  for (const [ids, a, b, c] of patches) {
+    const det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+    if (det <= 1e-9) continue;
+    const v4 = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / det;
+    const w = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / det;
+    if (v4 < 0 || w < 0 || v4 + w > 1) continue;
+    const z = a[2] * (1 - v4 - w) + b[2] * v4 + c[2] * w;
+    if (z > nearest) {
+      nearest = z;
+      hit2 = [ids, [1 - v4 - w, v4, w]];
+    }
+  }
+  return hit2;
+}
+function* bristleSteps(faces2, index, { at, eyeX, seam, gridNormals }, o, spent = never, offset = 0, ratio = 1) {
+  const beard = beardStyles[o.beard], out = { strandSize: o.detail === "low" ? 3 : 5, position: [], normal: [], tones: [], index: [], roots: [], regions: [], moved: faces2.slice(1).map(() => ({ position: [] })) }, cells = { beard: [], brow: [] };
+  const pattern2 = beard?.pattern ?? beard;
+  if (beard?.pattern) out.dyeOrder = [];
+  let skipped = 0;
+  const patches = [], lipPatches = [], rise2 = 4 * o.browHeight;
+  const [{ points: points2 }] = faces2, placeOn = (points3) => (i) => [points3[3 * i], points3[3 * i + 1], points3[3 * i + 2]].map((v4) => v4 * 1e3 / ratio), place2 = placeOn(points2);
+  for (let t = 0; t < index.length; t += 3) {
+    if (!(t % 192) && spent()) yield;
+    const ids = [index[t], index[t + 1], index[t + 2]], home = [0, 1, 2].map((k) => ids.reduce((s, i) => s + at[i - offset][k], 0) / 3);
+    if (rise2 && home[1] > 0 && home[1] < 42 && home[2] > -50) patches.push([ids, ...ids.map((i) => at[i - offset])]);
+    if (home[1] < -135 || home[1] > 32 || home[2] < -92) continue;
+    const [a, b, c] = ids.map(gridNormals ? (i) => at[i] : place2), n = cross2(sub2(b, a), sub2(c, a)), area = Math.hypot(...n) / 2;
+    const brow = Math.max(...ids.map((i) => browAt(at[i - offset], eyeX, browsOf(o))));
+    const spansBrow = o.host && ids.some((i) => at[i][1] > 6) && ids.some((i) => at[i][1] < 26) && ids.some((i) => at[i][2] > -40);
+    if (brow > 0.02 || spansBrow) cells.brow.push([ids, area]);
+    if (beard?.comb) {
+      if (home[1] > -90 && home[1] < -32 && home[2] > -35) lipPatches.push([ids, ...ids.map((i) => at[i - offset])]);
+    } else if (beard?.length) {
+      const cover = Math.max(...ids.map((i) => {
+        const p = at[i - offset];
+        return Math.max(...beardAt(pattern2, Math.abs(p[0]) / (2 * eyeX), (p[1] - seam) / (2 * eyeX), p[2]));
+      }));
+      if (cover > 0.04) cells.beard.push([ids, area]);
+    }
+  }
+  const grow = function* (list, every, salt, shape) {
+    const room3 = o.detail === "low";
+    const group = room3 ? list === cells.brow ? 3 : o.host ? 8 : beard.stands ? 16 : 12 : 1;
+    every *= group;
+    let left = 0, n = 0;
+    for (const [cell, area] of list) for (left += area / every; left > 0; left--, n++) {
+      if (!(n & 15) && spent()) yield;
+      let u = jitter(n, salt), v4 = jitter(n, salt + 1);
+      if (u + v4 > 1) {
+        u = 1 - u;
+        v4 = 1 - v4;
+      }
+      let ids = cell, w = [1 - u - v4, u, v4];
+      const blend2 = (of) => ids.reduce((s, i, k) => add(s, of(i), w[k]), [0, 0, 0]), home = blend2((i) => at[i - offset]);
+      const hair = shape(home, n);
+      if (!hair) continue;
+      if (hair.region === "moustache" && !beard.lip) {
+        skipped++;
+        continue;
+      }
+      out.dyeOrder?.push(out.roots.length + skipped);
+      if (rise2 && list === cells.brow) {
+        const moved = raisedRoot(patches, home[0], home[1] + rise2);
+        if (moved) [ids, w] = moved;
+      }
+      const { flow, long, wide, lift: lift2, curl, tone } = hair, first = out.tones.length;
+      let direction = flow;
+      if (gridNormals) {
+        const rest = unit2(blend2((i) => gridNormals.subarray(3 * i, 3 * i + 3)));
+        direction = unit2(add(flow, rest, -dot(flow, rest)));
+      }
+      const blade = room3 ? [[0, 0, 1], [1, 0.32, 0]] : [[0, 0, 1], [0.5, 0.62, 0.8], [1, 1 - curl, 0]];
+      for (const [f, { points: points3, normals }] of faces2.entries()) {
+        const normal = unit2(blend2((i) => [...normals.subarray(3 * i, 3 * i + 3)])), root = blend2(placeOn(points3)), to = f ? out.moved[f - 1] : out;
+        const lie = unit2(add(direction, normal, -dot(direction, normal))), side = cross2(lie, normal);
+        for (const [t, stand, thin] of blade) for (const s of thin ? [-1, 1] : [0]) {
+          const p = add(add(add(root, lie, long * t), normal, 0.1 + lift2 * stand), side, s * wide * Math.sqrt(group) * thin / 2);
+          to.position.push(...p.map((q2) => q2 / 1e3));
+          if (!f) {
+            out.normal.push(...unit2(add(normal, side, s * 0.5)));
+            out.tones.push(tone * (0.84 + 0.3 * t));
+          }
+        }
+      }
+      out.roots.push(ids[0]);
+      out.regions.push(hair.region);
+      out.index.push(first, first + 1, first + 2);
+      if (!room3) out.index.push(first + 1, first + 3, first + 2, first + 2, first + 3, first + 4);
+    }
+  };
+  const across2 = (p) => Math.sign(p[0]) || 1;
+  if (beard?.comb) {
+    const room3 = o.detail === "low", { end, height } = beard.comb, scale = 2 * eyeX;
+    const rows2 = Math.ceil(height * scale / (room3 ? 1.28 : 0.54)), steps = Math.ceil(end * scale / (room3 ? 2.8 : 1.7));
+    const path = room3 ? [0, 1] : [0, 0.5, 1];
+    let n = 0;
+    for (const sign7 of [-1, 1]) for (let j = 0; j < steps; j++) for (let i = 0; i < rows2; i++, n++) {
+      if (!(n & 7) && spent()) yield;
+      const start = 2e-3 + (end - 0.043) * (j + jitter(n, 76)) / steps;
+      const length = beard.length * (0.8 + 0.4 * jitter(n, 77)) / scale;
+      const stop = Math.min(end - 0.024 * jitter(n, 78), start + length);
+      const layer = (i + jitter(n, 79)) / rows2, tone = 0.65 + 0.55 * jitter(n, 80);
+      const samples2 = path.map((t, k) => {
+        const d = mix7(start, stop, t), [low, span] = combBand(beard.comb, d);
+        const incline = (0.22 + 0.28 * jitter(n, 85)) * (1 - ease7(d, 0.12, 0.43));
+        const up2 = low + span * (layer + (0.5 - t) * incline + 0.14 * (jitter(n, 86 + k) - 0.5));
+        return raisedRoot(lipPatches, sign7 * d * scale, seam + up2 * scale);
+      });
+      if (samples2.some((p) => !p)) continue;
+      const first = out.tones.length;
+      for (const [f, { points: points3, normals }] of faces2.entries()) {
+        const to = f ? out.moved[f - 1] : out, point2 = placeOn(points3);
+        const curve = samples2.map(([ids, w]) => ids.reduce((a, id, k) => add(a, point2(id), w[k]), [0, 0, 0]));
+        for (const [k, t] of path.entries()) {
+          const [ids, w] = samples2[k];
+          const normal = unit2(ids.reduce((a, id, l) => add(a, normals.subarray(3 * id, 3 * id + 3), w[l]), [0, 0, 0]));
+          const tangent = sub2(curve[Math.min(k + 1, path.length - 1)], curve[Math.max(k - 1, 0)]);
+          const side = unit2(cross2(tangent, normal));
+          const lift2 = (room3 ? 0.27 : 0.1) + (0.7 + jitter(n, 81)) * (t === 0.5 ? 1.55 : t);
+          for (const edge2 of t === 1 ? [0] : [-1, 1]) {
+            const p = add(add(curve[k], normal, lift2), side, edge2 * (room3 ? 0.8 : 0.225) * (1 - 0.4 * t));
+            to.position.push(...p.map((v4) => v4 / 1e3));
+            if (!f) {
+              out.normal.push(...unit2(add(normal, side, edge2 * 0.45)));
+              out.tones.push(tone * (0.84 + 0.3 * t));
+            }
+          }
+        }
+      }
+      out.roots.push(samples2[0][0][0]);
+      out.regions.push("moustache");
+      out.index.push(first, first + 1, first + 2);
+      if (!room3) out.index.push(first + 1, first + 3, first + 2, first + 2, first + 3, first + 4);
+    }
+  } else if (beard?.length) yield* grow(cells.beard, beard.stands ? 4.4 : 4, 50, (p, n) => {
+    const d = Math.abs(p[0]) / (2 * eyeX), [cheek, lip] = beardAt(pattern2, d, (p[1] - seam) / (2 * eyeX), p[2]), cover = Math.max(cheek, lip);
+    if (cover < 0.12 + 0.75 * jitter(n, 61)) return null;
+    const side = ease7(d, 0.5, 1.05), moustache = lip > cheek, uneven = 0.7 + 0.6 * jitter(n, 62), lean = 0.5 * (jitter(n, 63) - 0.5), tone = 0.72 + 0.5 * jitter(n, 64);
+    if (moustache) return { region: "moustache", flow: [across2(p) * (0.25 + 1.7 * d) + lean, -1, 0.1], long: Math.min(Math.min(beard.length, 8) * uneven * mix7(0.75, 1.15, ease7(d, 0.1, 0.4)), Math.max(1.5, ((p[1] - seam) / (2 * eyeX) - along2(lipLow, d)) * 2 * eyeX + 1)), wide: 0.56, lift: 0.9, curl: 0.5, tone };
+    const long = beard.length * mix7(1, 0.5, side) * uneven * mix7(0.6, 1, cheek);
+    return { region: "beard", flow: [across2(p) * (0.12 + 0.3 * d) + lean, -1, -0.7 * side], long, wide: 0.56, lift: (beard.stands ? 0.42 : 0.2) * long, curl: 0.55, tone };
+  });
+  yield* grow(cells.brow, 1.6, 70, (p, n) => {
+    if (browAt(p, eyeX, browsOf(o)) < 0.25 + 0.5 * jitter(n, 81)) return null;
+    const t = clamp6((Math.abs(p[0]) - eyeX + 16) / 40), angle = 1.15 * (1 - t) ** 2 - 0.42 * t + 0.3 * (jitter(n, 82) - 0.5);
+    return { region: "eyebrow", flow: [across2(p) * Math.cos(angle), Math.sin(angle), 0], long: (5.5 - 1.5 * t) * (0.7 + 0.5 * jitter(n, 83)), wide: 0.42, lift: 0.5, curl: 0.4, tone: 0.7 + 0.4 * jitter(n, 84) };
+  });
+  return out;
 }
 
 // src/realism-foundry-3d/human-face.js
@@ -9430,7 +9748,7 @@ function* dressNeckPhones(root, mesh, o, { joints: joints2, number, headScale, s
 }
 
 // src/realism-foundry-3d/jewellery.js
-import { BufferAttribute as BufferAttribute11, Color as Color11, DataTexture as DataTexture11, SRGBColorSpace as SRGBColorSpace11, Triangle as Triangle3, Vector3 as Vector321 } from "three";
+import { BufferAttribute as BufferAttribute11, Color as Color12, DataTexture as DataTexture11, SRGBColorSpace as SRGBColorSpace11, Triangle as Triangle3, Vector3 as Vector321 } from "three";
 var { abs: abs11, atan2: atan26, cos: cos10, hypot: hypot10, max: max11, min: min11, round: round7, sign: sign6, sin: sin10, PI: PI10 } = Math;
 var tau8 = 2 * PI10;
 var clamp9 = (x, a = 0, b = 1) => min11(b, max11(a, x));
@@ -9850,9 +10168,9 @@ function* addBracelet(metal, root, skinIndex, o, ctx, spent) {
       const th = tau8 * i / n;
       return out.clone().multiplyScalar(cos10(th)).addScaledVector(across2, sin10(th));
     };
-    for (const phase of [0, PI10]) {
+    for (const phase2 of [0, PI10]) {
       const path = rs.map((r, i) => {
-        const th = tau8 * i / n, w = turns * th + phase;
+        const th = tau8 * i / n, w = turns * th + phase2;
         const rr = r + tubeR + 0.65 * s * (1 + sin10(w)), h = amp * cos10(w);
         return center.clone().addScaledVector(out, rr * cos10(th)).addScaledVector(across2, rr * sin10(th)).addScaledVector(armDir, h);
       });
@@ -9882,7 +10200,7 @@ function* addWatch(metal, watch, root, skinIndex, o, ctx, spent) {
   }[kind];
   const { strap, dial } = ctx.hexes ?? {};
   if (strap != null) spec.strap = strap;
-  if (dial != null) Object.assign(spec, { dial, hand: new Color11(dial).getHSL({}, SRGBColorSpace11).l > 0.5 ? WATCH.dial : WATCH.face });
+  if (dial != null) Object.assign(spec, { dial, hand: new Color12(dial).getHSL({}, SRGBColorSpace11).l > 0.5 ? WATCH.dial : WATCH.face });
   const n = low ? 14 : 32;
   const { center, armDir, out, across: across2, rs, tris, bone } = yield* wristFrame(root, skinIndex, side, 52 * s, spec.halfW, n, ctx, spent);
   metal.bone = watch.bone = bone;
@@ -10106,54 +10424,8 @@ function* paintNails({ geometry, material: material2 }, polish, skin, spent) {
   }
 }
 
-// src/realism-foundry-3d/human-colours.js
-var skinTones = {
-  porcelain: 16111557,
-  fair: 15845800,
-  light: 14724746,
-  olive: 13874067,
-  tan: 13011043,
-  golden: 11373160,
-  bronze: 10118723,
-  brown: 9199182,
-  umber: 7029808,
-  deep: 4993833
-};
-var hairColours = {
-  black: 1381658,
-  espresso: 2826520,
-  brown: 4862752,
-  chestnut: 8017202,
-  auburn: 7023903,
-  honey: 12030034,
-  blond: 14271114,
-  grey: 9079952,
-  white: 14079182
-};
-var eyeColours = { brown: 6835516, hazel: 8219198, green: 6257237, blue: 5997478, grey: 8161424 };
-var clothColours = {
-  white: 15263968,
-  charcoal: 3817290,
-  navy: 2766416,
-  blue: 3108277,
-  teal: 3050128,
-  green: 3963470,
-  sand: 12035716,
-  ochre: 13209902,
-  red: 10827823,
-  purple: 6965904,
-  denim: 4150899,
-  black: 2040101,
-  "dark-green": 2049843,
-  wine: 7021105,
-  plum: 5844558,
-  orange: 13130788,
-  brown: 6044971,
-  grey: 8422538
-};
-
 // src/realism-foundry-3d/tights.js
-import { Color as Color12, Material } from "three";
+import { Color as Color13, Material } from "three";
 var shaded = /* @__PURE__ */ new WeakSet();
 function shadeTights(root) {
   root.traverse(({ geometry, material: material2, userData }) => {
@@ -10165,7 +10437,7 @@ function shadeTights(root) {
       geometry.deleteAttribute(key2);
     }
     if (shaded.has(material2)) return;
-    const dye = new Color12(userData.tightsDye), compile = material2.onBeforeCompile;
+    const dye = new Color13(userData.tightsDye), compile = material2.onBeforeCompile;
     const key = material2.customProgramCacheKey, own = Object.hasOwn(material2, "customProgramCacheKey");
     material2.onBeforeCompile = function(shader, renderer) {
       compile.call(this, shader, renderer);
@@ -10399,7 +10671,7 @@ function* skinMapSteps(options = {}, spent = never, relief) {
   const { middle: middle2, round: round9, from, to } = skinLayout, count = size * size, dark = new Float32Array(count), warm = new Float32Array(count), old = o.lines ?? ease7(o.age, 28, 85);
   const draw = (i, salt) => jitter(i + 31.7 * (o.seed % 997), salt + (o.seed >> 5) * 0.37), shift = [draw(1, 1) * 90, draw(2, 1) * 90, draw(3, 1) * 90], R2 = 88;
   const across2 = 2 * round9 * R2 / size, up2 = (to - from) / size, xOf = (i) => ((i + 0.5) / size - 0.5) * 2 * round9 * R2, yOf = (j) => from + (j + 0.5) * up2;
-  const spot = (x, y, r, amount, into, tint = 0, squash = 1) => {
+  const spot2 = (x, y, r, amount, into, tint = 0, squash = 1) => {
     const ci = x / across2 + size / 2, cj = (y - from) / up2, reach3 = 2.2 * r;
     for (let j = Math.max(0, Math.floor(cj - reach3 / up2)); j <= Math.min(size - 1, cj + reach3 / up2); j++) for (let i = Math.max(0, Math.floor(ci - reach3 / across2)); i <= Math.min(size - 1, ci + reach3 / across2); i++) {
       const d = hypot11((xOf(i) - x) * squash, yOf(j) - y) / r, w = exp4(-(d ** 3)) * amount;
@@ -10411,17 +10683,17 @@ function* skinMapSteps(options = {}, spent = never, relief) {
   for (let i = 0, n = Math.round(1500 * o.freckles); i < n; i++) {
     if (spent()) yield;
     const x = (draw(i, 11) - 0.5) * 190, y = 75 - 170 * draw(i, 12), here = 0.16 + 0.84 * exp4(-(((abs12(x) - 24) / 34) ** 2) - ((y + 26) / 24) ** 2);
-    if (draw(i, 13) < here && !eye(x, y) && !lips(x, y)) spot(x, y, 0.45 + 0.85 * draw(i, 14) ** 2, (0.1 + 0.2 * draw(i, 15)) * (0.5 + 0.5 * o.freckles), dark, 0.9, 0.8 + 0.4 * draw(i, 16));
+    if (draw(i, 13) < here && !eye(x, y) && !lips(x, y)) spot2(x, y, 0.45 + 0.85 * draw(i, 14) ** 2, (0.1 + 0.2 * draw(i, 15)) * (0.5 + 0.5 * o.freckles), dark, 0.9, 0.8 + 0.4 * draw(i, 16));
   }
   for (let i = 0, n = 0; n < Math.round(o.moles) && i < 90; i++) {
     const x = (draw(i, 21) - 0.5) * 150, y = 70 - 160 * draw(i, 22);
     if (eye(x, y) || lips(x, y) || abs12(x) < 9 && y > -50) continue;
-    spot(x, y, 0.8 + 1.1 * draw(i, 23) ** 2, 0.42 + 0.3 * draw(i, 24), dark, 0.5);
+    spot2(x, y, 0.8 + 1.1 * draw(i, 23) ** 2, 0.42 + 0.3 * draw(i, 24), dark, 0.5);
     n++;
   }
   for (let i = 0, n = Math.round(26 * ease7(old, 0.45, 1)); i < n; i++) {
     const s = draw(i, 31) < 0.5 ? -1 : 1;
-    spot(s * (44 + 40 * draw(i, 32)), -34 + 88 * draw(i, 33), 1.4 + 2.8 * draw(i, 34) ** 2, 0.08 + 0.1 * draw(i, 35), dark, 0.8, 0.7 + 0.6 * draw(i, 36));
+    spot2(s * (44 + 40 * draw(i, 32)), -34 + 88 * draw(i, 33), 1.4 + 2.8 * draw(i, 34) ** 2, 0.08 + 0.1 * draw(i, 35), dark, 0.8, 0.7 + 0.6 * draw(i, 36));
   }
   const pigment = relief && dark.slice();
   for (const [f, { at, deep, wide, from: begins }] of folds.entries()) {
@@ -10434,8 +10706,8 @@ function* skinMapSteps(options = {}, spent = never, relief) {
         const t = k / steps * (at.length - 1), i = Math.min(at.length - 2, Math.floor(t)), w = t - i, p = at[Math.max(0, i - 1)], a = at[i], b = at[i + 1], q2 = at[Math.min(at.length - 1, i + 2)];
         const [x, y] = [0, 1].map((n) => 0.5 * (2 * a[n] + (b[n] - p[n]) * w + (2 * p[n] - 5 * a[n] + 4 * b[n] - q2[n]) * w * w + (3 * a[n] - p[n] - 3 * b[n] + q2[n]) * w ** 3));
         const wob = 1.2 * noise2(k * 0.13, f * 7.3 + s, shift[0]), fade = sin11(PI11 * clamp10(0.06 + 0.9 * k / steps)) ** 0.6 * (0.75 + 0.5 * noise2(k * 0.21, f, shift[1] + s));
-        spot(s * x, y + wob, wide * (1 + 0.4 * grown), strength * fade * 0.24, dark, 0.08);
-        spot(s * (x + wide * 1.2), y + wob - wide * 1.6, wide * 1.2, -strength * fade * 0.05, dark);
+        spot2(s * x, y + wob, wide * (1 + 0.4 * grown), strength * fade * 0.24, dark, 0.08);
+        spot2(s * (x + wide * 1.2), y + wob - wide * 1.6, wide * 1.2, -strength * fade * 0.05, dark);
       }
     }
   }
@@ -10486,7 +10758,7 @@ function* savedSkinSteps(name, over, spent = never) {
 }
 
 // src/realism-foundry-3d/make-up.js
-import { Color as Color13 } from "three";
+import { Color as Color14 } from "three";
 var lipstickColours = { pink: 12865644, red: 10687786, burgundy: 6428730, nude: 11565676 };
 var eyeMakeups = { none: {}, mascara: { mascara: true }, liner: { liner: true }, "mascara-liner": { mascara: true, liner: true } };
 var blushes = { none: 0, light: 0.5, strong: 1 };
@@ -10494,7 +10766,7 @@ var bump3 = (x, r) => Math.exp(-(x * x) / (r * r));
 var clamp11 = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 function lipstickOn(name, skin) {
   if (name === "none") return void 0;
-  const dye = new Color13(lipstickColours[name]), ratio = ["r", "g", "b"].map((k) => dye[k] / skin[k]);
+  const dye = new Color14(lipstickColours[name]), ratio = ["r", "g", "b"].map((k) => dye[k] / skin[k]);
   return { ratio, lift: ratio.map((v4) => Math.max(1, v4 / 1.15)) };
 }
 var corners3 = /* @__PURE__ */ new Map();
@@ -10691,7 +10963,7 @@ import { BufferAttribute as BufferAttribute13, Vector2 } from "three";
 var { floor: floor2, max: max13, min: min13 } = Math;
 
 // src/realism-foundry-3d/host-head.js
-import { Bone as Bone3, BufferAttribute as BufferAttribute14, BufferGeometry as BufferGeometry8, Color as Color14, Matrix4 as Matrix47, Ray, SkinnedMesh as SkinnedMesh3, Triangle as Triangle4, Vector3 as Vector325 } from "three";
+import { Bone as Bone3, BufferAttribute as BufferAttribute14, BufferGeometry as BufferGeometry8, Color as Color15, Matrix4 as Matrix47, Ray, SkinnedMesh as SkinnedMesh3, Triangle as Triangle4, Vector3 as Vector325 } from "three";
 var { abs: abs13, hypot: hypot12, max: max14, min: min14, round: round8 } = Math;
 var smooth2 = (from, to, x) => {
   const k = min14(1, max14(0, (x - from) / (to - from)));
@@ -10815,7 +11087,7 @@ function check(head, { surface: surface2, scale, fit: fit3, tint }) {
     const like = headFit[key], sound = Array.isArray(like) ? value?.length === 2 && value.every(Number.isFinite) && value[0] < value[1] : typeof like === "number" ? Number.isFinite(value) : Object.entries(value ?? {}).every(([k, v4]) => Object.hasOwn(like, k) && Number.isFinite(v4));
     if (!sound) throw RangeError("Check fit " + key);
   }
-  if (tint) new Color14(tint);
+  if (tint) new Color15(tint);
 }
 function* wearHeadSteps(root, head, { surface: surface2 = [0, head?.geometry?.attributes?.position?.count], scale = [1, 1, 1], tint, hat, fit: changes = {} } = {}, spent = never) {
   check(head, { surface: surface2, scale, fit: changes, tint });
@@ -10852,7 +11124,7 @@ function* wearHeadSteps(root, head, { surface: surface2 = [0, head?.geometry?.at
     if (spent()) yield;
   }
   if (tint) {
-    const by = new Color14(tint), { color } = mesh.geometry.attributes;
+    const by = new Color15(tint), { color } = mesh.geometry.attributes;
     if (color) {
       for (let i = range[0]; i < range[0] + range[1]; i++) color.setXYZ(i, color.getX(i) * by.r, color.getY(i) * by.g, color.getZ(i) * by.b);
       color.needsUpdate = true;
@@ -10925,7 +11197,7 @@ function chosenHex(o, key, off2) {
 }
 var chosenDye = (o, key, off2) => {
   const hex = chosenHex(o, key, off2);
-  return hex === null ? null : new Color15(hex);
+  return hex === null ? null : new Color16(hex);
 };
 var humanRanges = {
   height: [1.45, 2.1, 1.75],
@@ -11023,7 +11295,6 @@ var ease10 = (x, a, b) => {
 var bump4 = (x, r) => Math.exp(-(x * x) / (r * r));
 var add2 = (a, b, s = 1) => a.map((v4, i) => v4 + b[i] * s);
 var sub3 = (a, b) => add2(a, b, -1);
-var dot2 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 var library;
 var load = () => library ?? drain(readBody(never));
 function* readBody(spent) {
@@ -11224,7 +11495,6 @@ function womanFace() {
   }
   return womanly = Float32Array.from(list);
 }
-var browsOf = (o) => ((1 + 0.45 * o.brows) * (0.6 + 0.4 * o.figure) - 1) / 0.45;
 function legDetail(points2, parts, joints2, number, { muscle, weight }) {
   const legs = ["left", "right"].map((side) => ["UpperLeg", "LowerLeg", "Foot"].map((name) => joints2[number(side + name)]));
   const tone = (0.35 + 0.65 * muscle) * (1 - 0.5 * Math.max(0, weight));
@@ -11248,9 +11518,9 @@ function legDetail(points2, parts, joints2, number, { muscle, weight }) {
   }
 }
 function skinColour(name) {
-  const c = new Color15(skinTones[name]), bright = c.r * 0.21 + c.g * 0.72 + c.b * 0.07;
+  const c = new Color16(skinTones[name]), bright = c.r * 0.21 + c.g * 0.72 + c.b * 0.07;
   const cool = 1 - ease10(bright, 0.06, 0.48);
-  return c.multiply(new Color15(1 - 0.2 * bright - 0.08 * cool, 0.95 - 0.24 * bright, 0.93 - 0.26 * bright + 0.15 * cool));
+  return c.multiply(new Color16(1 - 0.2 * bright - 0.08 * cool, 0.95 - 0.24 * bright, 0.93 - 0.26 * bright + 0.15 * cool));
 }
 function chestDetail(points2, { first, count, nipples }) {
   const colours = new Float32Array(3 * count).fill(1);
@@ -11403,15 +11673,41 @@ function reduceDetail({ name, geometry }, cut3 = name, adjust = (index) => index
     remap[i] = keep.length;
     keep.push(i);
   }
+  copyVertices(geometry, keep);
+  geometry.setIndex(index.map((i) => remap[i]));
+}
+function copyVertices(geometry, keep) {
   for (const [key, { array, itemSize, normalized }] of Object.entries(geometry.attributes)) {
     const data = new array.constructor(keep.length * itemSize);
     for (let i = 0; i < keep.length; i++) for (let k = 0; k < itemSize; k++)
       data[i * itemSize + k] = array[keep[i] * itemSize + k];
     geometry.setAttribute(key, new BufferAttribute15(data, itemSize, normalized));
   }
-  for (const list of Object.values(geometry.morphAttributes)) for (const [n, { name: name2, array }] of list.entries())
-    list[n] = Object.assign(new BufferAttribute15(Float32Array.from(keep.flatMap((i) => [...array.subarray(3 * i, 3 * i + 3)])), 3), { name: name2 });
-  geometry.setIndex(index.map((i) => remap[i]));
+  for (const list of Object.values(geometry.morphAttributes)) for (const [n, { name, array }] of list.entries())
+    list[n] = Object.assign(new BufferAttribute15(Float32Array.from(keep.flatMap((i) => [...array.subarray(3 * i, 3 * i + 3)])), 3), { name });
+}
+function wrapPrint(geometry, turns, shoulder2) {
+  const { position, uv } = geometry.attributes;
+  const keep = Array.from({ length: position.count }, (_, i) => i);
+  const index = [...geometry.index.array], copies = /* @__PURE__ */ new Map();
+  for (const i of keep) {
+    const x = position.getX(i);
+    const extra = Math.sign(x) * Math.max(0, Math.abs(x) - shoulder2);
+    uv.setX(i, turns * Math.atan2(x, position.getZ(i)) / (2 * Math.PI) + extra / 0.06);
+  }
+  for (let t = 0; t < index.length; t += 3) {
+    const row = index.slice(t, t + 3).map((i) => uv.getX(i));
+    if (Math.max(...row) - Math.min(...row) < turns / 2) continue;
+    for (let k = 0; k < 3; k++) if (row[k] < 0) {
+      const i = index[t + k];
+      if (!copies.has(i)) copies.set(i, keep.push(i) - 1);
+      index[t + k] = copies.get(i);
+    }
+  }
+  if (!copies.size) return;
+  copyVertices(geometry, keep);
+  for (const [i, j] of copies) geometry.attributes.uv.setX(j, uv.getX(i) + turns);
+  geometry.setIndex(index);
 }
 var parted;
 var mouthAndLids = () => parted ?? drain(partFace(never));
@@ -11498,6 +11794,12 @@ function human(options) {
 function child(options) {
   return drain(childSteps(options));
 }
+var fabricsBoth = ["trouser", "sock", "hat", "shoe", "waistcoat"];
+var fabricsAdult = ["apron", "tights"];
+var clothDefaults = Object.fromEntries([
+  ...fabricsBoth.map((key) => [key + "Pattern", "plain"]),
+  ...[...fabricsBoth, "shirt", "skirt", "jacket"].map((key) => [key + "Accent", "auto"])
+]);
 var jewelleryDefaults = {
   earrings: "none",
   necklace: "none",
@@ -11545,6 +11847,7 @@ function* childSteps({ skinMap: photo, held, ...options } = {}, spent = never) {
     glasses: "none",
     glassesColour: "black",
     lenses: "clear",
+    ...clothDefaults,
     ...jewelleryDefaults,
     headphones: "none",
     headphonesColour: "black",
@@ -11588,10 +11891,10 @@ function* childSteps({ skinMap: photo, held, ...options } = {}, spent = never) {
     sleeves: ["rolled", "elbow", "long"],
     jacket: jacketCuts,
     waistcoatLapels: ["no", "yes"],
-    jacketPattern: ["plain", "stripes", "checks", "marl"],
-    pattern: ["plain", "stripes", "checks", "marl", "two-tone"],
+    jacketPattern: fabricPatterns,
+    pattern: topPatterns,
     bottom: skirtCuts,
-    skirtPattern: ["plain", "stripes", "checks", "marl"],
+    skirtPattern: fabricPatterns,
     glasses: glassesShapes,
     glassesColour: Object.keys(frameColours),
     lenses: ["clear", "dark"],
@@ -11659,6 +11962,11 @@ function* humanSteps({ skinMap: photo, apronMap, held, ...options } = {}, spent 
     skirt: "navy",
     skirtPattern: "plain",
     socks: "none",
+    tightsPattern: "plain",
+    tightsAccent: "auto",
+    apronPattern: "plain",
+    apronAccent: "auto",
+    scarfAccent: "auto",
     tights: "none",
     nails: "none",
     nailLength: "short",
@@ -11707,6 +12015,7 @@ function* humanSteps({ skinMap: photo, apronMap, held, ...options } = {}, spent 
     scarf: "none",
     scarfColour: "red",
     scarfPattern: "plain",
+    ...clothDefaults,
     ...jewelleryDefaults,
     stand: "flat",
     hold: "none",
@@ -11759,15 +12068,15 @@ function* humanSteps({ skinMap: photo, apronMap, held, ...options } = {}, spent 
     sleeves: ["rolled", "elbow", "long"],
     jacket: jacketCuts,
     waistcoatLapels: ["no", "yes"],
-    jacketPattern: ["plain", "stripes", "checks", "marl"],
+    jacketPattern: fabricPatterns,
     pocketSquare: pocketSquareStyles,
     lapelFlower: ["none", ...Object.keys(lapelFlowerColours)],
     tucked: ["no", "yes"],
     braces: bracesStyles,
     bracesColour: Object.keys(bracesColours),
-    pattern: ["plain", "stripes", "checks", "marl", "two-tone"],
+    pattern: topPatterns,
     bottom: skirtCuts,
-    skirtPattern: ["plain", "stripes", "checks", "marl"],
+    skirtPattern: fabricPatterns,
     nailLength: ["short", "long"]
   })) {
     if (!choices.includes(o[key])) throw RangeError(`Unknown ${key}: ${o[key]}`);
@@ -11813,7 +12122,7 @@ function* humanSteps({ skinMap: photo, apronMap, held, ...options } = {}, spent 
   if (o.bottom === "dress" && o.shirt === "none") throw RangeError("A dress takes its colour from the shirt. Choose a shirt colour");
   return yield* buildPerson(o, { photo, apronMap, held, isChild: false }, spent);
 }
-var sockColours = { white: 15921388, dark: 2434603, grey: 9146005 };
+var sockColours = { ...clothColours, white: 15921388, dark: 2434603, grey: 9146005 };
 function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   if (o.headphones === "over-ear" && o.hat !== "none") throw RangeError("The band of the headphones needs the crown of the head. Choose headphones or a hat");
   for (const [key, choices] of Object.entries({
@@ -11832,6 +12141,13 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   const live = o.expressions === "live" && rigs[o.skeleton], start = expressions.map((name) => o[name]);
   if (live) for (const name of expressions) o[name] = 0;
   else o.expressions = "none";
+  for (const key of isChild ? fabricsBoth : [...fabricsBoth, ...fabricsAdult]) {
+    const value = o[key + "Pattern"];
+    if (!fabricPatterns.includes(value)) throw RangeError("Unknown " + key + "Pattern: " + value);
+  }
+  for (const key of Object.keys(o)) if (key.endsWith("Accent") && key !== "tieAccent") {
+    o[key.slice(0, -6) + "Yarn"] = chosenDye(o, key, "auto");
+  }
   const blazer = { facing: chosenDye(o, "lapelColour", "jacket"), vest: chosenDye(o, "waistcoat", "none") };
   const waistcoatBack = chosenDye(o, "waistcoatBack", "waistcoat");
   const ownWaistcoat = o.shirt !== "none" && o.jacket === "none" && blazer.vest;
@@ -11851,7 +12167,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   for (const region of ["eyebrow", "beard", "moustache"]) {
     const key = region + "Colour", value = o[key];
     if (value !== "followHair" && (typeof value !== "string" || !Object.hasOwn(hairColours, value))) throw RangeError(`Unknown ${key}: ${value}`);
-    facialHair[region] = new Color15(hairColours[value === "followHair" ? o.hairColour : value]);
+    facialHair[region] = new Color16(hairColours[value === "followHair" ? o.hairColour : value]);
   }
   const glass = held && vessel(held);
   const plan2 = o.stand === "seat" ? restPlan(o, holds[o.hold], glass ? glass.at - glass.from : void 0) : void 0;
@@ -11860,15 +12176,15 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   const classic = shoes && o.shoeStyle === "classic";
   const shorts = trousers && o.bottom === "shorts", tank = shirt && o.top === "tank-top" && o.jacket === "none", sewn = { ...outfit, top: o.top === "tank-top" ? "t-shirt" : o.top, tank, shorts, loose: o.bottom === "wide" };
   const chest = !shirt && o.figure >= bareChestFrom;
-  const worn3 = isChild ? { skin: true, shirt: true, trousers: true, feet: true, shoulders: tank, arms: tank, legs: shorts } : {
+  const worn3 = isChild ? { skin: true, shirt: true, trousers: true, feet: true, chest: tank, arms: tank, legs: shorts } : {
     skin: true,
     shirt,
     trousers,
     shoes: classic,
     soles: classic,
-    chest,
+    chest: chest || tank,
     sportsTop: !shirt && !chest,
-    shoulders: tank || !shirt && !chest,
+    shoulders: !shirt && !chest,
     arms: tank || !shirt,
     midriff: !shirt,
     tuck: !shirt && trousers,
@@ -11962,7 +12278,15 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   if (hanging && bones) skirtBones(bones, hanging);
   if (spent()) yield;
   const hem = shirt && trousers ? yield* hemTies(spent) : void 0;
-  const neck = shirt && bones ? yield* neckTies(spent) : void 0;
+  let neck = shirt && bones ? yield* neckTies(spent) : void 0;
+  if (neck && tank) {
+    const sewn2 = new Map([...neck].map(([i, tie]) => [points2.subarray(3 * i, 3 * i + 3).join(), tie]));
+    neck = new Map(neck);
+    for (const { name, first, count } of parts) if (name === "chest" || name === "arms") for (let i = first; i < first + count; i++) {
+      const tie = sewn2.get(points2.subarray(3 * i, 3 * i + 3).join());
+      if (tie) neck.set(i, tie);
+    }
+  }
   const ties = (i) => hem?.get(i) ?? neck?.get(i) ?? [[...carried.subarray(8 * i, 8 * i + 4)], [...carried.subarray(8 * i + 4, 8 * i + 8)]];
   const root = new Group2();
   root.name = isChild ? "Child" : "Human";
@@ -12004,7 +12328,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
     shoes: { name: "leather", color: clothHex(o.shoes), roughness: 0.5 },
     soles: { name: "rubber", color: 4864558, roughness: 0.8 }
   };
-  const tights = !isChild && skirted && o.tights !== "none" && new Color15(clothHex(o.tights));
+  const tights = !isChild && skirted && o.tights !== "none" && new Color16(clothHex(o.tights));
   if (tights) {
     cloth.briefs.color = tights;
     cloth.legs = cloth.ankles = cloth.feet = { name: "tights", color: tights.clone().lerp(bare2.color, o.tightsSheerness), roughness: 0.62 };
@@ -12028,7 +12352,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
     if (instep && o.shoeStyle === "boots") continue;
     const surface2 = (points3, normals2) => ({ position: pick(points3.subarray(3 * first, 3 * (first + count))), normal: pick(normals2.subarray(3 * first, 3 * (first + count))) });
     const moved = live && name === "skin" && Object.fromEntries(yield* mapped(faces2, (face2) => [face2.name, surface2(face2.points, face2.normals)], spent));
-    yield* mesh(instep ? "Instep" : name[0].toUpperCase() + name.slice(1), {
+    yield* mesh(instep ? "Instep" : tank && name === "chest" ? "Shoulders" : name[0].toUpperCase() + name.slice(1), {
       ...surface2(points2, normals),
       moved,
       colours: name === "chest" ? tint : void 0,
@@ -12050,8 +12374,8 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   if (shirt) {
     const place2 = (name) => new Vector326(...joints2[number(name)]), arms = ["right", "left"].map((side) => ({ elbow: place2(side + "LowerArm"), wrist: place2(side + "Hand"), bones: [number(side + "UpperArm"), number(side + "LowerArm")] }));
     const coarse = lightClothes && trianglesFor("Shirt", root.getObjectByName("Shirt").geometry.index.count);
-    throat = yield* dressHuman(root, { ...sewn, tails: coat && hanging }, mesh, { rest: faceSurface().at, follow, tuck, arms, skinIndex, coarse: coarse || void 0, ...blazer, jacketDye: new Color15(clothHex(o.jacketColour)), pocketSquareDye: new Color15(clothHex(o.pocketSquareColour)) }, spent);
-    if (ownWaistcoat) yield* wearWaistcoat(root, mesh, outfit, { dye: ownWaistcoat, back: waistcoatBack, facing: blazer.facing, squareDye: new Color15(clothHex(o.pocketSquareColour)), coarse: coarse || void 0 }, spent);
+    throat = yield* dressHuman(root, { ...sewn, tails: coat && hanging }, mesh, { rest: faceSurface().at, follow, tuck, arms, skinIndex, coarse: coarse || void 0, ...blazer, jacketDye: new Color16(clothHex(o.jacketColour)), pocketSquareDye: new Color16(clothHex(o.pocketSquareColour)) }, spent);
+    if (ownWaistcoat) yield* wearWaistcoat(root, mesh, outfit, { dye: ownWaistcoat, back: waistcoatBack, facing: blazer.facing, squareDye: new Color16(clothHex(o.pocketSquareColour)), coarse: coarse || void 0 }, spent);
   }
   if (spent()) yield;
   if (hanging) {
@@ -12062,8 +12386,8 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
     );
     const bodice = bones && root.getObjectByName("Shirt"), at = bodice && bodice.geometry.attributes.position;
     const cut3 = { low: lightClothes, seat, follow: bodice ? bindTo(bodice, Array.from({ length: at.count }, (_, i) => new Vector326().fromBufferAttribute(at, i))) : seat };
-    const kept = skirt && (yield* sewSkirt(mesh, skirt, { ...cut3, ...dress ? { name: cloth.shirt.name, dye: outer, pattern: o.pattern === "two-tone" ? "plain" : o.pattern } : { name: "twill", dye: clothHex(o.skirt), pattern: o.skirtPattern } }, spent));
-    const panels = coat && (yield* sewSkirt(mesh, hanging, { ...cut3, seat: skirt ? void 0 : seat, coat, name: "suiting", dye: clothHex(o.jacketColour), pattern: o.jacketPattern }, spent));
+    const kept = skirt && (yield* sewSkirt(mesh, skirt, { ...cut3, ...dress ? { name: cloth.shirt.name, dye: outer, accent: o.shirtYarn, pattern: o.pattern === "two-tone" ? "plain" : o.pattern } : { name: "twill", dye: clothHex(o.skirt), accent: o.skirtYarn, pattern: o.skirtPattern } }, spent));
+    const panels2 = coat && (yield* sewSkirt(mesh, hanging, { ...cut3, seat: skirt ? void 0 : seat, coat, name: "suiting", dye: clothHex(o.jacketColour), accent: o.jacketYarn, pattern: o.jacketPattern }, spent));
     const front = apron && (yield* dressApron(root, mesh, hanging, {
       ...outfit,
       ...cut3,
@@ -12072,15 +12396,15 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
       neck: joints2[number("neck")],
       picture: apronMap
     }, spent));
-    if (kept || panels || front) root.userData.skirt = kept || panels || front;
+    if (kept || panels2 || front) root.userData.skirt = kept || panels2 || front;
   }
   if (spent()) yield;
-  const fine2 = o.eyeDetail === "high", iris = new Color15(eyeColours[o.eyes]).multiplyScalar(1.5), white = new Color15(12565172), turn3 = [Math.cos(eyeShape.turn), Math.sin(eyeShape.turn)];
+  const fine2 = o.eyeDetail === "high", iris = new Color16(eyeColours[o.eyes]).multiplyScalar(1.5), white = new Color16(12565172), turn3 = [Math.cos(eyeShape.turn), Math.sin(eyeShape.turn)];
   const eyes = { position: [], normal: [], colours: [], uv: [], index: [] }, fringe = { position: [], normal: [], colours: [], index: [] };
   const shutEyes = { position: [], normal: [], index: [] }, shutFringe = { position: [], normal: [], index: [] }, liftFringe = { position: [], normal: [], index: [] }, smileEyes = { position: [], normal: [], index: [] }, smileFringe = { position: [], normal: [], index: [] }, carriers = [];
   const tones = { iris, wall: iris.clone().multiplyScalar(0.2), rim: white.clone().lerp(iris, 0.25).multiplyScalar(fine2 ? 0.62 : 0.7), white };
   const mascara = eyeMakeups[o.eyeMakeup ?? "none"].mascara, thicker = mascara ? 1 : 0;
-  const lash = mascara ? new Color15(328708) : facialHair.eyebrow.clone().lerp(new Color15(328708), 0.75).lerp(new Color15(9078144), 0.35 * o.grey), wet = new Color15(12883850);
+  const lash = mascara ? new Color16(328708) : facialHair.eyebrow.clone().lerp(new Color16(328708), 0.75).lerp(new Color16(9078144), 0.35 * o.grey), wet = new Color16(12883850);
   for (const side of [1, -1]) {
     if (spent()) yield;
     const lines = shutLines(look.lines[side], o.blink), { across: across2, up: up2, middle: middle2 } = look.eye;
@@ -12162,26 +12486,16 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   if (spent()) yield;
   const split = faceSurface();
   const roots = lowDetail ? trianglesFor("Skin", root.getObjectByName("Skin").geometry.index.count).map((i) => skin.first + split.of[i]) : skin.index;
-  const strands2 = yield* bristles([{ points: points2, normals }, ...faces2], roots, skin.first, o, ratio, spent);
+  const strands2 = yield* bristleSteps([{ points: points2, normals }, ...faces2], roots, split, o, spent, skin.first, ratio);
   if (spent()) yield;
-  const strandSize = lowDetail ? 3 : 5;
-  const gloss2 = !lowDetail && strandFinish(), growth2 = { roughness: 0.56, ...gloss2 && { roughness: 1, roughnessMap: gloss2, metalness: 1, metalnessMap: gloss2 }, map: strandTexture(), alphaTest: 0.4, side: DoubleSide10 }, base = new Color15(hairColours[o.hairColour]), silver = new Color15(12893876), band = new Color15(outer);
-  const dyed = function* (tones2, only) {
-    return (yield* mapped(tones2, (tone, i) => {
-      if (only && i >= only[0] && i < only[1]) return [band.r, band.g, band.b];
-      const strand = Math.floor(i / strandSize), colour = only === null ? facialHair[strands2.regions[strand]] : base;
-      const c = colour.clone().lerp(silver, only === null ? jitter(strands2.dyeOrder?.[strand] ?? strand, 91) < o.grey ? 0.9 : 0.25 * o.grey : o.grey ** 1.4);
-      c.multiplyScalar(tone * (only === null ? 1.15 : 1.35));
-      if (only !== null && hair.scalp[i]) c.lerp(bare2.color, hair.scalp[i]);
-      return [c.r, c.g, c.b];
-    }, spent)).flat();
-  };
+  const gloss2 = !lowDetail && strandFinish(), growth2 = { roughness: 0.56, ...gloss2 && { roughness: 1, roughnessMap: gloss2, metalness: 1, metalnessMap: gloss2 }, map: strandTexture(), alphaTest: 0.4, side: DoubleSide10 };
+  const dye = { grey: o.grey, base: new Color16(hairColours[o.hairColour]), band: new Color16(outer), skin: bare2.color, facialHair };
   if (spent()) yield;
-  if (strands2.index.length) yield* mesh("Bristles", { ...strands2, moved: live && Object.fromEntries(faces2.map(({ name }, i) => [name, name !== "lids" && strands2.moved[i]])), colours: yield* dyed(strands2.tones, null) }, { name: "bristles", roughness: 0.56, side: DoubleSide10 }, (i) => ties(strands2.roots[Math.floor(i / strandSize)]), headScale);
+  if (strands2.index.length) yield* mesh("Bristles", { ...strands2, moved: live && Object.fromEntries(faces2.map(({ name }, i) => [name, name !== "lids" && strands2.moved[i]])), colours: yield* dyeSteps(strands2, dye, spent) }, { name: "bristles", roughness: 0.56, side: DoubleSide10 }, (i) => ties(strands2.roots[Math.floor(i / strands2.strandSize)]), headScale);
   if (spent()) yield;
   if (hair) {
     const position = hair.position.map((v4, i) => v4 / 1e3 + [0, eyeY, eyeZ][i % 3]);
-    yield* mesh("Hair", { position, uv: hair.uv, index: hair.index, colours: yield* dyed(hair.tones, hair.band), normal: yield* normalSteps(position, hair.index, true, spent) }, { name: "hair", ...growth2 }, (i) => {
+    yield* mesh("Hair", { position, uv: hair.uv, index: hair.index, colours: yield* dyeSteps(hair, dye, spent), normal: yield* normalSteps(position, hair.index, true, spent) }, { name: "hair", ...growth2 }, (i) => {
       const y = position[3 * i + 1], [head, neck2] = ["head", "neck"].map((name) => body.joints[number(name)][1] / ratio), a = Math.round(255 * ease10(y, neck2, head)), b = Math.round(255 * ease10(y, neck2 - 0.12, neck2));
       return a === 255 ? [[number("head"), 0, 0, 0], [255, 0, 0, 0]] : a ? [[number("head"), number("neck"), 0, 0], [a, 255 - a, 0, 0]] : b === 255 ? [[number("neck"), 0, 0, 0], [255, 0, 0, 0]] : [[...b ? [number("neck")] : [0], number("upperChest"), 0, 0], [b, 255 - b, 0, 0]];
     }, headScale);
@@ -12190,7 +12504,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   if (o.hat !== "none") yield* dressHead(root, mesh, o, clothHex(o.hatColour), eyeY, eyeZ, headScale, spent);
   if (spent()) yield;
   if (o.glasses !== "none" || o.headphones === "over-ear") yield* dressEars(root, mesh, o, { ...look, eyeY, eyeZ, scale: headScale, ears: earRims(), index: skinIndex }, spent);
-  if (shirt && (o.tie !== "none" || o.scarf !== "none")) yield* dressNeck(root, mesh, outfit, { tie: new Color15(clothHex(o.tieColour)), accent: tieAccent, knot: tieKnot, scarf: new Color15(clothHex(o.scarfColour)) }, follow, spent, hair?.tail, throat);
+  if (shirt && (o.tie !== "none" || o.scarf !== "none")) yield* dressNeck(root, mesh, outfit, { tie: new Color16(clothHex(o.tieColour)), accent: tieAccent, scarfAccent: o.scarfYarn, knot: tieKnot, scarf: new Color16(clothHex(o.scarfColour)) }, follow, spent, hair?.tail, throat);
   if (lightClothes) {
     for (const piece of root.children) if (piece.name !== "Skin") {
       if (spent()) yield;
@@ -12199,7 +12513,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
       if (covered) tuckWaist(piece, 0.017 * o.height / 1.75);
     }
   }
-  if (tank) yield* cropTop(root, mesh, { ...outfit, dye: new Color15(outer) }, spent);
+  if (tank) yield* cropTop(root, mesh, { ...outfit, dye: new Color16(outer) }, spent);
   if (shorts) yield* cropTrousers(root, mesh, { ...outfit, knee: joints2[number("leftLowerLeg")][1] }, spent);
   if (socks) {
     if (spent()) yield;
@@ -12221,6 +12535,38 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   if (!trousers) lineHems(root.getObjectByName("Briefs"));
   if (worn3.sportsTop) lineHems(root.getObjectByName("SportsTop"));
   if (spent()) yield;
+  const turns = Math.round(o.height * (0.48 + 0.12 * o.weight) / 0.06);
+  const panels = {
+    Trousers: trousers && !skirted && "trouser",
+    Waistcoat: "waistcoat",
+    Hat: ["knit", "cap", "cap-back", "felt", "felt-plain", "tuft"].includes(o.hat) && "hat",
+    Shoes: o.shoeStyle === "trainers" && "shoe",
+    Apron: !apronMap && "apron",
+    ApronSkirt: "apron"
+  };
+  for (const piece of root.children) if (piece.isMesh) {
+    const { name, material: material2 } = piece;
+    if (Object.hasOwn(motifs, material2.map?.name) && ["Shirt", "Sleeves", "Jacket", "Coattails", "Skirt"].includes(name)) wrapPrint(piece.geometry, turns, 0.11 * o.height);
+    if (material2.map?.name === "colour-block") {
+      const { uv, position } = piece.geometry.attributes;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, Math.max(0.25, Math.min(1.25, 1 + position.getY(i) / o.height - 0.71)));
+    }
+    const key = material2.name === "socks" ? "sock" : material2.name === "tights" ? "tights" : panels[name];
+    if (!key || o[key + "Pattern"] === "plain" || !o[key + "Pattern"]) continue;
+    if (spent()) yield;
+    const dye2 = { Hat: o.hatColour, Shoes: o.shoes, Apron: o.apron, Waistcoat: !ownWaistcoat && o.waistcoat }[name];
+    if (dye2) {
+      const base = material2.color.set(clothHex(dye2)), colour = piece.geometry.attributes.color;
+      const sum = base.r + base.g + base.b;
+      if (colour) for (let i = 0; i < colour.count; i++) {
+        const shade = !sum ? 1 : Math.min(1, (colour.getX(i) + colour.getY(i) + colour.getZ(i)) / sum);
+        colour.setXYZ(i, shade, shade, shade);
+      }
+    }
+    const accent = o[key + "Yarn"];
+    fabric(piece, null, o[key + "Pattern"], void 0, key === "tights" && accent ? accent.clone().lerp(bare2.color, o.tightsSheerness) : accent);
+    if (key === "waistcoat" && Object.hasOwn(motifs, material2.map.name)) wrapPrint(piece.geometry, turns, 0.11 * o.height);
+  }
   const fabrics = {
     Apron: "twill",
     ApronSkirt: "twill",
@@ -12253,7 +12599,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   const flesh = root.getObjectByName("Skin");
   if (lowDetail) reduceDetail(flesh, "Skin", (index) => shirt ? shortenWrists(flesh, index, faceSurface().at) : index);
   dropHidden(flesh);
-  if (nails) yield* paintNails(flesh, new Color15(clothHex(o.nails)), bare2.color, spent);
+  if (nails) yield* paintNails(flesh, new Color16(clothHex(o.nails)), bare2.color, spent);
   if (flesh.material.normalMap) textileTangents(flesh.geometry, 0);
   if (spent()) yield;
   if (lightClothes && o.meshes === "merged") yield* mergeSteps(root, root.children.filter(({ isMesh, name }) => isMesh && !["Seat", "Ground", "Surface"].includes(name)), spent);
@@ -12397,47 +12743,26 @@ function* complexionOf({ detail, complexion, seed, age, pores, freckles, moles, 
   worn = { key, map };
   return map;
 }
-function browAt([x, y, z], eyeX, full, rise2 = 0) {
-  const t = (Math.abs(x) - eyeX + 16) / 40;
-  if (t < -0.1 || t > 1.05 || z < -40) return 0;
-  const centre = 14.5 + 5 * Math.sin(clamp13(t) * Math.PI) - 4 * t + rise2;
-  const half = 3.5 * (1 + 0.45 * full) * (1 - 0.72 * clamp13(t) ** 2);
-  return ease10(half + 0.8 - Math.abs(y - centre), 0, 1.8) * ease10(t, -0.06, 0.14) * (1 - 0.5 * ease10(t, 0.7, 1));
-}
 var drawnFace = ({ detail }) => detail === "low" ? { ...faceSurface(), index: trianglesFor("Skin", faceSurface().index.length) } : faceSurface();
 function* skinTexture(o, map, facialHair, spent) {
-  const { under: under2, N: N2, eyeX, seam } = faceSurface(), { width, height, data } = map, out = new Uint8Array(data), beard = beardStyles[o.beard], lids = mouthAndLids().lines;
+  const { under: under2, N: N2, eyeX, seam } = faceSurface(), { width, height, data } = map, out = new Uint8Array(data), lids = mouthAndLids().lines;
   const finish = o.detail === "high" && new Uint8Array(data.length).fill(255);
   const relief = finish && map.relief?.slice();
-  const skin = skinColour(o.skin), silver = new Color15(11906982), fade = 1 - 0.45 * (skin.r * 0.21 + skin.g * 0.72 + skin.b * 0.07);
+  const skin = skinColour(o.skin), fade = 1 - 0.45 * (skin.r * 0.21 + skin.g * 0.72 + skin.b * 0.07);
   const pale = 0.92 - 0.3 * ease10(o.age, 40, 85);
   const lined = (o.eyeDetail === "high" ? 0.48 : 0.65) * (eyeMakeups[o.eyeMakeup ?? "none"].mascara ? 1.35 : 1);
-  const ratios = Object.fromEntries(Object.entries(facialHair).map(([region, colour]) => {
-    const tone = colour.clone().lerp(silver, 0.8 * o.grey);
-    return [region, ["r", "g", "b"].map((k) => Math.min(1.25, tone[k] / skin[k]))];
-  }));
-  const p = [0, 0, 0], brows = browsOf(o);
+  const p = [0, 0, 0], shade = shadeUnder(o, skin, facialHair, eyeX, seam);
   const lipstick = lipstickOn(o.lipstick ?? "none", skin), lift2 = lipstick && liftMap(drawnFace(o), width), eyeMakeup = eyeMakeups[o.eyeMakeup ?? "none"], blush = blushes[o.blush ?? "none"];
   const onFace = (i) => under2[i + 1] || under2[i + 2];
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     if (!(x & 63) && spent()) yield;
     const i = Math.min(N2 - 1, Math.floor((x + 0.5) / width * N2)), j = Math.min(N2 - 1, Math.floor((y + 0.5) / height * N2)), at = 3 * (j * N2 + i), k = 4 * (y * width + x);
     const i2 = Math.min(N2 - 1, i + 1), j2 = Math.min(N2 - 1, j + 1), u = clamp13((x + 0.5) / width * N2 - 0.5 - i), v4 = clamp13((y + 0.5) / height * N2 - 0.5 - j);
-    if (!under2[at + 2] && !under2[at + 1] || !beard && !lift2?.[y * width + x] && under2[at + 1] < -90 || under2[at + 1] > (finish ? 76 : 40)) continue;
+    if (!under2[at + 2] && !under2[at + 1] || o.beard === "none" && !lift2?.[y * width + x] && under2[at + 1] < -90 || under2[at + 1] > (finish ? 76 : 40)) continue;
     const right = 3 * (j * N2 + i2), above = 3 * (j2 * N2 + i), corner = 3 * (j2 * N2 + i2);
     const near2 = onFace(right) && onFace(above) && onFace(corner);
     for (let n = 0; n < 3; n++) p[n] = !near2 ? under2[at + n] : (under2[at + n] * (1 - u) + under2[right + n] * u) * (1 - v4) + (under2[above + n] * (1 - u) + under2[corner + n] * u) * v4;
-    let cover = 0.6 * browAt(p, eyeX, brows, 4 * o.browHeight), ratio = ratios.eyebrow;
-    if (beard) {
-      const [cheek, lip] = beardAt(beard, Math.abs(p[0]) / (2 * eyeX), (p[1] - seam) / (2 * eyeX), p[2]), grown = Math.max(cheek, lip) * ease10(p[1], -127, -114);
-      const point2 = jitter(x + 1.7 * y, 3) < 0.34 ? 1 : 0.35;
-      const growth2 = o.detail === "low" ? 0.86 + 0.47 * point2 : 0.8 + 0.2 * point2;
-      const shade = grown * beard.paint * (beard.length ? growth2 : point2 * 1.25);
-      if (shade > cover) {
-        cover = shade;
-        ratio = lip > cheek ? ratios.moustache : ratios.beard;
-      }
-    }
+    const { cover, ratio } = shade(p, x + 1.7 * y);
     if (blush) {
       const glow = blushAt(p, blush);
       if (glow[1] < 0.995) for (let c = 0; c < 3; c++) out[k + c] = gainByte(byteGain(out[k + c]) * glow[c]);
@@ -12496,151 +12821,6 @@ function* skinTexture(o, map, facialHair, spent) {
     maps.normalMap = texture2(normal, "skin relief");
   }
   return maps;
-}
-function raisedRoot(patches, x, y) {
-  let nearest = -Infinity, hit2;
-  for (const [ids, a, b, c] of patches) {
-    const det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
-    if (det <= 1e-9) continue;
-    const v4 = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / det;
-    const w = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / det;
-    if (v4 < 0 || w < 0 || v4 + w > 1) continue;
-    const z = a[2] * (1 - v4 - w) + b[2] * v4 + c[2] * w;
-    if (z > nearest) {
-      nearest = z;
-      hit2 = [ids, [1 - v4 - w, v4, w]];
-    }
-  }
-  return hit2;
-}
-function* bristles(faces2, index, offset, o, ratio, spent) {
-  const { at, eyeX, seam } = faceSurface(), beard = beardStyles[o.beard], out = { position: [], normal: [], tones: [], index: [], roots: [], regions: [], moved: faces2.slice(1).map(() => ({ position: [] })) }, cells = { beard: [], brow: [] };
-  const pattern2 = beard?.pattern ?? beard;
-  if (beard?.pattern) out.dyeOrder = [];
-  let skipped = 0;
-  const patches = [], lipPatches = [], rise2 = 4 * o.browHeight;
-  const [{ points: points2 }] = faces2, placeOn = (points3) => (i) => [points3[3 * i], points3[3 * i + 1], points3[3 * i + 2]].map((v4) => v4 * 1e3 / ratio), place2 = placeOn(points2);
-  for (let t = 0; t < index.length; t += 3) {
-    if (!(t % 192) && spent()) yield;
-    const ids = [index[t], index[t + 1], index[t + 2]], home = [0, 1, 2].map((k) => ids.reduce((s, i) => s + at[i - offset][k], 0) / 3);
-    if (rise2 && home[1] > 0 && home[1] < 42 && home[2] > -50) patches.push([ids, ...ids.map((i) => at[i - offset])]);
-    if (home[1] < -135 || home[1] > 32 || home[2] < -92) continue;
-    const [a, b, c] = ids.map(place2), n = cross(sub3(b, a), sub3(c, a)), area = Math.hypot(...n) / 2;
-    const brow = Math.max(...ids.map((i) => browAt(at[i - offset], eyeX, browsOf(o))));
-    if (brow > 0.02) cells.brow.push([ids, area]);
-    if (beard?.comb) {
-      if (home[1] > -90 && home[1] < -32 && home[2] > -35) lipPatches.push([ids, ...ids.map((i) => at[i - offset])]);
-    } else if (beard?.length) {
-      const cover = Math.max(...ids.map((i) => {
-        const p = at[i - offset];
-        return Math.max(...beardAt(pattern2, Math.abs(p[0]) / (2 * eyeX), (p[1] - seam) / (2 * eyeX), p[2]));
-      }));
-      if (cover > 0.04) cells.beard.push([ids, area]);
-    }
-  }
-  const grow = function* (list, every, salt, shape) {
-    const room3 = o.detail === "low";
-    const group = room3 ? list === cells.brow ? 3 : beard.stands ? 16 : 12 : 1;
-    every *= group;
-    let left = 0, n = 0;
-    for (const [cell, area] of list) for (left += area / every; left > 0; left--, n++) {
-      if (!(n & 15) && spent()) yield;
-      let u = jitter(n, salt), v4 = jitter(n, salt + 1);
-      if (u + v4 > 1) {
-        u = 1 - u;
-        v4 = 1 - v4;
-      }
-      let ids = cell, w = [1 - u - v4, u, v4];
-      const blend2 = (of) => ids.reduce((s, i, k) => add2(s, of(i), w[k]), [0, 0, 0]), home = blend2((i) => at[i - offset]);
-      const hair = shape(home, n);
-      if (!hair) continue;
-      if (hair.region === "moustache" && !beard.lip) {
-        skipped++;
-        continue;
-      }
-      out.dyeOrder?.push(out.roots.length + skipped);
-      if (rise2 && list === cells.brow) {
-        const moved = raisedRoot(patches, home[0], home[1] + rise2);
-        if (moved) [ids, w] = moved;
-      }
-      const { flow, long, wide, lift: lift2, curl, tone } = hair, first = out.tones.length;
-      const blade = room3 ? [[0, 0, 1], [1, 0.32, 0]] : [[0, 0, 1], [0.5, 0.62, 0.8], [1, 1 - curl, 0]];
-      for (const [f, { points: points3, normals }] of faces2.entries()) {
-        const normal = unit(blend2((i) => [...normals.subarray(3 * i, 3 * i + 3)])), root = blend2(placeOn(points3)), to = f ? out.moved[f - 1] : out;
-        const lie = unit(add2(flow, normal, -dot2(flow, normal))), side = cross(lie, normal);
-        for (const [t, stand, thin] of blade) for (const s of thin ? [-1, 1] : [0]) {
-          const p = add2(add2(add2(root, lie, long * t), normal, 0.1 + lift2 * stand), side, s * wide * Math.sqrt(group) * thin / 2);
-          to.position.push(...p.map((q2) => q2 / 1e3));
-          if (!f) {
-            out.normal.push(...unit(add2(normal, side, s * 0.5)));
-            out.tones.push(tone * (0.84 + 0.3 * t));
-          }
-        }
-      }
-      out.roots.push(ids[0]);
-      out.regions.push(hair.region);
-      out.index.push(first, first + 1, first + 2);
-      if (!room3) out.index.push(first + 1, first + 3, first + 2, first + 2, first + 3, first + 4);
-    }
-  };
-  const across2 = (p) => Math.sign(p[0]) || 1;
-  if (beard?.comb) {
-    const room3 = o.detail === "low", { end, height } = beard.comb, scale = 2 * eyeX;
-    const rows2 = Math.ceil(height * scale / (room3 ? 1.28 : 0.54)), steps = Math.ceil(end * scale / (room3 ? 2.8 : 1.7));
-    const path = room3 ? [0, 1] : [0, 0.5, 1];
-    let n = 0;
-    for (const sign7 of [-1, 1]) for (let j = 0; j < steps; j++) for (let i = 0; i < rows2; i++, n++) {
-      if (!(n & 7) && spent()) yield;
-      const start = 2e-3 + (end - 0.043) * (j + jitter(n, 76)) / steps;
-      const length = beard.length * (0.8 + 0.4 * jitter(n, 77)) / scale;
-      const stop = Math.min(end - 0.024 * jitter(n, 78), start + length);
-      const layer = (i + jitter(n, 79)) / rows2, tone = 0.65 + 0.55 * jitter(n, 80);
-      const samples2 = path.map((t, k) => {
-        const d = mixed(start, stop, t), [low, span] = combBand(beard.comb, d);
-        const incline = (0.22 + 0.28 * jitter(n, 85)) * (1 - ease10(d, 0.12, 0.43));
-        const up2 = low + span * (layer + (0.5 - t) * incline + 0.14 * (jitter(n, 86 + k) - 0.5));
-        return raisedRoot(lipPatches, sign7 * d * scale, seam + up2 * scale);
-      });
-      if (samples2.some((p) => !p)) continue;
-      const first = out.tones.length;
-      for (const [f, { points: points3, normals }] of faces2.entries()) {
-        const to = f ? out.moved[f - 1] : out, point2 = placeOn(points3);
-        const curve = samples2.map(([ids, w]) => ids.reduce((a, id, k) => add2(a, point2(id), w[k]), [0, 0, 0]));
-        for (const [k, t] of path.entries()) {
-          const [ids, w] = samples2[k];
-          const normal = unit(ids.reduce((a, id, l) => add2(a, normals.subarray(3 * id, 3 * id + 3), w[l]), [0, 0, 0]));
-          const tangent = sub3(curve[Math.min(k + 1, path.length - 1)], curve[Math.max(k - 1, 0)]);
-          const side = unit(cross(tangent, normal));
-          const lift2 = (room3 ? 0.27 : 0.1) + (0.7 + jitter(n, 81)) * (t === 0.5 ? 1.55 : t);
-          for (const edge2 of t === 1 ? [0] : [-1, 1]) {
-            const p = add2(add2(curve[k], normal, lift2), side, edge2 * (room3 ? 0.8 : 0.225) * (1 - 0.4 * t));
-            to.position.push(...p.map((v4) => v4 / 1e3));
-            if (!f) {
-              out.normal.push(...unit(add2(normal, side, edge2 * 0.45)));
-              out.tones.push(tone * (0.84 + 0.3 * t));
-            }
-          }
-        }
-      }
-      out.roots.push(samples2[0][0][0]);
-      out.regions.push("moustache");
-      out.index.push(first, first + 1, first + 2);
-      if (!room3) out.index.push(first + 1, first + 3, first + 2, first + 2, first + 3, first + 4);
-    }
-  } else if (beard?.length) yield* grow(cells.beard, beard.stands ? 4.4 : 4, 50, (p, n) => {
-    const d = Math.abs(p[0]) / (2 * eyeX), [cheek, lip] = beardAt(pattern2, d, (p[1] - seam) / (2 * eyeX), p[2]), cover = Math.max(cheek, lip);
-    if (cover < 0.12 + 0.75 * jitter(n, 61)) return null;
-    const side = ease10(d, 0.5, 1.05), moustache = lip > cheek, uneven = 0.7 + 0.6 * jitter(n, 62), lean = 0.5 * (jitter(n, 63) - 0.5), tone = 0.72 + 0.5 * jitter(n, 64);
-    if (moustache) return { region: "moustache", flow: [across2(p) * (0.25 + 1.7 * d) + lean, -1, 0.1], long: Math.min(Math.min(beard.length, 8) * uneven * mixed(0.75, 1.15, ease10(d, 0.1, 0.4)), Math.max(1.5, ((p[1] - seam) / (2 * eyeX) - along2(lipLow, d)) * 2 * eyeX + 1)), wide: 0.56, lift: 0.9, curl: 0.5, tone };
-    const long = beard.length * mixed(1, 0.5, side) * uneven * mixed(0.6, 1, cheek);
-    return { region: "beard", flow: [across2(p) * (0.12 + 0.3 * d) + lean, -1, -0.7 * side], long, wide: 0.56, lift: (beard.stands ? 0.42 : 0.2) * long, curl: 0.55, tone };
-  });
-  yield* grow(cells.brow, 1.6, 70, (p, n) => {
-    if (browAt(p, eyeX, browsOf(o)) < 0.25 + 0.5 * jitter(n, 81)) return null;
-    const t = clamp13((Math.abs(p[0]) - eyeX + 16) / 40), angle = 1.15 * (1 - t) ** 2 - 0.42 * t + 0.3 * (jitter(n, 82) - 0.5);
-    return { region: "eyebrow", flow: [across2(p) * Math.cos(angle), Math.sin(angle), 0], long: (5.5 - 1.5 * t) * (0.7 + 0.5 * jitter(n, 83)), wide: 0.42, lift: 0.5, curl: 0.4, tone: 0.7 + 0.4 * jitter(n, 84) };
-  });
-  return out;
 }
 var mixed = (a, b, t) => a + (b - a) * t;
 
@@ -13050,6 +13230,7 @@ export {
   child,
   childSteps,
   clothColours,
+  fabric,
   followPose,
   human,
   humanArms,

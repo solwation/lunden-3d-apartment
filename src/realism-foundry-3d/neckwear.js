@@ -1,5 +1,5 @@
 import { Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three'
-import { bindTo, frontAt, neckOf, vertices } from './clothes.js'
+import { motifs, bindTo, frontAt, neckOf, vertices } from './clothes.js'
 import { hit, hull } from './hats.js'
 import { clear, reach } from './jackets.js'
 import { Form } from './patches.js'
@@ -13,8 +13,8 @@ const tau = 2*PI, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, t
 const ease = (x, a, b) => { const t = clamp((x - a)/(b - a)); return t*t*(3 - 2*t) }
 const V = (x, y, z) => new Vector3(x, y, z)
 
-export const tieShapes = ['none', 'long', 'bow'], tiePatterns = ['plain', 'stripes', 'dots']
-export const scarfShapes = ['none', 'loop'], scarfPatterns = ['plain', 'stripes', 'checks']
+export const tieShapes = ['none', 'long', 'bow'], tiePatterns = ['plain', 'stripes', 'dots', ...Object.keys(motifs)]
+export const scarfShapes = ['none', 'loop'], scarfPatterns = ['plain', 'stripes', 'checks', ...Object.keys(motifs)]
 
 /** Patches with a map in millimetres and the place on the shirt that carries each vertex. */
 class Cloth extends Form {
@@ -272,7 +272,7 @@ export function* dressNeck(root, mesh, o, dyes, follow, spent, tail, button) {
     if (button) seat.y -= 21
     yield* (o.tie === 'bow' ? bowTie : longTie)({ throat: seat, front, low, stopAt, tucked, knot }, cloth, spent)
     if (spent()) yield
-    yield* put('Tie', cloth, woven('silk ' + o.tiePattern, dyes.tie, 24, (u, v) => [silk[o.tiePattern](u, v), twill(u, v)], dyes.accent), { name: 'silk', roughness: .5 })
+    yield* put('Tie', cloth, woven('silk ' + o.tiePattern, dyes.tie, 24, (u, v) => [(silk[o.tiePattern] ?? motifs[o.tiePattern])(u, v), twill(u, v)], dyes.accent), { name: 'silk', roughness: .5 })
     if (knot) yield* put('Knot', knot, woven('silk knot', dyes.knot, 24, (u, v) => [0, twill(u, v)]), { name: 'silk', roughness: .5 })
     // A scarf lies over the tie.
     for (const piece of knot ? [cloth, knot] : [cloth]) {
@@ -290,7 +290,7 @@ export function* dressNeck(root, mesh, o, dyes, follow, spent, tail, button) {
       if (t.some(near)) for (const p of t) wall.push(p.x, p.y, p.z)
     }
     const loop = yield* loopedScarf({ neck, front: lying(frontAt(drawn, worn, 125)), over: reach(drawn, worn.map(p => p.clone().divideScalar(1000)), ['x', 'y', 'z'], 0), wall, low }, cloth, spent), hair = root.getObjectByName('Hair')
-    yield* put('Scarf', cloth, woven('wool ' + o.scarfPattern, dyes.scarf, 72, (u, v) => [wool[o.scarfPattern](u, v), .84 + .16*abs(sin(PI*12*u)) - .05*cos(tau*18*v)]), { name: 'wool', roughness: .95 })
+    yield* put('Scarf', cloth, woven('wool ' + o.scarfPattern, dyes.scarf, 72, (u, v) => [(wool[o.scarfPattern] ?? motifs[o.scarfPattern])(u, v), .84 + .16*abs(sin(PI*12*u)) - .05*cos(tau*18*v)], dyes.scarfAccent), { name: 'wool', roughness: .95 })
     if (hair) yield* overScarf(hair, mm, loop, spent, tail)
   }
 }

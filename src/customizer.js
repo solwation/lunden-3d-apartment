@@ -1,5 +1,5 @@
 import { addExtras, replaced, takeBack } from './avatarextrascontrols.js'; // #3470
-import { EXTRAS, setExtra } from './avatarextras.js';
+import { chooseExtra, randomExtras } from './avatarwear.js'; // #3574
 import { faceChoices, chooseFace, randomFace, saveMirrorLook, nameGetsOlofLook } from './olofname.js';
 import { BUILD } from './version.js';
 import { numberField, sliderNumber } from './numberfield.js'; // #3479, #3480
@@ -539,7 +539,7 @@ export function randomAvatarLook(base, rnd = Math.random) {
   lk.haircut = pick(AVATAR_HAIRCUTS[lk.style].length || 1) || undefined; // #3470
   lk.beardCut = pick(4); lk.beard = rnd() < 0.15 ? HAIR[pick(HAIR.length)] : null; // #3470 (a cut only counts with a beard it fits, beardCutOf)
   if (child) Object.assign(lk, YOUNG);
-  lk.extras = undefined; for (const e of EXTRAS) if (rnd() < 0.12) lk.extras = setExtra(lk, e.key, pick(e.values.length)); // #3470: a few of the further choices
+  randomExtras(lk, rnd); // #3470: a few of the further choices
   return lk;
 }
 
@@ -870,7 +870,7 @@ function organizeControls() {
   }
   showExtras = addExtras(panels, (key, index, view) => { // #3470
     if (!currentLook) return;
-    currentLook.extras = setExtra(currentLook, key, index); applyAndRefresh(); if (view && !chosenView) setView(view);
+    chooseExtra(currentLook, key, index); applyAndRefresh(); if (view && !chosenView) setView(view);
   });
   customizerEl.querySelectorAll('[data-preview-view]').forEach(b => b.addEventListener('click', () => { chosenView = true; setView(b.dataset.previewView); }));
   customizerEl.querySelector('#avatar-turn').addEventListener('input', (e) => turnTo(Number(e.target.value)));

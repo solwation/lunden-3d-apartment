@@ -17,6 +17,8 @@ const USERS = {
   'src/avatarhaircut.js': 'the chosen hairstyle, colour and length on the game\'s own head (its dye and hat fitting move to Foundry: #3518)',
   'src/avatarhuman.js': 'the game\'s pose, light and fading on the shared person',
   'src/avatarhumanlook.js': 'a player\'s look as Foundry\'s options, and what the release lacks',
+  'src/avataroutwear.js': 'the chosen colour of the outer layer, as a number',
+  'src/avatarwear.js': 'the cloth colours as numbers, and the nearest of the look\'s own',
   'src/avatarwhiskers.js': 'the chosen beard and brows on the game\'s own head (growing them moves to Foundry: #3518)',
   'src/birdmodel.js': 'Foundry\'s birds as two poses a flock is drawn between',
   'src/bestiarymodels.js': 'the duck on its card in the binder',

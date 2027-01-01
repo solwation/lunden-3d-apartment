@@ -27,6 +27,14 @@ const ARM = /^(left|right)(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little
 let modules;
 const people = () => modules ??= Promise.all(['./foundry-people.js', './avatarheadskin.js'].map((name) => import(modelURL(name, import.meta.url).href))).then(([made, skin]) => ({ ...made, lightShader: skin.lightShader })).catch((e) => { modules = undefined; throw e; });
 
+/** #3574: one repeat of a cloth's pattern as a small picture: { width, data } in RGBA, the lowest row first. Colours as numbers; `accent` undefined: Foundry's own second colour. */
+export async function clothPicture(pattern, colour, accent) {
+  const { fabric } = await people(), mesh = new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(3), 3)), new T.MeshBasicMaterial({ color: colour }));
+  fabric(mesh, null, pattern, undefined, accent === undefined ? undefined : new T.Color(accent));
+  const { width, data } = mesh.material.map.image; mesh.material.map.dispose(); mesh.material.dispose(); mesh.geometry.dispose();
+  return { width, data };
+}
+
 // One person at a time; the rest wait their turn.
 let queue = Promise.resolve();
 const pause = () => new Promise((resolve) => setTimeout(resolve, 0));

@@ -640,7 +640,8 @@ chosen, so old saved `lunden.avatar` values and codes stay byte-identical and de
 out-of-range or malformed height rejects the whole code (client and Worker alike). Older cached clients that receive a
 12-digit code fall back to that player's seed look; deploy the Worker before the client.
 
-#3470 may end the code with `_` and two characters per further choice (`src/avatarextras.js`, at most `EXTRAS_MAX` = 100).
+#3470 may end the code with `_` and two characters per further choice (`src/avatarextras.js`, at most `EXTRAS_MAX` = 220).
+#3574's later choices take four, `z` + sign + `I` + value (`zaI3`), because only those two letters were left; an older reader skips both pairs.
 The room carries them in `ay`, beside a valid `av`; the top lists and accounts keep the whole code. Codes without them are unchanged.
 
 #1173 keeps that local/save encoding unchanged. `encodeAvatarWireLook` adds only

@@ -57,9 +57,15 @@ export function liveGrip(p, mesh, side, size) {
     }
   }
 
+  // Fitted grips need the same opposed thumb and spread at the knuckles.
+  // Leave their outer finger joints free to relax instead of straightening them.
+  const spread = new Map()
   for (const finger of fingers) {
     bend(finger, 0)
-    for (const joint of finger.joints) joint.open.copy(joint.turn)
+    for (const joint of finger.joints) {
+      joint.open.copy(joint.turn)
+      if (finger.thumb || joint === finger.joints[0]) spread.set(joint.bone.name, joint.open)
+    }
   }
   let radius, taper
   function gap(points) {
@@ -120,5 +126,5 @@ export function liveGrip(p, mesh, side, size) {
       for (let j = 0; j < 3; j++) chain[j].bone.quaternion.copy(chain[j].turn).slerp(chain[j].open, open)
     }
   }
-  return { fit, apply, gripAt, toGrip }
+  return { fit, apply, gripAt, toGrip, spread }
 }

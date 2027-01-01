@@ -109,6 +109,19 @@ function under({ geometry }, inside) {
   geometry.setIndex(kept)
 }
 
+/** Keeps the skin of the chest inside the cloth, and leaves out what it covers but for a band of `wide` by its openings. */
+function underTop(skin, shirt, wide, mm) {
+  const cloth = vertices(shirt), index = shirt.geometry.index.array, solid = Array.from(index).flatMap(i => cloth[i].toArray()), low = min(...cloth.map(p => p.y)) + 2*wide
+  const edges = rims(index).flat().map(i => cloth[i]).filter(p => p.y > low), points = vertices(skin), { position, normal } = skin.geometry.attributes, way = new Vector3()
+  // The outer edge is sewn to the arms and the neck, so it stays.
+  const fixed = new Set(rims(skin.geometry.index.array).flat())
+  for (const [i, p] of points.entries()) if (!fixed.has(i)) {
+    const gap = hit(solid, p, way.fromBufferAttribute(normal, i).negate())
+    if (gap < 12*mm && hit(solid, p, way.clone().negate()) > 30*mm) p.addScaledVector(way, gap + 2*mm).toArray(position.array, 3*i)
+  }
+  under(skin, i => edges.every(p => p.distanceTo(points[i]) > wide) && hit(solid, points[i], way.fromBufferAttribute(normal, i)) < wide)
+}
+
 /** Sews turned edges on the chosen rims and adds them to the other bindings, so they stay one mesh. */
 function* edge(root, mesh, piece, chosen, { dye, detail, follow, step = .004 }, spent) {
   const points = vertices(piece), part = { position: [], colours: [], uv: [], index: [] }, ties = [], marks = []
@@ -181,6 +194,8 @@ export function* cropTop(root, mesh, { height, detail, pattern, dye }, spent) {
     const gap = hit(skin, p, way.fromBufferAttribute(normal, i).negate())
     if (gap > 5*mm && gap < 50*mm) p.addScaledVector(way, near*(gap - 5*mm)).toArray(position.array, 3*i)
   }
+  if (spent()) yield
+  underTop(root.getObjectByName('Shoulders'), shirt, 50*mm, mm)
   yield* edge(root, mesh, shirt, ring => min(...ring.map(p => p.y)) > low, { dye: pattern === 'two-tone' ? secondYarn(dye) : dye, detail, step: detail === 'low' ? .012 : .004 }, spent)
 }
 

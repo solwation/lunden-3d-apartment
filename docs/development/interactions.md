@@ -522,10 +522,15 @@ extra. Provsidorna i `tools/` och Node-proven använder den lokala figuren om de
 - Redigeraren och den egna spegelbilden får full detalj på dator (`closeUp`). Andra spelare får där mellannivån i ett nät (24 000 trianglar),
   och alla på telefon får låg detalj i ett nät (7 000).
 - Smink är bara för vuxna: fälten göms för barn (`data-adult-only`), och `child()` har inga sådana val.
-- Resten av Foundrys val (#3470) ligger i `look.extras`, 51 stycken i tabellen `EXTRAS` i `src/avatarextras.js`: figur, muskler, hud, skjorta, slips,
+- Resten av Foundrys val (#3470) ligger i `look.extras`, 78 stycken i tabellen `EXTRAS` i `src/avatarextras.js`: figur, muskler, hud, skjorta, slips,
   kavaj, halsduk, strumpbyxor, skor, fler hattar, naglar med mera. Värdena är Foundrys egna, så `humanRecipe` lägger dem bara sist. I koden är de
   en svans `_` med två tecken per val, i rummet fältet `ay`. Äldre klienter läser resten av utseendet. Ett val som saknar sitt villkor
   (slips utan skjorta) sparas men bärs inte. Lägg nya val sist i tabellen och ändra aldrig en bokstav eller ordningen på värden.
+  **Färger och mönster (#3574):** varje plagg har Foundrys 32 färger, de tygmönster Foundry har för plagget och en egen andra färg. Val efter de
+  51 första skrivs med fyra tecken, `z` + eget tecken + `I` + värde, och hoppas över av äldre klienter. `chooseExtra` i `src/avatarwear.js` lägger
+  närmaste av utseendets egna färger och mönster under det nya, så en äldre klient visar något likt. `topColour`, `bottomColour` och
+  `shoeColour` där ger färgen som syns; läs aldrig `look.top` direkt för att rita. `src/avatarclothpicker.js` visar färgerna som rutor och
+  mönstren som små bilder av Foundrys eget tyg (`clothPicture` i `src/avatarhuman.js`) i plaggets färger.
   `src/avatarextrascontrols.js` ritar fälten intill det de hör till. Att ta av tröja eller byxor erbjuds inte.
   Launchern tar bort svansen innan Unreal får koden och sätter tillbaka den när utseendet sparas (#3530).
 - Ljus, gatlampor, egenskugga, väta och avståndstoning läggs på Foundrys material av `light` och `patchDitherLod`.
@@ -533,7 +538,7 @@ extra. Provsidorna i `tools/` och Node-proven använder den lokala figuren om de
 
 Prov: `tools/avatarhuman3542browser.cjs` (egen kropp, sittande och tränade armar, före och efter), `tools/avatarhuman3440.test.mjs` (val, luckor, händer, fötter, ansikte), `tools/avatarhuman3440browser.cjs` (poser och kostnad) och
 `tools/avatarhuman3440game.cjs` (medspelare, spegel, redigerare). De extra valen: `tools/avatarextras3470.test.mjs` och
-`tools/avatarextras3470browser.cjs` ([bilder](../verification/3470/README.md)). Bilder och mått: [verifiering](../verification/3440/figur.md).
+`tools/avatarextras3470browser.cjs` ([bilder](../verification/3470/README.md), [färger och mönster](../verification/3574/README.md)). Bilder och mått: [verifiering](../verification/3440/figur.md).
 
 ## Spelarnas ansikten (#3396–3398)
 

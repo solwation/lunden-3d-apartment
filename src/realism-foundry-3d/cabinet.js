@@ -50,11 +50,11 @@ function notched(w, h, side, low) {
 
 /** A low cabinet in sections side by side, each behind a pair of sliding doors or one hinged door. Returns the root, the doors, the drawers and the shelves. */
 export function cabinet(options = {}) {
-  const { width = 2.451, depth = .37, height = 1.2, doors = 'wood,glass,wood', shelves = 2, plinth = .095, opening = 'slide', base = 'plinth', look = 'flush', hinges = '', shares = '', bare = 0, colour = 'oak', detail = 'high' } = options
+  const { width = 2.451, depth = .37, height = 1.2, doors = 'wood,glass,wood', shelves = 2, plinth = .095, opening = 'slide', hinges = '', bare = 0, colour = 'oak', detail = 'high' } = options
+  let { base = 'plinth', look = 'flush', shares = '' } = options
   if (!inside(width, .6, 3.6) || !inside(depth, .28, .6) || !inside(height, .6, 2.2) || !inside(plinth, .04, .3)) throw RangeError('Check size')
-  if (base !== 'plinth' && opening === 'slide') throw RangeError('Legs need opening: hinge')
   if (!['slide', 'hinge'].includes(opening) || !['plinth', 'legs', 'squareLegs'].includes(base)) throw RangeError('Check opening and base')
-  if (!['flush', 'cover', 'shadow'].includes(look) || (look !== 'flush' && opening === 'slide')) throw RangeError('cover and shadow need opening: hinge')
+  if (!['flush', 'cover', 'shadow'].includes(look)) throw RangeError('Check look')
   if (typeof doors !== 'string' || !/^(wood|glass|open|drawers)(,(wood|glass|open|drawers)){0,3}$/.test(doors)) throw RangeError('Use one of wood, glass, open or drawers per section, e.g. wood,glass,wood')
   if (opening === 'slide' && /open|drawers/.test(doors)) throw RangeError('open and drawers need opening: hinge')
   if (!Number.isInteger(shelves) || !inside(shelves, 0, 5)) throw RangeError('Check shelves')
@@ -62,7 +62,9 @@ export function cabinet(options = {}) {
   const kinds = doors.split(','), section = width/kinds.length, open = section - 2*SIDE, hinge = opening === 'hinge'
   if (typeof hinges !== 'string' || (hinges && (!/^[lr]+$/.test(hinges) || hinges.length !== kinds.length))) throw RangeError('Use l or r per section, e.g. lrr')
   if (!Number.isInteger(bare) || !inside(bare, 0, kinds.length)) throw RangeError('bare is the number of a section without shelves, or 0')
-  if (typeof shares !== 'string' || (shares && (!hinge || !/^\d+(,\d+){0,3}$/.test(shares) || shares.split(',').length !== kinds.length))) throw RangeError('Use one whole number per section, e.g. 2,3, with opening: hinge')
+  if (typeof shares !== 'string' || (shares && (!/^\d+(,\d+){0,3}$/.test(shares) || shares.split(',').length !== kinds.length))) throw RangeError('Use one whole number per section, e.g. 2,3')
+  // Sliding doors have one body, on a plinth and with equal sections.
+  if (!hinge) { base = 'plinth'; look = 'flush'; shares = '' }
   const split = shares ? shares.split(',').map(Number) : kinds.map(() => 1), whole = split.reduce((a, b) => a + b)
   if (hinge ? !split.every(part => inside(width*part/whole, .3, .9)) : !inside(section, .6, 1.2)) throw RangeError(hinge ? 'Each section needs 30 to 90 cm' : 'Each section needs 60 to 120 cm')
   const low = detail === 'low', edge = .0009, root = new T.Group(); root.name = 'Cabinet'

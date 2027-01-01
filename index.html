@@ -760,6 +760,15 @@
     .number-field input { width: 64px; min-height: 44px; box-sizing: border-box; text-align: center; background: #263747; color: #fff; border: 1px solid #7f99b0; border-radius: 6px; font: 600 16px system-ui; appearance: textfield; -moz-appearance: textfield; }
     .number-field input::-webkit-inner-spin-button, .number-field input::-webkit-outer-spin-button { appearance: none; margin: 0; }
     .customizer-select { display: grid; grid-template-columns: minmax(96px, 36%) minmax(0, 1fr); gap: 8px; align-items: center; margin: 6px 0; font: 14px system-ui; }
+    /* #3574: a colour or a pattern: what is chosen, and its choices below when pressed */
+    .customizer-cloth { margin: 6px 0; }
+    .cloth-head { display: grid; grid-template-columns: minmax(96px, 36%) 30px minmax(0, 1fr) 12px; gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: #dbe6f0; font: 14px system-ui; text-align: left; cursor: pointer; touch-action: manipulation; }
+    .cloth-head i { width: 30px; height: 30px; box-sizing: border-box; border-radius: 6px; border: 1px solid rgba(255,255,255,0.35); } .cloth-head i.none { border-style: dashed; background: none; }
+    .cloth-head b { font-weight: 500; color: #fff; overflow-wrap: anywhere; } .cloth-head::after { content: ''; width: 7px; height: 7px; border: solid #b8cde0; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+    .customizer-cloth.open .cloth-head::after { transform: translateY(2px) rotate(225deg); } .cloth-head:hover b { text-decoration: underline; }
+    .customizer-cloth .swatches { padding: 4px 3px 10px; } .customizer-cloth .swatches[hidden], .customizer-section .swatches button[hidden] { display: none; }
+    .customizer-section .swatches button.cloth { width: 48px; height: 48px; border-radius: 8px; }
+    .customizer-section .swatches button.plain { width: auto; border-radius: 20px; padding: 0 12px; background: rgba(255,255,255,0.08); color: #fff; font: 600 13px system-ui; }
     .customizer-select select { min-width: 0; width: 100%; min-height: 44px; background: #263747; color: white; border: 1px solid #7f99b0; border-radius: 6px; font: 14px system-ui; padding: 6px; }
     .customizer-face-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
     .customizer-face-heading h3 { margin: 0; }

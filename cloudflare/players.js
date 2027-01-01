@@ -111,7 +111,7 @@ export const PLAYERS = {
   monthlyCap: 800_000, // billed requests per calendar month; Workers Paid includes 1 000 000 (price list, verify), so the room stays below it
   msgPerRequest: 20,   // incoming WebSocket messages per billed request (price list, verify)
   maxPlayers: 30,      // sockets at once (*guess*: plenty for a family game)
-  maxBytes: 640,       // per message (#1648: was 256; #3470: was 512, now with `ay`, at most 100 characters). A typical state is ~45 bytes, but the widest one cleanState accepts (every optional field at its maximum, ax 60 characters) is ~293, which the old limit silently dropped (the sender froze for the others); 512 keeps >200 bytes for new fields (cloudflare/statesize.test.mjs). Billing counts messages, not bytes, and perSecond bounds the traffic, so this costs nothing; an old Worker (256) still accepts every normal state
+  maxBytes: 768,       // per message (#1648: was 256; #3470: was 512, #3574: was 640, with `ay`, now at most 220 characters). A typical state is ~45 bytes, but the widest one cleanState accepts (every optional field at its maximum, ax 60 characters) is ~293, which the old limit silently dropped (the sender froze for the others); 512 keeps >200 bytes for new fields (cloudflare/statesize.test.mjs). Billing counts messages, not bytes, and perSecond bounds the traffic, so this costs nothing; an old Worker (256) still accepts every normal state
   perSecond: 6,        // messages per connection and second (the client sends at most 5)
   strikes: 5,          // seconds over perSecond (one forgiven per calm second) before the socket is closed
   idleMs: 60_000,      // no message / heartbeat for this long: closed

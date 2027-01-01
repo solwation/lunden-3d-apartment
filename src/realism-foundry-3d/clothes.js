@@ -21,26 +21,67 @@ export const vertices = mesh => {
 const repeat = pattern => pattern === 'marl' ? .08 : pattern === 'stripes' ? .038 : .06
 const lightness = base => .3*base.r + .55*base.g + .15*base.b
 export const secondYarn = base => lightness(base) > .2 ? base.clone().multiplyScalar(.42) : base.clone().lerp(new Color(.8, .78, .7), .7)
-function fabric(mesh, sleeves, pattern, laid) {
-  const base = mesh.material.color, light = lightness(base), alt = secondYarn(base)
+// One 60 mm repeat. Each function returns the fraction of the second yarn.
+// Integer cycles and staggered centres keep opposite edges of the tile alike.
+const phase = x => x - Math.floor(x)
+const spot = (u, v, flower) => {
+  const x = phase(2*u + .5*Math.floor(2*v)) - .5, y = phase(2*v) - .5
+  const r = Math.hypot(x, y)
+  return +(flower ? r > .06 && r < .19 + .08*Math.cos(5*Math.atan2(y, x)) : r < .18)
+}
+export const motifs = {
+  pinstripes: u => +(phase(4*u) < 1/16),
+  'wide-stripes': (u, v) => +(v < .5),
+  'vertical-stripes': u => +(phase(2*u) < .5),
+  gingham: (u, v) => .5*(+(phase(3*u) < .5) + +(phase(3*v) < .5)),
+  tartan: (u, v) => {
+    const thread = t => t < .04 || Math.abs(t - .67) < .025 ? 1 : t > .12 && t < .42 ? .62 : 0
+    return .65*Math.max(thread(u), thread(v)) + .35*Math.min(thread(u), thread(v))
+  },
+  houndstooth: (u, v) => {
+    const x = phase(3*u), y = phase(3*v)
+    if (x < .5 && y < .5) return 1
+    if (x >= .5 && y >= .5) return 0
+    return +(phase(4*(x - y)) < .5)
+  },
+  herringbone: (u, v) => .15 + .7*(phase(8*v + 4*Math.abs(phase(4*u) - .5)) < .5),
+  'polka-dots': (u, v) => spot(u, v, false),
+  flowers: (u, v) => spot(u, v, true),
+  camouflage: (u, v) => {
+    const wave = t => Math.sin(turn*t)
+    const field = wave(u + v + .28*wave(2*v)) + wave(2*u - v + .22*wave(3*u + v)) + .4*wave(4*u + 3*v)
+    return field < -.65 ? 0 : field < .55 ? .42 : 1
+  }
+}
+export const fabricPatterns = ['plain', 'stripes', 'checks', 'marl', ...Object.keys(motifs)]
+export const topPatterns = [...fabricPatterns, 'two-tone', 'colour-block']
+
+export function fabric(mesh, sleeves, pattern, laid, accent) {
+  const base = mesh.material.color, light = lightness(base), alt = accent ?? secondYarn(base)
   const marl = pattern === 'marl', size = marl ? 128 : 64, period = repeat(pattern)
   const data = new Uint8Array(4*size*size), colour = new Color(), grey = new Color(light, light, light)
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = (x + .5)/size, v = (y + .5)/size
-    if (marl) {
+    if (Object.hasOwn(motifs, pattern)) {
+      colour.copy(base).lerp(alt, motifs[pattern](u, v))
+    } else if (marl) {
       // Whole cycles across the tile so its opposing edges agree.
       const a = Math.sin(turn*(11*u + 8*v) + 1.3)*Math.sin(turn*9*v + .4)
       const b = Math.sin(turn*(10*u - 15*v) + 2.1)*Math.sin(turn*11*v + 1.1)
-      colour.copy(base).lerp(grey, .3).multiplyScalar(1 + .45*(.6*a + .4*b))
+      colour.copy(base).lerp(accent ?? grey, .3).multiplyScalar(1 + .45*(.6*a + .4*b))
     } else if (pattern === 'checks') {
       const row = v < .3, column = u < .3
       colour.copy(base).lerp(alt, row || column ? .62 : 0).multiplyScalar(row && column ? .72 : 1)
-    } else colour.copy(v < .5 ? alt : base)
+    } else colour.copy(v < (pattern === 'colour-block' ? .22 : .5) ? alt : base)
     colour.convertLinearToSRGB()
     data.set([byte(colour.r), byte(colour.g), byte(colour.b), 255], 4*(y*size+x))
   }
   for (const piece of sleeves ? [mesh, sleeves] : [mesh]) {
-    const uv = laid ?? vertices(piece).flatMap(p => [p.x/period, p.y/period])
+    // Use a single rest-space projection across the sewn waist for new prints.
+    // Tilt the second axis along the foot so the print covers the toe box.
+    const flat = Object.hasOwn(motifs, pattern) ? undefined : laid
+    const pitch = piece.name === 'Shoes' ? .85 : 0
+    const uv = flat ?? vertices(piece).flatMap(p => [p.x/period, (p.y - pitch*p.z)/period])
     piece.geometry.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2))
   }
   mesh.material.color.set(0xffffff)
@@ -54,8 +95,8 @@ function fabric(mesh, sleeves, pattern, laid) {
 // The sleeves of a two-tone top in its second colour. One coordinate runs across the seam at the shoulder,
 // so the seam stays sharp however coarse the cloth is, and every vertex keeps its place and its bones.
 const acrossSeam = 130
-function twoTone(shirt, sleeves, mm) {
-  const base = shirt.material.color.clone(), alt = secondYarn(base), size = 128, data = new Uint8Array(4*4*size), colour = new Color()
+function twoTone(shirt, sleeves, mm, accent) {
+  const base = shirt.material.color.clone(), alt = accent ?? secondYarn(base), size = 128, data = new Uint8Array(4*4*size), colour = new Color()
   for (let i = 0; i < 4*size; i++) {
     const x = i%size - size/2
     colour.copy(x < 0 ? base : alt).multiplyScalar(x === 0 || x === -1 ? .5 : x === 1 || x === -2 ? .8 : 1).convertLinearToSRGB()
@@ -887,7 +928,7 @@ export function* bindRim(part, ties, piece, points, ring, { dye, detail, width, 
 // Fold back each raw opening onto the garment along its local tangent plane.
 // Use a single draw for all turned edges. The duplicated last column closes
 // the stitch repeat without changing the source cut or splitting its weights.
-export function* bindEdges(root, mesh, { top, sleeves, pattern, jacket, height, trousers, trouserDetail, detail, tank, shorts, loose, shoeStyle, fittedSocks }, stored, tucked, spent, tuckedTrousers = false) {
+export function* bindEdges(root, mesh, { shirtYarn, top, sleeves, pattern, jacket, height, trousers, trouserDetail, detail, tank, shorts, loose, shoeStyle, fittedSocks }, stored, tucked, spent, tuckedTrousers = false) {
   const size = height/1.75, thread = [], cuffs = [], swing = []
   const legs = root.getObjectByName('Trousers'), shirt = root.getObjectByName('Shirt')
   const cover = shirt && !tuckedTrousers ? Math.min(...vertices(shirt).map(p => p.y)) : Infinity
@@ -927,7 +968,7 @@ export function* bindEdges(root, mesh, { top, sleeves, pattern, jacket, height, 
       if (name === 'Shirt' && ring !== bottom && !(top === 't-shirt' || top === 'long-sleeve' && centre.y === highest)) continue
       // At room distance the trousers end just above the shirt's hem.
       if (name === 'Trousers' && shirt && !tuckedTrousers && detail === 'low' && centre.y === highest) continue
-      const dye = name === 'Shirt' && pattern === 'two-tone' && ring !== bottom && centre.y < highest ? secondYarn(piece.material.color) : piece.material.color
+      const dye = name === 'Shirt' && pattern === 'two-tone' && ring !== bottom && centre.y < highest ? shirtYarn ?? secondYarn(piece.material.color) : piece.material.color
       // The short leggings curve sharply over a low shoe. Scale their binding
       // to the leg and offset the thread so it clears the bend.
       const ankle = name === 'Trousers' && centre.y < highest && tucked && shoeStyle === 'leather'
@@ -994,7 +1035,7 @@ export function tuckWaist({ geometry }, depth) {
 }
 
 /** Hangs the cut skirt on the figure, in one piece with its hem. Returns what skirtHanger needs to know of the cut. */
-export function* sewSkirt(mesh, skirt, { name, dye, pattern, low, follow, seat, coat }, spent) {
+export function* sewSkirt(mesh, skirt, { name, dye, pattern, accent, low, follow, seat, coat }, spent) {
   const part = yield* skirtSurface(skirt, { low, follow, seat, coat, period: repeat(pattern) }, spent)
   const piece = yield* mesh(coat ? 'Coattails' : 'Skirt', { position: part.position, index: part.index, colours: part.tones.flatMap(t => [t, t, t]) },
     { name, color: dye, roughness: coat ? .88 : .84, side: DoubleSide }, part.tie, 1)
@@ -1004,7 +1045,7 @@ export function* sewSkirt(mesh, skirt, { name, dye, pattern, low, follow, seat, 
     const normal = piece.geometry.attributes.normal
     skirt.edge.forEach(([, , n], i) => normal.setXYZ(part.seam + i, n.x, n.y, n.z))
   }
-  if (pattern !== 'plain') fabric(piece, null, pattern, coat ? undefined : part.uv)
+  if (pattern !== 'plain') fabric(piece, null, pattern, coat ? undefined : part.uv, accent)
   return part.keep
 }
 
@@ -1058,7 +1099,7 @@ function* necking(skin, index, rim, mm, spent) {
 }
 
 /** The jacket over the shirt, in the shirt's own surface. `coarse` is the shirt's triangles for room distance. */
-function* wearJacket(root, { jacket, bottom: lower, tails, jacketPattern, pocketSquare: square, lapelFlower: flower, top, detail }, mesh, { shirt, points, cut, arms, ties, coarse, leans, dye, pocketSquareDye, facing, vest, mm }, spent) {
+function* wearJacket(root, { jacket, bottom: lower, tails, jacketYarn, jacketPattern, pocketSquare: square, lapelFlower: flower, top, detail }, mesh, { shirt, points, cut, arms, ties, coarse, leans, dye, pocketSquareDye, facing, vest, mm }, spent) {
   const low = detail === 'low', front = frontOf(jacket, cut, mm), blazer = jacket !== 'zip', part = new Cut(), { normal } = shirt.geometry.attributes
   const normals = points.map((_, i) => new Vector3().fromBufferAttribute(normal, i)), at = new Map(points.map((p, i) => [p, i]))
   if (tails) front.seam = tails.waist
@@ -1073,7 +1114,7 @@ function* wearJacket(root, { jacket, bottom: lower, tails, jacketPattern, pocket
   if (blazer && square !== 'none') breastWelt(part, { shell, points: part.points.slice(), front, low, mm })
   const tie = tied(ties)
   const piece = yield* mesh('Jacket', part, { name: blazer ? 'suiting' : 'cotton', color: dye, ...jacketMaterial }, i => tie(part.anchors[i]), 1)
-  if (jacketPattern !== 'plain') fabric(piece, null, jacketPattern)
+  if (jacketPattern !== 'plain') fabric(piece, null, jacketPattern, undefined, jacketYarn)
   if (tails) tails.edge = front.edge.map(i => [part.points[i], tails.first !== undefined && tie(part.anchors[i]), new Vector3().fromBufferAttribute(piece.geometry.attributes.normal, i)])
   const paint = !tails && (yield* hang(root, piece, part.points, bottom, 'hem', null, 180*mm, spent))
   const metal = new Cut()
@@ -1212,7 +1253,7 @@ export function* dressHuman(root, { top, sleeves: length, jacket, pattern, ...o 
     if (buttoned || top === 'polo') {
     if (buttoned && o.tie !== 'none') fit = { skin, index: skinIndex ?? body.geometry.index.array, length: o.neck, wing: o.collar === 'wing', snug: jacket === 'zip', flat: !!leans, anchors: new Map() }
     const bind = p => fit?.anchors.has(p) ? weightedTies(body, fit.anchors.get(p)) : shirtTies(p)
-    yield* trim(mesh, 'Tailoring', buttoned ? 'poplin' : 'rib knit', bind, part => tailoring(part, index, points, { ...cut, sleeves: jacketed ? [] : cut.sleeves, sleeveDye: pattern === 'two-tone' ? secondYarn(dye) : dye }, dye, mm, buttoned, detail === 'low', spent, tuck, jacket === 'zip', fit, buttoned && o.shirtButtons === 'studs', leans), follow)
+    yield* trim(mesh, 'Tailoring', buttoned ? 'poplin' : 'rib knit', bind, part => tailoring(part, index, points, { ...cut, sleeves: jacketed ? [] : cut.sleeves, sleeveDye: pattern === 'two-tone' ? o.shirtYarn ?? secondYarn(dye) : dye }, dye, mm, buttoned, detail === 'low', spent, tuck, jacket === 'zip', fit, buttoned && o.shirtButtons === 'studs', leans), follow)
     if (under) mark(root.getObjectByName('Tailoring'), vertices(root.getObjectByName('Tailoring')).map(under))
     if (buttoned) {
       // A sharp bend compresses skin and cloth differently. Omit only the
@@ -1250,7 +1291,7 @@ export function* dressHuman(root, { top, sleeves: length, jacket, pattern, ...o 
   }
   if (spent()) yield
   if (christmas) christmasKnit(shirt, sleeves, dye, mm)
-  else if (pattern === 'two-tone') twoTone(shirt, sleeves, mm)
-  else if (pattern !== 'plain') fabric(shirt, sleeves, pattern)
+  else if (pattern === 'two-tone') twoTone(shirt, sleeves, mm, o.shirtYarn)
+  else if (pattern !== 'plain') fabric(shirt, sleeves, pattern, undefined, o.shirtYarn)
   return fit?.throat
 }

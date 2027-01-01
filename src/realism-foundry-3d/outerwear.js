@@ -26,7 +26,7 @@ function along(points, t) {
 
 /** From the cut to the frame of a grip, where X runs down the cloth and Y towards the viewer. */
 export const cutFrame = new Matrix4().set(0, -1, 0, 0,  0, 0, 1, 0,  -1, 0, 0, 0,  0, 0, 0, 1)
-class Cut extends Form {
+export class Cut extends Form {
   sway = []
   /** How far the vertices added since the last call swing, by their height, and with which loose end. */
   hang(weight, end = () => 1) {
