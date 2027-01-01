@@ -493,6 +493,25 @@ huvudbenet i Lundens kropp. Blinkning, blick och mun styrs per figur. Mobilen an
 Testerna finns i `tools/olofnametest.mjs`, `tools/olofportrait3324browser.cjs`, `tools/oloface3401browser.cjs` och `tools/olofname2218browser.cjs`.
 Personligt innehåll, förs inte till den publika versionen.
 
+## Foundrys gemensamma figur (#3440)
+
+`?figur=foundry` ritar spelarna med Foundrys `human()` och `child()` i stället för den lokala figuren. Utan flaggan är inget ändrat och inget
+extra hämtas. Flaggan blir standard när Foundry har de plagg som saknas.
+
+- `src/avatarhumanlook.js` `humanRecipe(look)` översätter figurkoden till Foundrys val. `gaps` namnger allt som släppet inte kan visa. Har
+  utseendet en enda lucka används den lokala figuren hel, så ingen förlorar ett val. Lägg inte till en ersättning här: lös luckan i Foundry.
+- `src/avatarhuman.js` bygger personen i bitar om 5 ms (en i taget) och fäster den på `avatar.object`. Lundens skelett är kvar som det som
+  poseras. `Follower` sprider bålens vridning över ryggraden och löser armar och ben på nytt med personens egna längder, så att handleder
+  och sulor hamnar där spelet satte dem. `poseOlof` anropar `avatar.human.sync()` sist.
+- Den lokala figuren ligger kvar osynlig för träffar och ritas i förstapersonskroppen, Spindelmannendräkten, med pumpade armar och för
+  telefonen i handen (`AvatarHuman.worn` och `drawn`).
+- Redigeraren och den egna spegelbilden får full detalj på dator (`closeUp`). Andra spelare och alla på telefon får låg detalj i ett nät.
+- Ljus, gatlampor, egenskugga, väta och avståndstoning läggs på Foundrys material av `light` och `patchDitherLod`.
+- `bash tools/build-people.sh` bygger `src/foundry-people.js` ur de låsta filerna. Kontrollera med `--check`.
+
+Prov: `tools/avatarhuman3440.test.mjs` (val, luckor, händer, fötter, ansikte), `tools/avatarhuman3440browser.cjs` (poser och kostnad) och
+`tools/avatarhuman3440game.cjs` (medspelare, spegel, redigerare). Bilder och mått: [verifiering](../verification/3440/figur.md).
+
 ## Spelarnas ansikten (#3396–3398)
 
 Övriga spelare använder ett [gemensamt grundhuvud](../../models/ATTRIBUTION.md#gemensamma-avatarhuvuden).
@@ -794,21 +813,16 @@ src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focu
                        furniture, including layouts saved before #475.
                        Whole-layout reset also asks for confirmation, writes every registered home pose atomically, and rejects a changed global revision (#481).
                        tools/rearrangeresettest.html covers both confirmations, cancellation, followers and all-room reset.
-                       Physical bounds ignore Ambilight; the TV targets support surfaces and follows BYÅS in the same saved batch, repairing legacy sunk TV poses on load (#478, tools/rearrangetvtest.html). Browser tests: tools/rearrangetest.html, tools/rearrangefollowtest.html;
+                       Physical bounds ignore Ambilight; the TV targets support surfaces and follows the TV bench in the same saved batch, repairing legacy sunk TV poses on load (#478, tools/rearrangetvtest.html). Browser tests: tools/rearrangetest.html, tools/rearrangefollowtest.html;
                        Pendants (#1106, src/pendants.js): `piece.place` moves them along their own room's ceiling (aim at the
                        ceiling or the floor below; walls, other rooms and the stair opening refused), Höj/Sänk, the wheel or
                        PgUp/PgDn change the height within LIGHTING.pendantMove (lowest point ≥ 1.4 m, *guess*); the pose's y is the
                        hanging part's height, so older layouts need no new field. tools/pendanttest.html.
                        Wine racks use wall placement with their detached bottles; SYMFONISK lamps/speakers use support surfaces like the TV (#482).
                        tools/rearrangeplacementtest.html verifies wall rotation, bottle followers, sill/table placement and reload.
-                       #1569: a piece with `userData.variant` (only Olof's desk) gets a shape button, "Gör till hörnskrivbord" /
-                       "Gör till rakt skrivbord", in the menu (§ / Meny, for the aimed or selected piece) and in the edit panel while it
-                       is selected (touch). `toggleVariant` cancels a preview, refuses a shape whose footprint would cross a wall where
-                       the piece stands, and writes the choice as one revision-checked `materials` patch (surface `variant`); both
-                       resets put the default shape back in the same write. #2224: the desk became the Berdi secretary, which has no
-                       `userData.variant`, so no piece shows the shape button now (the generic code stays; tools/tillydeskvarianttest.cjs is retired).
-                       #1582: V toggles the selected/aimed piece's shape via `toggleVariant` (main.js keydown, only when the piece has a variant); each
-                       `#rearrange-help` button has `data-key` shown as a CSS `::after` label, hidden under `body.touch`; V is added to the keyboard hint.
+                       #1569, #3508: Olof's desk has the two shapes Rakt and Hörn; they are chosen in Konfigurera (#3484) and saved as
+                       the surface `variant`. #1582: each
+                       `#rearrange-help` button has `data-key` shown as a CSS `::after` label, hidden under `body.touch`.
                        #1568: Tilly's basketball holder (`ball.holder`, src/basket.js `basketHolderFrame`) is a wall piece (`picture: true`, id
                        `f-basketholder-1-0.2-0-0`, pushed to `world.furniture.movable` in src/main.js before `new Rearrange`, type `basketholder`) placed
                        like a poster: origin on the wall, local +z out. The ball's home is local to the holder (`homeParent`/`local`, `Basketball.goHome`
@@ -1052,6 +1066,7 @@ src/avatar.js          the players' avatars (#705): a neutral human figure on Ol
 Own-body visibility and garment contours (#2211): `Ghost` marks its actual body mesh `noDetail` both at creation and look replacement. It is positioned after static detail collection, so a cached layer-7 decision at the initial origin must not hide it until the eye moves. Existing Ghost visibility/far-LOD owns dynamic bodies; static furnishings retain their normal culling. `fabricLight` multiplies the existing grazing sheen by N·V so its broad highlight fades at the exact silhouette instead of outlining torso/arms/trousers. Camera/head/arm clipping, alpha-to-coverage, skin/hair/metal effects and the authored light trainers' soles are unchanged. [Cause, source hashes and inspected actual-app/component views](../verification/2211/README.md).
 
 When a mirror renders the already posed first-person body, it draws the full avatar at the player’s feet. The main camera regains its standing or crouching offset and its 12 cm clipping distance after the pass, including early exits (#2263).
+The nested render uploads bone matrices at the mirror position. `Ghosts.afterMirror` refreshes the skeleton after restoring the offset because Three.js already collected the main draw list. Otherwise a mirror refresh moves the shirt 20 cm forward for a frame. The first-person pass also cancels forward lean beyond the crouch pose so that accelerating cannot put the collar in front of the eye. The mirror retains the full lean. `tools/self2211test.mjs` checks both restorations (#3509).
 
 Outer layer (#2147): the customizer's Kläder panel chooses `outer` (0 none / 1 jacket / 2 coat) and `outerMode` (0 automatic / 1 always on). The choice shares the top's look tag `m` as `cut + 3 × (outer + 3 × outerMode)` (decoder in `decodeLookExt`, `AVATAR_OUTERWEAR` and `outerValue` in config.js); an older client reads only m0–m2, skips the value and shows the base top (T-shirt). Whether it is worn now is never sent: `src/avataroutwear.js` (`stepOuter`, `outerWeather`, `wornLook`, `outerColour`; tunables `AVATAR_OUTERWEAR`, all *guess*) derives it per figure in `Ghost.updateOuter` from `wetEnv` (`temp` below `coldBelow` 10 °C, or rain / snow / hail above `rainMin`, in the open; taken off `takeOffDelay` 4 s after going indoors, or above `warmAbove` 13 °C and dry) and rebuilds the body only when it goes on or off (`setAvatarLook` keeps wetness and idle). Worn = the shared geometry's top model `cut` 3 (zip jacket: hem 7.5 cm lower, collar, front zip strip) or 4 (coat: A-line skirt to mid-thigh, open front edge showing a dark lining, wide open collar), long sleeves, its own palette colour (`outerColour`, picked by the top's colour) in the top region, so seams (`seamLook`: plain hem at the layer's hem), cloth folds (`clothKinds`: sweater), wet / snow, hem sway and the Spider suit atlas apply as for the top. The customizer's mirror preview (`AvatarPreview.draw`) and our mirror image while the customizer is open (`Ghost.outerPreview`, set by main.js) always show the chosen layer. Cost: one more top model in the geometry cache (jacket ~+100, coat ~+200 triangles over the hoodie, no new draw call or texture). Known limit: the coat's hem lies on the torso bone, so a long stride can put a thigh through its front (the open front edge hides most of it). Checks: `node --test tools/avatarouterweartest.mjs`; `node --test tools/ghostposecollecttest.mjs` (#2463: a body rebuilt by `updateOuter` in the middle of `Ghost.animate` still collects a pose instead of handing `poseOlof` an undefined one); `tools/browsertest.sh node tools/avataroutweartest.cjs SITE OUT` (component page `tools/avataroutwear.html`) and `tools/avatarouterweargamebrowser.cjs SITE docs/verification/2147` (real app: customizer choice, own body outdoors in snow, doorway and indoors).
 
@@ -1144,6 +1159,10 @@ src/power.js           the power cut (#604, POWER): the fuse box in the open EL/
 src/drawing.js         crayon drawing on the paper on the Sovrum 3 desk (DRAWING): canvas texture, drawing mode
                        (view down, pointer free, palette #draw-panel, 1–9, E/Esc back), saved in localStorage;
                        "Ta teckningen" / T takes the sheet into the hand (a blank one stays), E on the desk puts it back
+                       #3503: `lieOn(desk)` makes the sheet a child of its desk (main.js, before the saved layout is applied), so a
+                       move, a turn, Förrådet, the preview and F take it along; `spot` = where it is in the world (never
+                       `paper.position`), and the drawing view follows it. Drawing ends if someone puts the desk away.
+                       Tests: src/drawing.test.mjs, tools/deskpaper3503browser.cjs
 src/posters.js         drawings taped up (#176): HeldDrawing (the sheet in the hand, shares setHeld) and Posters — E on a
                        wall (near a wall outline, or a material with userData.poster) / the fridge or
                        freezer door (child of the door, swings with it) tapes it up if the whole sheet lies flat on one
@@ -1343,7 +1362,7 @@ Top-right segmented badge (#582, unified by #707): `#hud-top` holds only the pau
   path, so a walk just fails and a sprint clears it (3.2 m/s in the original #696 proof, now4.8 m/s outdoors); the suit's jump walks over it. The path is the
   body's radius on both sides + its 0.44 m depth). Space is always `preventDefault`ed in play (it never scrolls
   or presses a focused button) and the Space that stands you up from a seat is no jump.
-  #693, #699: landing on low things (`STAND_ON` in config.js: sofa, armchair, ottoman and the BYÅS TV bench at 0.45 m, the IDANÄS bed 0.64 m (+ a rug's few cm), Tilly's daybed 0.59 m; the courtyard's benches 0.46 m; #701 the patio lounge's seat cushions 0.42 m and its slatted table 0.40 m, the courtyard's four raised beds 0.5 m; #702 the living room's coffee table 0.47 m): the plain
+  #693, #699: landing on low things (`STAND_ON` in config.js: sofa, armchair and ottoman at 0.45 m, the TV bench 0.74 m, the IDANÄS bed 0.64 m (+ a rug's few cm), Tilly's daybed 0.59 m; the courtyard's benches 0.46 m; #701 the patio lounge's seat cushions 0.42 m and its slatted table 0.40 m, the courtyard's four raised beds 0.5 m; #702 the living room's coffee table 0.47 m): the plain
   jump reaches them, the suit's jump goes far above; tables (0.75 m), shelves, walls and fences are no platforms (a wall keeps its
   plain collision). Only a footprint rectangle without `solid: true` is standable (#699): the builders mark the sofa's / armchair's
   backrest strip and arms (`seatRects`), the bed's headboard and the daybed's back and ends `solid` (walls as before; the daybed is
@@ -2459,8 +2478,7 @@ E/touch on each of the seven registered computers, within `COMPUTER_MEDIA.reach`
 Olof's desk corner in Sovrum 4 (#1566) is the seventh: its landscape monitor is the
 app screen, and the Batman chair is the ordinary seat in front of it; its screens, case
 RGB and LED strip follow the same power snapshot (#1576, `src/tillydesk.js` `deskPower`).
-Since #2224 it stands in a closed Berdi secretary: E/touch on the flap opens it, after which the monitors
-are the computer's E target as before ([furniture](furniture.md#tillys-personal-desk-corner-1557-berdi-secretary-since-2224)).
+E/touch anywhere on the desk reaches the computer ([furniture](furniture.md#tillys-personal-desk-corner-1557)).
 All start off: the first interaction requests shared power-on without opening a modal;
 the next opens app selection. Walking near or sitting in a gaming/bunk chair never
 powers a registered station on. The laptop keyboard toggles shared power, and every
@@ -2944,7 +2962,7 @@ materials are chosen; the menu's own material library, its corner/loft buttons a
 - `configureview.js`: the view. The game's renderer draws the piece alone, in tiles, only when something changed; the flat is not drawn
   meanwhile.
 - Check: `node --test tools/piececonfig.test.mjs cloudflare/materialcatalog.test.mjs` and
-  `CLOUD=http://localhost:8145 node tools/configure3484browser.cjs http://localhost:8137 OUT [sofa|shared|all|phone]`.
+  `CLOUD=http://localhost:8145 node tools/configure3484browser.cjs http://localhost:8137 OUT [sofa|desk|shared|all|phone]`.
 
 ## Riding into a wall (#3474)
 

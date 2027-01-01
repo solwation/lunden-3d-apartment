@@ -1058,6 +1058,8 @@ function showItemGhost(item) {
   placeGhost.visible = false; // (the ring only for things without a ghost)
 }
 const drawing = new Drawing(scene, camera); // crayons on the paper on the desk in Sovrum 3 (#93)
+const drawingDesk = world.furniture.movable.find((p) => p.item.type === 'alex' && p.level === DRAWING.level);
+if (drawingDesk) drawing.lieOn(drawingDesk.object); // #3503: it goes where the desk goes
 const measure = new Measure(scene, camera, [world.object, core.object, garage.object, garage.door.object, garage.parkObject], document.getElementById('measure'));
 const measureBtn = document.getElementById('measure-btn');
 const measureHelp = document.getElementById('measure-help');
@@ -2904,7 +2906,7 @@ const billiardCues = playroom.cueRack.makeCues(scene, camera, playroom.billiards
 playroom.billiards.hasCue = () => !!heldItem()?.isBilliardCue;
 holdables.push(miele); // Miele in your arms (#328): not a loose item (she is the cat)
 if (fries) holdables.push(fries.bag); // the bag of fries in the freezer (#301): like the milk, not hidden with F, only sent home
-world.looseItems.push(life.group, fruit.group, ...cups.cups.map((c) => c.model), drawing.paper, calendar.object, ...posters.groups, ...(fish ? [fish.object] : [])); // the cups and the paper go with F too // the toys go with the furniture (F; the cat binder is part of the coffee table)
+world.looseItems.push(life.group, fruit.group, ...cups.cups.map((c) => c.model), ...(drawingDesk ? [] : [drawing.paper]), calendar.object, ...posters.groups, ...(fish ? [fish.object] : [])); // the cups and the paper go with F too // the toys go with the furniture (F; the cat binder is part of the coffee table)
 try { if (localStorage.getItem('lunden.furniture') === '0') toggleFurniture(false); } catch { /* ignore */ }
 document.getElementById('furniture-btn').addEventListener('click', () => toggleFurniture());
 
@@ -2925,7 +2927,7 @@ world.furniture.movable.push(ball.holderMovable());
 world.furniture.movable.push(...plantPieces(sillPots, things, world.furniture.movable)); // #3492: every pot plant
 for (const piece of world.furniture.movable) {
   if (piece.item.type === 'bunk') installLoft(piece, world, lowMemory ? 'low' : 'high');
-  else if (CONFIG_IDS.includes(piece.id)) installShape(piece, world, (made) => { lights.wash?.patch(made); visitLights.wash?.patch(made); }); // #3484
+  else if (CONFIG_IDS.includes(piece.id) && !piece.object.userData.variant) installShape(piece, world, (made) => { lights.wash?.patch(made); visitLights.wash?.patch(made); }); // #3484
 }
 const rearrange = new Rearrange({ scene, camera, world, player, life, marks, materialOnly: [...curtainMaterialTargets, ...towelMaterialTargets],
   carryables: () => [...holdables, ...cups.cups, ...life.views.values(), fruit.carryable, ...fruit.placed],
@@ -2933,6 +2935,7 @@ const rearrange = new Rearrange({ scene, camera, world, player, life, marks, mat
   busy: () => (heldItem() ? 'Lägg ifrån dig det du håller först.' : rest.active ? 'Res dig först.' : drawing.active ? 'Avsluta teckningen först.' : !world.furnitureOn ? 'Visa möblerna med F först.' : ''),
   changed: (changes) => {
     if (rest.active && changes.some(({ p }) => p.object === rest.target?.pickable)) standUp();
+    if (drawing.active && !shown(drawing.paper)) endDraw('Escape'); // #3503: someone put the desk away
     quietStored();
     shadowState.hold = 1.5;
     lights.wash.relocate(new Set(world.lamps.flatMap((s) => s.lamp?.room.lamps ?? [])));

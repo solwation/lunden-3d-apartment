@@ -9,7 +9,8 @@ namespace Lunden.Launcher.Tests;
 /// (furniture-shapes.json "codes" and "samples": src/piececonfig.js and src/foundry-sofa.js themselves).</summary>
 public sealed class FurnitureShapeTests
 {
-    const string Sofa = "f-sofa-0-4.09-11.615-0-0", Armchair = "f-armchair-0-0.78-8.38-0-0", Bunk = "f-bunk-1-0.7-1.52-0-0";
+    const string Sofa = "f-sofa-0-4.09-11.615-0-0", Armchair = "f-armchair-0-0.78-8.38-0-0", Bunk = "f-bunk-1-0.7-1.52-0-0",
+        Desk = "f-tillydesk-1-2.292-9.43-0-0";
     static readonly FurnitureShape Web = FurnitureShape.Web;
     static readonly string[] MeshKinds = [.. Web.Meshes.Select(mesh => mesh.Kind)];
 
@@ -103,6 +104,19 @@ public sealed class FurnitureShapeTests
     }
 
     [Fact]
+    public void TheDeskForACornerIsWholePartsInTheirPlaces()
+    {
+        Assert.Null(Web.UnrealRow(Desk, "original"));
+        var row = Web.UnrealRow(Desk, "corner")!.Split('\t');
+        Assert.Equal(11, row.Length);
+        Assert.Equal(Enumerable.Range(0, Web.Desk.Parts).SelectMany(i => new double[] { i, 0, 0, 1, 1 }), Numbers(row[3]));
+        Assert.Equal(["", "0", "", "", ""], row[4..9]);
+        Assert.Equal([0, 9.25, 78, 42.25, 0, 14.5, 70, 30.5], Numbers(row[9])); // the whole desk, then what a rug has to hold
+        Assert.Equal([0, 39.5, 70, 5.5], Numbers(row[10])[..4]);                 // src/config.js TILLY_DESK.corner.footprint
+        Assert.Equal(4 * Web.Desk.Footprint.Length, Numbers(row[10]).Length);
+    }
+
+    [Fact]
     public void TheGameGetsTheShapeBeforeTheChoiceThatShowsIt()
     {
         using var state = JsonDocument.Parse("""{"revision":9,"materialVersion":1,"pieces":{},"materials":{"SOFA":{"variant":{"choice":"chaise=left","revision":8},"textile":{"choice":"upholstery-sand","revision":7}},"CHAIR":{"variant":{"choice":"width=9","revision":6}}}}""".Replace("SOFA", Sofa).Replace("CHAIR", Armchair));
@@ -120,7 +134,8 @@ public sealed class FurnitureShapeTests
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(folder.FullName, "tools", "unreal-engine", "furniture-shapes.json"))) folder = folder.Parent!;
         string file = Path.Combine(folder.FullName, "tools", "unreal-engine", "tests", "furniture-shape-rows.txt");
-        var rows = Contract("samples").Select(sample => Web.UnrealRow(sample.GetProperty("type").GetString() == "sofa" ? Sofa : Armchair, sample.GetProperty("choice").GetString()!)).OfType<string>().ToArray();
+        var rows = Contract("samples").Select(sample => Web.UnrealRow(sample.GetProperty("type").GetString() == "sofa" ? Sofa : Armchair, sample.GetProperty("choice").GetString()!))
+            .Append(Web.UnrealRow(Desk, "corner")).OfType<string>().ToArray();
         if (Environment.GetEnvironmentVariable("LUNDEN_WRITE_ROWS") == "1") File.WriteAllText(file, string.Join('\n', rows) + "\n");
         Assert.Equal(File.ReadAllLines(file), rows);
     }
@@ -147,6 +162,8 @@ public sealed class FurnitureShapeTests
         Assert.Equal("loft-none-0", Next(Bunk, "original", "form", 1));
         Assert.Equal("loft-desktop-1", Next(Bunk, "loft-desktop-0", "lamp", 1));
         Assert.Equal("original", Next(Bunk, "loft-desktop-7", "form", 1));
+        Assert.Equal(["corner", "", Web.UnrealRow(Desk, "corner")!, "form\tSkrivbord\tHörn\t"], Web.FormAnswer(Desk, "original", "form", 1)!.Split('\n'));
+        Assert.Equal("original", Next(Desk, "corner", "form", 1));
         // without a chaise its measures are not offered, and the preview's row follows the choice
         lines = Web.FormAnswer(Sofa, "chaiseWidth=1;legs=walnut", "chaise", 1)!.Split('\n');
         Assert.Equal(["chaise=none;legs=walnut", "", Web.UnrealRow(Sofa, "chaise=none;legs=walnut")], lines[..3]);

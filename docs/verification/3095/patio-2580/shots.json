@@ -1,0 +1,4 @@
+{"views":[{"id":"patio-parasol","x":1,"z":13.2,"yawDeg":-126,"pitchDeg":-6,"feetY":0}],"shots":[
+{"name":"day","camera":"patio-parasol","date":[2026,6,21],"hour":14,"weather":"clear","lamps":"none","viewport":[800,450]},
+{"name":"lit","camera":"patio-parasol","date":[2026,6,21],"hour":14,"weather":"clear","lamps":"all","viewport":[800,450]},
+{"name":"return","camera":"patio-parasol","date":[2026,6,21],"hour":14,"weather":"clear","lamps":"none","viewport":[800,450]}]}

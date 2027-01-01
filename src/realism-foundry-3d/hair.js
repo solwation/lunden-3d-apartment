@@ -255,9 +255,11 @@ export function* growHairSteps(name, { skin, shirt, age, figure, detail = 'high'
 
   // The body of the hair, down to a frayed edge on the skin.
   const begin = bare ? bare.from : 0, cols = samples(curls ? 108 : 88, 48, 28), rows = samples(curls ? 32 : 21, 13, 8)
+  // Cut close, the few wide faces of low detail would pass through the skull between their corners.
+  const clear = room ? 1.1*max(0, 5.2 - style.sides) : 0
   yield* sheet.patch(cols, rows, (u, v) => {
     const a = begin + u*(TAU - 2*begin), end = edge(a) + .014*sin(31*a), start = bare ? bareTo(bare, a, end) : .0001, arc = mix(start, end, v)
-    const lift = bare ? mix(-4, .4, ease(v, 0, .25)) : v > .97 ? -.1 : .3
+    const lift = bare ? mix(-4, .4, ease(v, 0, .25)) : v > .97 ? -.1 : .3 + clear
     const deep = curls ? .5 + .6*clamp((thick(a, arc) - mix(style.top, style.sides, ease(arc, .55, 1.2)))/curls.deep) : .84 + .05*cos(9*a + 4*arc)
     return [...lock(a, arc, lift), deep, .59*ease(v, .86, 1)]
   }, (u, v) => [u*9 + .04*sin(v*4), .08 + .58*v + .32*ease(v, .91, 1)])

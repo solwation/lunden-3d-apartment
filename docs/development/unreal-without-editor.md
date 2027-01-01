@@ -32,9 +32,10 @@ Choose the checks the change can reasonably affect. The release runs everything.
 | Plain Python tests | `python3 tools/unreal-engine/tests/<name>_test.py` (or `.test.py`) | logic that runs without `unreal`, or with a stand-in module | the built asset |
 | Blueprint logic | a test with `tools/unreal-engine/graph_sim.py`, such as [`ride_crash_test.py`](../../tools/unreal-engine/tests/ride_crash_test.py) | what a builder's functions do, step by step, beside the web's own functions | engine pin names and types, physics, the picture |
 | Node tests | `node --test tools/unreal-engine/tests/<name>.test.mjs` | export, contracts, tables, stamps | the built asset |
-| Contracts | the area's generator with `--check` | that the port's numbers still follow the web | how they look |
+| Contracts | `node tools/unreal-engine/check-contracts.mjs [name ...]` (half a minute for all) | that the port's numbers and transcribed code still follow the web | how they look |
 | Launcher | `dotnet test unreal/Launcher.Tests/Lunden.Launcher.Tests.csproj` | launcher logic against the local worker | Windows windows, signing |
 | Calculation | a small test such as [`wand_spark_test.py`](../../tools/unreal-engine/tests/wand_spark_test.py) | colour and brightness through the game's tonemapper | shadows, GI, reflections, anti-aliasing |
+| The figure's material | `python3 tools/unreal-engine/tests/avatar_material_test.py` | `M_LundenLook`'s Custom nodes: every input linked and used, the code compiles (#3499; copy it for another material built in a function) | the picture |
 | Shader picture | `node tools/unreal-engine/shader-picture.mjs FILE out.png --shown` | a Custom node's HLSL drawn as it looks through the game's exposure and curve | lights, textures, TSR, bloom, code that calls Unreal's own functions |
 | TV programmes | `node tools/unreal-engine/tests/home_tv_picture.mjs out.png` | all seven programmes beside the web's, with a limit on the difference | the room's light from the TV |
 | Web picture | a web capture from the same camera ([debug parameters](local-development.md)) | the target | Unreal's own result |
@@ -55,6 +56,9 @@ Notes:
   `home_tv_picture.mjs` does; that found letters and bubbles that no calculation would have shown.
 - A look code, table or packing shared with the web is checked by its generator against the web's own functions. Extend the
   generator's cases until the new branch is used (`avatar-looks.mjs` stops when no case packs the grey hair, #3469).
+- A stale contract (#3498; also reported by the workflow *Unreal contracts* on the push that caused it) means the web code the port
+  follows has changed. Look at the change, carry it over or note it in the group's issue, then run the named generator and commit
+  the JSON. Hash only the function a port follows, not a whole shared file such as `src/player.js`, or every other change there fails the check.
 - `check-without-editor.py` needs `glslangValidator` for the HLSL part: `apt-get install -y glslang-tools`. It guesses a
   Custom node's input types from the code; use `--type Name=float3` when it guesses wrong. With `--all`, some older nodes
   fail only because of those guesses. An "unproved engine name" is not an error. Look it up in Epic's Python API and

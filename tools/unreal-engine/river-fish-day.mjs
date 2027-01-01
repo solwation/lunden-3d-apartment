@@ -10,9 +10,9 @@ import { RIVER_FISH as C, RIVER_FISH_SCHOOL as SC, RIVER_FLORA, SITE } from '../
 import { fishSpec, ringsAt, riverPoint, riverProject, waterAt } from '../../src/riverfishswim.js';
 import { swimWater } from '../../src/farwalk.js';
 import { schoolContext, presentAt, coverFrame, takeRings, moveRing } from '../../src/riverfishschool.js';
-import { onParkPath } from '../../src/riverpark.js';
+import { onParkPath, parkDeckAt, parkFillAt } from '../../src/riverpark.js';
 import { deckAt } from '../../src/riverbridge.js';
-import { renderedTerrainY, treeFeet } from '../../src/surroundings.js';
+import { lampGroundY, renderedTerrainY, treeFeet } from '../../src/surroundings.js';
 import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
 
 const DAY = 86400, STEP = 0.2, BLEND = 60, TOL_CM = 3, TOL_DEG = 6, MIN_LOOP = 1200, MAX_LOOP = 3600;
@@ -143,6 +143,24 @@ export function fishLoop(cover, t0 = 0) {
 }
 
 const EYE = 1.6; // m: an eye over the path (the player's eye height, *guess* for the pictures only)
+// #2966: the timber bridge and its earth ramps are separate from the valley mesh.
+// An eye inside a ramp sees through its back faces on the web but fails PIE's two-sided trace.
+const fishEye = (x, z, ground) => [x, Math.max(ground, parkDeckAt(x, z) ?? -Infinity, parkFillAt(x, z) ?? -Infinity) + EYE, z];
+// The timber deck itself can still hide a fish even with clear ground below it.
+function fishSight(eye, look) {
+  const { deckY, slab } = SITE.riverPark.woodBridge;
+  const dx = look[0] - eye[0], dy = look[1] - eye[1], dz = look[2] - eye[2];
+  // Check the sides too. Sample only the stretch inside the slab's height range, every 5 cm.
+  if (eye[1] > deckY && look[1] < deckY - slab) {
+    const top = (deckY - eye[1]) / dy, bottom = (deckY - slab - eye[1]) / dy;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) * (bottom - top) / 0.05));
+    for (let i = 0; i <= steps; i++) {
+      const t = top + (bottom - top) * i / steps;
+      if (parkDeckAt(eye[0] + dx * t, eye[2] + dz * t) !== null) return false;
+    }
+  }
+  return clearSight(eye, look, lampGroundY);
+}
 /** Points every metre along the river park's paths (SITE.riverPark.paths) that onParkPath confirms, and along the GC bridge's
  *  deck over the river (SITE.bridges.gc): [x, z, ground y]. */
 export function pathPoints() {
@@ -158,11 +176,11 @@ export function pathPoints() {
 }
 const TRUNK = 0.8; // m: a sight line keeps this clear of every tree foot (treeFeet, filled once the site is built)
 /** True when the drawn ground stays under and every trunk clear of the straight line from the eye [x, y, z] to the point looked at. */
-export function clearSight(eye, look) {
+export function clearSight(eye, look, surface = renderedTerrainY) {
   const [ex, ey, ez] = eye, [lx, ly, lz] = look, n = Math.ceil(Math.hypot(lx - ex, lz - ez) / 0.25);
   for (let i = 1; i < n; i++) {
     const k = i / n, x = ex + (lx - ex) * k, z = ez + (lz - ez) * k, y = ey + (ly - ey) * k;
-    if (Math.hypot(lx - x, lz - z) > 1.5 && renderedTerrainY(x, z) > y) return false;
+    if (Math.hypot(lx - x, lz - z) > 1.5 && surface(x, z) > y) return false;
   }
   const dx = lx - ex, dz = lz - ez, l2 = dx * dx + dz * dz;
   return !treeFeet.some((t) => { const k = Math.max(0, Math.min(1, ((t.x - ex) * dx + (t.z - ez) * dz) / l2)); return Math.hypot(ex + dx * k - t.x, ez + dz * k - t.z) < TRUNK; });
@@ -186,8 +204,8 @@ export function footpathViews(ctx, t0, length, schools, count = 4) {
       if (!near.length || (best && near[0][3] + 10 * depth >= best.score)) continue;
       const look = [cx, at[0].water - 0.15, cz], eyes = [];
       for (const [x, z, y] of near) {
-        const e = [x, y + EYE, z];
-        if (eyes.length < 16 && eyes.every((q) => Math.hypot(q[0] - x, q[2] - z) > 1.5) && clearSight(e, look)) eyes.push(e);
+        const e = fishEye(x, z, y);
+        if (eyes.length < 16 && eyes.every((q) => Math.hypot(q[0] - x, q[2] - z) > 1.5) && fishSight(e, look)) eyes.push(e);
       }
       if (eyes.length) best = { score: near[0][3] + 10 * depth, c, depth, look, eyes };
     }
@@ -197,8 +215,8 @@ export function footpathViews(ctx, t0, length, schools, count = 4) {
     if (members.length > 1 && views.filter((v) => v.bank).length === 0) { // a school also from the bank top, a few metres off
       const [lx, , lz] = best.look, q = riverProject(lx, lz), r = riverPoint(q.s), eyes = [];
       for (const side of [1, -1]) for (let d = r.hw + 2; d <= r.hw + 8 && eyes.length < 16; d += 0.5) {
-        const x = lx + r.nx * side * (d - q.d * side), z = lz + r.nz * side * (d - q.d * side), e = [x, renderedTerrainY(x, z) + EYE, z];
-        if (swimWater(x, z) === false && clearSight(e, best.look)) eyes.push(e);
+        const x = lx + r.nx * side * (d - q.d * side), z = lz + r.nz * side * (d - q.d * side), e = fishEye(x, z, renderedTerrainY(x, z));
+        if (swimWater(x, z) === false && fishSight(e, best.look)) eyes.push(e);
       }
       if (eyes.length) views.push({ clock: best.c, fish: members, depthCm: roundCm(best.depth * 100), eyeCm: webToUnrealRounded(eyes[0]),
         eyes: eyes.map(webToUnrealRounded), lookCm: webToUnrealRounded(best.look), bank: true });

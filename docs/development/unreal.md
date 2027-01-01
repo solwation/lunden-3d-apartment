@@ -594,7 +594,7 @@ as described under [lighting](#lighting-sky-and-weather-2283). Packaging setting
 
 ## Requirements
 
-Engine: **Unreal Engine 5.8.x**, locked to **5.8.4** (latest stable hotfix 2026-10-20; 5.9 is only a preview),
+Engine: **Unreal Engine 5.8.x**, locked to **5.8.4**,
 installed with the Epic Games Launcher. A source build of the engine is not needed for a client game (a dedicated
 server would need one; not planned).
 
@@ -641,8 +641,11 @@ missing are listed for information; Unreal-specific VS components are never chec
 - `unreal/Lunden/ENGINE_VERSION` holds the exact hotfix (`5.8.4`). `check-environment.ps1` (and every script that runs the
   engine) reads `Engine\Build\Build.version` and fails with exit code 3 on any other version:
   `ERROR: Wrong engine version: found 5.8.3 …, the project is locked to 5.8.4`.
-- Upgrading (a new 5.8 hotfix, or 5.9 once it is stable) is a deliberate change in its own issue: update
+- Upgrading to a new hotfix or minor release requires its own issue. Update
   `ENGINE_VERSION` (and `EngineAssociation` for a minor version), rebuild, re-run the tests.
+  [UE 5.9 is available](https://www.unrealengine.com/news/unreal-engine-5-9-is-now-available?lang=en).
+  For [#2379](https://github.com/solwation/lunden-3d-apartment/issues/2379), change both values in a separate
+  Windows checkout first. Keep 5.8.4 on main until the Windows tests, packaging and signed test-channel upgrade pass.
 
 ## No windows on the user's desktop (user, 2026-11-21)
 
@@ -720,7 +723,7 @@ default path. Logs go to `unreal/Lunden/Saved/Logs/<script>-<time>.log` and test
 |---|---|---|
 | `check-environment.ps1` | nothing; reports project, engine, VS/MSVC, SDK, .NET | exit 0 and `OK: …` |
 | `build-editor.ps1` | reports the content-only project status | exit 0 |
-| `run-python.ps1` | `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<file> <args>" -unattended -nullrhi …` | exit 0 **and** no `LogPython: Error`/traceback in the log |
+| `run-python.ps1` | `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<file> <args>" -unattended …` | exit 0 **and** no `LogPython: Error`/traceback in the log |
 | `run-tests.ps1` | `UnrealEditor-Cmd.exe <uproject> -ExecCmds="Automation RunTests <filter>; Quit" -TestExit="Automation Test Queue Empty" -ReportExportPath=… -nullrhi` | editor exit 0 and report `index.json` with ≥ 1 passed, 0 failed and 0 not run |
 
 Exit codes (all scripts): 0 ok, 1 command failed, 2 engine not found, 3 wrong engine version, 4 toolchain
@@ -728,6 +731,11 @@ Exit codes (all scripts): 0 ok, 1 command failed, 2 engine not found, 3 wrong en
 little free space (#2794), 8 too little free memory (#3301).
 When the environment is not usable the scripts run **nothing**: they print the problems and the exact command they
 would have run.
+
+`run-python.ps1` uses `-nullrhi` on 5.8. With a 5.9 project it uses
+`-AllowCommandletRendering -RenderOffScreen` because the Python import compiles materials
+and 5.9 requires a renderer for that step. This also applies to the builders run by
+`sync-import.ps1`. The Automation runner still uses `-WithRhi` to select rendering.
 
 The Windows wrappers wait for the primary editor process. Trace and Zen services may keep running.
 `sync-import.ps1` uses `run-python.ps1 -Summary` to print selected lines from the editor log
@@ -1487,7 +1495,7 @@ elsewhere at once (#3354: the oldest goes back to its slot through `BPC_LundenHa
   #3352: the owl and the cactus on the top are carry things
   too (`furn_secretary_owl`, `furn_secretary_cactus`, the web's own `Trinket`s with no drawer: their rows after the finds), taken
   from the top and put back onto it with E. The open flap stops the player: its storage row has `blocks` (the web's
-  `segments`; the Berdi desk's flap has them too), and `build_interaction.py` gives such a front a second box with its use
+  `segments`), and `build_interaction.py` gives such a front a second box with its use
   box's pose that blocks only pawns (`storage-block:<id>`, riding the pivot; the furniture's own meshes have no simple
   collision, so they stop no one). The flap's desk (`deskTop`, a gated top, #447) is a `carry.surfaces` row with `front`,
   `open` and `blockedText`; `hand_tops.py` makes `FindSpot` take such a top only while its front rests in that state
@@ -1798,6 +1806,9 @@ is refused (not on the bunk's underside, as on the web). The post-its' area is t
 checks a spot just under the post-its, one further down, one under the changelog note and the first again with no notes
 ([#3074 verification](../verification/3074/README.md)). A move sends a new `time`, so web clients redraw
 its tape. The desk, sheet and held-pose numbers are copied from `src/config.js` `DRAWING` into `drawing_hand.py`.
+At the start the desk sheet is attached to its desk's actor (`DESK_TAG`, #3503), so a move, a turn and Förrådet take it
+along; aiming, drawing, the crayon's sound and the drawing view read its place from `DeskFrame()`, and `ShowPreview` hides
+it with the desk (`tests/desk_paper_test.py`).
 The launcher also keeps the drawings on its own disk (#2340, `unreal/Launcher/DrawingLocal.cs`, the web's IndexedDB and
 kept queue), per Worker address under `Drawings/Local/` in its user data. Every change the game writes goes into an
 outbox (also while it waits behind an earlier one, and the last ones when the launcher closes) until the Worker has
@@ -4397,7 +4408,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   `rest-cover:` plate over each closed drawer under a rest spot (#2977: the bed's two and the daybed's one); without it
   E at the bed's edge opened the drawer through the mattress. `test_avatar_lie.py` sits there with one press.
   #3134: likewise a `top-cover:` plate over each closed drawer whose use box ends at most 15 cm under a placement top
-  (`interaction.carry.surfaces`: the kitchen worktop's two top drawers, the BYÅS, ALEX, MALM and NORDKISA tops), so E
+  (`interaction.carry.surfaces`: the kitchen worktop's two top drawers, the TV bench's, Tilly's chest's, ALEX, MALM and NORDKISA tops), so E
   with a thing in the hand aimed at the worktop puts it down instead of opening the drawer under it. `test_drinks`
   checks that the view ray ends on that plate; `test_hob` no longer switches the drawers' boxes off.
 - **Remaining G08 work:** inventory bar (#2337), presence (#2349)
@@ -5205,6 +5216,13 @@ PLAYWRIGHT_MODULE=… THREE_DIR=node_modules/three tools/browsertest.sh node too
 PLAYWRIGHT_MODULE=… node tools/unreal-engine/tests/crop-stats.cjs <out> <crops.json>
 ```
 
+**Patio string lights in web captures (#3095, #2580).** Both web capture scripts call
+`capture-patio.mjs` after the last simulation step and before settling the point-light slots.
+A frozen clock otherwise leaves the previous view's bulb colour and pool lights behind.
+The helper advances only the string fade. In a dusk shot it uses the game's daylight thresholds
+from a fresh switch state. The capture records `patioGlow` alongside the pool.
+[Daylight comparison and replay](../verification/3095/patio-2580/README.md).
+
 **Capture shadows (#2745).** Lighting, streamed lighting and vegetation captures use the game's virtual shadow maps
 and the shadow quality of Hög (`sg.ShadowQuality 3`, the level in `build_ui.QUALITY_NAMES`). The rest of the capture
 profile, including exposure and resolution, stays unchanged. Use `--shadows=cascades` for an explicit CSM comparison.
@@ -5242,7 +5260,13 @@ collection after UpdateSky, then uses the production first-arrival snap with zer
 Controller fields and actual component pose are logged and recorded; this is a snapshot, not simulated game Tick.
 The private controller fields are not instance-editable, so restoration is an owned unsaved-map discard in `finally`
 and the next package reload, not a promise to restore live UObjects. The cleanup refuses to discard another current
-editor world. [#2543 source checks and pending winter/summer/return-winter native plan](../verification/2543/README.md).
+editor world. See [#2543 source checks](../verification/2543/README.md) and
+[the winter/summer/winter native readings](../verification/2544/rendered-3/images/capture.json).
+
+Both web comparison tools call `settlePatioParasol` after the frozen weather steps and before refreshing shadows.
+It runs the same first-arrival logic in `updateParasols`, rejects a manual override and records the opening before
+and after the snap. Otherwise a single frame could carry almost the entire previous pose into the next reference.
+See [#2766, clear June and December in the living room](../verification/3096/parasol-2766/README.md).
 
 Results: [docs/verification/2283/](../verification/2283/README.md), [docs/verification/2307/](../verification/2307/README.md), [docs/verification/2313/](../verification/2313/README.md).
 
@@ -5314,6 +5338,11 @@ lamps and stairwell materials already read. The generated positional sounds use 
 Repair takes 30 accumulated seconds while holding use and facing the breakers. Release or a change of aim
 pauses progress. The active level owns the state and starts powered on every load. `test_power.py` drives
 the shipped input mappings in PIE and saves its screenshots and timings under `Saved/Power2531`.
+The repair prompt (#2819) uses two lines on a dark 36 × 13 cm plate between the breakers and the shelf.
+`power_control.py` measures both E and X with 100% in the sign font and fits the larger text at build time.
+Both materials are unlit. Only an open cabinet during an outage shows the text and plate. Neither blocks use.
+`test_power.py` checks visibility and fit. Compare the pad and keyboard views in `test_gamepad_prompts.py`
+at 95 cm from the pick centre with the [original view](../verification/2816/unreal-power-repair-pad.jpg).
 The default `-nosound` run checks all four sound assets without starting a recording (#2932).
 Use `run-tests.ps1 -WithSound` to also record the buzz, bang and restoration. The report
 `unreal-power.json` records the selected mode in `recordingEnabled`.
@@ -6204,7 +6233,7 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   white strands in the hair, beard and brows (more at the temples), which follow their own slider "Grått hår" (#3469:
   `grey`, the tens of the brows' `v` tag, moved into `k` or `a` when a code gets too long, as `compactLookExt`), and the face's folds (`avatarsculpt.js`
   `scAge`; forms from `shape.ageLook.forms`): they darken their grooves (`ageColor`), bend the normal (forward
-  differences in bind metres, faded by the pixel footprint and to the face's sides, in `LundenAvatarFlyawayNormal`) and
+  differences in bind metres, faded by the pixel footprint and to the face's sides, in `LundenAvatarFoldNormal`) and
   take ambient light from their hollows as `AmbientOcclusion` (`scCav`, `LundenAvatarCavity`); the smile deepens them.
   #2348: the bump also carries #2044's other forms (`avatarsculpt.js` `scHeight`): the cheekbone forms (faded by
   `fade.form`), the nasolabial fold, philtrum, mouth corners and the lip border's roll (`fade.fine`), with or without age
@@ -6290,7 +6319,7 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   (from 2 cm, full at 6 cm) a strand is pulled towards the skull ellipsoid (`PVP_RIFLE_HEAD.skull`) by up to a fifth, never
   closer than `AVATAR_HAT.hairGap` over the skin. The tuck acts only where the hair length moves nothing, so one morph
   serves every length (`avatar-parts.mjs` checks both ends). `ShapeLook` sets it to 1 with any hat the web draws (1..4,
-  `shape.forms.hat`). The flyaways and the sway already close under a hat (`WindHat`).
+  `shape.forms.hat`). The sway already closes under a hat (`WindHat`).
 - **The skirt on the lap (#2348).** `src/avatarskirt.js` `skirtGLSL` drapes the skirt and dress before skinning: with a
   thigh's forward swing the cloth narrows to its drape target (the vertex's `faceAnchor`), a fully flexed thigh shortens
   the front, and with both thighs flexed and apart the back's lower rows stay behind. That is linear in the drape amount,
@@ -6506,28 +6535,12 @@ changed pieces), `--material-only` (`M_LundenLook`), `--choices-only` (component
 sway's drive as on the web, so a 3 FPS shared GPU reads 0 mm; web side: `avatar-held.html?key=sway-turn`),
 `tests/test_peer_skirt.py` (web side: `key=skirt-turn`).
 
-## Avatars: flyaway hairs (#2348)
+## Avatars: flyaway hairs (#2348, removed in #3499)
 
-`src/avatarflyaway.js` (#2040): a few dozen loose strands per hairstyle, beard and moustache, rooted in the hair and
-leaving it along its flow. The web builds each strand as a ribbon whose two sides share the centre line and opens it
-towards the camera in its vertex shader. Unreal's mesh build drops zero-area triangles, so `avatar-parts.mjs` stands each
-side `avatar-life.json` `flyaway.bake` (0.05 mm) off the centre line along the bind frame's x axis (y where the strand
-runs along x) and packs the web's `faceAnchor` into the hair's free colour channels: `UV1.y` = 8 · (kind + 4 · axis) +
-side · (1 + width jitter), `UV2.x` = t + 2 · strand. `NORMAL` keeps the web's strand tangent. `M_LundenLook`'s WPO node
-puts the sides back on the centre line (`UV3` / `UV0.y`), lets the tips follow the hair's spring and the wind (`SwayHair`
-plus the wind's target, outwards only, as `flyBind`) and opens the ribbon towards the camera to the strand's real
-half-width (`flyaway.width`); head strands close under a hat (`WindHead.z`), every strand beyond `flyaway.fade`, and the
-`FlyOn` parameter (default 1) closes them all. A Normal node lights a strand like the hair it leaves (`flyProject`'s
-`vNormal`). `FLY_SIGN` in `python/avatar_life.py` is the side that makes the triangles face the camera.
-
-Deviations: no least drawn width (the web widens a sub-pixel strand to ~1 px and fades it by alpha-to-coverage; here a
-strand keeps its real width, so it shows up close and thins out with distance), and no backlit rim (the web's fake
-rim light on hair and beard edges; Unreal's sun lights them, #2952). Under the Spider-Man suit
-(`M_LundenPeerSuit`) the strands collapse with the rest of the hair.
-
-After a change: `avatar-life.mjs`, `avatar-parts.mjs --out …` and `build_avatar_looks.py --pieces-only` (pieces
-`_011` … `_013`, `_091` … `_093`, `_095`), `--material-only`. Test: `tests/test_peer_flyaway.py` (web side:
-`avatar-held.html?key=fly-on` / `fly-off`).
+The web's loose strands (`src/avatarflyaway.js`, #2040) root in the body mesh's hair and beard. Since #3482 the grown hairstyles
+and beards replace those, and the knitted cap's hair has no strands (`AVATAR_FLYAWAY.styles[3]` is null), so no figure in Unreal
+showed any. The part of `M_LundenLook` that opened them and `test_peer_flyaway.py` are gone; `avatar-parts.mjs` stops if a piece
+ever carries a strand again.
 
 ## Avatars: a flinch when hit and the knocked-out collapse (#2348)
 
@@ -7402,21 +7415,17 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   the furniture's root, so a rearranged desk or laptop takes its computer along; the button's Open/Closed pose is its pose
   relative to that root (the interactable sets it as a relative pose). The launcher already knew all seven
   stations (`SharedComputers.Stations`).
-- **Olofs dator (#3221).** `pc-olof` is the landscape monitor inside the Berdi secretary's writing flap
-  (`src/tillydesk.js` `computerStation`). The flap is already an ordinary storage pivot (`skrivklaffen`, mode `flap`) and
-  the cavity's monitors, keyboard and LED strip come as fixed cabinet contents (#3103, `mesh_cabinet-stock-*` level
-  structure), so the monitor has no part of its own: `home_computers.stock_screen` puts the plane where
-  `TILLY_DESK.monitors[0]` puts its glass in the secretary's frame (inside the bezel, 63.6 x 35.6 cm; the canvas 61 x
-  35.6 cm), checks that point against the exported screen mesh and faces the secretary's front. Shut, the flap stands in
-  front of the screen, so E reaches the flap first and folds it down, as on the web. The cabinet contents are level
-  structure in the export (#3103); `furniture_layout.attach_cabinet_contents` attaches the ones inside the secretary to
-  it (with its other parts, before the layout receivers are bound), so a rearranged secretary takes its monitors and
-  computer case along.
+- **Olofs dator (#3221, #3508).** `pc-olof` is the landscape monitor on his desk (`src/tillydesk.js` `computerStation`).
+  Both monitors' pictures are one exported mesh, so `home_computers.desk_screen` puts the plane where
+  `TILLY_DESK.monitors[0]` puts its glass in the desk's frame (inside the bezel, 63.6 x 35.6 cm; the canvas 61 x
+  35.6 cm), checks that point against the mesh and faces the desk's front. All parts are the desk's own, so they move with it.
+  The desk's form for a corner (`variant` = `corner`, #3514) has its main monitor elsewhere: the computer hangs on a carrier
+  (`home_computers.carrier`) that [the form](#olofs-desk-for-a-corner-3514) slides there, and that form's own parts light up too.
   **Lights** (web `deskPower`): while the computer is on (the room's power; our own session without the room) and the flat
   has power (`PowerAvailable`), the monitors show the web's desktop atlas and the LED strip, fan rings and mouse mark their
-  blue / pink, otherwise the dark materials the export carries. `home_computers.light_parts` picks the five meshes,
+  blue / pink, otherwise the dark materials the export carries. `home_computers.light_parts` picks the five meshes of each form,
   `lime_lights.py` swaps their materials in `BP_LundenLime` (`ShowLights`; `LightParts` is empty on every other station).
-  The web's soft wash plane on the cavity's back panel is not ported.
+  The web's soft wash plane on the wall behind the desk is not ported.
 - **YouTube on a computer (#3221).** The web's computers play YouTube in the same `CinemaPlayer` as the home TVs (place
   `datorskärmen`); `select` also makes YouTube the computer's app (`RoomCinema.handle`). `SharedComputers.cs` takes
   `shared pc screen select q v`, `play`, `pause p`, `seek p` and `stop` and adds the film to the computer's row:
@@ -7589,7 +7598,8 @@ In Unreal:
     the garage door is not saved, so a car saved in or just short of its opening waits before the door, which then opens.
   - Olof (#3229, `build_olof.py`, called by `build_car.py`): `node tools/unreal-engine/olof-drive.mjs [--check]` bakes the
     web's own `drivingPose` / `poseOlof` with `driverFit` for his height into `olof-drive.glb` (one clip on the web rig: the
-    hands round the wheel against the steering angle, the same looking over his shoulder, and the wave) and writes
+    hands round the wheel against the steering angle, the same looking over his shoulder, and the wave; #3097: both sweeps again
+    on a 3 x 3 grid of the body's lean and tilt) and writes
     `olof-drive.json` (his look code, his own colours, his place, the pick box and the words). The players' figure
     (`BP_LundenAvatar`, `ApplyLook`) sits on the car with `ABP_LundenOlof` instead of the players' animation. `BP_LundenOlof`
     shows him while the car's `Olof` holds, turns the hands with the car's steering wheel, and turns his head over the
@@ -7611,8 +7621,11 @@ In Unreal:
 - **Buttons.** A `KIND_BUTTON` flips `TargetOpen` on each press and stays so: count every `ChangeCount` change as one press. The press also
   runs the doors' move, so once it is attached, set its open and shut places to where it sits (`build_olof.keep_still`):
   left at zero, the first press takes the button and its E box to the parent's origin.
-- **Not ported.** Olof's lean and sway on braking and in bends and the rain on the car's metal heard from beside it (#3097)
-  and his card in the bestiary (#3183). The web's street routes are only
+- **Olof's body (#3097).** `BP_LundenCar`'s `Feel` eases `Accel` and `Lateral` as `car.js` `driveFeel` does; the curvature
+  comes from the route at build time (`build_car.py` `bends`). `BP_LundenOlof` turns them into shares of `bodyMotion`'s caps
+  (`Lean`, `Roll`), and `ABP_LundenOlof` blends the grid's four nearest poses, so his hands stay on the wheel (within 1.6 cm
+  of the web's). Without Unreal: `python3 tools/unreal-engine/tests/olof_lean_test.py` (needs Node). His breathing is not ported.
+- **Not ported.** The web's street routes are only
   reached by its `&car` test link (the car lives in the garage), so they are not ported. The web does not share the car
   between players either: others' figures sit where they themselves sit.
 - **Verification.** `tests/test_car.py` (`-WithRhi`) checks these steps in order:
@@ -7633,7 +7646,8 @@ In Unreal:
   door's opening and back in its stall.
 
   `tests/test_olof.py` (#3229, `-WithRhi`) compares his wrists and head with the web's pose in the car's frame, straight
-  and turned, and checks the look over the shoulder, the head following the visitor and the greeting.
+  and turned, and checks the look over the shoulder, his lean on braking and starting (#3097), the head following the visitor
+  and the greeting.
   `tests/test_car_radio.py` (`-WithRhi -WithSound`) checks playing, the levels inside and out, the channels, the restart and
   that the music stops as the car leaves; `tests/test_audio.py` the rain in the cabin against the web's `cabinMix`.
 
@@ -8596,6 +8610,19 @@ Unreal shows the same form, and chooses one in its own [Konfigurera](#konfigurer
 - **Deviations.** The main part has at most three places to sit, also when four seats are drawn (the spot list is baked
   into the avatar and the network). A part is at most about a third longer than its mesh, so its rounded edge is
   slightly stretched.
+
+### Olof's desk for a corner (#3514)
+
+The form is a whole other model (`src/tillydesk.js`), so nothing is stretched. `desk-corner.mjs` builds it on the web's own code
+and `furniture-shapes.mjs` writes its 16 meshes to `desk-corner.json`, each with the start of the exported material it
+shares with a part of the straight desk and the colour it gets while the computer is on. `furniture_shape.py` makes them in those
+materials; the launcher's `shape` row lists them at scale 1, so the same functions show them as show the sofa's parts.
+
+- The row's box has a second entry here: the footprint's, for the rugs.
+- While being moved, a piece in a form of its own is tried against the walls by its footprint's rectangles (`RectsFit`), as on the
+  web. Turned 45 degrees the desk stands 30 cm from both walls of a corner, where its whole box would need 80 cm.
+- `furniture_shape_test.py` and `furniture_configure_test.py` run this without Unreal; `test_home_computers.py` checks the
+  computer's place in both forms in the editor.
 
 ## Konfigurera in Möblera om (#3496)
 
@@ -9876,8 +9903,8 @@ What is exported:
   fade that drives the point lights. Both pools read raw daylight at the fence string’s exported on/off thresholds.
   The weather collection exposes the sky’s raw `Daylight`, decimal `Hour`, and the external `PowerAvailable` factor
   (1 at startup). A power change scales both point lights and bulb glow while preserving the dusk state.
-  Other automatic lamps use cloud-adjusted daylight. The static canopy represents the export date. Reacting to later
-  changes of sun, season or manual folding in the Windows game requires runtime interaction.
+  Other automatic lamps use cloud-adjusted daylight. The exported canopy pose is the initial transform.
+  At runtime the driver calls `UpdatePatioParasol` each tick to follow the sky and season (#2403).
 - **Source floor/ceiling display pools (#2322).** `furnishing.displayPools` records every configured surface from
   the actual L1007 `Lights.shadePools`, independently of the four PointLight pool slots. `export-display-pools.js`
   reads full-on vertex colours and real quad UVs/world positions through `ShadePools.commit`, then restores every
@@ -9908,8 +9935,8 @@ What is exported:
   target, later animation is 2.5/s manually or 0.5/s automatically. Run
   `node tools/unreal-engine/tests/parasol-export.mjs [EXPORT_DIR]` for actual web boundary/animation checks and,
   with an export, canopy ID/parent, local pose, original cone positions and UV0 checks. Partial exports without the
-  patio omit these rows. **Still pending in #2403:** importer tag, Blueprint integration under the Lighting locks,
-  PIE and actual matching dusk/overcast images. Source/export checks do not establish native runtime acceptance.
+  patio omit these rows. [#2403 native checks](../verification/2403/linux-native/README.md) cover the imported
+  canopy, Blueprint, PIE thresholds and transitions, and rendered dusk and overcast pairs.
 - **Fruit bowl and basketball (#2310).** `main.js` builds them next to the world, so `export-scene.js` constructs the
   same classes with main.js's arguments (`new FruitBowl(scene, camera)` from `src/fruit.js`; `new Basketball(scene,
   camera, { world })` from `src/basket.js`, without the bullet marks and the outdoor hoop, which only matter in play)
@@ -12922,6 +12949,10 @@ Unreal reads the same from the ordinary Sky clock, which carries #2349's shared 
   programme material back, one show per midnight passage (including a jump back and a pause over midnight), a restart in
   the greeting and on 2 January, and the ordinary `Toggle` afterwards. `tests/newyear-web.cjs` takes the web's pictures.
   Results: [#2709 verification](../verification/2709/README.md).
+- **On the table wherever it is (#3491, `new_year_flutes.py` `FollowTable`).** `TableSpots` are the flutes' places in the coffee
+  table's own frame, worked out from the level when the actor is placed; `Places` follows the table while the game runs, also down
+  to where Förrådet keeps it, and the flutes at home are hidden while the table is being moved. Without Unreal:
+  `tests/new_year_table_test.py`.
 - **Flutes as glasses (#3048, `new_year_flutes.py`).** As the picnic's glasses, `BP_LundenNewYear` keeps the four flutes
   itself (glass, champagne and a pick box that blocks only the view's trace). With empty hands, E (pad X) on a flute takes
   it (`sfx.click`, the TV remote's baked click). It is drawn at `things.js` `HELD.glass` in the camera's frame and turns
@@ -13847,7 +13878,8 @@ photo, once in the queue, at most `queue` (8) waiting); `ObservePhotos` takes on
 the first queued card whose placed animal is still in sight (`Locate`: the card's watch rows and `Visible`), with
 #2347's camera and encoding (`TakePhoto`, the BMP of `bestiary_photo.py`, `EncodePhoto` over several frames). The
 camera's `Lens` takes `SCS_FinalColorLDR` with `bAlwaysPersistRenderingState` (#3303): without a view state Unreal skips
-the post-process materials that carry the ambient light and the tone mapping, and a cat in the shade came out black. A card
+the post-process materials that carry the ambient light and the tone mapping, and a cat in the shade came out black.
+It captures twice, as the report does (#3095): the sky reads the previous frame's exposure. A card
 out of sight leaves the queue, as the web's `continue`; Unreal looks at one queued card per observe tick. `StorePhoto`
 writes each photo to its own SaveGame slot `LundenBestiaryPhoto-<profile>-<serial>` (an `SG_LundenBestiary` holding
 `PhotoBytes` and the card id as `SeenEntry`), so the book stays small and is saved at once as before; the book lists

@@ -250,6 +250,7 @@ def build_graphs(bp):
     preview.aim(bp)
     preview.rug_lift(bp)
     preview.rug_rows(bp)
+    preview.rects_fit(bp)
     preview.floor_spot(bp)
     preview.wall_spot(bp)
     preview.destination(bp)
@@ -278,7 +279,7 @@ def build_graphs(bp):
 def spec_hash():
     sources = (Path(__file__), Path(edits.__file__), Path(preview.__file__), Path(fabric.__file__), Path(seats.__file__),
                Path(desk.__file__), Path(loft.__file__), Path(store.__file__), Path(store.storage_view.__file__), store.PILE, Path(loft.meshes.__file__), seats.LOFT_SPEC,
-               Path(shape.__file__), shape.SPEC, shape.MESHES,
+               Path(shape.__file__), shape.SPEC, shape.MESHES, shape.CORNER,
                Path(configure.__file__), Path(configure.view.__file__))
     return hashlib.sha256(b"".join(source.read_bytes() for source in sources).replace(b"\r\n", b"\n")).hexdigest()
 
@@ -444,26 +445,6 @@ def lowest(parts):
                if mesh.static_mesh for origin, extent, _ in [u.SystemLibrary.get_component_bounds(mesh)])
 
 
-def attach_cabinet_contents(model):
-    """#3221: the fixed devices behind the secretary's fronts (export-scene.js cabinet contents, level structure) ride on
-    it, so a moved secretary takes its screens and computer case along (web: they are children of the furniture)."""
-    keep = u.AttachmentRule.KEEP_WORLD
-    at = model.get_actor_transform()
-    attached = 0
-    for actor in u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors():
-        if not (isinstance(actor, u.StaticMeshActor) and str(actor.get_actor_label()).startswith("mesh_cabinet-stock-")):
-            continue
-        centre, _ = actor.get_actor_bounds(False)
-        local = u.MathLibrary.inverse_transform_location(at, centre)
-        if not (abs(local.x) <= 55 and -34 <= local.y <= 12 and 0 <= local.z <= 141):  # TILLY_DESK.cabinet, cm
-            continue
-        actor.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
-        actor.attach_to_actor(model, "", keep, keep, keep, False)
-        attached += 1
-    if not attached:
-        raise RuntimeError("The secretary has no exported cabinet contents to carry")
-
-
 def bind(actors, by_id, measurements, piles=None):
     furniture = {row["webId"]: row for row in measurements["furnishing"]["items"] if row["kind"] == "furniture"}
     rules = web_rules()
@@ -476,9 +457,6 @@ def bind(actors, by_id, measurements, piles=None):
     ceilings = [level["unreal"]["ceilingZ"] - level["unreal"]["floorZ"] for level in storeys]
     receivers = []
     boxes = []
-    for web_id, row in furniture.items():
-        if str(web_id).startswith("f-tillydesk-") and row["id"] in by_id:
-            attach_cabinet_contents(by_id[row["id"]])
     for web_id in PORTED:
         row = furniture.get(web_id)
         if row and row["id"] in by_id:

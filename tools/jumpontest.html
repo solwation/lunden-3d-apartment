@@ -175,7 +175,7 @@ async function run() {
   const dayIt = FURNITURE.find((i) => i.type === 'daybed'), dayBack = solidAt(dayIt, 0, -0.89 / 2 + 0.03), dayEnd = solidAt(dayIt, 2.07 / 2 - 0.04, 0), dayMat = solidAt(dayIt, 0, 0);
   check(dayBack.solid && dayEnd.solid && dayMat.stand, `daybed: the back and the ends are walls, the mattress can be stood on`);
   // the TV on the bench has no footprint of its own and so cannot block the bench top
-  const tvIt = FURNITURE.find((i) => i.type === 'tv' && i.level === 0 && i.y === 0.45), benchIt = FURNITURE.find((i) => i.type === 'byas');
+  const tvIt = FURNITURE.find((i) => i.type === 'tv' && i.mediaId === 'lounge'), benchIt = FURNITURE.find((i) => i.type === 'byas');
   const onTv = solidAt(tvIt, 0, 0);
   check(onTv.n === 1 && onTv.stand, `the TV on the TV bench blocks nothing: one footprint under it, the bench's standable one (${JSON.stringify(onTv)})`);
   // walk the length of the bench top past the TV (a platform stays under the feet the whole way)

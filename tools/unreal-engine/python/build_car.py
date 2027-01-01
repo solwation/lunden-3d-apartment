@@ -34,6 +34,7 @@ Ends with LUNDEN_CAR_OK.
 
 import hashlib
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -62,6 +63,7 @@ REST = inputs.REST
 NET = pp.class_path(net.COMPONENT)
 DOOR_CLASS = pp.class_path(DOOR)
 CONTROL = pp.class_path(garage_control.PATH)
+BODY = build_olof.contract()["drive"]  # #3097: OLOF_DRIVE's `span` (m) and `bodyEase` (1/s)
 GARAGE, ARRIVING, PARKED, LEAVING = 0, 1, 2, 3  # car.js state 'garage', 'arriving', 'parked', 'leaving'
 FAR = "0,0,-1000000"  # an aim point out of every reach: the seat is not offered
 SIT_EYE = 72.0  # cm, REST.sitEye: the seated eye over the cushion, so the sitting root is this far below it
@@ -89,7 +91,7 @@ FAR_LIGHT = 2600.0  # cm attenuation radius of the headlights (the beam's 9 m on
 NEAR_LIGHT = 450.0
 CURSOR_STEPS = 32  # route points the cursor may pass in one frame (dt is capped at 0.1 s: < 1 m at cruise)
 RESTORE_PLACES = 40  # calls of Place that walk the cursor to a saved D: 40 x 32 points (the longest route has 978)
-ROUTE = ("Loc", "Yaw", "Pitch", "InGarage", "Dist", "Steer")
+ROUTE = ("Loc", "Yaw", "Pitch", "InGarage", "Dist", "Steer", "Curve")
 FUNCTIONS = ("CountStat", "SetRoute", "Place", "Leave", "Call", "Blocked", "GateOpen", "Drive", "Doors", "Poll", "Inject", "Seats",
              "DoorSound", "SoundHum", "Feel", "Lamps", "Reach", "Keep", "Restore")
 SOUNDS = tuple(effect + "Sound" for effect in car_audio.EFFECTS)
@@ -129,13 +131,15 @@ def variables(spec):
         "Night": pp.BOOL, "Reversing": pp.BOOL, "LedStrength": pp.REAL, "TailStrength": pp.REAL, "BlinkStrength": pp.REAL,
         "SteerPivot": pp.BP.get_object_reference_type(u.Actor.static_class()), "SteerAxis": pp.VEC, "SteerAngle": pp.REAL,
         "SteerHere": pp.REAL,
+        # #3097: what Olof feels (car.js driveFeel): m/s² along the car's front (+ starting) and of cornering (+ a left bend)
+        "CurveHere": pp.REAL, "Accel": pp.REAL, "Lateral": pp.REAL,
         # #3229: the save (keep.js car): the player it was read for, and what was last written
         "Profile": pp.STRING, "Loaded": pp.BOOL, "SavedSig": pp.REAL, "NextSave": pp.REAL, "Saves": pp.INT,
     }
     for prefix in ("Out", "In", ""):
         v.update({prefix + "Loc": pp.array(pp.VEC), prefix + "Yaw": pp.array(pp.REAL), prefix + "Pitch": pp.array(pp.REAL),
                   prefix + "InGarage": pp.array(pp.BOOL), prefix + "Dist": pp.array(pp.REAL),
-                  prefix + "Steer": pp.array(pp.REAL)})
+                  prefix + "Steer": pp.array(pp.REAL), prefix + "Curve": pp.array(pp.REAL)})
     for prefix in ("Out", "In"):
         v.update({prefix + "Length": pp.REAL, prefix + "RevEnd": pp.REAL, prefix + "Door": pp.REAL})
     return v
@@ -342,6 +346,7 @@ def build_functions(bp, spec):
     where = g.op("VLerp", A=at(g, "Loc", j), B=at(g, "Loc", k), Alpha=t)
     pitch = g.op("Lerp", A=at(g, "Pitch", j), B=at(g, "Pitch", k), Alpha=t)
     g.set("SteerHere", g.op("Lerp", A=at(g, "Steer", j), B=at(g, "Steer", k), Alpha=t))  # #3229
+    g.set("CurveHere", g.op("Lerp", A=at(g, "Curve", j), B=at(g, "Curve", k), Alpha=t))  # #3097
     g.run("Actor:K2_SetActorLocationAndRotation", NewLocation=where,
           NewRotation=g.op("MakeRotator", Roll=0, Pitch=pitch, Yaw=at(g, "Yaw", k)), bSweep=False, bTeleport=True)
 
@@ -679,7 +684,7 @@ def build_functions(bp, spec):
         g.step(g.g.add_set_member_variable_node(var))  # cleared: the faded voice destroys itself
         g = merge(g, [g.exec, gone], 2100 + 300 * n)
 
-    # Feel(DeltaSeconds): car.js driveFeel's steering wheel: while it drives (faster than 2 cm/s) towards the route's
+    # Feel(DeltaSeconds): car.js driveFeel: what Olof's body feels (#3097) and the steering wheel: while it drives (faster than 2 cm/s) towards the route's
     # wheelAngle at D, else held; standing, back to the centre; eased at OLOF_DRIVE.ease. The web turns it +angle about the
     # column (right-handed); Unreal's mirrored frame turns it the other way about the same axis.
     g, p = pp.function(bp, "Feel", [("DeltaSeconds", pp.REAL)])
@@ -687,6 +692,15 @@ def build_functions(bp, spec):
     target = sel(g, sel(g, g.get("SteerHere"), g.get("SteerAngle"), gt(g, g.get("Speed"), 2.0)), 0.0, driving)
     k = mn(g, mul(g, p["DeltaSeconds"], STEER_EASE), 1.0)
     g.set("SteerAngle", add(g, g.get("SteerAngle"), mul(g, sub(g, target, g.get("SteerAngle")), k)))
+    # #3097: the push along the car (backing out it is the other way) and in the bend, eased at OLOF_DRIVE.bodyEase; 0 standing
+    push = mul(g, g.op("Divide_DoubleDouble", A=sub(g, g.get("Speed"), g.get("PrevSpeed")), B=mx(g, p["DeltaSeconds"], 0.0001)), 0.01)
+    backing = both(g, gt(g, g.get("RevEnd"), 0.0), g.op("LessEqual_DoubleDouble", A=g.get("D"), B=g.get("RevEnd")))
+    push = sel(g, mul(g, push, -1.0), push, backing)
+    pace = mul(g, g.get("Speed"), 0.01)
+    bend = mul(g, mul(g, pace, pace), g.get("CurveHere"))
+    k = mn(g, mul(g, p["DeltaSeconds"], BODY["bodyEase"]), 1.0)
+    for var, want in (("Accel", push), ("Lateral", bend)):
+        g.set(var, add(g, g.get(var), mul(g, sub(g, sel(g, want, 0.0, driving), g.get(var)), k)))
     g.branch(inputs.valid(g, g.get("SteerPivot")))
     g.run("Actor:K2_SetActorRelativeRotation", target=g.get("SteerPivot"), bSweep=False, bTeleport=True,
           NewRelativeRotation=g.op("RotatorFromAxisAndAngle", Axis=g.get("SteerAxis"), Angle=mul(g, g.get("SteerAngle"), -1.0)))
@@ -751,7 +765,7 @@ def build_functions(bp, spec):
 
 def build_blueprint(spec):
     signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(
-        [spec["lamps"], spec["steering"], [r.get("lamp") for r in spec["parts"]]], sort_keys=True).encode()).hexdigest()
+        [spec["lamps"], spec["steering"], [r.get("lamp") for r in spec["parts"]], BODY], sort_keys=True).encode()).hexdigest()
     if ASSETS.does_asset_exist(PATH):
         bp = ASSETS.load_asset(PATH)
         if ASSETS.get_metadata_tag(bp, STAMP) == signature:
@@ -794,11 +808,30 @@ def exits(seat, length, width):
             (length / 2 + EXIT_SIDE, side * 40, 0)]
 
 
+def bends(route):
+    """#3097: the path's curvature at each route point, 1/m, + = the car turning left (src/olofdrive.js curvature over its
+    curveWindow, car.js `rev ? -k : k`). Yaw is the segment's that ends at the point, as car.js at() has it;
+    the point where it turns from backing to driving already has the forward heading, half a turn round."""
+    pts, total, cusp = route["points"], float(route["length"]), float(route["revEnd"])
+
+    def yaw(d):
+        end = next((p for p in pts[1:] if p[6] >= d), pts[-1])
+        return -end[3] + (180.0 if d < cusp <= end[6] else 0.0)
+    out, span = [], BODY["span"] * 100.0
+    for p in pts:
+        d, backing = float(p[6]), 0.0 < cusp >= float(p[6])
+        low, high = (0.0, cusp - 0.1) if backing else (cusp + 0.1, total)
+        d0, d1 = (min(high, max(low, d + s * span / 2)) for s in (-1, 1))
+        turned = math.radians((yaw(d1) - yaw(d0) + 180.0) % 360.0 - 180.0)
+        out.append((turned / (d1 - d0) * 100.0 if d1 - d0 > 1e-4 else 0.0) * (-1 if backing else 1))
+    return out
+
+
 def route_values(route):
     pts = route["points"]
     return {"Loc": [u.Vector(p[0], p[1], p[2]) for p in pts], "Yaw": [float(p[3]) for p in pts],
             "Pitch": [float(p[4]) for p in pts], "InGarage": [bool(p[5]) for p in pts], "Dist": [float(p[6]) for p in pts],
-            "Steer": [float(p[7]) for p in pts],
+            "Steer": [float(p[7]) for p in pts], "Curve": bends(route),
             "Length": float(route["length"]), "RevEnd": float(route["revEnd"]), "Door": float(route["door"])}
 
 

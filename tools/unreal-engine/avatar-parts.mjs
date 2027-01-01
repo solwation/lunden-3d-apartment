@@ -210,7 +210,7 @@ for (const [sig, p] of partsSeen) {
   }
   // #3482: the body mesh's own hair stays only under the knitted cap's style; the others wear a grown piece
   if (p.face === A.FACE_PART.hair) boxes = boxes.map((b) => ({ ...b, style: (b.style ?? RANGE.style).filter((v) => !C.AVATAR_HAIRCUTS[v]?.length) })).filter((b) => b.style.length);
-  // and so do the beards (avatar-whiskers.mjs): the body mesh's beard shell and its flyaways are left out
+  // and so do the beards (avatar-whiskers.mjs): the body mesh's beard shell and its flyaways are left out (#3499: so no piece has flyaways)
   if (p.face === A.FACE_PART.cowlHide && p.geo.attributes.region.getX(0) === 8) continue;
   if (!boxes.length) continue;
   const shown = shownBy(p.face);
@@ -257,26 +257,9 @@ function bent(part, angles) {
 }
 const isFinger = (g) => g.attributes.facePart.array[0] >= FINGER_PART;
 
-// --- flyaway hairs (#2348, src/avatarflyaway.js) -------------------------------------------------------------------------
-// The web's strands are ribbons whose two sides share the centre line (zero width) and open towards the camera in its
-// vertex shader. Unreal's mesh build drops such zero-area triangles, so the exported sides stand 2 · FLY_BAKE m apart along
-// the bind frame's x axis (its y where the strand runs along x; `axis` 1), M_LundenLook takes them back onto the centre
-// line (UV3 / UV0.y keep it exactly) and opens them towards the camera. NORMAL keeps the web's strand tangent.
-const FLY_PARTS = [7, 11]; // src/avatar.js FACE_PART hair, cowlHide (avatarflyaway.js isFly)
-const FLY_BAKE = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/unreal-engine/avatar-life.json'), 'utf8')).flyaway.bake; // (avatar-life.mjs)
-/** For a flyaway part: per vertex its bake offset and code (kind 1 head, 2 head below any hat, 3 beard; + 4 for the y axis); else null. */
-function flyawayOf(g) {
-  const at = g.attributes, anc = at.faceAnchor.array, n = at.position.count;
-  if (!FLY_PARTS.includes(Math.round(at.facePart.array[0])) || !(anc[2] > 0.5)) return null;
-  const offset = new Float32Array(n * 3), code = new Uint8Array(n);
-  for (let i = 0; i < n; i++) {
-    if (!FLY_PARTS.includes(Math.round(at.facePart.array[i])) || !(anc[i * 3 + 2] > 0.5)) throw new Error('avatar-parts: a part mixes flyaways with other hair');
-    const axis = Math.abs(at.normal.array[i * 3]) > 0.9 ? 1 : 0, side = Math.sign(anc[i * 3]);
-    offset[i * 3 + axis] = side * FLY_BAKE;
-    code[i] = Math.round(anc[i * 3 + 2]) + 4 * axis;
-  }
-  return { offset, code };
-}
+// The web's flyaway hairs (src/avatarflyaway.js) are zero-width ribbons its vertex shader opens, which Unreal's mesh build drops.
+// They root in the body mesh's hair and beard, which the grown pieces replace (#3482); the knitted cap's hair has none (#3499).
+const isFlyaway = (g) => [A.FACE_PART.hair, A.FACE_PART.cowlHide].includes(Math.round(g.attributes.facePart.array[0])) && g.attributes.faceAnchor.array[2] > 0.5;
 const isRightFinger = (g) => g.attributes.facePart.array[0] >= FINGER_PART + 10;
 
 // --- body build and hair length as morph targets (#2348) ------------------------------------------------------------------
@@ -625,8 +608,8 @@ function glb(piece) {
     const free = isFinger(g) ? bent(g, freeAngles) : { position: at.position.array, normal: at.normal.array };
     const fit = fits.get(g);
     pos.set(fit?.portrait_0 ?? free.position, o * 3);
-    const fly = flyawayOf(g);
-    if (fly) for (let i = 0; i < k; i++) for (let c = 0; c < 3; c++) pos[(o + i) * 3 + c] += fly.offset[i * 3 + c]; nor.set(free.normal, o * 3); we.set(at.skinWeight.array, o * 4);
+    if (isFlyaway(g)) throw new Error('avatar-parts: a piece has flyaway hairs, which M_LundenLook does not draw (#3499)');
+    nor.set(free.normal, o * 3); we.set(at.skinWeight.array, o * 4);
     const sm = fit ?? shapeMorphs(g, free.position, free.normal);
     for (const t of shaped) {
       if (!sm[t.name]) continue;
@@ -660,9 +643,6 @@ function glb(piece) {
       uv1.set([at.color.array[i * 3], at.color.array[i * 3 + 1]], (o + i) * 2); // UV1, UV2.x: a fixed colour (linear), exact where
       // UV2.y: #2671 packed facePart + bare + headRole (an integer) plus half the talking jaw weight (0..1)
       uv2.set([at.color.array[i * 3 + 2], fp + 256 * bare + 512 * headRole + 0.5 * Math.min(1, Math.max(0, at.mouth.array[i]))], (o + i) * 2);
-      // #2348 a flyaway (hair / beard region: the fixed colour's green and blue are free there): UV1.y = 8 · (kind + 4 · axis)
-      // + the web's faceAnchor.x (side ±(1 + width jitter)), UV2.x = faceAnchor.y (t + 2 · strand index)
-      if (fly) { uv1[(o + i) * 2 + 1] = 8 * fly.code[i] + anc[i * 3]; uv2[(o + i) * 2] = anc[i * 3 + 1]; }
       uv3.set([at.position.array[i * 3], at.position.array[i * 3 + 1]], (o + i) * 2); // UV3: #2671 bind pos (x, y) in web metres
     }
     o += k;

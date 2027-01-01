@@ -1,0 +1,96 @@
+[
+  {
+    "name": "day",
+    "eye": [
+      1,
+      1.62,
+      13.2
+    ],
+    "yaw": -126,
+    "pitch": -6,
+    "day": [
+      2026,
+      6,
+      21,
+      14,
+      true
+    ],
+    "daylight": 1,
+    "weather": "clear",
+    "forced": false,
+    "patioGlow": 0,
+    "pool": []
+  },
+  {
+    "name": "lit",
+    "eye": [
+      1,
+      1.62,
+      13.2
+    ],
+    "yaw": -126,
+    "pitch": -6,
+    "day": [
+      2026,
+      6,
+      21,
+      14,
+      true
+    ],
+    "daylight": 1,
+    "weather": "clear",
+    "forced": true,
+    "patioGlow": 1,
+    "pool": [
+      {
+        "position": [
+          4.55,
+          0.94,
+          12.3
+        ],
+        "level": 0,
+        "share": 1
+      },
+      {
+        "position": [
+          0.46950000000000003,
+          1.5799999999999998,
+          15.22295
+        ],
+        "level": 0,
+        "share": 1
+      },
+      {
+        "position": [
+          5.2787,
+          1.5799999999999998,
+          15.22295
+        ],
+        "level": 0,
+        "share": 1
+      }
+    ]
+  },
+  {
+    "name": "return",
+    "eye": [
+      1,
+      1.62,
+      13.2
+    ],
+    "yaw": -126,
+    "pitch": -6,
+    "day": [
+      2026,
+      6,
+      21,
+      14,
+      true
+    ],
+    "daylight": 1,
+    "weather": "clear",
+    "forced": false,
+    "patioGlow": 0,
+    "pool": []
+  }
+]

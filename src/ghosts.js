@@ -110,7 +110,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
     this.id = id; this.name = name || ANON; this.snaps = []; this.play = newPlayback(1000 / G.hz); this.playOut = { p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 } }; /* #2139 */ this.h = ''; this.hi = ''; this.itemProp = null; this.itemHold = new THREE.Vector3(); this.solid = false; this.prop = null; this.self = self;
     this.avatarLook = look ?? (self ? `me:${name}` : id);
     this.outer = newOuter(); // #2147
-    this.avatar = new Avatar(this.wornOf(this.avatarLook), tint(name));
+    this.avatar = new Avatar(this.wornOf(this.avatarLook), tint(name), { closeUp: self });
     this.avatar.idleSeed = id; this.avatar.idleLook = !self; // #2035: each player rests in its own rhythm; our mirror image keeps our view
     this.avatar.setPump(this.pump ?? 0);
     this.avatar.setSolid(true); // always solid (#1025)
@@ -157,7 +157,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
     const hadSuit = !!this.avatar.suit, { wetState, wetAt, idleSeed, idleLook } = this.avatar;
     this.avatar.object.removeFromParent();
     this.avatar.dispose();
-    this.avatar = new Avatar(this.wornOf(look), tint(this.name)); // #2147: with the layer on while it is worn
+    this.avatar = new Avatar(this.wornOf(look), tint(this.name), { closeUp: this.self }); // #2147: with the layer on while it is worn
     Object.assign(this.avatar, { wetState, wetAt, idleSeed, idleLook }); // (a rebuilt body keeps its wetness and its idle)
     this.avatar.setPump(this.pump ?? 0);
     this.avatar.setSolid(true); // always solid (#1025)
@@ -1273,6 +1273,9 @@ export class Ghosts {
         this.myGhost.root.position.x = view.x;
         this.myGhost.root.position.z = view.z;
         this.myGhost.root.updateMatrixWorld(true);
+        // The reflector rendered the skeleton at the real feet. Three already collected the
+        // main draw list, so refresh its bone texture too, before it draws the offset body (#3509).
+        this.myGhost.mesh.skeleton.update();
       }
       this.myGhost.root.visible = view?.visible ?? false;
       if (this.myGhost.typingSprite) this.myGhost.typingSprite.visible = view?.typing ?? false;
@@ -1283,10 +1286,25 @@ export class Ghosts {
   setSelfView(body = false, arms = false, near = 0) {
     for (const [object, visible] of this.selfHidden ?? []) object.visible = visible;
     this.selfHidden = [];
+    if (this.selfTorso) {
+      this.selfTorso.quaternion.copy(this.selfTorsoPose);
+      this.selfTorso = null;
+    }
     this.selfBody = body; this.selfArms = arms; this.selfNear = near;
     const g = this.myGhost;
     if (!g) return;
     g.avatar.material.userData.u.uSelfView.value.set(body ? (near > 0 ? 2 + near : 1) : 0, body && arms ? 1 : 0);
+    // #3509: the camera follows the feet, not the forward lunge on starting a run.
+    // Undo that part of poseOlof's local -lean rotation only for this draw. Keep the
+    // squat, hip and foot motion, and let the mirror see the original pose.
+    if (body && near > 0) {
+      const lean = g.avatar.pendingPose.lean - AVATAR_CROUCH.lean * g.crouch;
+      if (lean < 0) {
+        this.selfTorso = g.avatar.bones.torso;
+        (this.selfTorsoPose ??= new THREE.Quaternion()).copy(this.selfTorso.quaternion);
+        this.selfTorso.rotateX(lean);
+      }
+    }
     if (body) g.root.traverse(object => {
       if ((object.isMesh || object.isSprite || object.isPoints) && object !== g.mesh) {
         this.selfHidden.push([object, object.visible]); object.visible = false;

@@ -18,7 +18,7 @@ import build_network as network
 from build_network_peers import local_value, split, string_eq
 import configure_view as view
 from furniture_edit_graph import K, ME, S, remote, shown
-from furniture_preview import both, either, negate, trace, vector
+from furniture_preview import both, either, negate, vector
 import player_parts as pp
 
 ARRAY = "KismetArrayLibrary:"
@@ -110,25 +110,15 @@ def accept(bp):
     g, p = pp.function(bp, "SetMoveChoices", [("Text", pp.STRING)])
     g.set("MoveChoices", p["Text"])
 
-    # On the piece: src/rearrange.js fits, the footprint's rectangles against the walls where the piece stands
-    # (FloorSpot's trace, which takes the whole box)
+    # On the piece: does its form have room where it stands?
     g, _ = pp.function(bp, "ShapeFits", outputs=[("Fits", pp.BOOL)])
     g.run(ME + "Aim", IgnoreFurniture=True)  # (fills AimActors, which the trace passes over: with every piece, only the walls are left)
     other, _, done = g.loop(g.get("Receivers"))
     g.run(ARRAY + "Array_Append", TargetArray=g.get("AimActors"), SourceArray=remote(g, other, "FurnitureParts"))
     g = g.fork(done, 400)
-    at = g.pure("Actor:K2_GetActorLocation", target=g.get("FurnitureActor"))
-    turn = g.pure("Actor:K2_GetActorRotation", target=g.get("FurnitureActor"))
-    half, i, done = g.loop(g.get("BlockHalf"))
-    w, d, _ = vector(g, half)
-    x, y, _ = vector(g, g.item(g.get("BlockOffset"), i))
-    middle = g.op("MakeVector", X=x, Y=y, Z=vector(g, g.get("FootprintOffset"))[2])
-    centre = g.op("Add_VectorVector", A=at, B=g.op("GreaterGreater_VectorRotator", A=middle, B=turn))
-    size = g.op("MakeVector", X=g.op("Subtract_DoubleDouble", A=w, B=1), Y=g.op("Subtract_DoubleDouble", A=d, B=1), Z=vector(g, g.get("Footprint"))[2])
-    wall = trace(g, "BoxTraceSingle", centre, g.op("Add_VectorVector", A=centre, B=g.op("MakeVector", X=0, Y=0, Z=0.2)), HalfSize=size, Orientation=turn)
-    g.branch(pp.out(wall, "ReturnValue"))
-    g.ret(Fits=False)
-    g.fork(done, 700).ret(Fits=True)
+    room = g.run(ME + "RectsFit", At=g.pure("Actor:K2_GetActorLocation", target=g.get("FurnitureActor")),
+                 Turn=g.pure("Actor:K2_GetActorRotation", target=g.get("FurnitureActor")))
+    g.ret(Fits=pp.out(room, "Fits"))
 
 
 def build(bp):

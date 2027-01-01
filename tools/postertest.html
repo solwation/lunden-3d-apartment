@@ -17,7 +17,7 @@ localStorage.removeItem('lunden.drawing');
 const f = document.createElement('iframe');
 f.width = 900; f.height = 600;
 document.body.append(f);
-const load = () => new Promise((res) => { f.onload = async () => { while (!f.contentWindow.__app) await wait(100); res(f.contentWindow); }; f.src = '../index.html?v=' + Math.random(); });
+const load = () => new Promise((res) => { f.onload = async () => { while (!f.contentWindow.__app) await wait(100); res(f.contentWindow); }; f.src = '../index.html?test&v=' + Math.random(); });
 const deg = (d) => (d * Math.PI) / 180;
 
 (async () => {
@@ -37,7 +37,7 @@ const deg = (d) => (d * Math.PI) / 180;
   };
   // 1. draw something and take it
   scene.updateMatrixWorld(true);
-  const p = drawing.paper.position;
+  const p = drawing.spot;
   stand(p.x, p.z + 0.9, 0, 0, 3.25);
   camera.rotation.x = Math.atan2(p.y - camera.position.y, Math.hypot(p.x - camera.position.x, p.z - camera.position.z));
   step(1 / 60);

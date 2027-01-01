@@ -22,6 +22,9 @@ The fireworks' sounds (fireworks.js launch / update: sfx.firework at soundPos): 
 at most FIREWORKS.soundDistance m from the camera in the shell's direction, with gain 25 / (25 + 0.6 d) (at most 1),
 x 0.45 indoors (BPC_LundenStepSurface.FeetInfo), after d / 340 s (at most 0.5); PlaySounds plays the due ones.
 #3237: the hand's arm holds the flute in the hand (flute_hand.py: FluteShow sets BPC_LundenHand.FluteHeld).
+#3491: the flutes at home stand on the coffee table wherever it is (src/newyear.js followTable): TableSpots are their places in
+the table's own frame, and FollowTable keeps Places there. In Förrådet the table is parked far below (furniture_store.py), so
+they go with it; while the table is being moved (hidden for its preview) they are not shown (NewYear.standing).
 Not here: the room's toast (others hear it and toast back, Olof's answer), pouring champagne from a bottle, breaking a
 flute, the dishes' "used" glass (the flutes are not washed in Unreal), F (no furniture toggle in Unreal).
 """
@@ -48,10 +51,11 @@ OLOF_LOOK = "/Game/Lunden/Avatar/Looks/BPC_LundenLook.BPC_LundenLook_C"
 FLAT = .7                 # a put needs a surface this level (normal z; *guess*, as build_picnic.py)
 NEAR = 700.0              # cm from the coffee table within which the flutes are looked for (*guess*: the living room)
 SOUND_SLOTS = 16          # pending fireworks sounds (each waits at most 0.5 s; at most ~4 launches and bursts a second)
+SEEN = pp.class_path("/Game/Lunden/Generated/Interaction/BFL_LundenCurtainLighting") + ":IsLampVisible"  # (actor shown; build_curtains.py)
 DRINKS = pp.class_path("/Game/Lunden/Kitchen/BP_LundenDrinks")  # #2341: the living room glass in the hand
 FUNCTIONS = ("FluteEdge", "FluteAim", "FluteAllowed", "FluteSip", "ToastAt", "FluteToast", "GlassToast",
              "ReceivePeerToast", "PollPeerToast",
-             "TickOlofReply", "FluteKeys", "FluteShow", "FluteHint", "QueueSound", "PlaySounds")
+             "TickOlofReply", "FollowTable", "FluteKeys", "FluteShow", "FluteHint", "QueueSound", "PlaySounds")
 OBJ = lambda cls: pp.BP.get_object_reference_type(cls)  # noqa: E731
 
 
@@ -59,6 +63,7 @@ def variables():
     actor = OBJ(u.Actor)
     return {"Glasses": pp.array(actor), "Picks": pp.array(actor), "WineComps": pp.array(OBJ(u.StaticMeshComponent.static_class())),
             "WineMeshes": pp.array(OBJ(u.StaticMesh.static_class())), "Places": pp.array(pp.VEC),
+            "Table": actor, "TableSpots": pp.array(pp.VEC), "TableShown": pp.BOOL,
             "FluteState": pp.array(pp.INT), "FluteFill": pp.array(pp.REAL), "FluteUsed": pp.array(pp.BOOL),
             "FlutePos": pp.array(pp.VEC), "FluteYaw": pp.array(pp.REAL), "Holding": pp.INT, "SipT": pp.REAL, "ToastT": pp.REAL,
             "NextSip": pp.REAL, "FullFill": pp.REAL, "SipAmount": pp.REAL, "Cooldown": pp.REAL, "RaiseSeconds": pp.REAL,
@@ -77,7 +82,7 @@ def variables():
             "LastSoundDistance": pp.REAL, "Indoors": pp.BOOL, "PowerOk": pp.BOOL, "PowerWaits": pp.INT}
 
 
-EDITABLE = ("Glasses", "Picks", "WineComps", "WineMeshes", "Places", "FluteState", "FluteFill", "FlutePos", "Holding", "SipT", "ToastT", "Hint", "Claim",
+EDITABLE = ("Glasses", "Picks", "WineComps", "WineMeshes", "Places", "Table", "TableSpots", "TableShown", "FluteState", "FluteFill", "FlutePos", "Holding", "SipT", "ToastT", "Hint", "Claim",
             "Takes", "Puts", "Sips", "Toasts", "SentHome", "LastToast", "LastToastIndex", "LastToastBack", "SeenToastSeq",
             "PeerToastsSeen", "PeerToastReplies", "PeerToastClinks", "LastPeerToast", "LastPeerToastReply",
             "OlofReplyDue", "OlofReplies", "LastOlofReply",
@@ -374,6 +379,27 @@ def peer_toast_functions(bp, me):
     g.set("LastOlofReply", line)
 
 
+def coffee_table(actors, places):
+    """(the coffee table's root, the flutes' places in its own frame) as it stands in the export, for the level's instance."""
+    found = [a for a in actors if any(str(t).startswith("webId:f-coffeetable-") for t in a.tags)]
+    if len(found) != 1:
+        raise RuntimeError(f"Expected one coffee table for the New Year flutes, found {len(found)}")
+    at = found[0].get_actor_transform()
+    return found[0], [u.MathLibrary.inverse_transform_location(at, u.Vector(*p)) for p in places]
+
+
+def follow_function(bp):
+    """FollowTable(): #3491: each flute's place at home, on the table as it stands now."""
+    g, _ = pp.function(bp, "FollowTable")
+    table = g.get("Table")
+    g.set("TableShown", True)
+    g.branch(inputs.valid(g, table))
+    # (an Actor graph's own bHidden getter means self: build_curtains.py)
+    g.set("TableShown", g.pure(SEEN, Lamp=table, result="Visible"))
+    spot, i, _ = g.loop(g.get("TableSpots"))
+    _set(g, "Places", i, g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=table), Location=spot))
+
+
 def keys_function(bp, me, C):
     """FluteKeys(): the prompt, the claim on E, and E / the left / the right button on the flutes."""
     name = C["flutes"]["name"]
@@ -481,7 +507,7 @@ def show_function(bp, C):
     state = g.item(g.get("FluteState"), i)
     held = g.op("EqualEqual_IntInt", A=state, B=1)
     placed = g.op("EqualEqual_IntInt", A=state, B=2)
-    decor = g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=state, B=0), B=g.get("GlassesOut"))
+    decor = g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=state, B=0), B=g.op("BooleanAND", A=g.get("GlassesOut"), B=g.get("TableShown")))
     visible = g.op("BooleanOR", A=g.op("BooleanOR", A=held, B=placed), B=decor)
     shown = local_value(g, "Shown", pp.BOOL, g.op("BooleanAND", A=visible, B=g.op("Not_PreBool", A=g.get("FurnitureOff"))))
     where = g.op("SelectVector", A=hand, B=g.op("SelectVector", A=g.item(g.get("FlutePos"), i), B=g.item(g.get("Places"), i), bPickA=placed), bPickA=held)
@@ -572,6 +598,7 @@ def build_functions(bp, me, C):
     sip_function(bp, me)
     toast_function(bp, me)
     peer_toast_functions(bp, me)
+    follow_function(bp)
     keys_function(bp, me, C)
     show_function(bp, C)
     hint_function(bp)
@@ -583,6 +610,7 @@ def tick(g, me, dt):
     g.set("SipT", g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.get("SipT"), B=g.op("Multiply_DoubleDouble", A=dt, B=1.6))))
     g.set("ToastT", g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.get("ToastT"),
                                                  B=g.op("Divide_DoubleDouble", A=dt, B=g.get("RaiseSeconds")))))
+    g.run(me + "FollowTable")
     g.run(me + "FluteKeys")
     g.run(me + "PollPeerToast")
     g.run(me + "TickOlofReply")

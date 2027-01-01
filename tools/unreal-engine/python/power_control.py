@@ -20,6 +20,8 @@ ID = "fusebox_l1007"
 ON, BUZZ, OFF = range(3)
 FLASH_GAIN = "FlashGain"
 FUNCTIONS = ("UpdateSpark", "UpdateBuzz", "UpdateInput", "UpdateRepair", "UpdateFeedback", "PadActive")
+HOLD_PAD, HOLD_KEY = "Håll X för att laga<br>", "Håll E för att laga<br>"
+PLATE_WIDTH, PLATE_HEIGHT = 36, 13  # cm, inside the 40 cm cabinet between the breakers and the shelf
 GAMEPAD = "/Game/Lunden/Player/BPC_LundenGamepad"
 PAD_TAG = "Lunden.Pad"  # #2816: build_gamepad.py PAD_TAG, on the pawn's gamepad component while the pad was used last
 
@@ -96,12 +98,14 @@ def pad_active(bp):
 def update_feedback(bp, door, spec):
     g, _ = pp.function(bp, "UpdateFeedback")
     show = g.op("BooleanAND", A=cabinet_open(g, door), B=is_phase(g, OFF))
-    g.run("Actor:SetActorHiddenInGame", target=g.get("Feedback"), bNewHidden=g.op("Not_PreBool", A=show))
+    hidden = g.op("Not_PreBool", A=show)
+    for name in ("Feedback", "FeedbackPlate"):
+        g.run("Actor:SetActorHiddenInGame", target=g.get(name), bNewHidden=hidden)
     g.branch(show)
     percent = g.op("FFloor", A=g.op("Multiply_DoubleDouble", A=g.get("Progress"), B=100 / spec["repair"]))
     number = g.pure("KismetStringLibrary:Conv_IntToString", InInt=percent)
     pad = g.pure(pp.class_path(PATH) + ":PadActive", result="Pad")  # #2816: the pad's X repairs, as E does
-    hold = g.op("SelectString", A="Håll X för att laga · ", B="Håll E för att laga · ", bPickA=pad)
+    hold = g.op("SelectString", A=HOLD_PAD, B=HOLD_KEY, bPickA=pad)
     message = g.pure("KismetStringLibrary:Concat_StrStr", A=hold, B=number)
     message = g.pure("KismetStringLibrary:Concat_StrStr", A=message, B="%")
     g.run("TextRenderComponent:K2_SetText", target=component(g, "Feedback", "TextRenderComponent"),
@@ -212,8 +216,9 @@ def controller(door, listener, spec, sounds, signature):
                       "FlickerSteps": pp.array(pp.REAL), "CrackleSteps": pp.array(pp.REAL),
                       "Cabinet": obj(door), "Fuse": obj(door), "Pick": obj(u.Actor),
                       "Leds": obj(u.Actor), "Spark": obj(u.Actor), "SparkLight": obj(u.Actor),
-                      "Feedback": obj(u.Actor)})
-    for field in ("Cabinet", "Fuse", "Pick", "Leds", "Spark", "SparkLight", "Feedback", "FlickerSteps", "CrackleSteps"):
+                      "Feedback": obj(u.Actor), "FeedbackPlate": obj(u.Actor)})
+    for field in ("Cabinet", "Fuse", "Pick", "Leds", "Spark", "SparkLight", "Feedback", "FeedbackPlate",
+                  "FlickerSteps", "CrackleSteps"):
         bp_lib.set_blueprint_variable_instance_editable(bp, field, True)
     update_spark(bp, door, spec)
     pad_active(bp)
@@ -282,23 +287,27 @@ def spark_material(spec, signature):
     return material
 
 
-def feedback_material(signature):
-    path = DIR + "/M_LundenFuseFeedback"
+def feedback_material(signature, plate=False):
+    name = "M_LundenFusePlate" if plate else "M_LundenFuseFeedback"
+    path = DIR + "/" + name
     assets, edit = pp.ASSETS, u.MaterialEditingLibrary
     if assets.does_asset_exist(path):
         material = assets.load_asset(path)
         if assets.get_metadata_tag(material, "Lunden.SpecHash") == signature:
             return material
+    elif plate:
+        material = u.AssetToolsHelpers.get_asset_tools().create_asset(name, DIR, u.Material, u.MaterialFactoryNew())
     else:
         material = assets.duplicate_asset("/Engine/EngineMaterials/DefaultTextMaterialOpaque", path)
         if material is None:
             raise RuntimeError("Could not duplicate the engine text material")
-    # Keep the engine font mask and add emissive lettering for the unlit hallway.
+    # Keep the font mask on the letters and the plate opaque, both independent of the hall lights.
     material.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
     color = edit.get_material_property_input_node(material, u.MaterialProperty.MP_EMISSIVE_COLOR)
     if not isinstance(color, u.MaterialExpressionConstant3Vector):
         color = edit.create_material_expression(material, u.MaterialExpressionConstant3Vector, -350, -300)
-    color.set_editor_property("constant", u.LinearColor(2.8, 2.2, 1.25, 1))
+    rgb = (0.21, 0.25, 0.30) if plate else (4.5, 4.2, 3.8)
+    color.set_editor_property("constant", u.LinearColor(*rgb, 1))
     if not edit.connect_material_property(color, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError("Could not wire the repair feedback colour")
     edit.recompile_material(material)
@@ -306,6 +315,43 @@ def feedback_material(signature):
     if not assets.save_loaded_asset(material, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + path)
     return material
+
+
+def repair_prompt(actors, place, normal, signature):
+    # #2819: put the percentage below the instruction so the larger type clears both sides of the cabinet.
+    centre = place + normal * 7 + u.Vector(0, 0, 37.5)
+    facing = u.MathLibrary.make_rot_from_x(normal)
+    plate = actors.spawn_actor_from_class(u.StaticMeshActor, centre - normal * 0.5, facing)
+    plate.set_actor_label("Elcentralens textbakgrund")
+    mesh = plate.static_mesh_component
+    mesh.set_mobility(u.ComponentMobility.MOVABLE)
+    mesh.set_static_mesh(pp.ASSETS.load_asset("/Engine/BasicShapes/Cube"))
+    mesh.set_material(0, feedback_material(signature, plate=True))
+    mesh.set_collision_profile_name("NoCollision")
+    mesh.set_editor_property("cast_shadow", False)
+    plate.set_actor_scale3d(u.Vector(0.002, PLATE_WIDTH / 100, PLATE_HEIGHT / 100))
+    plate.set_actor_hidden_in_game(True)
+    plate.set_actor_enable_collision(False)
+
+    feedback = actors.spawn_actor_from_class(u.TextRenderActor, centre, facing)
+    feedback.set_actor_label("Elcentralens reparationsstatus")
+    feedback.set_actor_hidden_in_game(True)
+    feedback.set_actor_enable_collision(False)
+    text = feedback.get_component_by_class(u.TextRenderComponent)
+    sign_font.use(text)
+    text.set_text_material(feedback_material(signature))
+    text.set_editor_property("cast_shadow", False)
+    text.set_horizontal_alignment(u.HorizTextAligment.EHTA_CENTER)
+    text.set_vertical_alignment(u.VerticalTextAligment.EVRTA_TEXT_CENTER)
+    size = 5.25
+    text.set_world_size(size)
+    for hold in (HOLD_PAD, HOLD_KEY):
+        text.set_text(u.Text(hold + "100%"))
+        bounds = text.get_text_local_size()
+        size /= max(1, bounds.y / (PLATE_WIDTH - 2), bounds.z / (PLATE_HEIGHT - 2))
+        text.set_world_size(size)
+    text.set_text(u.Text(""))
+    return feedback, plate
 
 
 def build(actors, door, listener, project, spec, cabinet, leds, add_target, add_pick):
@@ -341,25 +387,14 @@ def build(actors, door, listener, project, spec, cabinet, leds, add_target, add_
     light.set_editor_property("light_color", u.Color(*rgb, 255))
     light.set_editor_property("attenuation_radius", 135)
     light.set_intensity(0)
-    normal = u.Vector(*spec["normal"])
-    feedback = actors.spawn_actor_from_class(u.TextRenderActor, place + normal * 7 + u.Vector(0, 0, 32),
-                                             u.MathLibrary.make_rot_from_x(normal))
-    feedback.set_actor_label("Elcentralens reparationsstatus")
-    feedback.set_actor_hidden_in_game(True)
-    feedback.set_actor_enable_collision(False)
-    text = feedback.get_component_by_class(u.TextRenderComponent)
-    sign_font.use(text)
-    text.set_text_material(feedback_material(signature))
-    text.set_editor_property("world_size", 3.5)
-    text.set_editor_property("horizontal_alignment", u.HorizTextAligment.EHTA_CENTER)
-    text.set_editor_property("text", u.Text(""))
-
+    feedback, plate = repair_prompt(actors, place, u.Vector(*spec["normal"]), signature)
     actor = actors.spawn_actor_from_class(controller_class, place)
     actor.set_actor_label("Elcentralens strömstyrning")
     actor.tags = [u.Name("lunden:power")]
     flicker, crackles = zip(*(flicker_step(i, spec) for i in range(math.ceil(spec["buzz"] * spec["flicker"]))))
     values = {"Cabinet": cabinet, "Fuse": fuse, "Pick": pick, "Leds": leds, "Spark": spark,
-              "SparkLight": lamp, "Feedback": feedback, "FlickerSteps": list(flicker), "CrackleSteps": list(crackles)}
+              "SparkLight": lamp, "Feedback": feedback, "FeedbackPlate": plate,
+              "FlickerSteps": list(flicker), "CrackleSteps": list(crackles)}
     for name, value in values.items():
         actor.set_editor_property(name, value)
     u.log(f"LUNDEN_POWER_OK {spec['cabinet']}: {spec['buzz']}s buzz, {spec['repair']}s repair")

@@ -1,4 +1,12 @@
 [
+  {"id": 2562, "date": "2027-01-01", "group": "avatars", "text": "Figurerna står nu rakt i ryggen med raka knän.", "issues": [3097]},
+  {"id": 2561, "date": "2027-01-01", "platform": "unreal", "text": "Himlen i djurbokens foton blir inte längre för mörk.", "issues": [3095]},
+  {"id": 2560, "date": "2027-01-01", "platform": "unreal", "text": "Olofs skrivbord kan nu också vara ett hörnbord.", "issues": [3514]},
+  {"id": 2559, "date": "2027-01-01", "platform": "unreal", "text": "Nyårsglasen hemma följer med när soffbordet flyttas.", "issues": [3491, 3096]},
+  {"id": 2558, "date": "2027-01-01", "text": "Det gamla datorskrivbordet med två skärmar är tillbaka i Tillys rum, rakt eller som hörn.", "issues": [3508]},
+  {"id": 2557, "date": "2027-01-01", "text": "Målarpappret följer med när skrivbordet flyttas, vrids eller ställs i Förrådet.", "issues": [3503]},
+  {"id": 2556, "date": "2027-01-01", "group": "avatars", "text": "Tröjan blinkar inte längre till när du tittar ner framför en spegel eller börjar springa.", "issues": [3509]},
+  {"id": 2555, "date": "2027-01-01", "text": "Vardagsrummet har fått en ny TV-bänk med sex lådor och Tillys rum en ny mörk byrå.", "issues": [3493, 3504]},
   {"id": 2554, "date": "2027-01-01", "group": "avatars", "text": "Reglagen för din figur har fått rutor där du kan skriva in siffror.", "issues": [3480]},
   {"id": 2553, "date": "2027-01-01", "group": "avatars", "text": "Åldern på din figur anger du nu i hela år.", "issues": [3479]},
   {"id": 2552, "date": "2027-01-01", "text": "Den blå randen längst ner i iPhone-appen ska vara borta, både stående och liggande.", "issues": [3506]},

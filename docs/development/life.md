@@ -27,8 +27,8 @@ src/contents.js        what is inside cabinets/drawers (#228), shared: `attachCo
                        meshes (merged per material), hidden while the front is shut, shown as it opens; `carry` = they ride
                        in the drawer (children of its pivot), else they stand in the carcass; no E targets; `openable.contents`.
                        #231 (CONTENTS in config): a `Pack` with two finishes (matte / gloss, vertex colours) + `frameMatrix(dir,
-                       origin)` and the builders: `byasDrawer` (games, pads, remotes | films) / `byasMiddle` (console, router; the
-                       open middle, always drawn), `bestaContents` (per wooden door: board games, albums, napkins), `hallWardrobe`
+                       origin)` and the builders: the TV bench's drawers (#3493) `mediaDrawer` (games, pads, remotes | films) / `mediaConsole` /
+                       `mediaRouter` / `gameBoxes` / `throws`, `bestaContents` (per wooden door: board games, albums, napkins), `hallWardrobe`
                        (world.js: coats on hangers above cat height, hats/scarves/gloves, a slanted shoe rack along the back,
                        rubber boots — the middle of the floor stays free for the cat; always drawn, stays with F), `mirrorCabinet`
                        (Stage 50), `vanityDrawer` (towels | brushes, plasters, hair ties), `laundrySink` (detergent, basket, pegs)

@@ -72,10 +72,18 @@ const bunk = {
 };
 
 // The fabric is the material library's (its saved choices are older); `detail` is a rendering choice, not the player's.
+// Olof's desk (#1569): straight, or a triangle that fits into a corner. Its two saved words are older than this file.
+const desk = {
+  fields: [{ key: 'form', label: 'Skrivbord', default: 'original', choices: [{ value: 'original', label: 'Rakt' }, { value: 'corner', label: 'Hörn' }] }],
+  fixed: {}, problem: () => '',
+  decode: (choice) => ({ form: choice === 'corner' ? 'corner' : 'original' }), encode: (v) => v.form,
+};
+
 const FORMS = {
   sofa: form('sofa', { leave: ['fabric', 'detail'], limits: { width: [2, 3.4], depth: [0.8, 1] }, defaults: { width: L.sofaWidth, depth: L.depth }, problem: seatWidth }),
   armchair: form('sofa', { leave: ['fabric', 'detail', 'chaiseWidth', 'chaiseDepth'], fixed: { chaise: 'none', seats: 1 }, limits: { width: [0.8, 1.2], depth: [0.8, 1] }, defaults: { width: L.chairWidth, depth: L.depth } }),
   bunk,
+  tillydesk: desk,
 };
 
 const serials = new Map(), byId = new Map();

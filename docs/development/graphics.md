@@ -889,11 +889,11 @@ src/reflections.js     mirror images: a Reflector per mirror, only the nearest o
                        a mirror counts as in view when any part of its glass is on screen within MIRROR_VIEW.maxDist (6 m)
                        #3110: the visited flats' bathroom mirrors (L1004, L1201; standardinterior.js `mirrorImage`) share it; added
                        with the flat's group, they match only that flat and its current level (main.js)
-                       Our own avatar in the mirrors (#691): `setMirrorExtra({ before, after })` runs around each reflector pass (not on a held frame), ghosts.js
-                       puts our solid avatar (src/avatar.js, id `me:<name>`) where we stand, looking where we look, with the weapon in hand, walking
-                       by the ground speed of the last frames, poses it only then, and hides it again; the main camera never sees it. Same pass, same
-                       target: +1 draw call and ≈ 3.7 k triangles in the mirror pass, nothing otherwise. Not while seated / lying (`mirrored`
-                       callback), never in raycasts (hidden outside the pass, under the ghosts' group). Windows and glass use the env map, not a live image, so they show nothing.
+                       Our own avatar in the mirrors (#691): `setMirrorExtra({ before, after })` runs around each reflector pass, except on held frames.
+                       Ghosts reuses the animated body at the player's feet with the full pose and any held item. After the pass it restores the
+                       main camera's visibility, standing offset, bone matrices and head/arm mask (#2263, #3509). The first-person camera sees
+                       the legs and shirt but skips extra forward lean beyond the crouch. No extra pass or actor is needed.
+                       The body is hidden again outside the draw for picking. Windows and glass use the environment map.
                        Own typing (#743) uses that same before/after hook and reflector pass: one non-raycast Sprite, hidden afterwards from the main camera.
                        A lazy shared 512×96 RGBA atlas (192 KiB, no mipmaps) holds twelve pre-drawn “Skriver”/dot phases; frames change UV offsets,
                        without repainting or marking the texture dirty. The sprite reuses ghost tag dimensions and its existing above-head anchor (there is no own name tag). Owners lease one

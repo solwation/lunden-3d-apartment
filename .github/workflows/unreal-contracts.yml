@@ -1,0 +1,37 @@
+name: Unreal contracts
+
+# #3498: a web change that the Unreal port follows makes a contract in tools/unreal-engine stale. Say so on the push that did it.
+# The log names each stale contract; docs/development/unreal-without-editor.md says what to do. Nothing depends on this run.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'data/plan.json'
+      - 'index.html'
+      - 'tools/*.mjs'
+      - 'tools/unreal-engine/*.mjs'
+      - 'tools/unreal-engine/*.json'
+      - '.github/workflows/unreal-contracts.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unreal-contracts
+  cancel-in-progress: true # the latest push is the one that counts
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --prefix . --no-save --no-package-lock --no-audit --no-fund --ignore-scripts three@0.170.0
+      - run: node tools/unreal-engine/check-contracts.mjs

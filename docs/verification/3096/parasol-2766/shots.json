@@ -1,0 +1,7 @@
+{
+  "shots": [
+    {"name":"winter", "camera":"living-room", "date":[2026,12,24], "hour":14, "weather":"clear", "lamps":"none", "viewport":[640,360]},
+    {"name":"summer", "camera":"living-room", "date":[2026,6,21], "hour":14, "weather":"clear", "lamps":"none", "viewport":[640,360]},
+    {"name":"winter-return", "camera":"living-room", "date":[2026,12,24], "hour":14, "weather":"clear", "lamps":"none", "viewport":[640,360]}
+  ]
+}

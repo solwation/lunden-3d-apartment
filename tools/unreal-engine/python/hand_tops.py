@@ -1,6 +1,6 @@
 """#3352: gated put-down tops for BPC_LundenHand (src/furniture.js surfaces `gate`, #447; src/main.js `shown`).
 
-The web shows some tops only in one state of a door: the secretary's and the Berdi desk's flap is a desk only while it
+The web shows some tops only in one state of a door: the secretary's flap is a desk only while it
 rests open (`desk.visible = isOpen && t >= 1`), and such a door does not leave that state while something stands on the
 top (the flap's `blocked`: "Ta bort det som står på skivan först"). measurements.json interaction.carry.surfaces gives
 such a top its storage front (`front`), the state it is there in (`open`) and the refusal (`blockedText`).

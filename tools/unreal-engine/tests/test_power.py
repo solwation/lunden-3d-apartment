@@ -172,6 +172,19 @@ def power_game():
                    "flash": read("Flash"), "sparkHidden": read("Spark").get_editor_property("hidden"),
                    "lampCandela": hall_light.intensity, "lampVisible": hall_light.is_visible(),
                    "lampSupply": hall.get_editor_property("Supply"), "lampOn": hall.get_editor_property("IsOn")}
+            # #2819: the backing must disappear with the prompt and never get in the way of the use trace.
+            feedback, plate = read("Feedback"), read("FeedbackPlate")
+            hidden = not (row["cabinetOpen"] and row["phase"] == OFF)
+            row["repairHidden"] = feedback.get_editor_property("hidden")
+            row["plateHidden"] = plate.get_editor_property("hidden")
+            assert row["repairHidden"] == row["plateHidden"] == hidden, row
+            assert not plate.get_actor_enable_collision()
+            if not hidden:
+                text = feedback.get_component_by_class(u.TextRenderComponent)
+                bounds, scale = text.get_text_local_size(), plate.get_actor_scale3d()
+                row["repairSize"] = text.get_editor_property("world_size")
+                assert row["repairSize"] > 3.5, row
+                assert 0 < bounds.y < scale.y * 100 and 0 < bounds.z < scale.z * 100, (bounds, scale)
             result[label] = row
             u.log("LUNDEN_POWER " + label + " " + json.dumps(row))
             return row

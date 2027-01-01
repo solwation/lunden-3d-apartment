@@ -74,7 +74,8 @@ class Place(dict):
         super().__init__(Location=location, Rotation=rotation, Scale=scale)
 
 
-def _vec(f): return lambda A, B: tuple(f(a, b) for a, b in zip(A, B))
+def _xyz(v): return tuple(float(n) for n in v.split(",")) if isinstance(v, str) else v  # (a vector pin's own text, "0,0,0.2")
+def _vec(f): return lambda A, B: tuple(f(a, b) for a, b in zip(_xyz(A), _xyz(B)))
 def _norm(a): return (a + 180.0) % 360.0 - 180.0
 def _dist(a, b): return math.dist(a, b)
 def _look(Start, Target):
@@ -92,13 +93,16 @@ OPS = {
     "Divide_DoubleDouble": lambda A, B: A / B if B else 0.0, "Greater_DoubleDouble": lambda A, B: A > B, "GreaterEqual_DoubleDouble": lambda A, B: A >= B,
     "Less_DoubleDouble": lambda A, B: A < B, "LessEqual_DoubleDouble": lambda A, B: A <= B, "FClamp": lambda Value, Min, Max: max(Min, min(Max, Value)),
     "FMin": min, "FMax": max, "Abs": abs, "Sin": math.sin, "Cos": math.cos, "Exp": math.exp, "DegreesToRadians": math.radians,
-    "RadiansToDegrees": math.degrees, "NormalizeAxis": _norm,
+    "RadiansToDegrees": math.degrees, "NormalizeAxis": _norm, "Lerp": lambda A, B, Alpha: A + (B - A) * Alpha,
+    "Percent_FloatFloat": lambda A, B: math.fmod(A, B) if B else 0.0, "DegAtan2": lambda Y, X: math.degrees(math.atan2(Y, X)), "VSizeXY": lambda A: math.hypot(A[0], A[1]),
+    "Fraction": lambda A: A - math.trunc(A), "EqualEqual_DoubleDouble": lambda A, B: A == B, "RandomFloatInRange": lambda Min, Max: (Min + Max) / 2,
+    "InverseTransformLocation": lambda T, Location: tuple(sum((b - a) * axis[i] for i, (a, b) in enumerate(zip(T["Location"], Location))) for axis in T["Rotation"].axes),
     "SelectFloat": lambda A, B, bPickA: A if bPickA else B, "SelectInt": lambda A, B, bPickA: A if bPickA else B,
     "SelectString": lambda A, B, bPickA: A if bPickA else B, "SelectVector": lambda A, B, bPickA: A if bPickA else B,
     "SelectRotator": lambda A, B, bPickA: A if bPickA else B,
     "BooleanAND": lambda A, B: A and B, "BooleanOR": lambda A, B: A or B, "Not_PreBool": lambda A: not A, "NotEqual_BoolBool": lambda A, B: A != B,
     "Add_IntInt": lambda A, B: A + B, "Subtract_IntInt": lambda A, B: A - B, "Greater_IntInt": lambda A, B: A > B, "Less_IntInt": lambda A, B: A < B,
-    "LessEqual_IntInt": lambda A, B: A <= B, "GreaterEqual_IntInt": lambda A, B: A >= B, "EqualEqual_IntInt": lambda A, B: A == B, "Max": max,
+    "LessEqual_IntInt": lambda A, B: A <= B, "GreaterEqual_IntInt": lambda A, B: A >= B, "EqualEqual_IntInt": lambda A, B: A == B, "Max": max, "Min": min,
     "NotEqual_IntInt": lambda A, B: A != B, "Percent_IntInt": lambda A, B: int(math.fmod(A, B)) if B else 0, "NotEqual_DoubleDouble": lambda A, B: A != B,
     "EqualEqual_ObjectObject": lambda A, B: A is B, "NotEqual_ObjectObject": lambda A, B: A is not B,
     "Greater_Int64Int64": lambda A, B: A > B,
@@ -106,6 +110,8 @@ OPS = {
     "MakeTransform": lambda Location=(0.0, 0.0, 0.0), Rotation=None, Scale=(1.0, 1.0, 1.0): Place(Location, Rotation or Turn.make(), Scale),
     "ComposeTransforms": lambda A, B: Place(tuple(b + t for b, t in zip(B["Location"], B["Rotation"].apply(tuple(a * s for a, s in zip(A["Location"], B["Scale"]))))),
                                             A["Rotation"] * B["Rotation"], tuple(a * b for a, b in zip(A["Scale"], B["Scale"]))),
+    "InRange_FloatFloat": lambda Value, Min, Max, InclusiveMin=True, InclusiveMax=True: (Min <= Value if InclusiveMin else Min < Value) and (Value <= Max if InclusiveMax else Value < Max),
+    "GreaterGreater_VectorRotator": lambda A, B: B.apply(A), "Conv_IntToDouble": lambda InInt: float(InInt),
     "Round": lambda A: math.floor(A + 0.5), "Divide_IntInt": lambda A, B: int(A / B) if B else 0, "Multiply_IntInt": lambda A, B: A * B, "Add_VectorVector": _vec(lambda a, b: a + b), "Subtract_VectorVector": _vec(lambda a, b: a - b),
     "Multiply_VectorVector": _vec(lambda a, b: a * b), "Dot_VectorVector": lambda A, B: sum(a * b for a, b in zip(A, B)),
     "Vector_Distance": lambda V1, V2: _dist(V1, V2), "GetForwardVector": lambda InRot: InRot.axes[0], "GetRightVector": lambda InRot: InRot.axes[1],
@@ -193,6 +199,7 @@ class Graph:
         self.bp, self.exec, self.x, self.y = bp, exec_pin, 0, 0
         self.g = types.SimpleNamespace(add_branch_node=lambda: Node("branch"), add_local_variable=lambda *_: True,
                                        add_set_local_variable_node=lambda name: Node("local", name),
+                                       add_set_member_variable_node=lambda name: Node("set", name, {name: None}),  # (its value pin left empty)
                                        add_get_local_variable_node=lambda name: Node("local value", name, pure=True))
 
     def step(self, node, exec_in="execute", exec_out="then"):

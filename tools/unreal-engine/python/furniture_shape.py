@@ -1,4 +1,4 @@
-"""#3496: the sofa and the armchair in the form chosen in Möblera om (src/piececonfig.js, src/pieceshape.js).
+"""#3496, #3514: the sofa, the armchair and Olof's desk in the form chosen in Möblera om (src/piececonfig.js, src/pieceshape.js).
 
 The launcher (FurnitureShape.cs) works out the form and sends it in furniture-materials.csv before the piece's `variant`
 row: "shape", id, choice, then eight lists of numbers in centimetres (see FIELDS). Here a pool of parts per piece shows
@@ -6,6 +6,10 @@ it: blocks and cushions from ../furniture-shape-meshes.json, a few sizes of each
 stays for the original form. Seats, places to stand up on, soft tops, the footprint and the support box follow, always
 from the export's own values (the Shape* copies), so one form never builds on another. FollowSeats, FollowCat and
 FollowTops then write them out where the piece stands.
+
+Olof's desk has one other form, for a corner: its parts (../desk-corner.json) are whole meshes in the exported materials,
+already in their places. ShapeCarrier holds what stands on it and is not part of the model, its computer
+(home_computers.py), which slides to the other form's screen.
 """
 import hashlib
 import json
@@ -18,6 +22,7 @@ from build_network_peers import local_value, split, string_eq
 from furniture_edit_graph import K, ME, S
 import furniture_fabric_assets as fabric_assets
 import furniture_loft_mesh as meshes
+import patio_glass_runtime as patio
 from furniture_preview import ACTOR, both, negate, vector
 from furniture_seats import MATERIAL, TRANSFORM
 import player_parts as pp
@@ -25,6 +30,7 @@ import player_parts as pp
 ARRAY, COMPONENT = "KismetArrayLibrary:", "SceneComponent:"
 SPEC = Path(__file__).resolve().parents[1] / "furniture-shapes.json"
 MESHES = Path(__file__).resolve().parents[1] / "furniture-shape-meshes.json"
+CORNER = Path(__file__).resolve().parents[1] / "desk-corner.json"
 FOLDER = "/Game/Lunden/Generated/Interaction/Shape"
 MEL = u.MaterialEditingLibrary
 # Numbers per entry of each list of a row, after "shape", id and choice (FurnitureShape.cs UnrealRow)
@@ -34,7 +40,7 @@ FIELDS = {"Cloth": 5,   # mesh, x, y, the scale in x and y
           "Loose": 3,   # x, y and the turn from the exported place: the cushions and the blanket
           "Seats": 4,   # x and y from the exported place, 1 when nobody can sit there, how far the front has moved
           "Soft": 4,    # middle and half size
-          "Box": 4,     # middle and half size of the whole piece
+          "Box": 4,     # middle and half size of the whole piece; a second entry when its footprint is smaller
           "Blocks": 4}  # middle and half size of each footprint rectangle
 CLOTH = {"sofa": 16, "armchair": 6}  # the most parts a form has: a chaise and four seats; no chaise and one seat
 FEET = {"sofa": 8, "armchair": 4}
@@ -52,7 +58,7 @@ VARIABLES = {
     "ShapeLoose": pp.array(MESH), "ShapeLooseCopies": pp.array(MESH), "ShapeLooseHome": pp.array(TRANSFORM),
     "ShapeParts": pp.array(ACTOR), "ShapePreviews": pp.array(ACTOR), "ShapeExitSeat": pp.array(pp.INT),
     **{"Shape" + name: pp.array(pp.VEC) for name in VECTORS}, **{"Shape" + name: pp.VEC for name in BOXES},
-    "ShapeRows": pp.array(pp.INT), "ShapePieces": pp.array(pp.INT),
+    "ShapeRows": pp.array(pp.INT), "ShapePieces": pp.array(pp.INT), "ShapeCarrier": ACTOR, "ShapeCarrierAt": pp.VEC,
 }
 INSTANCE_FIELDS = tuple(VARIABLES)
 VARIABLES.update(ShapeData=pp.BP.get_map_type(pp.STRING, pp.STRING), ShapeNumbers=pp.array(pp.REAL), ShapeChoice=pp.STRING,
@@ -164,8 +170,9 @@ def build(bp):
         g.set(name, g.op("MakeVector", X=a, Y=b, Z=vector(g, g.get("Shape" + name))[2]))
     same_height("Footprint", less(g, w, MARGIN), less(g, d, MARGIN))
     same_height("FootprintOffset", x, y)
-    same_height("RugFoot", w, d)
-    same_height("RugFootOffset", x, y)
+    fx, fy, fw, fd = entry(g, box, g.op("SelectInt", A=1, B=0, bPickA=has(g, box, 1, "Box")), "Box")
+    same_height("RugFoot", fw, fd)
+    same_height("RugFootOffset", fx, fy)
     for low, high in (("SupportMin", "SupportMax"), ("BoxLow", "BoxHigh")):
         same_height(low, less(g, x, w), less(g, y, d))
         same_height(high, add(g, x, w), add(g, y, d))
@@ -259,6 +266,9 @@ def build(bp):
     g = g.fork(done, g.y + 250)
     for name in ("FollowSeats", "FollowCat", "FollowTops"):
         g.run(ME + name)
+    g.branch(g.pure(K + "IsValid", Object=g.get("ShapeCarrier")))
+    g.run("Actor:K2_SetActorRelativeLocation", g.get("ShapeCarrier"), bSweep=False, bTeleport=True,
+          NewRelativeLocation=g.op("SelectVector", A=g.get("ShapeCarrierAt"), B=g.op("MakeVector", X=0, Y=0, Z=0), bPickA=own))
 
     g, _ = pp.function(bp, "RetryShape")
     g.branch(negate(g, network.empty(g, g.get("DeferredShape"))))
@@ -318,10 +328,92 @@ def component(actor):
     return actor.get_component_by_class(u.StaticMeshComponent)
 
 
-def bind(actors, receivers, by_id, measurements, ghost):
-    """The pool of parts on the exported sofa and armchair, and their `variant` surface on the hub. After loft.bind,
-    which fills BlockHalf and BlockOffset."""
+def spawn(actors, bed, label, model):
+    actor = actors.spawn_actor_from_class(u.StaticMeshActor, bed.get_actor_location(), bed.get_actor_rotation())
+    actor.set_actor_label(label)
+    actor.tags = [u.Name("layout:shape")]
+    comp = actor.static_mesh_component
+    comp.set_mobility(u.ComponentMobility.MOVABLE)
+    comp.set_static_mesh(model)
+    comp.set_collision_profile_name("BlockAll")
+    snap = u.AttachmentRule.SNAP_TO_TARGET
+    actor.attach_to_actor(bed, "", snap, snap, snap, False)
+    return actor
+
+
+def copies_of(actors, receiver, parts, ghost):
+    """The parts' copies in the move preview; parts and copies are hidden until their form is shown."""
     import furniture_layout as layout
+    extra, copies = layout.preview_parts(actors, receiver.get_editor_property("FurnitureActor"), parts, ghost)
+    keep = u.AttachmentRule.KEEP_WORLD
+    for copy in copies:
+        copy.attach_to_actor(receiver.get_editor_property("PreviewRoot"), "", keep, keep, keep, False)
+    actors.destroy_actor(extra)
+    for actor in parts:
+        actor.set_actor_hidden_in_game(True)
+        actor.set_actor_enable_collision(False)
+    return copies
+
+
+def exported(get, originals):
+    """What ShapeHome puts back."""
+    return {"ShapeParts": originals, "ShapePreviews": list(get("PreviewParts")), **{"Shape" + name: get(name) for name in (*VECTORS, *BOXES)}}
+
+
+def add_row(table, web_id, part):
+    """The piece's `variant` surface on the hub; its number."""
+    for name, value in (("Meshes", component(part)), ("Ids", web_id), ("Surfaces", "variant"), ("Catalogues", "form"),
+                        ("Low", u.Vector(1, 1, 1)), ("High", u.Vector(-1, -1, -1)), ("Choices", "original"), ("Revisions", 0),
+                        ("Shown", "original")):
+        table["Fabric" + name].append(value)
+    return len(table["FabricIds"]) - 1
+
+
+def desk_models(originals):
+    """[(mesh, material, part)] of the desk's corner form, each in the material of the exported desk's part like it."""
+    worn = {patio.binding_source(component(a), 0).get_name(): component(a).get_material(0)
+            for a in originals if component(a) and component(a).static_mesh}
+    source, result = Path(__file__).read_bytes().replace(b"\r\n", b"\n") + Path(meshes.__file__).read_bytes().replace(b"\r\n", b"\n"), []
+    for i, part in enumerate(json.loads(CORNER.read_text(encoding="utf-8"))["parts"]):
+        like = part["like"]  # (a picture's material ends with its hash)
+        material = next((item for name, item in worn.items() if name == like or like.endswith("_tex_") and name.startswith(like)), None)
+        if material is None:
+            raise RuntimeError(f"The exported desk has no part in {like}: {sorted(worn)}")
+        path = f"{FOLDER}/SM_Shape_desk_{i}"
+        stamp = hashlib.sha256(source + (json.dumps(part, sort_keys=True) + material.get_path_name()).encode()).hexdigest()
+        asset = meshes.ASSETS.load_asset(path) if meshes.ASSETS.does_asset_exist(path) else None
+        if not isinstance(asset, u.StaticMesh) or meshes.ASSETS.get_metadata_tag(asset, meshes.TAG) != stamp:
+            asset = meshes.save(meshes.mesh(path, part["geometry"], material), stamp)
+        result.append((asset, material, part))
+    return result
+
+
+def bind_desk(actors, receiver, ghost):
+    """Olof's desk for a corner: its parts, tagged `light:<colour>` when the computer lights them (home_computers.py)."""
+    get = receiver.get_editor_property
+    desk, originals, web_id = get("FurnitureActor"), list(get("FurnitureParts")), get("FurnitureId")
+    models = desk_models(originals)
+    made = []
+    for i, (model, material, part) in enumerate(models):
+        actor = spawn(actors, desk, f"{web_id} hörn {i}", model)
+        if part["light"]:
+            actor.tags = [*actor.tags, u.Name("light:" + part["light"])]
+        component(actor).set_material(0, material)
+        component(actor).set_cast_shadow(part["shadow"])
+        made.append(actor)
+    copies = copies_of(actors, receiver, made, ghost)
+    solid = [a for a in originals if component(a) and component(a).static_mesh]
+    fields = {"ShapeCloth": [component(a) for a in made], "ShapeClothCopies": [component(a) for a in copies],
+              "ShapeModels": [model for model, _, _ in models], "ShapeSwapped": solid, "ShapeSwappedCopies": list(get("PreviewParts")),
+              **exported(get, originals)}
+    for key, value in fields.items():
+        receiver.set_editor_property(key, value)
+    return made
+
+
+def bind(actors, receivers, by_id, measurements, ghost):
+    """The pool of parts on the exported sofa and armchair, the desk's parts, and their `variant` surface on the hub. After
+    loft.bind, which fills BlockHalf and BlockOffset."""
     spec, build_spec = (json.loads(path.read_text(encoding="utf-8")) for path in (SPEC, MESHES))
     upholstery = measurements["interaction"]["furnitureMaterials"]["upholstery"]
     hub = next(r for r in receivers if r.get_editor_property("IsHub"))
@@ -336,6 +428,11 @@ def bind(actors, receivers, by_id, measurements, ghost):
         get = receiver.get_editor_property
         web_id = get("FurnitureId")
         kind = spec["pieces"].get(web_id)
+        if kind == "desk":
+            made = bind_desk(actors, receiver, ghost)
+            rows.append(add_row(table, web_id, made[0]))
+            pieces.append(index)
+            u.log(f"LUNDEN_FURNITURE_SHAPE {web_id}: {len(made)} parts for a corner, row {rows[-1]}")
         if kind not in CLOTH:
             continue
         bed, originals = get("FurnitureActor"), list(get("FurnitureParts"))
@@ -354,27 +451,9 @@ def bind(actors, receivers, by_id, measurements, ghost):
         stock = models(build_spec, fabric, wood)
         leg = next(model for model, part in zip(stock, build_spec["meshes"]) if part["kind"] == "leg")
 
-        def part(label, model):
-            actor = actors.spawn_actor_from_class(u.StaticMeshActor, bed.get_actor_location(), bed.get_actor_rotation())
-            actor.set_actor_label(f"{web_id} {label}")
-            actor.tags = [u.Name("layout:shape")]
-            comp = actor.static_mesh_component
-            comp.set_mobility(u.ComponentMobility.MOVABLE)
-            comp.set_static_mesh(model)
-            comp.set_collision_profile_name("BlockAll")
-            snap = u.AttachmentRule.SNAP_TO_TARGET
-            actor.attach_to_actor(bed, "", snap, snap, snap, False)
-            return actor
-        cloth = [part(f"klädsel {i}", stock[0]) for i in range(CLOTH[kind])]
-        feet = [part(f"ben {i}", leg) for i in range(FEET[kind])]
-        extra, copies = layout.preview_parts(actors, bed, cloth + feet, ghost)
-        keep = u.AttachmentRule.KEEP_WORLD
-        for copy in copies:
-            copy.attach_to_actor(get("PreviewRoot"), "", keep, keep, keep, False)
-        actors.destroy_actor(extra)
-        for actor in cloth + feet:
-            actor.set_actor_hidden_in_game(True)
-            actor.set_actor_enable_collision(False)
+        cloth = [spawn(actors, bed, f"{web_id} klädsel {i}", stock[0]) for i in range(CLOTH[kind])]
+        feet = [spawn(actors, bed, f"{web_id} ben {i}", leg) for i in range(FEET[kind])]
+        copies = copies_of(actors, receiver, cloth + feet, ghost)
         old = iter(get("PreviewParts"))
         ghosts = {a: next(old) for a in originals if component(a) and component(a).static_mesh}
         swapped = [cover, legs[0]]
@@ -386,9 +465,8 @@ def bind(actors, receivers, by_id, measurements, ghost):
             "ShapeSwapped": swapped, "ShapeSwappedCopies": [ghosts[a] for a in swapped],
             "ShapeLoose": [component(a) for a in loose], "ShapeLooseCopies": [component(ghosts[a]) for a in loose],
             "ShapeLooseHome": [component(a).get_relative_transform() for a in loose],
-            "ShapeParts": originals, "ShapePreviews": list(get("PreviewParts")),
             "ShapeExitSeat": [seats.index(exit_spots[j]) for j in get("ExitIndex")],
-            **{"Shape" + name: get(name) for name in (*VECTORS, *BOXES)},
+            **exported(get, originals),
         }
         if kind == "sofa" and (len(seats), len(fields["ShapeSoftAt"])) != (4, 2):
             raise RuntimeError(f"The exported sofa has {len(seats)} seats and {len(fields['ShapeSoftAt'])} soft tops, not 4 and 2")
@@ -403,14 +481,10 @@ def bind(actors, receivers, by_id, measurements, ghost):
             component(actor).set_material(0, fabric)
             for name, value in (("Meshes", component(actor)), ("Elements", 0), ("Of", textile), ("Keys", key)):
                 table["FabricSlot" + name].append(value)
-        rows.append(len(table["FabricIds"]))
+        rows.append(add_row(table, web_id, cloth[0]))
         pieces.append(index)
-        for name, value in (("Meshes", component(cloth[0])), ("Ids", web_id), ("Surfaces", "variant"), ("Catalogues", "form"),
-                            ("Low", u.Vector(1, 1, 1)), ("High", u.Vector(-1, -1, -1)), ("Choices", "original"), ("Revisions", 0),
-                            ("Shown", "original")):
-            table["Fabric" + name].append(value)
         u.log(f"LUNDEN_FURNITURE_SHAPE {web_id}: {len(cloth)} cloth parts, {len(feet)} legs, {len(loose)} loose, row {rows[-1]}")
-    if len(rows) != len(CLOTH):
-        raise RuntimeError(f"Expected {len(CLOTH)} pieces with a form of their own, found {len(rows)}")
+    if len(rows) != len(CLOTH) + 1:
+        raise RuntimeError(f"Expected {len(CLOTH) + 1} pieces with a form of their own, found {len(rows)}")
     for name, value in {**table, "FabricMaterials": materials, "ShapeRows": rows, "ShapePieces": pieces}.items():
         hub.set_editor_property(name, value)

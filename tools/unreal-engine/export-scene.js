@@ -3038,7 +3038,7 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
       rest: { lift: r4(100 * rest.lift), axes: axes(rest.q, swap) }, grab: { centre: cm(swap(c)), half: cm(swap(half)) },
       ...(h.store && { store: storeOf(h.store) }), ...(hand && { hand }) }];
   });
-  // #3352: a gated top (src/furniture.js surfaces `gate`, #447: the secretary's and the Berdi desk's open flap) is there only while
+  // #3352: a gated top (src/furniture.js surfaces `gate`, #447: the secretary's open flap) is there only while
   // its door rests in the state it has with the gate shown: the export has every front shut, so a hidden gate means open (main.js
   // `shown`); `blockedText` is the door's refusal to leave that state while something stands on it (its `blocked`)
   const surfaces = world.cupSurfaces.filter((m) => !m.userData.soft).map((m) => {

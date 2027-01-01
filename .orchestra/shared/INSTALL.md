@@ -11,7 +11,7 @@ Install into a clean working tree (requires Git's `subtree` command):
 
 ```sh
 git subtree add --prefix=.orchestra/shared \
-  https://github.com/solwation/dirigenten-och-orkestern.git v0.21.0 --squash
+  https://github.com/solwation/dirigenten-och-orkestern.git v0.22.1 --squash
 ```
 
 Copy the project example to `.orchestra/project.md`, fill it in, then link the host's
@@ -23,7 +23,9 @@ to the project's `.gitignore`: worker checkouts go there by default
 ([isolation](ORCHESTRA.md#isolate-concurrent-agents)), not beside the project. If your
 agent platform creates its own worktrees inside the project (Claude Code's Agent tool
 uses `.claude/worktrees/`), ignore that directory too and name it in the project
-policy's worktree roots so the prune covers it.
+policy's worktree roots so the prune covers it. Agents push unfinished work to
+`orkester/issue-<N>` ([why](ORCHESTRA.md#push-unfinished-work)): exclude `orkester/**` from
+CI and preview deployments that run on every push.
 
 ### Connect agent entry points
 

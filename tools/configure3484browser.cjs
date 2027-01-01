@@ -1,6 +1,7 @@
-// #3484: Konfigurera. PLAYWRIGHT_MODULE=… [CLOUD=http://localhost:8145] node tools/configure3484browser.cjs http://localhost:8137 OUT [sofa|shared|all|phone]
-// sofa: the view, cancel, save, seats and collision on both sides, reload, no room, move with the shape, Förrådet. shared: a second visitor
-// and a conflict through a real Worker (CLOUD, a local `cloudflare/dev.mjs`). all: every piece that can be configured. phone: in landscape.
+// #3484: Konfigurera. PLAYWRIGHT_MODULE=… [CLOUD=http://localhost:8145] node tools/configure3484browser.cjs http://localhost:8137 OUT [sofa|desk|shared|all|phone]
+// sofa: the view, cancel, save, seats and collision on both sides, reload, no room, move with the shape, Förrådet.
+// desk: Olof's desk, straight and in a corner. shared: a second visitor and a conflict through a real Worker (CLOUD, a local
+// `cloudflare/dev.mjs`). all: every piece that can be configured. phone: in landscape.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const path = require('path'), fs = require('fs'), three = path.join(__dirname, '../node_modules/three/');
 const [game = 'http://localhost:8137', out = '/tmp/configure3484', only] = process.argv.slice(2), { CLOUD } = process.env;
@@ -102,6 +103,25 @@ async function shared(browser) {
   await b.evaluate(() => { show(); dye('upholstery-sand'); }); await a.evaluate(() => { show(); press('legs', 'walnut'); click('done'); }); await saved(a); await b.evaluate(() => { click('done'); }); await saved(b);
   const both = await b.evaluate(async () => { await R.sync(); return look(); }); check(both.shape === 'chaise=none;legs=walnut' && both.cloth.startsWith('upholstery-sand'), 'shape and fabric changed by two at once are both kept', [both.shape, both.cloth.split(',')[0]]);
 }
+// #1569, #1596: Olof's desk is straight or a triangle for a corner.
+async function desk(browser) {
+  const p = await open(browser, { width: 1280, height: 720 }, '&at=1.1,9.4,-90,-18,1');
+  const before = await p.evaluate(() => { window.D = piece('tillydesk'); show(D); return look(D); });
+  check(before.shape === 'original' && JSON.parse(before.foot).length === 2, 'the desk starts straight', before.shape);
+  const tried = await p.evaluate(() => { press('form', 'corner'); return { shape: look(D).shape, rects: JSON.parse(look(D).foot).length, said: V.status.textContent, off: V.doneButton.disabled }; });
+  check(tried.shape === 'corner' && tried.rects === 4 && !tried.off, 'Hörn is tried on the desk itself', tried); await p.screenshot({ path: `${out}/vyn-skrivbord.png` });
+  await p.evaluate(() => click('done')); await saved(p);
+  check(await p.evaluate(() => R.state.materials[D.id].variant.choice === 'corner'), 'and saved');
+  await p.start(); const again = await p.evaluate(() => { window.D = piece('tillydesk'); return look(D).shape; }); check(again === 'corner', 'the same after a reload');
+  // The computer's screen is on the monitor of the shape that is shown, and the wash stays by the two straight sides (#1603).
+  const on = await p.evaluate(async () => {
+    const C = (await import('/src/config.js')).TILLY_DESK, X = C.corner, [, a, b] = X.topShape, w = X.led.glow[0] / 2, z = X.led.washZ, app = D.object.userData.interact.mesh.position, M = X.monitors[0].at;
+    return { off: Math.hypot(app.x - M[0], app.y - M[1]), out: ((w - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]) };
+  });
+  check(on.off < 1e-6 && on.out <= 0.03, 'its screen and light follow the shape', on);
+  await p.evaluate(() => { show(D); click('reset'); click('done'); }); await saved(p);
+  const back = await p.evaluate(() => look(D)); check(back.shape === 'original' && back.foot === before.foot, 'Återställ original gives the straight desk', back.shape);
+}
 async function all(browser) {
   const p = await open(browser, { width: 900, height: 600 }), ids = await p.evaluate(() => { R.enable(true); return R.pieces.filter((q) => R.configurable(q)).map((q) => q.id); });
   const bad = [], types = new Set();
@@ -137,6 +157,6 @@ async function phone(browser) {
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  try { for (const [name, run] of Object.entries({ sofa, shared, all, phone })) if (only ? only === name : name !== 'shared' || CLOUD) await run(browser); } finally { await browser.close(); }
+  try { for (const [name, run] of Object.entries({ sofa, desk, shared, all, phone })) if (only ? only === name : name !== 'shared' || CLOUD) await run(browser); } finally { await browser.close(); }
   console.log(failed ? `FAILED ${failed}` : 'OK configure3484browser'); process.exit(failed ? 1 : 0);
 })().catch((e) => { console.log(String(e.stack).slice(0, 700)); process.exit(1); });

@@ -269,6 +269,20 @@ def new_year_glasses():
         # a flute: take, sip, toast, empty, put down
         glasses, picks = list(get("Glasses")), list(get("Picks"))
         check("flutes_out", get("GlassesOut") and all(not g.get_editor_property("hidden") for g in glasses), out=get("GlassesOut"))
+        # #3491: they stand on the coffee table wherever it is, and are not shown while it is hidden for its preview
+        table, was = get("Table"), [g.get_actor_location() for g in glasses]
+        home = table.get_actor_location()
+        step = u.Vector(35, -25, 0)
+        table.set_actor_location(home + step, False, True)
+        yield from frames(4)
+        off = [(g.get_actor_location() - w - step).length() for g, w in zip(glasses, was)]
+        check("flutes_follow_table", max(off) < .1, off=off)
+        table.set_actor_hidden_in_game(True)
+        yield from frames(4)
+        check("flutes_hidden_with_table", all(g.get_editor_property("hidden") for g in glasses))
+        table.set_actor_hidden_in_game(False)
+        table.set_actor_location(home, False, True)
+        yield from frames(4)
         target = picks[0].get_actor_location()
         look(ROOM, target)
         yield from frames(8)

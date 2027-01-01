@@ -1,0 +1,66 @@
+{
+  "camera": {
+    "id": "living-room",
+    "subject": "Living room towards the patio",
+    "x": 2.5,
+    "z": 8.2,
+    "feetY": 0,
+    "yawDeg": 173,
+    "pitchDeg": -4,
+    "lighting": "day"
+  },
+  "frames": [
+    {
+      "name": "winter",
+      "open": 0,
+      "sunHeight": 0.12818656768664044,
+      "overcast": 0,
+      "manual": null,
+      "nativeAxes": [
+        0.09,
+        0.09,
+        1.15
+      ],
+      "roll": 0
+    },
+    {
+      "name": "summer-before",
+      "open": 0.008333333333333333,
+      "sunHeight": 0.832794289174853,
+      "overcast": 0,
+      "manual": null,
+      "nativeAxes": [
+        0.09029211805555555,
+        0.09029211805555555,
+        1.149840474537037
+      ],
+      "roll": 0.0024861111111111112
+    },
+    {
+      "name": "summer",
+      "open": 1,
+      "sunHeight": 0.832794289174853,
+      "overcast": 0,
+      "manual": null,
+      "nativeAxes": [
+        1.5,
+        1.5,
+        0.38
+      ],
+      "roll": 12.000000000000002
+    },
+    {
+      "name": "winter-return",
+      "open": 0,
+      "sunHeight": 0.12818656768664044,
+      "overcast": 0,
+      "manual": null,
+      "nativeAxes": [
+        0.09,
+        0.09,
+        1.15
+      ],
+      "roll": 0
+    }
+  ]
+}

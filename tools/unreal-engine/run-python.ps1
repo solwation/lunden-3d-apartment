@@ -1,8 +1,9 @@
 <#
 .SYNOPSIS
-  Lunden (#2243): run a Python script headless in the Unreal editor (no window, no GPU).
+  Lunden (#2243): run a Python script in the Unreal editor without opening a window.
 .DESCRIPTION
-  UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<script> <args>" -unattended -nullrhi -nosplash ...
+  UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<script> <args>" -unattended -nosplash ...
+  UE 5.8 uses -nullrhi. UE 5.9 uses -AllowCommandletRendering -RenderOffScreen for material compilation.
   Fails (exit 1) when the editor exits non-zero or the log contains a Python error. #2794: exits 7 without starting the
   editor when the project's drive has less than LUNDEN_MIN_FREE_GB free (default 6), and 7 when the log reports a full
   disk, listing the assets the step saved (they may be truncated). Uses the prebuilt Epic editor. Without a usable engine it only prints the command. Log under unreal/Lunden/Saved/Logs.
@@ -38,9 +39,11 @@ if ($scriptPath -eq ($PSScriptRoot.Replace('\', '/') + '/python/build_interactio
 }
 $log = '<unreal/Lunden/Saved/Logs/run-python-TIME.log>'
 $stdout = if ($Summary) { '' } else { ' -stdout -FullStdOutLogOutput' }
+# #2379: the 5.9 material compiler needs a renderer even in the Python commandlet.
+$rendering = if ($p.Association -eq '5.9') { '-AllowCommandletRendering -RenderOffScreen' } else { '-nullrhi' }
 $argsFor = { param($logPath)
 	$inner = (@($scriptPath) + $ScriptArgs) -join ' '
-	"$(ConvertTo-UnrealArg $p.UProject) -run=pythonscript -script=$(ConvertTo-UnrealArg $inner) -unattended -nullrhi -nosplash -nosound -nop4$stdout -abslog=$(ConvertTo-UnrealArg $logPath)" }
+	"$(ConvertTo-UnrealArg $p.UProject) -run=pythonscript -script=$(ConvertTo-UnrealArg $inner) -unattended $rendering -nosplash -nosound -nop4$stdout -abslog=$(ConvertTo-UnrealArg $logPath)" }
 $envr = Resolve-UnrealForRun $EngineDir 'run-python' -SkipToolchain { param($root) Format-UnrealCommand (Join-Path $root 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe') (& $argsFor $log) }
 
 $step = "run-python $([System.IO.Path]::GetFileName($scriptPath))"

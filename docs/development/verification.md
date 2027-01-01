@@ -1155,6 +1155,8 @@ Avatar beards (#2051): `node --test tools/avatarbeardtest.mjs` (density edges, m
 
 Avatar beard sideburn (#2061): `node --test tools/avatarsideburntest.mjs` (the mapped hairline against the real head, the beard dense up to the line and gone inside the hair, the cheek unchanged, the feathered back edge, flat under the hair shell) and `PLAYWRIGHT_MODULE=… tools/browsertest.sh node tools/avatarsideburntest.cjs SITE OUT` (the #2051 page `tools/avatarbeard.html`, base under `/base/`: the sideburn in profile and three-quarter from behind for every facial-hair option with short, long and curly hair, light and dark hair on light and dark skin, backlight, cap + headphones, one draw call, timings) after changing `src/avatarsideburn.js`, `AVATAR_SIDEBURN`, `AVATAR_HAIR.hairline` or the beard's top/back edge. [Result](../verification/2061/README.md).
 
+Avatar stance (#3097): `node --test tools/avatarstand3097.test.mjs` (the real `Avatar.update`: straight knees and the head over the hips over the ankles at 100–200 cm, both soles down through 40 s of living rest, walking hips unchanged). [Result images](../verification/3097/figurens-hallning/).
+
 Avatar living rest (#2035): `node --test tools/avataridletest.mjs` (the real `Avatar.update` standing still for 60 s: ≥ 3 variations, planted ankles, hip roll and the free knee, seeds out of step, crouch / seat / held hand / gaze / turning view / mirror image unaffected) and `PLAYWRIGHT_MODULE=… tools/browsertest.sh node tools/avataridletest.cjs BASE OUT` (component page tools/avataridle.html: two players' 60 s contact sheet, player A's variations close up, `idle.json`, update cost). [Result](../verification/2035/README.md). Run after changing `src/avataridle.js`, `AVATAR_IDLE` or `poseOlof`'s hip roll.
 
 Avatar breathing (#2108): `node --test tools/avatarchesttest.mjs` (wave shape and its wrap; rest rate and depth, deterministic; after a 10 s run deeper and faster at once, monotone calming back to rest; a long sprint's #2037 heat; zero when gated or never stepped; the splice and key chain; the real `Avatar.update` moving the uniform and torso while the head keeps its pitch) and `THREE_DIR=… node tools/avatarchest2108browser.cjs BASE OUT [REV]` (component page tools/avatarchest2108.html: the remote Ghost before/after standing, running 10 s and standing again; profile frames at each row's exhaled pause and inhale peak, an inhaled − exhaled pixel difference, `browser.json` with breaths/min, drive, uniform, torso/head pitch and `Ghost.animate` cost). [Result](../verification/2108/README.md). Run after changing `src/avatarchest.js`, `AVATAR_CHEST`, `stepBreath`'s `pant` / `drive` or the avatar vertex chain.
@@ -1693,7 +1695,7 @@ tools/ghostbadgetest.cjs (#672) bounded real Ghosts + local PlayerRoom badge fix
                        desktop/iPhone-size rendered screenshots. Same environment/arguments as ghosttest (no admin token needed)
 tools/clocktest.html   headless test of the wall clock (?time=7, real-time pace, spool, pause, "Nu", hidden-tab catch-up, sun height by month)
 tools/hangtest.html    hanging clothes inside what they hang in (#610): the hall coat rack's jackets within its width, clear of the EL/C
-                       cabinet and wardrobe G; all fitted wardrobes' contents (+ the hall life jacket) inside the carcass; SMÅSTAD's clothes
+                       cabinet and wardrobe G; all fitted wardrobes' contents (+ the hall life jacket) inside the carcass
 tools/veronatest.html  the patio's Verona lounge as three movable parts: seven seats, frame corner x 5.66, seasonal cushions west of
                        the east screen wall (x 5.68), cushions only on the sofa row (#1146), sitting, independent rotation/cushion
                        following, rearranging and layout migration
@@ -2454,7 +2456,7 @@ suite every time):
 - Not the whole list "to be safe"; a pre-existing failure you happen to see goes into an issue, not into your change.
 
 
-Openable button test (#545): opentest uses exact focused-target identity before clicking each front, clears seated/held/input state between cases, updates scene matrices for manual steps and reacquires the moved front before closing. Sampling points on the open front handles sashes partly covered by curtain stacks; clicks on neighbouring seats/items do not count as cabinet actions. All 84 fronts retain geometry/contents checks.
+Openable button test (#545): opentest uses exact focused-target identity before clicking each front, clears seated/held/input state between cases, updates scene matrices for manual steps and reacquires the moved front before closing. Sampling points on the open front handles sashes partly covered by curtain stacks; clicks on neighbouring seats/items do not count as cabinet actions. All 84 fronts retain geometry/contents checks. #3511: a front with a choice menu (the mirror cabinet) is opened by its Öppna row, the letterbox from its own ground outdoors; `?only=name,name` runs just those fronts.
 
 Dialog cards (#725): `PLAYWRIGHT_MODULE=… CHROME_PATH=… node tools/dialogtest.cjs http://localhost:8127 [/tmp/shots]` loads the static `index.html` (scripts blocked) and shows every overlay with a `.card` on its own at 390×844, 844×390, 667×375, 640×420 and 1280×720; each card's `getBoundingClientRect()` must lie inside the viewport and the page must not scroll sideways. The start card `#overlay .card` (and `#install`, `#reset-confirm`) are content-box with 28px padding, so their `max-height` subtracts the 56px padding (#726); no known exceptions remain. Run after adding or restyling a dialog; `BEFORE=1` forces the old content-box.
 
@@ -9015,16 +9017,13 @@ the player's position, and that only one visitor can control a station.
 `tools/olofcomputertest.cjs GAME FRESH_LOCAL_WORKER OUT` (#1566) sits in the Batman chair with
 native E (desktop) and `#action` (touch), starts and plays Olofs dator while seated, checks the
 restored seated view and standing up, and that the gaming chair/bunk still reach Speldatorn.
-Since #1576 it also checks the computer's own lights: off at start (screen atlas black, RGB/LED unlit,
-wash opacity 0), power-on lights them, the picker offers YouTube and Spel, Stäng av datorn darkens
-again, and draw calls off ≤ on (the app plane). Since #2224 (Berdi secretary) it checks the closed start
-(cavity and computer box not drawn), opens the writing flap with E/touch from the Batman chair before
-using the computer, closes it and opens the lower door standing, and applies a layout with the old desk id
-moved 5 cm plus a stored `corner` shape. Desktop result images share desk-local views: `stangd`, `av-sekretar`,
-`pa-sekretar`, `oppen-nederdel`. `node --test tools/berditest.mjs` checks the pure secretary layout. `computerpowertest`/`computerscreentest` open the
-secretary's flap before posing at `pc-olof` and stand 1.25 m from its monitor, clear of the open flap.
-`tools/tillydeskvarianttest.cjs` (#1569, #1596, corner desk shape) was retired with the desk in #2224.
-`node --test cloudflare/materialcatalog.test.mjs` still covers the whitelisted `variant` surface.
+Since #1576 it also checks the desk's own lights (desktop on the straight desk, touch on the corner
+desk): off at start (screen atlas black, RGB/LED unlit, wall wash opacity 0), power-on lights them,
+the picker offers YouTube and Spel, Stäng av datorn darkens again, and desk draw calls off ≤ on
+(17/18, the app plane). Result images `av-*`/`pa-*` share one desk-local view.
+`tools/configure3484browser.cjs … desk` chooses the corner shape in Konfigurera, saves it, checks it across a reload, the
+corner wall wash within 3 cm of the straight sides (#1603) and that Återställ original gives the straight desk.
+`node --test cloudflare/materialcatalog.test.mjs tools/piececonfig.test.mjs` covers the accepted `variant` choices.
 
 The final #1491 toolbar was separately checked at844×390,390×844 and568×320
 using the actual ComputerHub and production CSS (`/tmp/snake1491-layout.cjs`).

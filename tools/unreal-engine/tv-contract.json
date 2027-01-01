@@ -1,10 +1,10 @@
 {
  "issue": 2687,
  "sources": {
-  "src/config.js": "a7e407556fda9d0c51f0c6e3c9f02055a9482c06e194e04c85a48f764f5d3f93",
+  "src/config.js": "4d621fb67bd5c922cbfb03c310f5a90f9b02f48fce7a15fe769f6f979b9ef2e5",
   "src/screens.js": "177c374688eeb93ded1745909f017b90c5a1e7f2b44cc99f64a72f0dca90abc2",
-  "src/furniture.js": "dbbecbaceaaec246af4d58e26d6da88f11546d5476a292ea7b597655e2a49226",
-  "tools/unreal-engine/tv-contract.mjs": "2d5ea3325d0edda99dd4e07b3c60ae07a33bfd69e9bc24a15f20f5f9eb4634bf"
+  "src/furniture.js": "cac50a81d858a971208f461511e56d110d850772ac09824af034bd4377e6a13d",
+  "tools/unreal-engine/tv-contract.mjs": "5f34f8ce3ef1ce3b40ce824342bd34c0fef1207735ee38c2f99b8167664b825e"
  },
  "programmes": [
   {
@@ -615,7 +615,7 @@
    "room": null,
    "level": 0,
    "x": 4.25,
-   "y": 0.45,
+   "y": 0.74,
    "z": 8,
    "rot": 180,
    "w": 1.23,

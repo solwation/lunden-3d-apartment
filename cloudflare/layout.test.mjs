@@ -435,25 +435,25 @@ test('seven actual towel surfaces preserve independent choices, Original and leg
 });
 
 
-test('actual KLK and SMASTAD accept only twelve semantic cloth groups with independent poses and revisions', async () => {
+test('the actual KLK accepts only four semantic cloth groups with independent poses and revisions', async () => {
  const M=await import('../src/materialcatalog.js'),{instance:r,ctx}=room();let serial=0;
  const put=b=>r.fetch(new Request('https://test/furniture',{method:'PUT',headers:{'CF-Connecting-IP':`1030-${++serial}`},body:JSON.stringify({credential:privateCodeCredential(codes[0]),...b})}));
  const get=async()=>await(await r.fetch(new Request('https://test/furniture'))).json();
- const entries=Object.entries(M.CLOSET_TEXTILE_SURFACES);assert.deepEqual(entries.map(x=>x[0]),['f-klk-1-4.725-4.88-0-0','f-smastad-1-0.6060000000000001-8.093-0-0']);assert.deepEqual(entries.map(x=>x[1].length),[4,8]);
+ const entries=Object.entries(M.CLOSET_TEXTILE_SURFACES);assert.deepEqual(entries.map(x=>x[0]),['f-klk-1-4.725-4.88-0-0']);assert.deepEqual(entries.map(x=>x[1].length),[4]);
  for(const[id,surfaces]of entries)for(const surface of surfaces)assert.equal((await put({materials:[{id,surface,choice:'upholstery-check',base:0}]})).status,200);
- const before=await get(),[id,surfaces]=entries[1];assert.equal(before.materialVersion,1);assert.deepEqual(before.pieces,{});
- for(const[badId,surface,choice]of[[id,'textile','upholstery-sand'],[id,'hanging','upholstery-sand'],[entries[0][0],'cap','upholstery-sand'],[id,'cap','rug-check'],[id,'cap','curtain-sand'],['f-smastad-guessed','cap','upholstery-sand']])assert.equal((await put({materials:[{id:badId,surface,choice,base:0}]})).status,400);
+ const before=await get(),[id,surfaces]=entries[0],gone='f-smastad-1-0.6060000000000001-8.093-0-0';assert.equal(before.materialVersion,1);assert.deepEqual(before.pieces,{});
+ for(const[badId,surface,choice]of[[id,'textile','upholstery-sand'],[id,'cap','upholstery-sand'],[gone,'cap','upholstery-sand'],[id,'towels','rug-check'],[id,'towels','curtain-sand'],['f-klk-guessed','towels','upholstery-sand']])assert.equal((await put({materials:[{id:badId,surface,choice,base:0}]})).status,400);
  assert.deepEqual(await get(),before);
  const base=before.materials[id][surfaces[0]].revision;
  const results=await Promise.all([put({materials:[{id,surface:surfaces[0],choice:'upholstery-sand',base}]}),put({materials:[{id,surface:surfaces[1],choice:'upholstery-olive',base:before.materials[id][surfaces[1]].revision}]}),put({moves:[{...move(id),unknownLegacyField:true}]})]);assert.deepEqual(results.map(x=>x.status),[200,200,200]);
  assert.equal((await put({materials:[{id,surface:surfaces[0],choice:'original',base}]})).status,409);
- let state=await get();assert.equal(state.materials[id][surfaces[0]].choice,'upholstery-sand');assert.equal(state.materials[id][surfaces[1]].choice,'upholstery-olive');assert.equal(state.pieces[id].pos[0],3);for(const surface of entries[0][1])assert.equal(state.materials[entries[0][0]][surface].choice,'upholstery-check');
+ let state=await get();assert.equal(state.materials[id][surfaces[0]].choice,'upholstery-sand');assert.equal(state.materials[id][surfaces[1]].choice,'upholstery-olive');assert.equal(state.pieces[id].pos[0],3);for(const surface of surfaces.slice(2))assert.equal(state.materials[id][surface].choice,'upholstery-check');
  assert.equal((await put({materials:[{id,surface:surfaces[0],choice:'original',base:state.materials[id][surfaces[0]].revision}]})).status,200);state=await get();assert.equal(state.materials[id][surfaces[1]].choice,'upholstery-olive');assert.equal(state.pieces[id].pos[0],3);
  assert.deepEqual(await(await new DrawingRoom(ctx,{}).fetch(new Request('https://test/furniture'))).json(),state);
 });
 
 test('loft desks save separately per bunk and preserve the original bedding (#3451)', async () => {
-  const { BUNK_LINEN_SURFACES, DESK_VARIANT_IDS } = await import('../src/materialcatalog.js');
+  const { BUNK_LINEN_SURFACES } = await import('../src/materialcatalog.js');
   const [first, second] = Object.keys(BUNK_LINEN_SURFACES), linen = BUNK_LINEN_SURFACES[first][0];
   const { instance, ctx } = room();
   let writes = 0;
@@ -476,7 +476,7 @@ test('loft desks save separately per bunk and preserve the original bedding (#34
   for (const bad of ['loft-desktop-8', 'loft-none-00', 'loft-mac-0', 'corner']) {
     assert.equal((await put(first, bad, base)).status, 400);
   }
-  assert.equal((await put(DESK_VARIANT_IDS[0], 'loft-none-0')).status, 400);
+  assert.equal((await put('f-tillydesk-1-2.292-9.43-0-0', 'loft-none-0')).status, 400);
   assert.equal((await put(first, 'original', base)).status, 200);
   const state = await read();
   assert.equal(state.materials[first].variant.choice, 'original');

@@ -42,7 +42,7 @@ export function attachContents(meshes, openable, { carry = false } = {}) {
 
 // ---------- #231: the living room, the hall wardrobe, the bathrooms and the laundry ----------
 
-// What lies in the cabinets, drawers and the hall wardrobe (#231, part of #228): films and games in the BYÅS TV
+// What lies in the cabinets, drawers and the hall wardrobe (#231, part of #228): films and games in the TV
 // bench, board games and photo albums behind the BESTÅ's wooden doors, coats on hangers in the hall wardrobe,
 // toothbrushes and bottles in the Stage 50 mirror cabinet, towels and brushes in the vanity drawers, detergent and
 // a laundry basket under the laundry sink. Decoration only (no E targets).
@@ -170,10 +170,10 @@ function caseRow(P, rand, { x, y, z0, n, len, h, t, cols, gap = 0.0015, labels =
   }
 }
 
-/** BYÅS drawer contents (#231), the drawer's own frame: floor at y, the box from z −0.018 back `depth`, inner
+/** The TV bench's two drawers of games and films (#231, #3493), the drawer's own frame: floor at y, the box from z −0.018 back `depth`, inner
  * half-width hw. side −1 = the left drawer (games, game pads, cables, remotes), +1 = the right (films). */
-export function byasDrawer(P, side, { y, depth, hw }) {
-  const B = CONTENTS.byas, rand = rng(side < 0 ? 31 : 37), z0 = -0.03, n = Math.floor((depth - 0.03) / (B.film.t + 0.0015));
+export function mediaDrawer(P, side, { y, depth, hw }) {
+  const B = CONTENTS.media, rand = rng(side < 0 ? 31 : 37), z0 = -0.03, n = Math.floor((depth - 0.03) / (B.film.t + 0.0015));
   if (side > 0) { // two rows of films, spines up: dvd cases on the left, a mix with blu-rays on the right
     caseRow(P, rand, { x: -hw + 0.012 + B.film.len / 2, y, z0, n, len: B.film.len, h: B.film.h, t: B.film.t, cols: B.filmColours });
     caseRow(P, rand, { x: hw - 0.012 - B.bluray.len / 2, y, z0, n: Math.floor(n * 1.1), len: B.bluray.len, h: B.bluray.h, t: B.bluray.t, cols: [0x1d5fb4, 0x1d5fb4, ...B.filmColours] });
@@ -190,23 +190,45 @@ export function byasDrawer(P, side, { y, depth, hw }) {
   }
 }
 
-/** The BYÅS's open middle compartment (#231): the console and a stack of games on the bottom, the router (and a
- * remote) on the shelf. Bench frame: x across, bottom board's top at y0, shelf top at y1, back at zb. */
-export function byasMiddle(P, { hw, y0, y1, zb }) {
-  const C = CONTENTS.byas.console, zc = zb + 0.02 + C.d / 2;
-  const cx = -hw + 0.012 + C.w / 2;
-  P.box(C.w - 0.02, C.h - 0.02, C.d - 0.01, cx, y0 + 0.004 + C.h / 2, zc, 0x16171a, { gloss: true }); // the black core
-  for (const [y, s] of [[y0 + 0.004 + 0.008, 1], [y0 + 0.004 + C.h - 0.008, 1]]) P.box(C.w, 0.016 * s, C.d, cx, y, zc, 0xf4f4f2, { gloss: true }); // white shells
-  P.box(0.012, 0.004, 0.003, cx + C.w / 2 - 0.04, y0 + 0.004 + C.h / 2, zc + C.d / 2 + 0.001, 0x9fc4ff, { gloss: true }); // the light strip
+/** The TV bench's drawer with the console and a stack of games (#231, #3493), the drawer's own frame: floor at y, back at zb. */
+export function mediaConsole(P, { hw, y, zb }) {
+  const C = CONTENTS.media.console, zc = zb + 0.02 + C.d / 2, cx = -hw + 0.012 + C.w / 2;
+  P.box(C.w - 0.02, C.h - 0.02, C.d - 0.01, cx, y + 0.004 + C.h / 2, zc, 0x16171a, { gloss: true }); // the black core
+  for (const yy of [y + 0.004 + 0.008, y + 0.004 + C.h - 0.008]) P.box(C.w, 0.016, C.d, cx, yy, zc, 0xf4f4f2, { gloss: true }); // white shells
+  P.box(0.012, 0.004, 0.003, cx + C.w / 2 - 0.04, y + 0.004 + C.h / 2, zc + C.d / 2 + 0.001, 0x9fc4ff, { gloss: true }); // the light strip
   const rand = rng(41);
-  for (let i = 0; i < 4; i++) P.box(0.135, 0.014, 0.17, hw - 0.012 - 0.0675, y0 + 0.007 + i * 0.0145, zc + (rand() - 0.5) * 0.01, i === 1 ? 0xd2232a : 0x1f4fa8, { gloss: true, r: [0, (rand() - 0.5) * 0.08, 0] });
-  gamepad(P, hw - 0.08, y0 + 0.06, zc + 0.03, 0.3, 0xf0f0ee);
-  // the router on the shelf: a black box on its feet with two aerials, little green lights at the front
-  const R = CONTENTS.byas.router, rx = -hw + 0.03 + R.w / 2, rz = zb + 0.02 + R.d / 2;
-  P.box(R.w, R.h, R.d, rx, y1 + 0.006 + R.h / 2, rz, 0x1e1f22, { gloss: true });
-  for (const k of [-1, 1]) P.box(0.012, R.aerial, 0.008, rx + k * (R.w / 2 - 0.02), y1 + 0.006 + R.h + R.aerial / 2 - 0.005, rz - R.d / 2 + 0.01, 0x1e1f22);
-  for (let i = 0; i < 4; i++) P.box(0.005, 0.004, 0.002, rx - 0.04 + i * 0.02, y1 + 0.006 + R.h * 0.5, rz + R.d / 2 + 0.001, 0x3fe07a, { gloss: true });
-  remote(P, hw - 0.06, y1, zb + 0.13, 0x222326);
+  for (let i = 0; i < 4; i++) P.box(0.135, 0.014, 0.17, hw - 0.012 - 0.0675, y + 0.007 + i * 0.0145, zc + (rand() - 0.5) * 0.01, i === 1 ? 0xd2232a : 0x1f4fa8, { gloss: true, r: [0, (rand() - 0.5) * 0.08, 0] });
+  gamepad(P, hw - 0.08, y + 0.06, zc + 0.03, 0.3, 0xf0f0ee);
+}
+
+/** The drawer above it: the router (a black box with two aerials, folded down to fit, little green lights), a remote and a cable. */
+export function mediaRouter(P, { hw, y, zb }) {
+  const R = CONTENTS.media.router, rx = -hw + 0.03 + R.w / 2, rz = zb + 0.02 + R.d / 2;
+  P.box(R.w, R.h, R.d, rx, y + 0.006 + R.h / 2, rz, 0x1e1f22, { gloss: true });
+  for (const k of [-1, 1]) P.box(0.012, 0.008, R.aerial, rx + k * (R.w / 2 - 0.02), y + 0.006 + R.h + 0.005, rz + 0.01, 0x1e1f22);
+  for (let i = 0; i < 4; i++) P.box(0.005, 0.004, 0.002, rx - 0.04 + i * 0.02, y + 0.006 + R.h * 0.5, rz + R.d / 2 + 0.001, 0x3fe07a, { gloss: true });
+  remote(P, hw - 0.06, y, zb + 0.13, 0x222326);
+  coil(P, 0.06, y, zb + 0.12, 0.06);
+  for (let i = 0; i < 2; i++) P.box(0.17, 0.045, 0.17, -hw + 0.12 + i * 0.2, y + 0.0225, zb + 0.25, CONTENTS.besta.napkins.colours[i + 1]); // paper napkins
+}
+
+/** A high drawer with two stacks of board games and puzzles (#3493). */
+export function gameBoxes(P, { hw, y, zb }) {
+  const rand = rng(59);
+  for (const [s, list] of [[-1, CONTENTS.media.boxes.slice(0, 3)], [1, CONTENTS.media.boxes.slice(3)]]) {
+    let yy = y;
+    for (const [h, color, lid] of list) {
+      const x = s * hw / 2 + (rand() - 0.5) * 0.008, z = zb + 0.155;
+      P.box(0.25, h, 0.27, x, yy + h / 2, z, color);
+      P.box(0.14, 0.002, 0.1, x, yy + h + 0.001, z + 0.03, lid); // the title on the lid
+      yy += h + 0.001;
+    }
+  }
+}
+
+/** A high drawer with folded throws for the sofa, two stacks (#3493). */
+export function throws(P, { hw, y, zb, depth }) {
+  CONTENTS.media.throws.forEach((color, i) => P.box(hw - 0.03, 0.055, depth - 0.07, (i % 2 ? 1 : -1) * hw / 2, y + 0.0275 + Math.floor(i / 2) * 0.057, zb + 0.02 + (depth - 0.07) / 2, color));
 }
 
 /** Behind the BESTÅ's wooden doors (#231): board games and puzzles stacked, photo albums in a row, napkins.

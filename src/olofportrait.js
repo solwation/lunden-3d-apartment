@@ -28,9 +28,10 @@ export function preparePortrait(avatar, replaceParts, eyeHeight, headY, partIDs)
   const mesh = avatar.mesh, before = mesh.onBeforeRender;
   // #3478: the procedural face is for hits only. Nothing of the figure is drawn until its head is on, except where the head is not
   // seen (the own body, the mask) and after a failed download, until the next try.
-  avatar.headless = () => !avatar.portrait && !avatar.suit && !avatar.portraitRetry;
+  avatar.headless = () => avatar.human?.drawn() ? avatar.human.pending : !avatar.portrait && !avatar.suit && !avatar.portraitRetry;
   mesh.onBeforeRender = function (...args) {
     before.apply(this, args);
+    if (avatar.human?.drawn()) return; // #3440: the shared person has a face of its own
     const own = avatar.material.userData.u.uSelfView.value.x;
     if (!own) avatar.ensurePortrait();
     mesh.geometry.setDrawRange(0, !own && avatar.headless() ? 0 : Infinity);
@@ -48,6 +49,7 @@ export function preparePortrait(avatar, replaceParts, eyeHeight, headY, partIDs)
   // Cards need the same face before their single paint. In the world, keep
   // loading lazy: a hidden character never asks for a head.
   avatar.ensurePortrait = () => {
+    if (avatar.human?.drawn()) return avatar.human.ensure();
     if (avatar.portrait || avatar.disposed || avatar.suit || performance.now() < (avatar.portraitRetry || 0)) return;
     if (avatar.portraitPending) return avatar.portraitPending;
     avatar.portraitPending = portrait(avatar).then(p => {
@@ -80,7 +82,7 @@ export function preparePortrait(avatar, replaceParts, eyeHeight, headY, partIDs)
 export function showPortrait(avatar) {
   const p = avatar.portrait;
   if (!p) return;
-  p.root.visible = !avatar.suit;
+  p.root.visible = !avatar.suit && !avatar.human?.worn;
   avatar.material.userData.u.uOlofHead.value = p.root.visible && p.lids ? 1 : 0;
   avatar.material.userData.u.uSharedHead.value = p.root.visible && !p.lids ? 1 : 0;
   avatar.mesh.geometry.setIndex(p.root.visible ? p.bodyIndex : p.originalIndex);

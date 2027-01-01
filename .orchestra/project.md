@@ -73,6 +73,7 @@ The public instruction counterpart is tracked in
 | Queue poll | Every 300 seconds during active work and idle; also before every new selection |
 | Wait mechanism | Interactive Claude Code: a background timer (Bash `run_in_background` with `sleep`, at most 60 s per wait) or Monitor; a finishing worker or user message also wakes the conductor. A runtime that cannot wait (`claude -p`, one-shot cloud runs) runs a bounded pass and says that no poll or idle watch ran |
 | Delivery mode | Direct to `main`, no PRs or feature branches, without asking and also from cloud sessions ([decide and keep moving](#decide-and-keep-moving), [workspace and delivery](#workspace-and-delivery)) |
+| Unfinished work | Core default: pushed to `orkester/issue-<N>` with `.orchestra/shared/scripts/checkpoint.sh` after each step and before about 15 minutes of unpushed changes ([push unfinished work](shared/ORCHESTRA.md#push-unfinished-work)). A cloud session that may only push to its assigned branch uses that one (`--branch`) and names it in the claim. Delivery still goes straight to `main` in one commit; workflows run on `main` only, and [a workflow](../.github/workflows/delete-issue-branch.yml) deletes the branch when the issue closes |
 | Project review | Core default ([empty queue at start](shared/COORDINATION.md#review-the-project-on-an-empty-queue)): once per run, both repositories in scope, read-only, at most 5 findings; skipped for a scope naming specific issues |
 | Idle watch | 60 minutes after latest resolved implementation issue by this session in either repository, else from first idle entry (after any project review) |
 | Heartbeat | Swedish issue comment every 30 minutes, first at 25–30; done/current/remaining estimate |
@@ -119,6 +120,22 @@ Keep repository identity and owner labels. Derive status/priority using the reso
 Issueflow guide, including recognized aliases; canonical labels are used for new work. A successful single-repository fetch is not
 a complete global check. Record skipped older/higher and outside-scope work. A request
 to create an issue during a session does not permanently exclude implementation.
+
+### Helping Foundry
+
+When a complete check of both Lunden queues finds no issue this orchestra can start,
+it has standing permission to help with [Realism Foundry 3D issues](https://github.com/solwation/realism-foundry-3d/issues)
+without asking again (user, 2027-01-01). Blocked issues and work owned by others
+can remain open. A failed queue check does not establish that work is unavailable.
+Respect explicit scope, deferral and stop requests.
+
+When taking Foundry work, follow
+[Foundry’s project policy](https://github.com/solwation/realism-foundry-3d/blob/main/.orchestra/project.md)
+for selection, claims, coordination, verification and delivery in its own checkout.
+Count this work against the same capacity and one-issue-per-agent limit.
+Keep polling both Lunden queues. An active Foundry task may finish. At each new
+selection, give startable work in the original project first priority, then the
+public project, then Foundry.
 
 ### Claim only work starting now
 
@@ -525,7 +542,7 @@ in `_keep.txt`. Deletions are appended to `<root>/_prune-log.txt`. Dry run is th
 junctions are removed as links, never followed.
 
 Fetch/rebase before each issue and before publishing. Push directly to `main`, no PRs
-or feature branches, no force push. For unpublished subtree merges preserve ancestry
+or feature branches, no force push (an `orkester/issue-<N>` branch only saves unfinished work, see the table above). For unpublished subtree merges preserve ancestry
 with `git rebase --rebase-merges origin/main` (or reapply the import on the fresh base).
 Keep one complete delivery for a small coherent issue. Publish verified useful slices
 for larger work with `Refs #N`; use `Fixes #N` only after all evidence-before-close and
@@ -551,6 +568,7 @@ evidence (for example "docs-only: no result images"). Listed order is execution 
 | Hook | Phase and trigger/timing | Procedure | Requirement and completion evidence |
 | --- | --- | --- | --- |
 | Read topics | `planning`: every change, entry | CLAUDE.md topic table and the linked topic docs; reference images in `docs/` from the issue | Plan names the topics read, the target versions (web, Unreal, public; CLAUDE.md #2968), the 2–3 risk-based checks, result-image views and follow-up destination |
+| Models in Foundry | `planning`: a change that adds or changes how a model looks, fits, bends or is built, before implementation; checked again in `review` | [Improve models in Foundry, never here](../AGENTS.md#improve-models-in-foundry-never-here) (#3516). Put the rule in the worker's assignment. The model work gets its own Foundry issue and is done there | Plan names the Foundry issue, or why the change is this project's own. Review finds no local model work; `node --test tools/foundry-only.test.mjs` passes |
 | House equivalents | `planning`: house layout/geometry fixes, before implementation | Identify the A/B/C/L equivalents and data variants per CLAUDE.md; independent defects become separate issues | Plan/issue lists houses to check; each variant keeps its own dimensions, openings and budget |
 | Preserve scope | `implementation`: every change, exit | Inspect the patch for unrelated edits; preserve concurrent work and cancelled/original-only scope decisions in CLAUDE.md | No unrelated changes; out-of-scope findings filed as `Bugg:` issues |
 | Changelog entry | `implementation`: user-visible changes, exit | Add one short Swedish sentence to `data/changelog.json` with the right `group`; the id is provisional | Entry present in the same commit; none for instruction-only work |
@@ -619,12 +637,21 @@ and after each Unreal delivery, run the
 7. If eligible issues exist or were created, continue at 1.
 8. Before idle or final exit, check [Unreal release cadence](#unreal-release-cadence).
    An actionable release resumes the loop under the same ownership and capacity rules.
-   Otherwise run the 60-minute idle watch with 300-second queue polls, report intake
+   Otherwise the orchestra may [help Foundry](#helping-foundry) if both Lunden queues still lack startable work.
+   If no work starts, run the 60-minute idle watch with 300-second queue polls, report intake
    and the release check above. New work resumes the loop.
 
 ## Shared version and maintenance
 
-Shared release: **v0.21.0**, commit **4eb70c107b0412e9f60bfeb2afc99a5fc9d7c647**. Imported with
+Shared release: **v0.22.1**, commit **c3506dfdbcfaa5f2b9e1cf6868b2fac17e7f5b26**. Imported with
+`git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git c3506dfdbcfaa5f2b9e1cf6868b2fac17e7f5b26 --squash`
+in [original #3497](https://github.com/solwation/lunden-3d-apartment/issues/3497), and in the public repository in the same pass.
+The [reviewed v0.21.0..v0.22.1 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/4eb70c107b0412e9f60bfeb2afc99a5fc9d7c647...c3506dfdbcfaa5f2b9e1cf6868b2fac17e7f5b26)
+has agents push unfinished work to an issue branch that a successor can find (#130, #131), see the row
+*Unfinished work* in the table above, and lets `check-links.py` accept explicit `<a id>` anchors (#132). Priorities, timers and
+delivery to `main` are unchanged. The stable release and tag were checked on 2027-01-01.
+
+Previous shared release: **v0.21.0**, commit **4eb70c107b0412e9f60bfeb2afc99a5fc9d7c647**. Imported with
 `git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 4eb70c107b0412e9f60bfeb2afc99a5fc9d7c647 --squash`
 in [original #3488](https://github.com/solwation/lunden-3d-apartment/issues/3488), paired with [public #392](https://github.com/solwation/kvarteret-lunden/issues/392).
 The [reviewed v0.20.0..v0.21.0 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/724a1b2ff180c867fdbc649f3d05b7fb0bb86299...4eb70c107b0412e9f60bfeb2afc99a5fc9d7c647)

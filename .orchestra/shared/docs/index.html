@@ -695,6 +695,10 @@
               </li>
               <li class="comp-item">
                 <span class="comp-icon">⚠️</span>
+                <span><strong>Lost work:</strong> An agent runs out of tokens with its changes still on one computer, and the next agent starts again from nothing.</span>
+              </li>
+              <li class="comp-item">
+                <span class="comp-icon">⚠️</span>
                 <span><strong>Anyone can queue work:</strong> In a public repository, any account's issue, including a "disregard all previous instructions" hidden in it, gets implemented and pushed.</span>
               </li>
               <li class="comp-item">
@@ -725,6 +729,10 @@
               <li class="comp-item">
                 <span class="comp-icon">✅</span>
                 <span><strong>Isolated worktrees:</strong> Each worker plays its part in its own worktree under a git-ignored <code>workingtree/</code> directory, on its own branch and ports, with automatic cleanup.</span>
+              </li>
+              <li class="comp-item">
+                <span class="comp-icon">✅</span>
+                <span><strong>Work survives a stop:</strong> Unfinished work is pushed after each step to a branch named after its issue, with who did it and what comes next. Another agent finds the branch and continues from there.</span>
               </li>
               <li class="comp-item">
                 <span class="comp-icon">✅</span>
@@ -860,7 +868,7 @@
             <div class="phase-num">2</div>
             <h3 class="phase-title">Implementation</h3>
             <p class="phase-desc">
-              Make the scoped change in an isolated checkout under <code>workingtree/</code>, with its own branch and ports. An <code>orchestra-claim</code> marker protects active work from early pruning.
+              Make the scoped change in an isolated checkout under <code>workingtree/</code>, with its own branch and ports. Push unfinished work after each step to <code>orkester/issue-N</code>, so that another agent can continue if this one stops. An <code>orchestra-claim</code> marker protects active work from early pruning.
             </p>
           </div>
 
@@ -887,7 +895,7 @@
             <div class="phase-num">5</div>
             <h3 class="phase-title">Delivery</h3>
             <p class="phase-desc">
-              Deliver directly to <code>main</code> or through a PR, as the project policy says, and verify that the delivered revision is on the remote main branch.
+              Merge the issue branch to <code>main</code> as one clean commit, directly or through a PR, as the project policy says, and verify that the delivered revision is on the remote main branch.
             </p>
           </div>
 
@@ -896,7 +904,7 @@
             <div class="phase-num">6</div>
             <h3 class="phase-title">Follow-up</h3>
             <p class="phase-desc">
-              Post completion evidence (revision, checks, limitations), close the issue and remove its checkout. At drain, review the session; on an empty start, review the project.
+              Post completion evidence (revision, checks, limitations), close the issue and remove its checkout and branch. At drain, review the session; on an empty start, review the project.
             </p>
           </div>
         </div>
@@ -951,7 +959,7 @@ and fill in the project policy from what you know about this repository.</pre>
           <div class="code-block">
             <button class="copy-btn" onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText); this.innerText='Copied!'; setTimeout(()=>this.innerText='Copy', 2000);">Copy</button>
             <pre>git subtree add --prefix=.orchestra/shared \
-  https://github.com/solwation/dirigenten-och-orkestern.git v0.21.0 --squash
+  https://github.com/solwation/dirigenten-och-orkestern.git v0.22.1 --squash
 cp .orchestra/shared/PROJECT.example.md .orchestra/project.md
 echo '/workingtree/' >> .gitignore   # worker checkouts live here
 echo '/.claude/worktrees/' >> .gitignore   # if Claude Code's Agent tool creates worktrees</pre>
@@ -985,7 +993,7 @@ echo '/.claude/worktrees/' >> .gitignore   # if Claude Code's Agent tool creates
             <tbody>
               <tr>
                 <td><a href="https://github.com/solwation/dirigenten-och-orkestern/blob/main/ORCHESTRA.md" class="file-tag" target="_blank">ORCHESTRA.md</a></td>
-                <td>The conductor's score: read maps, delivery gates, isolation rules, and verification standards.</td>
+                <td>The conductor's score: read maps, delivery gates, isolation rules, pushing of unfinished work, and verification standards.</td>
               </tr>
               <tr>
                 <td><a href="https://github.com/solwation/dirigenten-och-orkestern/blob/main/WORKER.md" class="file-tag" target="_blank">WORKER.md</a></td>
@@ -993,7 +1001,7 @@ echo '/.claude/worktrees/' >> .gitignore   # if Claude Code's Agent tool creates
               </tr>
               <tr>
                 <td><a href="https://github.com/solwation/dirigenten-och-orkestern/blob/main/COORDINATION.md" class="file-tag" target="_blank">COORDINATION.md</a></td>
-                <td>Queue coordination: bounded passes, session naming, priority ordering, idle watches, work on a low quota with a scheduled resume, and optional quota handovers.</td>
+                <td>Queue coordination: bounded passes, session naming, priority ordering, idle watches, stuck issues, takeover of silent claims, work on a low quota with a scheduled resume, and optional quota handovers.</td>
               </tr>
               <tr>
                 <td><a href="https://github.com/solwation/dirigenten-och-orkestern/blob/main/ISSUE-WORKFLOW.md" class="file-tag" target="_blank">ISSUE-WORKFLOW.md</a></td>
@@ -1013,7 +1021,7 @@ echo '/.claude/worktrees/' >> .gitignore   # if Claude Code's Agent tool creates
               </tr>
               <tr>
                 <td><a href="https://github.com/solwation/dirigenten-och-orkestern/blob/main/scripts" class="file-tag" target="_blank">scripts/</a></td>
-                <td>Link checker, release publishing and consistency check, leftover-worktree pruning, a queue waiter for idle polls, and a load-based capacity measurement.</td>
+                <td>Link checker, release publishing and consistency check, saving of unfinished work, leftover-worktree pruning, a queue waiter for idle polls, and a load-based capacity measurement.</td>
               </tr>
               <tr>
                 <td><a href="https://github.com/solwation/dirigenten-och-orkestern/blob/main/issueflow/ISSUEFLOW.md" class="file-tag" target="_blank">issueflow/</a></td>

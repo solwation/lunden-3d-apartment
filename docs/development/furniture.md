@@ -1,5 +1,8 @@
 # Furniture and furnishings
 
+New furniture, and every improvement of a piece, is built in Realism Foundry 3D and used from its release; this project places it and
+chooses its options ([rule](../../AGENTS.md#improve-models-in-foundry-never-here), #3516).
+
 Read [CLAUDE.md](../../CLAUDE.md) first for shared workflow rules. Paths in code spans and module maps are relative to the repository root.
 
 Related: [plan-material](plan-material.md), [interactions](interactions.md), [plants](plants.md).
@@ -72,7 +75,7 @@ src/openables.js       Openable (#103): the shared helper for fronts that open w
                        HAVBÄCK tall cabinet (`havback`, #293), the laundry sink cabinet, the washer/dryer doors and the hall's EL/C cabinet (`buildElCabinet`: fuse box, router) with it
                        (`openFront`, hollow `shell` carcasses); `contents` (a mesh): only drawn while the front is
                        (partly) open (#228)
-                       furniture.js `addDrawer` / `addDoor` for furniture (NORDKISA, NORDLI, ALEX, IDANÄS foot end, BYÅS's two end drawers, #212)
+                       furniture.js `addDrawer` / `addDoor` for furniture (NORDKISA, NORDLI, ALEX, IDANÄS foot end, the BESTÅ TV bench's six, #3493, and Tilly's NORDLI's seven, #3504)
 src/stuff.js           what is inside wardrobes and drawers (#228, STUFF): `Pack` (tinted boxes merged into one vertex-coloured
                        mesh, no raycast; `rbox` = rounded, #240: folded stacks, garments, shoes; socks are capsules), `garment`, `stack`, `rolls`, `shoes`; `wardrobeFill` (world.js: clothes on the rod,
                        hat shelf, shoes — by the room's person, `personFor`), `drawerFill` (addDrawer `fill`: tees, socks,
@@ -141,69 +144,58 @@ tools/bestatest.html   headless test: the BESTÅ display cabinet's six doors ope
                        lit glass section switch with the room (#191)
 ```
 
-## Tilly's personal desk corner (#1557, Berdi secretary since #2224)
+## Tilly's personal desk corner (#1557)
 
 `src/tillydesk.js` builds `tillydesk` and `batmanchair`; `TILLY_DESK` in config
 centralizes every dimensional assumption, including the east-wall placement north
-of the vanity. Device source: [the user's setup photo](../datorsetup-secretlab-batman.jpg).
-Device sizes and proportions are **guess**; no manufacturer dimensions were verified.
-
-**Cabinet (#2224).** The brown/red T-leg desk (#1557, with its #1569/#1596 straight/corner shape choice)
-is replaced by a Vicco *Berdi* secretary in Sonoma oak (the user's ok-living.se link, 404).
-Verified from retailer listings: 110 × 45 × 140 cm (W × D × H), 16 mm melamine particleboard, a
-metal frame, "four open and three closed compartments", sold in white and Sonoma. Everything else
-is a *guess* in `TILLY_DESK.cabinet` (no drawing or product photo could be fetched): four 10 cm
-black legs, the Sonoma colour, and the layout. The upper part is one writing flap hinged at its
-bottom edge; it folds down to a 0.70 m deep writing surface level with the cavity floor
-(0.716 m). The lower left door hides the computer compartment. Four open cubbies on the right hold the
-speakers, the DAC and the mascot. The model has two closed fronts, not the listed three.
-The pure layout lives in `src/berdi.js` (`berdiLayout`, `deviceBoxes`,
-`flapTop`/`flapOutline`/`doorEdge`); the builder uses those numbers and `tools/berditest.mjs`
-checks them headless. The checks cover the outline, every device inside its compartment (nothing pokes
-through the shut fronts), the fronts covering their openings, the flat flap's height and the door
-swinging clear of the room door.
-
-The item keeps `type: 'tillydesk'`, its spot and the movable id `f-tillydesk-1-2.292-9.43-0-0`.
-Saved moves of the old desk therefore apply to the secretary without a layout migration. Its back stands 4 mm off the
-east wall (local z `back` −0.336; the desk's back was at −0.325), so the cabinet is off-centre on
-its origin. The old `variant` shape choice has no handle any more (`userData.variant` is gone), so a
-stored `corner` choice is ignored; `DESK_VARIANT_IDS`/`DESK_VARIANT_CHOICES` remain in
-`src/materialcatalog.js` so the Worker still accepts and resets layouts saved before.
-
-Both fronts are ordinary `Openable`s in `userData.targets` (`skrivklaffen`: mode `flap`;
-`datorluckan`: mode `hinge`), so E/touch, saved open state (`keep.js` `open`) and `?open` work
-as for other cabinets. It is closed by default. What is behind a front is its `contents` and is drawn only
-while that front is open: the cavity group (both monitors on foot stands, webcam, ring light, mat,
-keyboard, mouse, puck, charger, headphone hook, RGB strip and its wash on the back panel) and the
-computer box (a compact 22 × 46 × 38 cm case, *guess*, because the desk's 43 cm deep tower does not
-fit the 42 cm compartment). Open, the flap blocks the way (`segments()`, like the Bang secretary)
-and is a gated put-down surface. It does not close while something stands on it (#447 pattern).
-The desk's memory control panel, cable column and clamp arms belonged to the old desk and are gone.
-
-The setup is Olof's own computer (#1566): the landscape monitor is the shared `pc-olof` station
-(`COMPUTER_MEDIA`, [shared computers](interactions.md#shared-computers-1488)). The `pc` target is
-in `userData.targets`; its `pickable` is the cavity group, whose meshes carry it as `userData.door`.
-E/touch on the monitors reaches the computer, also while seated in the Batman chair. E on the closed flap
-opens the flap first. A separate unmerged plane with whole-screen UVs shows the app/game while powered.
-Power (#1576): the computer starts off and the shared power snapshot (`media(on)`) drives its lights.
-Off, the shared screen atlas, RGB/fan-ring and LED materials are recoloured
-(`TILLY_DESK.colors.screenOff`/`unlit`) and the wash goes to opacity 0. On, the portrait monitor shows
-the static desktop atlas.
-
-Draw calls (Node mesh count after the furniture merge, power off): old desk 17. Secretary closed 11,
-flap and door open 26, plus the app plane while on. The cavity and the computer box are merged on their own.
+of the vanity. Source: [the user's setup photo](../datorsetup-secretlab-batman.jpg).
+Between #2224 and #3508 a closed Berdi secretary stood here instead; the user wanted the desk back. The cabinet is now the
+shared model `secretary` in realism-foundry-3d (#193 there) and is not used in the flat.
+All sizes and proportions are **guess**; no manufacturer dimensions were verified.
+The mahogany-red top has telescopic T legs and a memory control panel, modelled at
+sitting height (no height-control interaction). Two arm-mounted monitors share one
+static invented editor/dashboard atlas. Accessories, keyboard keys and case details
+merge per material. The three fan rings, rear LED and wall wash are unlit materials;
+there is no new light, animation, private screen capture, mail or wall photograph.
+The floor PC has a hollow shell and tinted glass in front of the fans.
 
 The Batman chair has black upholstery, carbon-pattern sides, white seams, pillow
 and a stylized bat emblem. It uses normal E sitting/standing and the existing
 independent furniture move/rotate path; there is no extra in-place swivel mechanic.
-Its upholstery opts into the existing explicit material-library handle. Cabinet and
-chair have ordinary footprint collision. This is personal furnishing and gameplay, excluded from the public downstream.
+Its upholstery opts into the existing explicit material-library handle. Desk,
+floor PC and chair have ordinary footprint collision. The busy tabletop intentionally
+has no put-down surface, so loose items cannot overlap the devices. The setup is Olof's own
+computer (#1566): the landscape monitor is the shared `pc-olof` station
+(`COMPUTER_MEDIA`, [shared computers](interactions.md#shared-computers-1488)). A
+separate unmerged plane with whole-screen UVs shows the app/game while powered;
+off, it is hidden. E/touch anywhere on the desk targets the computer,
+also while seated in the Batman chair. The portrait monitor and accessories stay
+decorative. Power (#1576): the desk starts off and the shared power snapshot (`media(on)`)
+drives its lights. Off, the shared screen atlas, RGB/fan-ring and LED materials are
+recoloured (`TILLY_DESK.colors.screenOff`/`unlit`) and the LED wall wash goes to opacity 0;
+on, the portrait monitor shows the static desktop atlas. Same meshes, merged batches and
+draw calls in both desk shapes; the app plane is the only extra draw while on. This is personal furnishing and gameplay, excluded from the public downstream.
+
+Corner variant (#1569 L-shape, replaced by a triangle in #1596): Konfigurera (#3484, [interactions](interactions.md#module-and-test-map)) offers the desk as Rakt
+(straight, the default) or Hörn (a triangle for a corner); the form is `desk` in `src/piececonfig.js`.
+`tillydesk` builds both shapes whole, from the same parts and materials, as two
+subgroups merged on their own; only the shown one draws, so the corner costs no more
+draw calls than the straight desk. The corner top is an isosceles right triangle in desk-local
+coordinates: two straight ~1.06 m sides meet at the rear peak (−z, the wall side) and the 1.50 m
+front edge faces the room and the Batman chair. Turned 45° (Möblera om turns in 45° steps) the peak
+goes into a room corner with the sides along both walls; in the default spot the peak just clears the
+east wall. Three T legs (two front, one under the peak) carry it. Monitors, keyboard, mouse and the
+#1566 app screen move forward onto the front half (`userData.placeScreen` keeps the app plane on the
+shown shape's main monitor); DAC + figure and the LED strip sit in the corner behind the screens, the
+PC under the peak. The wall wash behind the peak is only 0.13 m wide (#1603), so in a corner it stays within
+3 cm of the walls instead of shining through them; `tools/configure3484browser.cjs … desk` checks that margin. `userData.footprint` uses rectangles inscribed in the triangle so its collision does
+not touch the walls in a corner. All values are guesses in `TILLY_DESK.corner`. The hidden shape has no
+raycast; `userData.footprint` and the per-shape contact shadows (`userData.shadowParts`) follow the shown
+one. The Batman chair stays an independent piece in front of the main monitor.
 
 ```
-src/berdi.js          pure Berdi layout: boards, compartments, fronts, open-flap desk, device bounds (#2224)
-tools/berditest.mjs   node --test: verified outline, devices inside their compartments, fronts cover, flap/door open (#2224)
-tools/olofcomputertest.cjs  browser: closed start, E opens the flap, computer on/menu/Klossar seated, door shows the box,
-                      a legacy layout (old id moved + corner shape) still applies (#1566, #1576, #2224)
+src/tillydesk.js      both desks, the chair and the computer's lights
+tools/olofcomputertest.cjs  browser: computer on/menu/Klossar seated in the Batman chair, its lights, both shapes (#1566, #1576)
 ```
 
 ## Recent implementation notes
@@ -223,7 +215,7 @@ Bed care (#555): bedding.tagBedding marks only duvet/spread vertices with bedCar
 
 Hall jacket/shoes (#556, #685): coatrack and shoerack expose existing first jacket/sneaker coordinates in userData.hallCare and omit those decorative originals. The same exported jacket/shoe builders make live Items models; their jacket trims and shoe finishes share cached materials so mergeStatic can keep each wearable to a small number of batches. Jackets have rounded, padded bodies, hanging sleeves/cuffs, a hood or collar, front fasteners and raised puffer channels; sneakers have layered soles, shaped uppers, tongues and laces, while boots have shafts and soles. The jacket still switches between flat/floor and hanging poses without replacing its geometry. The coat-rack beanie is a rounded lathed cap with a folded brim. Hall wardrobe construction exposes its existing frame/leaf references; contents.js reserves the first coat position, retaining seeded placements of the remaining coats, hats and shoes. HALL_CARE centralizes assumed floor/pick/access settings. Fixed joinery and rack collision footprints retain their geometry; hangtest checks the enhanced hanging models remain inside rack width and wardrobe bounds, and wardrobetest checks panel travel and seams.
 
-Hanging clothes stay inside (#610): coatrack sets its outer hooks a jacket's measured half width (sleeves included) in from the rack's ends, so every jacket (and the life jacket on hook 0) hangs within the board's width and footprint; the hall coat/shoe racks are 86 cm, centred on the free wall between the EL cabinet (CABINET_FIXES z1 0.865) and wardrobe G, 2 cm clear of each. The hall wardrobe's rod half-length excludes the jamb lips (#537), its end coats sit their own reach (hood, jitter) in from the ends; wardrobeFill only puts a shelf box/stack where it fits short of the end (Sovrum 2's L wardrobe had one 8 cm through its end). World stores each fitted wardrobe's `contentsBox`; tools/hangtest.html checks the rack against the EL cabinet and wardrobe, all three wardrobes' contents (+ the hall's life jacket) inside their carcass interiors and SMÅSTAD's clothes inside its sides.
+Hanging clothes stay inside (#610): coatrack sets its outer hooks a jacket's measured half width (sleeves included) in from the rack's ends, so every jacket (and the life jacket on hook 0) hangs within the board's width and footprint; the hall coat/shoe racks are 86 cm, centred on the free wall between the EL cabinet (CABINET_FIXES z1 0.865) and wardrobe G, 2 cm clear of each. The hall wardrobe's rod half-length excludes the jamb lips (#537), its end coats sit their own reach (hood, jitter) in from the ends; wardrobeFill only puts a shelf box/stack where it fits short of the end (Sovrum 2's L wardrobe had one 8 cm through its end). World stores each fitted wardrobe's `contentsBox`; tools/hangtest.html checks the rack against the EL cabinet and wardrobe, all three wardrobes' contents (+ the hall's life jacket) inside their carcass interiors.
 
 HAVBÄCK reserve rolls (#557): interior.js exposes the original five bottom-shelf roll anchors and the real front; contents.js omits their decorative cylinders. ToiletPaper registers Items models at those fixed carcass anchors, shown/accessible only when the actual door is open. Existing cabinet shell, shelves, front and footprint are unchanged.
 

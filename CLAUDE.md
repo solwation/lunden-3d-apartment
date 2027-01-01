@@ -90,6 +90,15 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   Public issues normally all have low priority and are selected oldest first; an explicit later exception
   changes only their internal public ordering. Already active work may finish; apply this ordering at
   the next selection without interrupting it.
+- **Models are made and improved only in Realism Foundry 3D (user, 2027-01-01; #3516).** Every new model and every
+  improvement of one, including fit, clothes, hair, materials and posing technique, is done in
+  `solwation/realism-foundry-3d` first and comes back with its release, on the web and in Unreal. Only personal adaptations
+  (such as a real person's face map), options, measurements, placement, motion data, light, sound and text are this project's own.
+  Read [the table and the steps](AGENTS.md#improve-models-in-foundry-never-here) before touching a model. A change that
+  breaks this is sent back in review, also when it looks good.
+- **Help Foundry when both Lunden queues have no startable work (user, 2027-01-01).**
+  The orchestra may always help with issues in `solwation/realism-foundry-3d` then, without
+  asking again. Follow [Helping Foundry](.orchestra/project.md#helping-foundry) and respect explicit scope.
 - **Material-library scope (user, 2026-10-14):** #991 covers furniture upholstery/visible furnishing textiles,
   rugs and curtains; hanging towels are also approved. Do not add material editing for garments, wardrobe/cupboard/drawer
   contents, stored textiles/towels or cleaning cloths. #1028/#1030/#1031/#1032/#1033 are cancelled, not prerequisites.
@@ -140,6 +149,8 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   Ownership labels are separate from status and priority. Existing child/public-priority constraints
   above and below remain in force. Do not copy github-dashboard's own deployment-specific workflow.
 - **No branches, no PRs.** Commit and push directly to `main`, also from cloud sessions that were assigned a branch.
+  The only exception is unfinished work, saved on `orkester/issue-<N>` (or a cloud session's own branch) until it is delivered
+  ([unfinished work](.orchestra/project.md)).
 - **Work autonomously; push rather than stop with a question (user, 2026-12-31).** The user would rather have something
   the orchestra believes is good pushed, and get a bug, than have the run stop with a question and do nothing more.
   Push reviewed work with passing checks to `main` and say afterwards what was done; never end a message by asking
