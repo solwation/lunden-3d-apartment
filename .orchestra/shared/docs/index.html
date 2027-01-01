@@ -732,7 +732,7 @@
               </li>
               <li class="comp-item">
                 <span class="comp-icon">✅</span>
-                <span><strong>Work survives a stop:</strong> Unfinished work is pushed after each step to a branch named after its issue, with who did it and what comes next. Another agent finds the branch and continues from there.</span>
+                <span><strong>Work survives a stop:</strong> Unfinished work is pushed after each step to a branch named after its issue, with who did it and what comes next. In Claude Code a hook does it even when the agent forgets or runs out of tokens. Another agent finds the branch and continues from there.</span>
               </li>
               <li class="comp-item">
                 <span class="comp-icon">✅</span>
@@ -868,7 +868,7 @@
             <div class="phase-num">2</div>
             <h3 class="phase-title">Implementation</h3>
             <p class="phase-desc">
-              Make the scoped change in an isolated checkout under <code>workingtree/</code>, with its own branch and ports. Push unfinished work after each step to <code>orkester/issue-N</code>, so that another agent can continue if this one stops. An <code>orchestra-claim</code> marker protects active work from early pruning.
+              Make the scoped change in an isolated checkout under <code>workingtree/</code>, with its own branch and ports. Push unfinished work after each step to <code>orkester/issue-N</code>, so that another agent can continue if this one stops; in Claude Code a hook can do it. An <code>orchestra-claim</code> marker protects active work from early pruning.
             </p>
           </div>
 
@@ -959,7 +959,7 @@ and fill in the project policy from what you know about this repository.</pre>
           <div class="code-block">
             <button class="copy-btn" onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText); this.innerText='Copied!'; setTimeout(()=>this.innerText='Copy', 2000);">Copy</button>
             <pre>git subtree add --prefix=.orchestra/shared \
-  https://github.com/solwation/dirigenten-och-orkestern.git v0.22.1 --squash
+  https://github.com/solwation/dirigenten-och-orkestern.git v0.23.1 --squash
 cp .orchestra/shared/PROJECT.example.md .orchestra/project.md
 echo '/workingtree/' >> .gitignore   # worker checkouts live here
 echo '/.claude/worktrees/' >> .gitignore   # if Claude Code's Agent tool creates worktrees</pre>

@@ -391,7 +391,8 @@ Make the scoped change; unrelated defects become separate issues.
   host's worktree roots that [clean-up](#clean-up-checkouts) prunes.
 - Whoever creates a writing checkout marks it as in use before work starts: write
   `issue=<owner/repo#N>` and `session=<session ID>` to `orchestra-claim` in its git
-  directory (`git rev-parse --git-dir`, outside the working tree). A checkout that has
+  directory (`git rev-parse --git-dir`, outside the working tree), and `branch=<name>` when
+  its [unfinished work](#push-unfinished-work) goes to another branch than the default. A checkout that has
   no commits yet otherwise looks integrated to [clean-up](#clean-up-checkouts). If the
   platform creates the checkout, the worker writes the marker first.
 - Worktrees share stash and refs: never `git stash` beside other agents; park work in a
@@ -432,9 +433,16 @@ scripts/checkpoint.sh -m "parser done; next: error messages" src/new-file.ts
   ([the returning owner](COORDINATION.md#take-over-a-silent-claim)). Never force the push
   and do not rewrite what is already pushed.
 
+In Claude Code, [a hook](INSTALL.md#save-unfinished-work-automatically) saves what the
+agent forgets, also when a usage limit ends the turn. It knows neither what is done nor
+what comes next, so it is a safety net and does not replace the steps above. Act on what
+it reports: a new file it left out, or that somebody else has continued.
+
 One issue has one branch, and a successor continues on it. A helper with a separate part
 pushes to `orkester/<part>/issue-57`. When a platform or policy allows only another
-branch, push there (`--branch`) and name it in the claim comment. Work that fits in one
+branch, push there and name it in the claim comment. Both write the branch into the claim
+marker as `branch=<name>`, where the script and the hook read it. Name a branch for
+delivery `deliver-<N>`; the hook leaves it alone. Work that fits in one
 short step needs no such branch: deliver it directly. The branch is not a delivery and
 skips no check; it reaches main only as described under [Delivery](#delivery).
 
