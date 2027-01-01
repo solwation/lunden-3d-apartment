@@ -1,6 +1,35 @@
 # Foundrys hela figur på spelarna · #3440
 
-Foundry v0.23.0 (`dc3e2b9ca`), modulen `people`. Slås på med `?figur=foundry`. Utan flaggan ritas den lokala figuren som förut och
+## Standard sedan v0.26.0
+
+Foundrys figur ritas nu för alla utseenden den klarar. `?figur=lokal` ger den tidigare figuren. Av 5 000 slumpade spelare klarar alla sig utan
+luckor, mot 7 % med v0.23.0.
+
+![Nya plagg och huvudbonader](standard-plagg.jpg)
+
+Rad 1 och 3 visar den lokala figuren, rad 2 och 4 Foundrys: luvtröja, linne, långärmat, tvåfärgat, shorts, kepsar, mössa, hatt och hörlurar. De två
+första är i full detalj.
+
+![Medspelare och spegel i spelet](standard-spelet.jpg)
+
+Lokal och Foundry på dator, sedan i telefonstorlek.
+
+![Poser i låg detalj](standard-poser.jpg)
+
+![Redigeraren](standard-redigeraren.jpg)
+
+- Medspelare i vardagsrummet på dator: 23 050 trianglar och 5 ritanrop blev 8 495 och 2. Ungefär 2,6 MB bildminne per figur.
+- `src/foundry-people.js` är 1,1 MB med gzip och hämtas när den första figuren ska ritas. Tills figuren är byggd syns ingen alls.
+- Kvar med den lokala figuren: hårlängd, kappa, vida byxor, kängor, sandaler, strumpor med bara ben, smink, smycken på barn, tonåringar över
+  160 cm och porträttet. Hörlurar på öronen läggs runt halsen när man har något på huvudet.
+- I låg detalj är ansiktet grövre än den lokala figurens på nära håll. En mellannivå ingår i solwation/realism-foundry-3d#223.
+- Händerna i bilen och knäna i sängen följs i #3519. Bildtakt på riktig telefon och Surface är inte provad.
+
+Prov: `avatarhuman3440.test.mjs` 10 av 10, `avatarhuman3440browser.cjs` och `avatarhuman3440game.cjs` (dator, telefonstorlek, redigerare) i Chromium med SwiftShader.
+
+## Första delen, bakom flagga (v0.23.0)
+
+Foundry v0.23.0 (`dc3e2b9ca`), modulen `people`. Slogs på med `?figur=foundry`. Utan flaggan ritades den lokala figuren som förut och
 `foundry-people.js` hämtas inte. Det kontrollerar spelprovet. [Så fungerar den](../../development/interactions.md#foundrys-gemensamma-figur-3440).
 
 | | Före | Efter |
