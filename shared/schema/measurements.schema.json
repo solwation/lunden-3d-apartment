@@ -1088,7 +1088,7 @@
             "id": { "const": "yard-bicycle-0" },
             "webId": { "type": "string" },
             "rack": { "type": "string" },
-            "parts": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "string" } },
+            "parts": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "string" } },
             "home": { "$ref": "#/$defs/vec3" },
             "yaw": { "type": "number" },
             "pick": { "$ref": "#/$defs/vec3" },
