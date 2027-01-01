@@ -31,6 +31,8 @@ const DEFAULTS = {
   roofPicnic: '{seat:{},targets:()=>[]}',
   mussels: '{targets:()=>[]}',
   measure: '{active:false}',
+  taskCard: '{open:false,key:()=>false,release(){}}', // #3538: use() and the key handler compare with the 3D task note
+  taskCard: '{open:false,key:()=>false,release(){}}',
 };
 // DOM elements main.js looks up at load: the init script runs before the DOM exists, so they resolve lazily (a test's own
 // assignment replaces the getter).

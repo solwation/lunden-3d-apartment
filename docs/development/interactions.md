@@ -1704,7 +1704,11 @@ Only initial physical extraction can ignore the selected rack's four edges;
 subsequent riding ignores no rack/wall/door. Unsafe mount or dismount is refused.
 Pause/zero dt preserves the bicycle pose.
 
-`tools/bicycletest.cjs <base> <external-output>` runs the original index DOM,
+The controls are checked in the real game by `tools/bicycleridetest.cjs` (see
+[verification](verification.md#courtyard-bicycle-acceptance-906)). The notes below are the history of the removed
+`bicycletest.cjs` runs (#3538).
+
+The former `tools/bicycletest.cjs` ran the original index DOM,
 actual StreetLife/Player, complete original input/save handlers and real touch
 pointer gestures without WebGL. Controlled world/focus/lock collaborators are
 explicit; it does not prove pointer lock, full World graphics or remote bike pose.

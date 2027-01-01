@@ -5,12 +5,9 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const{installMainGlobals,installMainImports}=require('./mainfixture.cjs');
 const root=path.resolve(__dirname,'..');
-const main=fs.readFileSync(path.join(root,'src/main.js'),'utf8'),worldSource=fs.readFileSync(path.join(root,'src/world.js'),'utf8'),originalFixture=fs.readFileSync(path.join(root,'tools/courtyardbicycletest.cjs'),'utf8');
-const sourceParts=originalFixture.slice(originalFixture.indexOf('function span('),originalFixture.indexOf('fs.mkdirSync(out'));
-const parts=new Function('main','worldSource',sourceParts+';return parts;')(main,worldSource);
-const setupStart=originalFixture.indexOf('async ({parts,index,render})=>{'),setupEnd=originalFixture.indexOf('},{parts,index,render});}',setupStart);
-if(setupStart<0||setupEnd<0)throw Error('Original production-input fixture anchors changed');
-const originalSetup=new Function('return ('+originalFixture.slice(setupStart,setupEnd+1)+')')();
+const main=fs.readFileSync(path.join(root,'src/main.js'),'utf8'),worldSource=fs.readFileSync(path.join(root,'src/world.js'),'utf8');const fixture=require('./bicyclefixture.cjs');
+const parts=fixture.parts;
+const originalSetup=fixture.setup;
 const base=process.argv[2]||'http://localhost:8878',out=process.argv[3]||'/tmp/lunden-bicycle-terrain';
 fs.mkdirSync(out,{recursive:true});let failures=0;const checks=[];
 function check(ok,name,data){checks.push({ok,name,data});console.log((ok?'PASS ':'FAIL ')+name+(!ok&&data&&data.first?' '+JSON.stringify(data):''));if(!ok)failures++;}

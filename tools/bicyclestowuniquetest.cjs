@@ -3,12 +3,12 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const {installMainGlobals,installMainImports}=require('./mainfixture.cjs');
 const root=path.resolve(__dirname,'..'),base=process.argv[2]||'http://localhost:8872',out=process.argv[3]||'/tmp/lunden-shots-stowreload1035/unique';
 const read=f=>fs.readFileSync(path.join(root,f),'utf8'),hash=s=>crypto.createHash('sha256').update(s).digest('hex');
-const main=read('src/main.js'),worldSource=read('src/world.js'),original=read('tools/courtyardbicycletest.cjs'),definitions=original.slice(original.indexOf('function span('),original.indexOf('fs.mkdirSync(out'));
-const parts=new Function('main','worldSource',definitions+';return parts;')(main,worldSource),start=original.indexOf('async ({parts,index,render})=>{'),end=original.indexOf('},{parts,index,render});}',start);
-const setupSource=original.slice(start,end+1).replace('window.heldItem=()=>null;',"window.heldItem=(await import('/src/holdable.js')).heldItem;").replace('window.fns={active,use,standUp,placeNow,keepSession,','window.fns={active,use,standUp,placeNow,keepSession,saveCurrentResume,');
+const main=read('src/main.js'),worldSource=read('src/world.js'),fixture=require('./bicyclefixture.cjs');
+const parts=fixture.parts;
+const setupSource=fixture.setup.toString().replace('window.heldItem=()=>null;',"window.heldItem=(await import('/src/holdable.js')).heldItem;").replace('window.fns={active,use,standUp,placeNow,keepSession,','window.fns={active,use,standUp,placeNow,keepSession,saveCurrentResume,');
 const setupOriginal=new Function('return ('+setupSource+')')();
 
-const files=['src/keep.js','src/main.js','src/holdable.js','src/miele.js','src/posters.js','src/drawing.js','src/toiletpaper.js','src/cat.js','src/player.js','src/config.js','src/life.js','src/items.js','src/resume.js','src/courtyard.js','src/hand.js','tools/courtyardbicycletest.cjs','tools/bicyclestowfoodtest.cjs','tools/bicyclestowuniquetest.cjs'];
+const files=['src/keep.js','src/main.js','src/holdable.js','src/miele.js','src/posters.js','src/drawing.js','src/toiletpaper.js','src/cat.js','src/player.js','src/config.js','src/life.js','src/items.js','src/resume.js','src/courtyard.js','src/hand.js','tools/bicyclefixture.cjs','tools/bicyclestowfoodtest.cjs','tools/bicyclestowuniquetest.cjs'];
 const hashes=Object.fromEntries(files.map(f=>[f,hash(read(f))]));
 fs.mkdirSync(out,{recursive:true});
 fs.writeFileSync(out+'/source.json',JSON.stringify({hashes,parts,setupSource},null,2));
