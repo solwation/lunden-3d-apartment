@@ -353,6 +353,13 @@ improvement. See [source-bound checks and complete figure/app views](../verifica
 Publication of `models/` is tracked separately by #1913; local loading does not
 establish deployed asset availability. This personal/gameplay feature is original-only.
 
+## Siffror vid reglagen (#3480)
+
+Varje reglage i figurredigeraren har ett sifferfält bredvid sig (`addNumbers` i `customizer.js`, `sliderNumber` i `src/numberfield.js`). Längden är i centimeter;
+de andra visar 0–100 vad de än har för steg (50 = mitten), och ett skrivet tal går till närmaste steg, så 40 blir 38 på ett reglage med nio steg. Talet går genom
+reglagets egna `input` och `change`: samma kontroll, samma bild och ett steg i Ångra. Ett nytt reglage i `.customizer-controls` får sitt fält utan mer kod, om det har ett `id`
+och ett namn i `span` eller `h3`. *Vrid* under bilden vrider bara förhandsvisningen och har inget fält. Prov: `tools/numberfield3480.test.mjs`, `tools/avatarnumbers3480browser.cjs`.
+
 ## Ålder (#2155)
 
 **Åldern anges i hela år (#3479)** i ett sifferfält med knappar för ett år mer eller mindre (`src/numberfield.js`, avsnittet Kropp, `#avatar-age`; Enter, lämnat fält

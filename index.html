@@ -751,6 +751,7 @@
     .customizer-section .btn-group button.sel { background: #2468bd; border-color: #83c4ff; }
     .customizer-slider { display: grid; grid-template-columns: minmax(96px, 36%) 1fr; align-items: center; gap: 8px; margin: 2px 0; font: 500 14px system-ui, sans-serif; color: #dbe6f0; }
     .customizer-section .swatches + .customizer-slider { margin-top: 8px; }
+    .customizer-slider:has(.number-field) { grid-template-columns: minmax(96px, 36%) minmax(0, 1fr) auto; margin: 4px 0; } .customizer-number-row { display: flex; align-items: center; gap: 10px; } .customizer-number-row input[type="range"] { flex: 1; min-width: 0; } /* #3480 */
     #avatar-customizer.child-look [data-adult-only] { display: none; } /* #3489 */
     .customizer-age { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; } .customizer-age h3 { margin: 0; } /* #3479 */
     #avatar-age-note { flex-basis: 100%; margin: 0; font: 400 13px system-ui; color: #a9bccd; } #avatar-age-note[hidden] { display: none; }
@@ -1879,7 +1880,7 @@
           </section>
 
           <section class="customizer-section">
-            <h3>Längd <output id="avatar-height-value" for="avatar-height">175 cm</output></h3>
+            <h3>Längd</h3>
             <input id="avatar-height" type="range" min="100" max="200" step="1" value="175" aria-label="Längd i centimeter">
           </section>
 

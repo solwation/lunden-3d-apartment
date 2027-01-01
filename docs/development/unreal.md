@@ -6236,12 +6236,15 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   height slider keeps the web's whole range and `SetChoice` holds it within the kind. The editor hides age, grey hair and beard for a
   child, and *Slumpa* keeps the kind. Unlike the web's editor it does not remember the grown-up's height and beard. `NoFlirt` reads
   the mark through `EmbraceTall` (`Grown`), from `grownScale` in `avatar-social.json`.
+- **Numbers beside the sliders (#3480).** Each slider has a `SpinBox` (`Number_<key>`, `number` in `avatar_editor.py`) with the web's numbers: centimetres
+  and years as they are, the others 0 to 100 (`shown_number`, `TypeNumber`; the same step again only writes the number back). Without the editor:
+  `tests/avatar_code_test.py` `Numbers`; in it: `test_avatar_editor.py`.
 - **Age in years (#3479).** The code's first tag `s` + 100 + years is kept in `Tags` under the key `years` (`AGE["key"]`), beside the scale or mark of
   another `s`. `chosen_years`, `age_years` and `years_step` are the web's `yearsOf`, `ageYears` and `setYears` in whole numbers; `SetChoice("age")`
   takes years and holds them within the kind, `SetKind` drops the other kind's. `EncodeLook` writes them first when there is room. `ShapeLook`
   computes the folds, the matte skin and the bags smoothly (`AGE_CURVE`, from `avatar-parts.json` `shape.ageCurve`) instead of reading a row per
-  step; the grey hair keeps its rows. The editor still has a slider, 3 to 90, whose text is in years and says that the face is the same up to 25;
-  the typed field comes with #3480. `build_save.py` writes Olof's years from `olof-drive.json` `born` on the computer's date (`olof_years`), not
+  step; the grey hair keeps its rows. The editor has a slider, 3 to 90, whose text is in years and says that the face is the same up to 25,
+  with a number beside it (#3480). `build_save.py` writes Olof's years from `olof-drive.json` `born` on the computer's date (`olof_years`), not
   on a child-sized figure. The launcher packs them as the web (`AvatarWire.cs`). Test without the editor: `tests/avatar_code_test.py`.
 - **Skin details and make-up (#2348).** Freckles, birthmarks, uneven tone (flush zones and the darker skin under the
   eyes), blush, mascara and eyeliner are `M_LundenLook`'s, from `avatar-parts.json` `skin`. The spots are the web's own

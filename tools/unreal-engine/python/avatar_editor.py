@@ -5,6 +5,7 @@ import menu_look as m
 TABS = ("BtnNext", "BtnTab1", "BtnTab2", "BtnTab3", "BtnTab4")
 ACTIVE, NORMAL = "#2469b7", "#293746"
 INK = m.css("#dce8f3")
+WHOLE = ("height", "age")  # #3480: numbers with a unit of their own
 
 
 def tree(wbp, data, fresh=True):
@@ -55,6 +56,27 @@ def tree(wbp, data, fresh=True):
         widget.set_editor_property("widget_style", style)
         widget.set_cursor(u.MouseCursor.HAND)
 
+    def number(parent, spec):
+        """#3480: the slider's value as a number to type: centimetres and years as they are, the other sliders 0 to 100 (src/numberfield.js)."""
+        name, whole = "Number_" + spec["key"], spec["key"] in WHOLE
+        widget = ui.add(u.SpinBox, name, parent, pad=(6, 2, 4, 2), v=m.CENTER_V)
+        widget.set_min_value(spec["min"] if whole else 0)
+        widget.set_max_value(spec["max"] if whole else 100)
+        widget.set_delta(1)
+        widget.set_min_fractional_digits(0)
+        widget.set_max_fractional_digits(0)
+        style = widget.get_editor_property("widget_style")
+        plain, over = (m.box_brush(m.css("#263747"), 6, m.css(edge), 1) for edge in ("#7f99b0", "#81c5ff"))
+        for key, brush in (("background_brush", plain), ("hovered_background_brush", over), ("active_fill_brush", plain), ("inactive_fill_brush", plain)):
+            style.set_editor_property(key, brush)
+        style.set_editor_property("foreground_color", m.slate(m.WHITE))
+        style.set_editor_property("text_padding", u.Margin(8, 8, 8, 8))
+        for key, value in {"widget_style": style, "font": ui.font("semibold", 20), "justification": u.TextJustify.CENTER, "min_desired_width": 72.0,
+                           "clear_keyboard_focus_on_commit": False, "select_all_text_on_commit": True}.items():
+            widget.set_editor_property(key, value)
+        widget.set_tool_tip_text(u.Text(spec["title"] + {"height": ", centimeter", "age": ", år"}.get(spec["key"], ", från 0 till 100")))
+        events.append((name, "OnValueCommitted", "TypeNumber", {"Key": spec["key"], "Shown": None, "Now": None, "Scale": 1.0 if whole else spec["max"] / 100}))
+
     def field(parent, spec):
         key, kind = spec["key"], spec["kind"]
         group = ui.column(ui.holder("Row_" + key, parent, pad=(0, 6, 6, 4)))
@@ -72,7 +94,9 @@ def tree(wbp, data, fresh=True):
             opts = opts + [dict(value=9, name="Olof")]
         if kind == "slider":
             name = "Slide_" + key
-            slider(ui.row(group) if summary else header, name, spec["min"], spec["max"], spec["step"])
+            line = ui.row(group) if summary else header
+            slider(line, name, spec["min"], spec["max"], spec["step"])
+            number(line, spec)
             events.append((name, "OnValueChanged", "Slide", {"Key": key, "Position": None}))
             for device in ("Mouse", "Controller"):
                 for action in ("Begin", "End"):
@@ -208,6 +232,9 @@ def bind(bp, handlers):
             params["Value"] = click.pure("/Script/UMG.ComboBoxString:GetSelectedIndex", click.get(name))
         elif action == "OnValueChanged":
             params["Position"] = b.out(handler, "Value")
+        elif action == "OnValueCommitted":  # (a SpinBox's: InValue, CommitMethod)
+            params["Shown"] = b.out(handler, "InValue")
+            params["Now"] = click.pure("/Script/UMG.Slider:GetValue", click.get("Slide_" + args["Key"]))
         click.run(me + call, **params)
         b.BP.compile_blueprint(bp)  # let the next Assign allocate another event name
 

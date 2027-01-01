@@ -106,8 +106,8 @@ const check = (ok, label, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}
     // the customizer's slider: live look + eye height, saved code on close
     const ui = await app.evaluate(async () => { const a = window.__app, C = await import('/src/config.js'); a.openAvatarCustomizer();
       const input = document.getElementById('avatar-height'); input.value = '140'; input.dispatchEvent(new Event('input', { bubbles: true }));
-      return { height: window.__ghosts.myLook.height, eye: C.PLAYER.eye, want: C.avatarProportions(140).eye, label: document.getElementById('avatar-height-value').textContent }; });
-    check(ui.height === 140 && Math.abs(ui.eye - ui.want) < 1e-9 && ui.label === '140 cm', 'the slider sets 140 cm live', JSON.stringify(ui));
+      return { height: window.__ghosts.myLook.height, eye: C.PLAYER.eye, want: C.avatarProportions(140).eye, label: document.getElementById('avatar-height-number').value }; });
+    check(ui.height === 140 && Math.abs(ui.eye - ui.want) < 1e-9 && ui.label === '140', 'the slider sets 140 cm live', JSON.stringify(ui));
     await app.screenshot({ path: `${shots}/customizer-140.png`, timeout: 180000 });
     const saved = await app.evaluate(() => { window.__app.closeAvatarCustomizer(); return localStorage.getItem('lunden.avatar'); });
     check(/^\d{9}140$/.test(saved ?? ''), 'closing saves the 12-digit code', saved);

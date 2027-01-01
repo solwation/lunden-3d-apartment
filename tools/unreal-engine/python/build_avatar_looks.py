@@ -2814,9 +2814,9 @@ def build_mirror_level(looks):
 
 
 # Increment when changing the tree. Python cannot clear an existing UMG hierarchy.
-MENU_TREE = "3479.1"
+MENU_TREE = "3480.1"
 MENU_FUNCTIONS = ("BeginEditor", "FocusTab", "SelfAvatar", "Refresh", "Apply", "Done", "PreviewOuter", "SetupLook", "ResetOlof", "RandomLook",
-                  "AcceptFace", "PickFace", "RandomFace", "Remember", "Drag", "Undo", "Edit", "Slide", "NextSkin",
+                  "AcceptFace", "PickFace", "RandomFace", "Remember", "Drag", "Undo", "Edit", "Slide", "TypeNumber", "NextSkin",
                   "SelectTab", "ChangeTab", "FocusField", "Manual", "DrawControls", "ShowControl", "ToggleCode",
                   "OnPreviewKeyDown", *("SyncTab" + str(i) for i in range(len(avatar_editor.TABS))),
                   *avatar_editor_preview.FUNCTIONS)
@@ -2835,6 +2835,30 @@ def highlight(fn, button, active, swatch=False):
     colour = fn.f(M + "SelectColor", A=menu_look.css("#49adff" if swatch else avatar_editor.ACTIVE).export_text(),
                   B=menu_look.css(avatar_editor.NORMAL).export_text(), bPickA=active)
     fn.exec_call("/Script/UMG.Button:SetBackgroundColor", self_=fn.get(button), InBackgroundColor=colour)
+
+
+def shown_number(fn, value, spec):
+    """#3480: a slider's value as the number beside it (src/numberfield.js shownOf): its own with a unit, else 0 to 100."""
+    value = fn.f(M + "Conv_IntToDouble", InInt=value)
+    if spec["key"] in avatar_editor.WHOLE:
+        return value
+    return fn.f(M + "Conv_IntToDouble", InInt=fn.f(M + "Round", A=fn.f(M + "Multiply_DoubleDouble", A=value, B=100 / spec["max"])))
+
+
+def type_number(wbp):
+    """TypeNumber(Key, Shown, Now, Scale): a number typed beside a slider, which stands at Now: the nearest step (src/numberfield.js stepOf) as
+    one step in Undo. The same step again only writes the number back, so leaving the field untouched chooses nothing."""
+    me = MENU_CLASS + ":"
+    fn = Fn(wbp, "TypeNumber", [("Key", STRING), ("Shown", REAL), ("Now", REAL), ("Scale", REAL)])
+    fn.cur, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.get("Syncing")))
+    value = fn.f(M + "Round", A=fn.f(M + "Multiply_DoubleDouble", A=fn.params["Shown"], B=fn.params["Scale"]))
+    fn.cur, same = fn.branch(fn.f(M + "NotEqual_IntInt", A=value, B=fn.f(M + "Round", A=fn.params["Now"])))
+    fn.exec_call(me + "Drag", Active=False)
+    fn.exec_call(me + "Edit", Key=fn.params["Key"], Value=value)
+    fn.finish()
+    fn.cur = same
+    fn.exec_call(me + "Refresh")
+    fn.finish()
 
 
 def editor_controls(wbp, data):
@@ -2887,6 +2911,7 @@ def editor_controls(wbp, data):
                     fn.exec_call("/Script/UMG.TextBlock:SetText", self_=label(fn, "Summary_" + key),
                                  InText=fn.f("KismetTextLibrary:Conv_StringToText", InString=words))
                 fn.exec_call("/Script/UMG.Slider:SetValue", self_=fn.get("Slide_" + key), InValue=fn.f(M + "Conv_IntToDouble", InInt=value))
+                fn.exec_call("/Script/UMG.SpinBox:SetValue", self_=fn.get("Number_" + key), NewValue=shown_number(fn, value, spec))  # #3480
             elif kind == "select":
                 fn.exec_call("/Script/UMG.ComboBoxString:SetSelectedIndex", self_=fn.get("Select_" + key), Index=value)
             elif kind in ("colors", "buttons"):
@@ -3011,6 +3036,8 @@ def editor_actions(wbp, data):
     fn = Fn(wbp, "Slide", [("Key", STRING), ("Position", REAL)])
     fn.exec_call(me + "Edit", Key=fn.params["Key"], Value=fn.f(M + "Round", A=fn.params["Position"]))
     fn.finish()
+
+    type_number(wbp)
 
     fn = Fn(wbp, "NextSkin")
     look = other_get(fn, out(fn.exec_call(me + "SelfAvatar"), "Avatar"), "Look", AVATAR_CLASS)

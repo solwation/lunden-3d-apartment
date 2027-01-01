@@ -1,6 +1,6 @@
 import { faceChoices, chooseFace, randomFace, saveMirrorLook, nameGetsOlofLook } from './olofname.js';
 import { BUILD } from './version.js';
-import { numberField } from './numberfield.js'; // #3479
+import { numberField, sliderNumber } from './numberfield.js'; // #3479, #3480
 import { wornLook, outerColour } from './avataroutwear.js'; // #2147
 import { skirtKind } from './avatarskirt.js'; // #2157
 import { AVATAR_HAIRCUTS, haircutOf, haircutName, AVATAR_EDITOR, faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, heightRange, AGE_YEARS, ageRange, ageYears, setYears, isChildLook, setHeight, chooseKind, YOUNG, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, greyStepOf, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
@@ -596,13 +596,22 @@ function updateActiveSwatches() {
   }
 }
 
+/** #3480: every slider of the figure has a number beside it (numberfield.js); what shows their values again. The preview's Vrid turns the
+ * picture, not the figure, and has none. */
+let numbers = [];
+function addNumbers() {
+  numbers = [...customizerEl.querySelectorAll('.customizer-controls input[type="range"]')].map((slider) => {
+    const cm = slider.id === 'avatar-height', heading = slider.closest('.customizer-slider')?.querySelector('span') ?? slider.parentElement.querySelector('h3');
+    if (!slider.closest('.customizer-slider')) { const row = document.createElement('div'); row.className = 'customizer-number-row'; slider.replaceWith(row); row.append(slider); }
+    return sliderNumber(slider, { label: heading.firstChild.textContent.trim(), ...(cm && { unit: 'cm', spoken: 'centimeter' }) });
+  });
+}
+
 /** The height slider (#1136) shows the look's height in cm (the seed's own until one is chosen). */
 function updateHeightSlider() {
-  const input = customizerEl?.querySelector('#avatar-height'), out = customizerEl?.querySelector('#avatar-height-value');
+  const input = customizerEl?.querySelector('#avatar-height');
   if (!input) return;
-  const cm = avatarHeightCm(currentLook);
-  [input.min, input.max] = heightRange(isChildLook(currentLook)); input.value = cm; // #3489: a child's or a grown-up's
-  if (out) out.textContent = `${cm} cm`;
+  [input.min, input.max] = heightRange(isChildLook(currentLook)); input.value = avatarHeightCm(currentLook); // #3489: a child's or a grown-up's
 }
 
 /** #3479: the age in years, within the limits of a child or a grown-up. */
@@ -643,6 +652,7 @@ function applyAndRefresh() {
   updateBuildSlider();
   updateAgeField(); // #3479
   updateGreySlider(); // #3469
+  for (const show of numbers) show(); // #3480
   customizerEl.classList.toggle('child-look', isChildLook(currentLook)); // #3489: no grey hair or beard for a child
   customizerEl.querySelector('[data-group="sleeves"]').hidden = Number(currentLook.cut) > 0;
   const beardColour = customizerEl.querySelector('[data-beard-colour]'); if (beardColour) beardColour.hidden = !beardChoiceOf(currentLook); // #3470
@@ -970,6 +980,7 @@ function initCustomizerDOM() {
   addWristSection(customizerEl.querySelector('.customizer-controls')); // #1334
   addSkinVarSection(customizerEl.querySelector('.customizer-controls')); // #2111
   organizeControls();
+  addNumbers(); // #3480
 
   // #3424: before the fields' own handlers: which slider is being pulled (one undo step), until it is let go
   customizerEl.addEventListener('input', (e) => { sliding = e.target.type === 'range' ? e.target : null; }, true);
@@ -1224,7 +1235,7 @@ function addFaceSections(controls) {
       span.textContent = AVATAR_SHAPE.fields[name].label;
       const input = document.createElement('input');
       Object.assign(input, { type: 'range', min: '0', max: String(AVATAR_SHAPE.steps - 1), step: '1', value: String(AVATAR_SHAPE.mid) });
-      input.dataset.shape = name;
+      input.dataset.shape = name; input.id = `avatar-shape-${name}`; input.setAttribute('aria-label', span.textContent);
       label.append(span, input);
       sec.append(label);
     }
