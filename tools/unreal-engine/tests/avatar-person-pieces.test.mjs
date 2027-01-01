@@ -1,6 +1,6 @@
 // #3530: the hair, hats and clothes of avatar-person-pieces.mjs on the body of avatar-person.mjs, posed and shaped as Unreal does it: the hair
-// covers the scalp and is the web's, it stays inside the hats, and no edge of the skin shows beside a garment.
-//   node --test tools/unreal-engine/tests/avatar-person-pieces.test.mjs    (four minutes)
+// covers the scalp and is the web's, it stays inside the hats, no edge of the skin shows beside a garment, and no leg comes through a skirt.
+//   node --test tools/unreal-engine/tests/avatar-person-pieces.test.mjs    (seven minutes)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -38,10 +38,10 @@ function hits(pos, index, from, way, near = null) {
 }
 const every = (list, n) => list.filter((_, i) => i % n === 0), styles = ['short', 'buzz', 'curls', 'loose', 'high_tail', 'chignon'];
 const ONLY = process.env.LUNDEN_PERSON?.split(','); // (a figure or two while working on one)
-const WHO = { man: [{ height: 192, years: 66, headWidth: 8, headLength: 1, ears: 7 }, { height: 158, bodyBuild: 7, years: 48, neck: 7, jaw: 7 }], child: [{ height: 108, years: 5, headWidth: 7, headLength: 7 }] };
+const WHO = { man: [{ height: 192, years: 66, headWidth: 8, headLength: 1, ears: 7 }, { height: 158, bodyBuild: 7, years: 48, neck: 7, jaw: 7 }], woman: [{ height: 184, years: 30, neck: 1, ears: 1 }, { height: 152, bodyBuild: 7, years: 76, headWidth: 1 }], child: [{ height: 108, years: 5, headWidth: 7, headLength: 7 }, { height: 176, years: 16, bodyBuild: 2 }] };
 
 for (const [id, sets] of Object.entries(WHO)) if (!ONLY || ONLY.includes(id)) test(id, async (t) => {
-  const { f, list } = pieces(id, (kind, name) => kind === 'hair' ? styles.includes(name) : ['top', 'bottom', 'hat'].includes(kind) || kind === 'shoes' || name === 'brows' || name === 'full'), made = Object.fromEntries([...list].map((p) => [`${p.kind} ${p.name}`, p.mesh]));
+  const { f, list } = pieces(id, (kind, name) => kind === 'hair' ? styles.includes(name) : ['top', 'bottom', 'hat'].includes(kind) || kind === 'shoes' || kind === 'socks' || name === 'brows' || name === 'full'), made = Object.fromEntries([...list].map((p) => [`${p.kind} ${p.name}`, p.mesh]));
   const base = bodies.figures[id].base, rules = { ...f.rules, sliders: [...f.rules.sliders, ...data.sliders] }, skin = f.body.mesh, [from, n] = f.body.spans.Skin, index = [...skin.index].filter((i, k, all) => { const a = all[k - k % 3]; return a >= from && a < from + n; }), head = jointOf.head;
   const onHead = []; for (let i = from; i < from + n; i++) { let w = 0; for (let c = 0; c < 4; c++) if (skin.jo[4 * i + c] === head) w += skin.we[4 * i + c]; if (w > .99) onHead.push(i); }
   const looks = [base, ...sets.map((s) => ({ ...base, ...s }))].map((fields) => ({ fields, weights: weightsOf(rules, fields) }));
@@ -84,15 +84,15 @@ for (const [id, sets] of Object.entries(WHO)) if (!ONLY || ONLY.includes(id)) te
       return [...new Set([...count.values()].filter((l) => l.length === 2).flat())].filter(wanted).map((i) => [i, unit(way.get(key(i)))]);
     };
     const { fields, weights } = looks.at(-1), { avatar, person } = dress(plain(fields)), k = avatar.object.scale.y, hold = { at: [-.15, 1.15, .35], pole: [-.9, -.5, -.3] }, arms = new Set(['shoulder', 'elbow'].flatMap((j) => ['L', 'R'].map((s) => jointOf[j + s])));
-    const poses = { stand: () => stand(avatar), hold: () => { for (let i = 0; i < 20; i++) avatar.update(.05, { motionFrame: [0, 0, 0], hands: { R: hold } }); }, sit: () => poseOlof(avatar, seatedPose(.45 / k)) };
+    const covered = ['long', 'hoodie', 'jacket', 'coat'], poses = { stand: () => stand(avatar), hold: () => { for (let i = 0; i < 20; i++) avatar.update(.05, { motionFrame: [0, 0, 0], hands: { R: hold } }); }, sit: () => poseOlof(avatar, seatedPose(.45 / k)) };
     const main = (mesh, i) => { let best = 0; for (let c = 1; c < 4; c++) if (mesh.we[4 * i + c] > mesh.we[4 * i + best]) best = c; return mesh.jo[4 * i + best]; }, problems = [];
     for (const [pose, set] of Object.entries(poses)) {
       set(); freeHands(avatar); person.sync(); avatar.object.updateMatrixWorld(true); const moves = boneMoves(avatar), of = (mesh) => posed(mesh, shaped(mesh, weights), moves), bare = of(skin), drawn = posed(skin, shaped(skin, { ...weights, under_sleeves: 1 }), moves);
-      for (const top of ['tee', 'long', 'tank', 'hoodie']) {
-        const body = top === 'long' || top === 'hoodie' ? drawn : bare, cloth = made[`top ${top}`], on = of(cloth), second = cloth.cuts[0] ?? cloth.index.length, shell = cloth.index.slice(0, second), both = Float64Array.from([...body, ...on]), ids = [...index, ...[...cloth.index.slice(second)].map((i) => i + skin.n)], of2 = (i) => i < skin.n ? main(skin, i) : main(cloth, i - skin.n);
+      for (const top of ['tee', 'long', 'tank', 'hoodie', 'jacket', 'coat']) {
+        const body = covered.includes(top) ? drawn : bare, cloth = made[`top ${top}`], on = of(cloth), second = cloth.cuts[0] ?? cloth.index.length, shell = cloth.index.slice(0, second), both = Float64Array.from([...body, ...on]), ids = [...index, ...[...cloth.index.slice(second)].map((i) => i + skin.n)], of2 = (i) => i < skin.n ? main(skin, i) : main(cloth, i - skin.n);
         const edge = rim(both, ids, (i) => arms.has(of2(i)) || of2(i) === jointOf.torso), open = edge.filter(([i, way]) => { const p = at(both, i), [lo, hi] = hits(on, shell, p, way, .2); return !(hi > -.002 && lo < .06); });
         if (open.length > .04 * edge.length) problems.push(`${pose} ${top}: ${open.length} of ${edge.length} edge points of the skin are bare`);
-        if (top === 'long' || top === 'hoodie') { // (with the arm drawn in)
+        if (covered.includes(top)) { // (with the arm drawn in)
            const arm = []; for (let i = from; i < from + n; i++) if (arms.has(main(skin, i))) arm.push(i); let out = 0, inside = 0; for (const i of every(arm, 4)) { const way = unit([...skin.nor.slice(3 * i, 3 * i + 3)]), turn = of({ ...skin, n: 1, pos: Float64Array.from(at(skin.pos, i).map((v, j) => v + way[j] * .001)), jo: skin.jo.slice(4 * i, 4 * i + 4), we: skin.we.slice(4 * i, 4 * i + 4), morphs: [] }), still = of({ ...skin, n: 1, pos: Float64Array.from(at(skin.pos, i)), jo: skin.jo.slice(4 * i, 4 * i + 4), we: skin.we.slice(4 * i, 4 * i + 4), morphs: [] }), w = unit(sub([...turn], [...still])), [lo, hi] = hits(on, shell, at(body, i), w, .2); if (hi > -.03 && lo < .05) { inside++; if (hi < -.001) out++; } }
           if (inside < 20 || out > .03 * inside) problems.push(`${pose} ${top}: ${out} of ${inside} places of the arms come through`); }
         for (const legs of ['trousers', 'shorts']) { const b = made[`bottom ${legs}`], under = of(b), shown = rim(under, [...b.index.slice(0, b.cuts[0] ?? b.index.length)], (i) => main(b, i) === jointOf.hips || main(b, i) === jointOf.torso).filter(([i, way]) => { const [, hi] = hits(on, shell, at(under, i), way, .3); return hi > -.03 && hi < -.004; }); if (shown.length > 6) problems.push(`${pose} ${top} over ${legs}: ${shown.length} points of the waist show`); }
@@ -101,10 +101,40 @@ for (const [id, sets] of Object.entries(WHO)) if (!ONLY || ONLY.includes(id)) te
     avatar.dispose();
     assert.deepEqual(problems, []);
   });
+  await t.test('no leg comes through a skirt or its shirt out of it, and boots and socks cover the leg', () => {
+    const problems = [], main = (mesh, i) => { let best = 0; for (let c = 1; c < 4; c++) if (mesh.we[4 * i + c] > mesh.we[4 * i + best]) best = c; return mesh.jo[4 * i + best]; }, region = (mesh, i) => Math.round(mesh.uv[2 * i]);
+    for (const { fields, weights } of looks) {
+      const { avatar, person } = dress(plain(fields)), k = avatar.object.scale.y, turn = (o) => () => { stand(avatar); for (const [b, x] of Object.entries(o)) avatar.bones[b].rotation.x = x; };
+      const poses = { stand: () => stand(avatar), sit: () => poseOlof(avatar, seatedPose(.45 / k)), walk: turn({ thighL: -.4, thighR: .3, kneeL: .15, kneeR: .4 }), step: turn({ thighR: -.9, kneeR: .9 }) };
+      for (const [pose, set] of Object.entries(poses)) {
+        set(); person.sync(); avatar.object.updateMatrixWorld(true); const moves = boneMoves(avatar), of = (mesh, more) => posed(mesh, shaped(mesh, { ...weights, ...more }), moves);
+        const beyond = (pos, ids, ways, on, index, slack) => { let out = 0, seen = 0; for (const i of ids) { const [lo, hi] = hits(on, index, at(pos, i), ways(i), .25); if (hi < -.06 || lo > .2 || hi === -Infinity) continue; seen++; if (hi < -slack) out++; } return [out, seen]; };
+        for (const name of ['skirt', 'dress']) {
+          const mesh = made[`bottom ${name}`], pos = of(mesh), dye = name === 'dress' ? 1 : 2, shell = []; for (let q = 0; q < mesh.index.length; q += 3) if (region(mesh, mesh.index[q]) === dye && (mesh.cuts[0] ?? Infinity) > q) shell.push(...mesh.index.slice(q, q + 3));
+          const waist = Math.max(...shell.map((i) => mesh.pos[3 * i + 1])), hem = Math.min(...shell.map((i) => mesh.pos[3 * i + 1])), hips = at(pos, shell.find((i) => mesh.pos[3 * i + 1] > waist - .004));
+          const legs = []; for (let i = 0; i < mesh.n; i++) if (region(mesh, i) !== dye && mesh.pos[3 * i + 1] > hem + .03 && mesh.pos[3 * i + 1] < waist - .03) legs.push(i);
+          const thigh = { L: NAMES.indexOf('thighL'), R: NAMES.indexOf('thighR') }, outward = (i) => { const s = mesh.pos[3 * i] > 0 ? 'L' : 'R', c = mesh.pos.slice(3 * i, 3 * i + 3), way = new T.Vector3(.5 * c[0], 0, c[2]).normalize(); return way.transformDirection(moves[mesh.pos[3 * i + 1] > hem + .22 ? NAMES.indexOf('hips') : thigh[s]]).toArray(); };
+          const [out, seen] = beyond(pos, every(legs, 3), outward, pos, shell, .004); if (seen < 40 || out > .05 * seen) problems.push(`${pose} ${name} ${JSON.stringify(fields)}: ${out} of ${seen} places of the legs come through`);
+          if (pose === 'stand') for (const top of ['tee', 'hoodie', 'tank']) { const cloth = made[`top ${top}`], on = of(cloth, { tucked: 1 }), low = []; for (let i = 0; i < cloth.n; i++) if (main(cloth, i) === jointOf.hips && cloth.pos[3 * i + 1] < waist - .012) low.push(i);
+            const [bare, all] = beyond(on, low, (i) => unit([on[3 * i], 0, on[3 * i + 2]]), pos, shell, .002); if (bare > .02 * all) problems.push(`${top} ${JSON.stringify(fields)}: ${bare} of ${all} places hang out of the ${name}`); }
+        }
+        if (pose === 'stand' || pose === 'sit') { // the calf inside the boot and the sock
+          const mesh = made['bottom shorts'], foot = jointOf.footL, calf = jointOf.kneeL;
+          for (const [kind, more] of [['shoes boots', { under_boots: 1 }], ['socks socks', { under_socks: 1 }]]) {
+            const over = made[kind], on = of(over), pos = of(mesh, more), high = Math.max(...Array.from({ length: over.n }, (_, i) => over.pos[3 * i + 1])) - .02, legs = []; for (let i = 0; i < mesh.n; i++) if (region(mesh, i) === 0 && [foot, calf].includes(main(mesh, i)) && mesh.pos[3 * i + 1] < high) legs.push(i);
+            const mid = (i) => { const c = legs.filter((j) => Math.abs(mesh.pos[3 * j + 1] - mesh.pos[3 * i + 1]) < .02), m = [0, 2].map((a) => c.reduce((s, j) => s + mesh.pos[3 * j + a] / c.length, 0)); return new T.Vector3(mesh.pos[3 * i] - m[0], 0, mesh.pos[3 * i + 2] - m[1]).normalize().transformDirection(moves[NAMES.indexOf('kneeL')]).toArray(); };
+            const [out, seen] = beyond(pos, legs, mid, on, over.index, .001); if (seen < 20 || out > .05 * seen) problems.push(`${pose} ${kind} ${JSON.stringify(fields)}: ${out} of ${seen} places of the calf show`);
+          }
+        }
+      }
+      avatar.dispose();
+    }
+    assert.deepEqual(problems, []);
+  });
 });
 
 test('light enough for several players', () => {
   const most = (figure, kind) => Math.max(0, ...data.pieces.filter((p) => p.figure === figure && p.kind === kind).map((p) => p.triangles));
   for (const figure of Object.keys(bodies.figures)) { const all = bodies.figures[figure].meshes.body.triangles + [...new Set(data.pieces.map((p) => p.kind))].reduce((s, k) => s + most(figure, k), 0); assert.ok(all < 56000, `${figure}: ${all} triangles with the heaviest of everything`); }
-  for (const p of data.pieces) assert.ok(p.morphs.length <= 32 && p.vertices < 13000, `${p.mesh} ${p.morphs.length} ${p.vertices}`);
+  for (const p of data.pieces) assert.ok(p.morphs.length <= 36 && p.vertices < 13000, `${p.mesh} ${p.morphs.length} ${p.vertices}`);
 });

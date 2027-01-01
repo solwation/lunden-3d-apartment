@@ -30,7 +30,7 @@ const OUT_JSON = fileURLToPath(new URL('./avatar-person.json', import.meta.url))
 export const BODY = ['Skin', 'Instep', 'Eyes', 'Lashes', 'Mouth'], CLOTHES = ['Shirt', 'Trousers', 'Shoes', 'Soles', 'Bindings'];
 export const SLOTS = ['M_LundenPersonSkin', 'M_LundenPersonEyes', 'M_LundenPersonPlain'];
 const SLOT = { Skin: 0, Instep: 0, Eyes: 1, Lashes: 2, Mouth: 2 };
-const REGION = { top: 1, pants: 2, fixed: 4, shoes: 5 }; // src/avatar.js
+const REGION = { top: 1, pants: 2, fixed: 4, shoes: 5, under: 6, socks: 10 }; // src/avatar.js; the person has no use for the lips' and the leather's: the shirt under a jacket, and socks
 const MID = C.AVATAR_SHAPE.mid, LAST = C.AVATAR_SHAPE.steps - 1;
 // (the hair's length has no hair to move yet, and the brows are in the skin's picture)
 export const SLIDERS = Object.keys(C.AVATAR_SHAPE.fields).filter((k) => !['hairLength', 'browThick', 'browY'].includes(k));
@@ -38,7 +38,7 @@ const ADULT = [{ field: 'height', at: [145, 160, null, 200] }, { field: 'bodyBui
 export const FIGURES = {
   man: { base: { gender: 0, height: 178, adult: true, years: 25, bodyBuild: 4 }, axes: ADULT },
   woman: { base: { gender: 1, height: 166, adult: true, years: 25, bodyBuild: 4 }, axes: ADULT },
-  child: { base: { gender: 0, height: 125, years: 9, bodyBuild: 4 }, axes: [{ field: 'height', at: [100, 112, null, 140, 160] }, { field: 'bodyBuild', at: [0, null, 8] }, { field: 'years', at: [4, null, 14] }] },
+  child: { base: { gender: 0, height: 125, years: 9, bodyBuild: 4 }, axes: [{ field: 'height', at: [100, 112, null, 140, 160, 185] }, { field: 'bodyBuild', at: [0, null, 8] }, { field: 'years', at: [4, null, 14] }] },
 };
 const BARE = { hair: 'none', hat: 'none' };
 
@@ -49,7 +49,7 @@ function steps({ base, axes }) {
   for (const k of SLIDERS) for (const [end, v] of [['min', 0], ['max', LAST]]) one[`person_${k.toLowerCase()}_${end}`] = { [k]: v };
   for (let n = 1; n < C.AVATAR_NOSE_FORMS.names.length; n++) one['person_noseform_' + n] = { noseForm: n };
   const years = axes[2].at.filter((v) => v !== null), far = base.height > 140 ? [years.at(-1)] : years, corners = [];
-  for (const h of [axes[0].at[0], axes[0].at.at(-1)]) for (const y of far) corners.push({ name: `person_height_${h}_years_${y}`, of: [`person_height_${h}`, `person_years_${y}`] });
+  for (const h of [axes[0].at[0], ...base.height > 140 ? [] : [160], axes[0].at.at(-1)]) for (const y of far) corners.push({ name: `person_height_${h}_years_${y}`, of: [`person_height_${h}`, `person_years_${y}`] });
   return { one, corners };
 }
 
@@ -194,6 +194,11 @@ export function figure(id) {
   for (const i of hidden) { const r = rings.get(ring(i)); [0, 2].forEach((c, k) => { thin[3 * i + c] = ((r[2 * k] + r[2 * k + 1]) / 2 - skin.pos[3 * i + c]) / 2; }); }
   morphs.under_sleeves = { Skin: { pos: thin, nor: new Float64Array(thin.length) } };
 
+  if (id !== 'child') { // longer, thicker lashes
+    const made = build(plain({ ...spec.base, eyeMakeup: 1 }), ['Lashes']).parts.Lashes, { Lashes } = base.parts; if (made.pos.length !== Lashes.pos.length) throw new Error('avatar-person: mascara changes the lashes');
+    morphs.mascara = { Lashes: { pos: made.pos.map((v, i) => v - Lashes.pos[i]), nor: made.nor.map((v, i) => v - Lashes.nor[i]) } };
+  }
+
   // colours: the skin's shade and flush, the iris's share, and which of the look's colours each garment takes
   const tone = base.parts.Instep.colour.slice(0, 3), flush = shadeAndFlush(base.parts.Skin.colour, tone, id);
   const eyes = [0, 5].map((i) => C.EYES[i]), iris = eyes.map((e) => rgb(linear(eyeColours[humanRecipe(plain({ eyes: e })).options.eyes]).multiplyScalar(1.5)));
@@ -233,7 +238,7 @@ export function shaped({ body, clothes }, weights) {
 // Looks with everything at once: what the morphs give against the same person built whole.
 const CASES = [['man', { height: 192, bodyBuild: 6, years: 47, jaw: 7, noseSize: 1, headWidth: 6 }], ['man', { height: 165, bodyBuild: 1, years: 70, noseForm: 1, ears: 8 }], ['man', { height: 200, bodyBuild: 2, years: 90, neck: 2 }],
   ['woman', { height: 172, bodyBuild: 5, years: 33, eyeSize: 7, eyeShape: 2 }], ['woman', { height: 150, bodyBuild: 7, years: 81, noseForm: 2, jaw: 1 }],
-  ['child', { height: 104, bodyBuild: 4, years: 4, headLength: 6 }], ['child', { height: 133, bodyBuild: 2, years: 10, noseWidth: 7 }], ['child', { height: 158, bodyBuild: 6, years: 14, neck: 6 }]];
+  ['child', { height: 104, bodyBuild: 4, years: 4, headLength: 6 }], ['child', { height: 133, bodyBuild: 2, years: 10, noseWidth: 7 }], ['child', { height: 158, bodyBuild: 6, years: 14, neck: 6 }], ['child', { height: 176, bodyBuild: 3, years: 16, jaw: 6 }]];
 
 async function main() {
   const args = process.argv.slice(2), check = args.includes('--check'), outDir = args.includes('--out') ? path.resolve(args[args.indexOf('--out') + 1]) : null;
