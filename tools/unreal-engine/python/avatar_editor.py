@@ -66,11 +66,11 @@ def tree(wbp, data, fresh=True):
             widget.set_editor_property(key, value)
         style = widget.get_editor_property("widget_style")
         plain, over = (m.box_brush(m.css("#263747"), 6, m.css(edge), 1) for edge in ("#7f99b0", "#81c5ff"))
-        for key, brush in (("background_brush", plain), ("hovered_background_brush", over), ("active_fill_brush", plain), ("inactive_fill_brush", plain)):
+        for key, brush in (("background_brush", plain), ("active_background_brush", over), ("hovered_background_brush", over),
+                           ("active_fill_brush", plain), ("hovered_fill_brush", over), ("inactive_fill_brush", plain)):
             style.set_editor_property(key, brush)
-        style.set_editor_property("foreground_color", m.slate(m.WHITE))
         style.set_editor_property("text_padding", u.Margin(8, 8, 8, 8))
-        for key, value in {"widget_style": style, "font": ui.font("semibold", 20), "justification": u.TextJustify.CENTER, "min_desired_width": 72.0,
+        for key, value in {"widget_style": style, "foreground_color": m.slate(m.WHITE), "font": ui.font("semibold", 20), "justification": u.TextJustify.CENTER, "min_desired_width": 72.0,
                            "clear_keyboard_focus_on_commit": False, "select_all_text_on_commit": True}.items():
             widget.set_editor_property(key, value)
         widget.set_tool_tip_text(u.Text(spec["title"] + {"height": ", centimeter", "age": ", år"}.get(spec["key"], ", från 0 till 100")))
