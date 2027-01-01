@@ -110,7 +110,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
     this.id = id; this.name = name || ANON; this.snaps = []; this.play = newPlayback(1000 / G.hz); this.playOut = { p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 } }; /* #2139 */ this.h = ''; this.hi = ''; this.itemProp = null; this.itemHold = new THREE.Vector3(); this.solid = false; this.prop = null; this.self = self;
     this.avatarLook = look ?? (self ? `me:${name}` : id);
     this.outer = newOuter(); // #2147
-    this.avatar = new Avatar(this.wornOf(this.avatarLook), tint(name));
+    this.avatar = new Avatar(this.wornOf(this.avatarLook), tint(name), { closeUp: self });
     this.avatar.idleSeed = id; this.avatar.idleLook = !self; // #2035: each player rests in its own rhythm; our mirror image keeps our view
     this.avatar.setPump(this.pump ?? 0);
     this.avatar.setSolid(true); // always solid (#1025)
@@ -157,7 +157,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
     const hadSuit = !!this.avatar.suit, { wetState, wetAt, idleSeed, idleLook } = this.avatar;
     this.avatar.object.removeFromParent();
     this.avatar.dispose();
-    this.avatar = new Avatar(this.wornOf(look), tint(this.name)); // #2147: with the layer on while it is worn
+    this.avatar = new Avatar(this.wornOf(look), tint(this.name), { closeUp: this.self }); // #2147: with the layer on while it is worn
     Object.assign(this.avatar, { wetState, wetAt, idleSeed, idleLook }); // (a rebuilt body keeps its wetness and its idle)
     this.avatar.setPump(this.pump ?? 0);
     this.avatar.setSolid(true); // always solid (#1025)

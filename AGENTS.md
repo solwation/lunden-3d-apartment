@@ -102,4 +102,7 @@ Retain private measurements, scene bindings, textures and gameplay in this host.
   player data here. Check both resolutions and skin maps with
   `NO_NETWORK=1 node tools/build-avatar-heads.mjs --skin --check` after populating
   the [asset cache](models/ATTRIBUTION.md). Repeat the [mirror and editor checks](docs/verification/3440/README.md).
-  The full `people` runtime is still pending [Foundry #17](https://github.com/solwation/realism-foundry-3d/issues/17#issuecomment-8216711488).
+- `people` (#3440) supplies `human()` and `child()` for the players behind `?figur=foundry`, bundled with `bash tools/build-people.sh`.
+  Trace `src/avatarhumanlook.js` (look → options, and the `gaps` that keep the local figure) and `src/avatarhuman.js`. Drop a gap when a
+  release covers it, never with a local stand-in. Run `node --test tools/avatarhuman3440.test.mjs`, then
+  `tools/avatarhuman3440browser.cjs` and `tools/avatarhuman3440game.cjs`, and compare with [the pictures](docs/verification/3440/figur.md).

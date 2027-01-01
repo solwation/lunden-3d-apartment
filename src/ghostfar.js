@@ -144,7 +144,7 @@ export class GhostFar {
   /** A ghost's avatar fades out by distance from now on (before its material is first compiled). */
   adopt(avatar) {
     if (!avatar?.material || avatar.lodCentre) return;
-    avatar.lodCentre = { value: new THREE.Vector3() };
+    avatar.lodCentre = { value: new THREE.Vector3() }; avatar.lodRange = this.range; // (#3440: the shared person fades the same way)
     patchDitherLod(avatar.material, { far: false, range: this.range, centre: avatar.lodCentre });
   }
 

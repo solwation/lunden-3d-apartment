@@ -41,8 +41,21 @@ export interface Profile {
   ethnic: { african: number; asian: number; caucasian: number }
 }
 
-/** MakeHuman's age variable for a person of `years`: 0.5 is 25, 1 is 90. Younger than 25 is not modelled here. */
+/** The age variable for an adult of `years`: 0.5 is 25, 1 is 90. Anyone younger gets the body of 25; children have `childAgeOf`. */
 export const ageOf = (years: number) => Math.min(1, 0.5 + Math.max(0, years - 25) / 130)
+
+/**
+ * The age variable for a child of 4–14 years. The source has a small child, a
+ * child and a young adult. Measured by how many head heights go in the whole
+ * height, and by the legs, they are about 2, 9 and 25 years old: 0, 0.25 and 0.5.
+ * At 14 the body is still mostly the child's, with a head 7 to 8 % larger than
+ * measured children's, since more of the adult would also bring an adult's
+ * build. Scale it to the height wanted: the mix's own does not follow a growth curve.
+ */
+export function childAgeOf(years: number) {
+  if (!(years >= 4 && years <= 14)) throw new RangeError('A child is 4 to 14 years old, not ' + years)
+  return years < 9 ? (years - 2) / 28 : 0.25 + (years - 9) / 64
+}
 
 /** A variable's shares of the targets round it: `min` below a half, `max` above, the rest `average`. */
 export function around(value: number) {
@@ -60,7 +73,9 @@ export function macroWeights(profile: Profile): Map<string, number> {
   const out = new Map<string, number>()
   const add = (name: string, weight: number) => { if (weight > 1e-6) out.set(name, (out.get(name) ?? 0) + weight) }
   const old = Math.max(0, 2 * profile.age - 1)
-  const ages = { young: 1 - old, old }
+  // Below 25 years: from the small child at 0 over the child at 0.25 to the young adult at 0.5.
+  const early = Math.min(2, Math.max(0, 4 * profile.age)), baby = Math.max(0, 1 - early), grown = Math.max(0, early - 1)
+  const ages = { baby, child: 1 - baby - grown, young: grown - old, old }
   const gender = profile.male ? 'male' : 'female'
   const muscle = around(profile.muscle), weight = around(profile.weight), height = around(profile.height)
   const parts = <T extends { max: number; min: number; average: number }>(v: T, unit: string) =>

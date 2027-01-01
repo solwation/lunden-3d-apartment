@@ -38,7 +38,7 @@ export class AvatarPreview {
       this.lookKey = key;
       this.avatar?.object.removeFromParent();
       this.avatar?.dispose();
-      const avatar = this.avatar = new Avatar(wornLook(look, true));
+      const avatar = this.avatar = new Avatar(wornLook(look, true), undefined, { closeUp: true });
       avatar.update(0, {});
       this.scene.add(avatar.object);
       avatar.object.updateMatrixWorld(true);
@@ -74,7 +74,7 @@ export class AvatarPreview {
   draw(look, { closeup = false, yaw = 0, grip = '', card = false } = {}) { // #2016: `grip` shows a hand shape (avatargrip.js) in the right hand
     this.avatar?.object.removeFromParent();
     this.avatar?.dispose();
-    const avatar = this.avatar = new Avatar(wornLook(look, true)); // #2147: the preview wears the chosen outer layer
+    const avatar = this.avatar = new Avatar(wornLook(look, true), undefined, { closeUp: true }); // #2147: the preview wears the chosen outer layer
     avatar.object.rotation.y = yaw;
     avatar.update(0, {});
     if (grip) { avatar.setGrip('R', grip); avatar.updateGrip(10); }
@@ -92,7 +92,7 @@ export class AvatarPreview {
     this.camera.lookAt(target);
     this.camera.updateProjectionMatrix();
     if (card) return avatar.ensurePortrait().then(()=>{
-      if (this.avatar !== avatar || !avatar.portrait) return false;
+      if (this.avatar !== avatar || avatar.headless()) return false;
       this.paint();
       return true;
     });
@@ -104,6 +104,7 @@ export class AvatarPreview {
   paint() {
     const { avatar } = this;
     if (avatar?.headless?.()) { avatar.ensurePortrait(); return; }
+    avatar?.human?.sync(); // #3440: with the feet levelled above
     this.renderer.render(this.scene, this.camera);
     const source = this.renderer.domElement;
     this.canvas.width = source.width;

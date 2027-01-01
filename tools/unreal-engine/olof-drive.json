@@ -1,7 +1,7 @@
 {
   "what": "#3229: Olof at the wheel (tools/unreal-engine/olof-drive.mjs, from src/olof.js); build_olof.py reads it. Lengths in cm, the car's Unreal frame (+X forward, +Y right).",
   "sources": {
-    "src/olof.js": "1fe4c836b7e936a8bcef5c5acb7c221534bd166c6d050265d440ac4819d3c566",
+    "src/olof.js": "2e559ef5644b1680012ff496f4a55dd20b79068c7951038b77c4847b93a4c77a",
     "src/olofdrive.js": "0b5f9704056c37a5cc32f3493d16b83970bcc2acca505e3b9db6d0555e7d8366",
     "tools/unreal-engine/olof-drive.mjs": "19ec3a9581a1d5132ee01a2e3b3799f5d5a979a205f6f579b5bab7fb5557f52a"
   },

@@ -493,6 +493,25 @@ huvudbenet i Lundens kropp. Blinkning, blick och mun styrs per figur. Mobilen an
 Testerna finns i `tools/olofnametest.mjs`, `tools/olofportrait3324browser.cjs`, `tools/oloface3401browser.cjs` och `tools/olofname2218browser.cjs`.
 Personligt innehåll, förs inte till den publika versionen.
 
+## Foundrys gemensamma figur (#3440)
+
+`?figur=foundry` ritar spelarna med Foundrys `human()` och `child()` i stället för den lokala figuren. Utan flaggan är inget ändrat och inget
+extra hämtas. Flaggan blir standard när Foundry har de plagg som saknas.
+
+- `src/avatarhumanlook.js` `humanRecipe(look)` översätter figurkoden till Foundrys val. `gaps` namnger allt som släppet inte kan visa. Har
+  utseendet en enda lucka används den lokala figuren hel, så ingen förlorar ett val. Lägg inte till en ersättning här: lös luckan i Foundry.
+- `src/avatarhuman.js` bygger personen i bitar om 5 ms (en i taget) och fäster den på `avatar.object`. Lundens skelett är kvar som det som
+  poseras. `Follower` sprider bålens vridning över ryggraden och löser armar och ben på nytt med personens egna längder, så att handleder
+  och sulor hamnar där spelet satte dem. `poseOlof` anropar `avatar.human.sync()` sist.
+- Den lokala figuren ligger kvar osynlig för träffar och ritas i förstapersonskroppen, Spindelmannendräkten, med pumpade armar och för
+  telefonen i handen (`AvatarHuman.worn` och `drawn`).
+- Redigeraren och den egna spegelbilden får full detalj på dator (`closeUp`). Andra spelare och alla på telefon får låg detalj i ett nät.
+- Ljus, gatlampor, egenskugga, väta och avståndstoning läggs på Foundrys material av `light` och `patchDitherLod`.
+- `bash tools/build-people.sh` bygger `src/foundry-people.js` ur de låsta filerna. Kontrollera med `--check`.
+
+Prov: `tools/avatarhuman3440.test.mjs` (val, luckor, händer, fötter, ansikte), `tools/avatarhuman3440browser.cjs` (poser och kostnad) och
+`tools/avatarhuman3440game.cjs` (medspelare, spegel, redigerare). Bilder och mått: [verifiering](../verification/3440/figur.md).
+
 ## Spelarnas ansikten (#3396–3398)
 
 Övriga spelare använder ett [gemensamt grundhuvud](../../models/ATTRIBUTION.md#gemensamma-avatarhuvuden).

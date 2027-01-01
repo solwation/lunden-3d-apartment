@@ -9,6 +9,7 @@ import { modelURL } from './modelurl.js';
 import { armPumpShape, pumpWire } from './gympump.js';
 import { GYM_PUMP } from './config.js';
 import * as THREE from 'three';
+import { installHuman } from './avatarhuman.js'; // #3440
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { KISS, AVATAR as A, AVATAR_BEARD as BEARD, AVATAR_HAIR as HAIR, AVATAR_FACE as FACE, AVATAR_GLASSES as GLASSES, AVATAR_EARRINGS as EARR, AVATAR_HAT as HAT, AVATAR_PHONES as PHONES, AVATAR_NECKLACE as NECK_L, AVATAR_RING as RING, AVATAR_WRIST as WRIST, wristValue, AVATAR_CLOTHES, AVATAR_SURFACE as SURFACE, AVATAR_SKIN as SK, AVATAR_MOUTH as MOUTH, SPIDER, avatarLook, avatarProportions, avatarBuildWidth, EYES, avatarVisualShape, PVP_RIFLE_HEAD as RH, AVATAR_CROUCH as CR, AVATAR_GAIT as GAIT, AVATAR_MOTION as MOTION, DANCE, AVATAR_AIR as AIR, SWIM, rifleHeadRegion, rifleNoseRegion, rifleNoseExtraRegion, rifleNoseBandRegion, rifleNoseDepthRegion, rifleNoseSideRegion, rifleJawRegion, rifleJawFrontSideRegion, AVATAR_JUMP as JUMP, AVATAR_BLINK, AVATAR_GAZE, AVATAR_LIDS, AVATAR_NOSE as NOSE, AVATAR_SHOES, shoeModelOf, socksOf } from './config.js';
@@ -1893,7 +1894,8 @@ if (typeof window !== 'undefined') {
 const gripQ = new THREE.Quaternion(), tmpGrip = new THREE.Vector3();
 export class Avatar {
   /** `seed`: what the look comes from (name or id); `rim`: the outline's colour. */
-  constructor(seed, rim = 0xcfe6ff) {
+  constructor(seed, rim = 0xcfe6ff, { closeUp = false } = {}) { // #3440 `closeUp`: seen at arm's length (the editor, our own mirror image): the shared person in full detail
+    this.closeUp = closeUp;
     const lk = look(seed);
     this.look = lk;
     this.seed = seed;
@@ -1927,6 +1929,7 @@ export class Avatar {
       }).catch(() => {});
     }
     if (typeof window !== 'undefined') {
+      installHuman(this); // #3440: Foundry's shared person, when it has everything the look asks for
       preparePortrait(this, portraitParts, FACE.eye.at[1], bindAt('head').y, FACE_PART);
     }
   }
@@ -2030,7 +2033,7 @@ export class Avatar {
   /** #2033: the light the eyes stand in (avatarlight.js zone / env): the pupil follows it in updateEyes, the sun's glint dims indoors. */
   setEyeLight(zone, env) { (this.eyeLight ??= new EyeLight()).set(zone, env); }
 
-  setPump(value) { const next = pumpWire(value); if (next === this.pump) return; this.pump = next; this.material.userData.u.uPump.value = next; }
+  setPump(value) { const next = pumpWire(value); if (next === this.pump) return; this.pump = next; this.material.userData.u.uPump.value = next; this.human?.switched(); }
 
   /** Talk (#1122): the mouth follows `text`'s letters for its length at MOUTH.rate, at most `secs` and MOUTH.maxSecs (then
    * faster), closed at the end. Local only (from a chat line that has already arrived, or a spoken line). */
@@ -2103,7 +2106,7 @@ export class Avatar {
     on = on === true;
     if (on === !!this.suit) return;
     this.suit = on;
-    showPortrait(this);
+    showPortrait(this); this.human?.sync(); // #3440
     this.material.userData.u.uSuit.value = on ? 1 : 0;
     this.material.userData.u.uSuitTexture.value = on ? acquireSuitTexture() : null;
     if (on) this.material.userData.u.uSuitMaskBand.value = suitTexture.userData.avatarMaskBand;
@@ -2394,7 +2397,7 @@ export class Avatar {
 
   dispose() {
     this.disposed = true;
-    this.portrait?.dispose?.();
+    this.portrait?.dispose?.(); this.human?.dispose();
     this.mask?.removeFromParent(); // (#1944: shared geometry / material, not disposed)
     if (this.suit) releaseSuitTexture();
     this.material?.dispose();
