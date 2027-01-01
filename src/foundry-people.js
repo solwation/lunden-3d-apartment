@@ -1278,8 +1278,8 @@ function* turnIn(cut3, rim, flat, along3, { low, mm, deep = low ? 14 : 16 }, spe
     for (let k = 1; k < s.length; k++) cut3.index.push(s[k - 1], s[k], t[k], t[k], t[k - 1], s[k - 1]);
   }
 }
-function* jacketShell(cut3, { index: whole, points: drawn2, normals: facing, front, sleeves, out, overSkirt, low, mm }, spent) {
-  let index = whole;
+function* jacketShell(cut3, { index: whole2, points: drawn2, normals: facing, front, sleeves, out, overSkirt, low, mm }, spent) {
+  let index = whole2;
   const points2 = drawn2.slice(), normals = facing.slice();
   const cuts = [[(p) => p.x, false], [(p) => p.y - front.close, true]];
   if (front.seam) cuts.push([(p) => p.y - front.seam, true]);
@@ -2245,7 +2245,7 @@ function* partyHat(skin, crown, chin, hat, simple, press, coarse, spent) {
     }
   };
   const white = new Color4(1, 1, 1), swatch = hat.tuft ? [1, 0] : [0, 0];
-  const rows2 = [0, 0.1, 0.35, 1], whole = Math.max(...fit3.rim);
+  const rows2 = [0, 0.1, 0.35, 1], whole2 = Math.max(...fit3.rim);
   grid2(columns2, rows2.length - 1, (i, j) => {
     const way = hatSide(fit3, i / columns2), far = fit3.rim[i] * (1 - rows2[j]) + 3 * rows2[j];
     const out = way.clone().addScaledVector(fit3.up, -way.dot(fit3.up)).normalize().multiplyScalar(fit3.height).addScaledVector(fit3.up, fit3.radius).normalize();
@@ -2292,7 +2292,7 @@ function* partyHat(skin, crown, chin, hat, simple, press, coarse, spent) {
   if (spent()) yield;
   const rimAt = (u) => {
     const way = hatSide(fit3, u);
-    const far = Math.min(hit(crown, fit3.tip, way), whole);
+    const far = Math.min(hit(crown, fit3.tip, way), whole2);
     return fit3.tip.clone().addScaledVector(way, far - PARTY_HAT.elastic);
   };
   const strap = 0.71 + 2.2 * hat.setBack;
@@ -2433,6 +2433,177 @@ function* fit2(head, o, origin, scale, landmarks, spent) {
   return made2;
 }
 var finishOf = (o) => ({ side: DoubleSide3, ...banded(o.hat) ? { name: o.hat === "knit" ? "wool" : peaked(o.hat) ? "twill" : "felt", roughness: o.hat === "knit" ? 0.96 : peaked(o.hat) ? 0.86 : 0.92 } : { name: "printed paper", ...paper(o.colour, o.partyPattern, o.hatDetail === "low") } });
+function hatMesh(geometry, o, material2) {
+  const hat = new Mesh2(geometry, material2 ?? new MeshStandardMaterial3({ vertexColors: true, ...finishOf(o) }));
+  hat.name = "Hat";
+  if (!material2 && banded(o.hat) && o.hatDetail === "high") textile(hat, o.hat === "knit" ? "knit" : peaked(o.hat) ? "twill" : "pile", o.hat === "knit" ? 0.5 : 1);
+  return hat;
+}
+var contains = (range, i) => range && i >= range[0] && i < range[1];
+function* hatOnHeadSteps(geometry, { surface: surface2, scale, hat }, spent = never) {
+  if (!hat || typeof hat !== "object") throw RangeError("Expected a hat");
+  const { position: source, color } = geometry.attributes, { index } = geometry;
+  const { options, shell, locks, beard, trim: trim2, strands: strands2 = [], ears, protect, material: material2 } = hat;
+  if (!options?.hat || material2 != null && !material2.isMaterial || !Array.isArray(strands2)) throw RangeError("Expected hat options, a material or strand ranges");
+  const runs = [surface2, shell, locks].filter((r) => r != null).concat(strands2);
+  for (const range of [...runs, ...[beard, trim2].filter((r) => r != null)]) {
+    if (!Array.isArray(range) || range.length !== 2 || !range.every(Number.isInteger) || range[0] < 0 || range[0] > range[1] || range[1] > source.count) throw RangeError("Invalid head part");
+  }
+  let end = 0;
+  for (const [from, to] of runs.sort((a, b) => a[0] - b[0])) {
+    if (from === to) continue;
+    if (from < end) throw RangeError("Overlapping head parts");
+    end = to;
+  }
+  for (const box2 of [ears, protect]) if (box2 != null && (!Array.isArray(box2) || box2.length !== 5 || !box2.every(Number.isFinite) || box2[0] < 0 || box2[1] >= box2[2] || box2[3] >= box2[4])) throw RangeError("Invalid ear box");
+  const inside2 = (p2, box2) => box2 && Math.abs(p2.x) > box2[0] && p2.y > box2[1] && p2.y < box2[2] && p2.z > box2[3] && p2.z < box2[4];
+  const stretch = new Vector36(Math.abs(scale[0]), scale[1], scale[2]), p = new Vector36();
+  const at = (i, attr = source) => p.fromBufferAttribute(attr, i).multiply(stretch);
+  const band = banded(options.hat), ear = [], brow = [], chin = new Vector36(0, Infinity, 0);
+  const cap = [], loose = [], flap = /* @__PURE__ */ new Set();
+  for (let i = 0; i < source.count; i++) {
+    if (!(i & 127) && spent()) yield;
+    at(i);
+    if (contains(surface2, i)) {
+      if (inside2(p, ears)) {
+        ear.push(p.toArray());
+        flap.add(i);
+      }
+      if (Math.abs(p.x) < 0.012 && p.z > 0.042 && p.y < chin.y) chin.copy(p);
+    } else if (contains(shell, i)) cap.push(i);
+    else if (contains(locks, i)) loose.push(i);
+    else if (contains(trim2, i) && p.y > 0) (p.z > 0.07 ? brow : ear).push(p.toArray());
+  }
+  if (band) for (const [from, to] of strands2) for (let i = from; i < to; i++) {
+    if (!(i & 255) && spent()) yield;
+    loose.push(i);
+  }
+  const skin = [], crown = [], cover = [], tips2 = [];
+  for (let t = 0; t < index.count; t += 3) {
+    if (!(t % 768) && spent()) yield;
+    const a = index.getX(t), b = index.getX(t + 1), c = index.getX(t + 2);
+    if (band) {
+      if (contains(surface2, a) && !(flap.has(a) && flap.has(b) && flap.has(c))) skin.push(a, b, c);
+      if (contains(shell, a)) cover.push(a, b, c);
+      if (contains(locks, a)) tips2.push(a, b, c);
+    } else {
+      if (contains(surface2, a) || contains(shell, a) || contains(beard, a)) skin.push(a, b, c);
+      if (!contains(locks, a) && Math.max(at(a).y, at(b).y, at(c).y) > 0.06) crown.push(a, b, c);
+    }
+  }
+  function* lift2(list, triangles2, range) {
+    const xyz = new Float32Array(list.length * 3);
+    for (let k = 0; k < list.length; k++) {
+      if (!(k & 255) && spent()) yield;
+      at(list[k]).toArray(xyz, k * 3);
+    }
+    const g = new BufferGeometry3().setAttribute("position", new BufferAttribute5(xyz, 3));
+    if (triangles2?.length) g.setIndex(triangles2.map((i) => {
+      if (!contains(range, i)) throw RangeError("Triangle outside its hair range");
+      return i - range[0];
+    }));
+    return g;
+  }
+  const head = { skin: yield* lift2(skin) };
+  if (band) {
+    head.ears = ear.length ? ear : [[0, 0.019, 0]];
+    head.brows = brow.length ? brow : [[0, 0.015, 0.09]];
+    if (cap.length) head.shell = yield* lift2(cap, cover, shell);
+  } else {
+    head.crown = yield* lift2(crown);
+    head.chin = hat.chin ?? [0, chin.y, chin.z - 6e-3];
+  }
+  if (loose.length) head.hair = yield* lift2(loose, tips2, locks);
+  const fitted2 = yield* hatSteps(head, options, spent);
+  const { form, fit: fit3, parts, shade } = fitted2, position = source.clone(), shaded2 = shade && color?.clone();
+  for (const [indices, pressed2] of [[cap, fitted2.shell], [loose, fitted2.hair]]) {
+    if (!pressed2) continue;
+    for (let k = 0; k < indices.length; k++) {
+      if (!(k & 127) && spent()) yield;
+      p.fromBufferAttribute(pressed2.attributes.position, k).divide(stretch);
+      position.setXYZ(indices[k], p.x, p.y, p.z);
+    }
+  }
+  if (shaded2) for (let i = 0; i < position.count; i++) {
+    if (!(i & 127) && spent()) yield;
+    at(i, position);
+    const light = shade(p.x, p.y, p.z);
+    shaded2.setXYZ(i, color.getX(i) * light, color.getY(i) * light, color.getZ(i) * light);
+  }
+  if (band && cover.length) {
+    const centre = fit3.at.clone().addScaledVector(fit3.up, -20), way = new Vector36(), triangles2 = [];
+    for (let k = 0; k < cover.length; k++) {
+      if (!(k % 768) && spent()) yield;
+      at(cover[k], position).multiplyScalar(1e3).toArray(triangles2, 3 * k);
+    }
+    for (let i = surface2[0]; i < surface2[1]; i++) {
+      if (!(i & 15) && spent()) yield;
+      if (flap.has(i) || inside2(at(i), protect)) continue;
+      way.copy(at(i)).multiplyScalar(1e3).sub(centre);
+      const r = way.length();
+      if (!r) continue;
+      const under2 = hit(triangles2, centre, way.divideScalar(r)) - 0.8;
+      if (under2 < r) {
+        p.copy(centre).addScaledVector(way, Math.max(0, under2)).multiplyScalar(1e-3).divide(stretch);
+        position.setXYZ(i, p.x, p.y, p.z);
+      }
+    }
+  }
+  const cloth = yield* surfaceSteps(form, 1, spent);
+  cloth.scale(1 / stretch.x, 1 / stretch.y, 1 / stretch.z);
+  const mesh = hatMesh(cloth, fitted2.options, material2);
+  cloth.userData = { ...parts, fit: fit3 };
+  return { position, color: shaded2 || color, hat: mesh, remove() {
+    mesh.removeFromParent();
+    cloth.dispose();
+    if (!material2) {
+      for (const map of new Set(Object.values(mesh.material).filter((t) => t?.isTexture))) map.dispose();
+      mesh.material.dispose();
+    }
+  } };
+}
+function* hatSteps(head, options = {}, spent = never) {
+  if (!options || typeof options !== "object" || Array.isArray(options)) throw RangeError("Expected hat options");
+  const o = { ...orientation, hat: "felt", hatDetail: "high", hatSize: 1, colour: 3963470, seed: 1, partyPattern: "dots" };
+  for (const [key, value] of Object.entries(options)) {
+    if (!Object.hasOwn(o, key)) throw RangeError("Unknown hat option: " + key);
+    if (value !== void 0) o[key] = value;
+  }
+  for (const [key, choices] of Object.entries({
+    hat: hatShapes.slice(1),
+    hatDetail: ["high", "low"],
+    side: [-1, 1],
+    partyPattern: ["dots", "spiral", "stars", "gores", "confetti", "zigzag"]
+  })) {
+    if (!choices.includes(o[key])) throw RangeError("Invalid " + key);
+  }
+  for (const [key, min15, max15] of [["tilt", -0.18, 0.18], ["lean", -0.18, 0.18], ["hatSize", 0.85, 1.15], ["setBack", 0, 0.04], ["seed", 0, 65535], ["colour", 0, 16777215]]) {
+    if (!Number.isFinite(o[key]) || o[key] < min15 || o[key] > max15) throw RangeError(`Expected ${key} from ${min15} to ${max15}`);
+  }
+  if (!Number.isInteger(o.seed) || !Number.isInteger(o.colour)) throw RangeError("Expected seed and colour as whole numbers");
+  const colours = (list, min15, max15) => Array.isArray(list) && list.length >= min15 && list.length <= max15 && list.every((c) => Number.isInteger(c) && c >= 0 && c <= 16777215);
+  if (!colours(o.cord, 2, 2)) throw RangeError("Expected two colours for the cord");
+  if (o.topper !== null && !colours(o.topper, 1, 4)) throw RangeError("Expected one to four colours for the topper");
+  for (const key of ["skin", "hair", "shell", "crown"]) {
+    const g = head?.[key];
+    if ((g != null || key === "skin") && (!g?.isBufferGeometry || !g.attributes.position)) throw RangeError("Expected a surface for " + key);
+  }
+  const point2 = (xyz) => {
+    if (!Array.isArray(xyz) || xyz.length !== 3 || ![...xyz].every(Number.isFinite)) throw RangeError("Expected a landmark in metres");
+    return new Vector36(...xyz).multiplyScalar(1e3);
+  };
+  const group = (key) => {
+    if (!Array.isArray(head[key]) || !head[key].length) throw RangeError("Missing " + key);
+    return head[key].map(point2);
+  };
+  const marks = banded(o.hat) ? { ears: group("ears"), brows: group("brows") } : { chin: point2(head.chin) };
+  if (marks.chin && marks.chin.y >= 0) throw RangeError("Expected chin below eye level");
+  const hair = head.hair?.clone(), shell = head.shell?.clone();
+  const made2 = yield* fit2({ skin: head.skin, crown: head.crown, hair, shell, ...marks }, o, new Vector36(), 1, null, spent);
+  if (!made2.form.position.every(Number.isFinite)) throw RangeError("Hat does not fit the supplied head");
+  for (const pressed2 of [hair, shell]) if (pressed2) pressed2.boundingBox = pressed2.boundingSphere = null;
+  return { ...made2, hair, shell, options: o };
+}
 function* dressHead(root, mesh, o, colour, eyeY, eyeZ, scale, spent) {
   const origin = new Vector36(0, eyeY, eyeZ - 0.09);
   const geometry = (name) => root.getObjectByName(name)?.geometry;
@@ -4325,9 +4496,9 @@ function rebuild(geometry, of, index) {
   const { skinIndex, skinWeight } = geometry.attributes;
   for (const [name, { array, itemSize, normalized }] of Object.entries(geometry.attributes)) {
     if (name === "skinIndex" || name === "skinWeight") continue;
-    const whole = !(array instanceof Float32Array), data = new array.constructor(of.length * itemSize);
+    const whole2 = !(array instanceof Float32Array), data = new array.constructor(of.length * itemSize);
     for (const [n, [a, b, t]] of of.entries()) {
-      for (let k = 0; k < itemSize; k++) data[n * itemSize + k] = whole ? array[(t < 0.5 ? a : b) * itemSize + k] : array[a * itemSize + k] * (1 - t) + array[b * itemSize + k] * t;
+      for (let k = 0; k < itemSize; k++) data[n * itemSize + k] = whole2 ? array[(t < 0.5 ? a : b) * itemSize + k] : array[a * itemSize + k] * (1 - t) + array[b * itemSize + k] * t;
       if (name === "normal") {
         const l = hypot4(...data.subarray(3 * n, 3 * n + 3)) || 1;
         for (let k = 0; k < 3; k++) data[3 * n + k] /= l;
@@ -4607,7 +4778,7 @@ function mend({ geometry }) {
   for (const [, ring] of holes) for (let k = 2; k < ring.length; k++) patch.push(...edges.has(ring[0] + "," + ring[1]) ? [ring[0], ring[k], ring[k - 1]] : [ring[0], ring[k - 1], ring[k]]);
   if (patch.length) geometry.setIndex([...index, ...patch]);
 }
-function straighten(panel2, ring, least2, smooth3) {
+function straighten(panel2, ring, least2, smooth4) {
   const { points: points2 } = panel2, left = [...ring], before = new Vector311(), after = new Vector311(), faces2 = /* @__PURE__ */ new Map();
   for (let i = 0; i < panel2.index.length; i += 3) {
     const t = panel2.index.slice(i, i + 3);
@@ -4644,7 +4815,7 @@ function straighten(panel2, ring, least2, smooth3) {
     still = -1;
   }
   panel2.index = [...new Set([...faces2.values()].flatMap((set) => [...set]))].flat();
-  for (let pass = 0; pass < smooth3; pass++) {
+  for (let pass = 0; pass < smooth4; pass++) {
     const moved = left.map((i, k) => points2[i].clone().multiplyScalar(2).add(points2[left.at(k - 1)]).add(points2[left[(k + 1) % left.length]]).divideScalar(4));
     for (const [k, i] of left.entries()) points2[i].copy(moved[k]).toArray(panel2.position, 3 * i);
   }
@@ -4661,18 +4832,18 @@ function tidy(cut3) {
   }
   return Object.assign(cut3, clean);
 }
-function halves(whole, middle2) {
-  const geometry = new BufferGeometry5().setAttribute("position", new BufferAttribute9(Float32Array.from(whole.position), 3)).setIndex(whole.index);
+function halves(whole2, middle2) {
+  const geometry = new BufferGeometry5().setAttribute("position", new BufferAttribute9(Float32Array.from(whole2.position), 3)).setIndex(whole2.index);
   geometry.computeVertexNormals();
   const { array } = geometry.attributes.normal;
   return [1, -1].map((way) => {
     const part = Object.assign(new Cut(), { normal: [] }), at = /* @__PURE__ */ new Map();
-    for (let i = 0; i < whole.index.length; i += 3) {
-      const t = whole.index.slice(i, i + 3), behind = t.every((k) => whole.anchors[k].z < middle2 + 1e-6);
+    for (let i = 0; i < whole2.index.length; i += 3) {
+      const t = whole2.index.slice(i, i + 3), behind = t.every((k) => whole2.anchors[k].z < middle2 + 1e-6);
       if (behind !== way < 0) continue;
       for (const k of t) {
         if (!at.has(k)) {
-          at.set(k, part.add(whole.points[k], new Color8().fromArray(whole.colours, 3 * k), whole.anchors[k]));
+          at.set(k, part.add(whole2.points[k], new Color8().fromArray(whole2.colours, 3 * k), whole2.anchors[k]));
           part.normal.push(...array.subarray(3 * k, 3 * k + 3));
         }
         part.index.push(at.get(k));
@@ -4682,11 +4853,11 @@ function halves(whole, middle2) {
   });
 }
 function* wearWaistcoat(root, mesh, { height, detail, bottom, waistcoatLapels, pocketSquare: square, lapelFlower: flower }, { dye, back, facing, squareDye, coarse }, spent) {
-  const shirt = root.getObjectByName("Shirt"), mm = height / 1750, low = detail === "low", source = shirt.geometry, whole = vertices(shirt), ties = bindTo(shirt, whole);
+  const shirt = root.getObjectByName("Shirt"), mm = height / 1750, low = detail === "low", source = shirt.geometry, whole2 = vertices(shirt), ties = bindTo(shirt, whole2);
   const skirted = bottom === "skirt" || bottom === "dress", lapel = waistcoatLapels === "yes", strap = 62 * mm;
-  const { front, hem, opening } = pattern({ index: source.index.array, points: whole, mm, skirted }), middle2 = front.centre.z, end = (p) => p.y - hem(p);
-  const arm = armholes(source.index.array, whole, mm, strap), deep = (low ? 34 : 24) * mm;
-  const hidden2 = whole.map((p, i) => min6(arm[i], opening(p), end(p)) < deep ? 0 : p.z < middle2 ? 3 : p.x < 0 ? 1 : 2);
+  const { front, hem, opening } = pattern({ index: source.index.array, points: whole2, mm, skirted }), middle2 = front.centre.z, end = (p) => p.y - hem(p);
+  const arm = armholes(source.index.array, whole2, mm, strap), deep = (low ? 34 : 24) * mm;
+  const hidden2 = whole2.map((p, i) => min6(arm[i], opening(p), end(p)) < deep ? 0 : p.z < middle2 ? 3 : p.x < 0 ? 1 : 2);
   if (spent()) yield;
   const piece = { geometry: new BufferGeometry5() };
   for (const name of ["position", "normal", "skinIndex", "skinWeight"]) if (source.attributes[name]) piece.geometry.setAttribute(name, source.attributes[name].clone());
@@ -4701,7 +4872,7 @@ function* wearWaistcoat(root, mesh, { height, detail, bottom, waistcoatLapels, p
   largest(piece.geometry);
   mend(piece);
   if (back) cut(piece, vertices(piece).map((p) => p.z - middle2), true);
-  const turned = whole.map((p) => new Vector311(p.x, p.y, -p.z)), back0 = reach2(source.index.array, turned, ["x", "y", "z"], -middle2), behind = (x, y) => -back0(x, y);
+  const turned = whole2.map((p) => new Vector311(p.x, p.y, -p.z)), back0 = reach2(source.index.array, turned, ["x", "y", "z"], -middle2), behind = (x, y) => -back0(x, y);
   const panel2 = new Cut(), { normal, skinIndex, skinWeight } = piece.geometry.attributes, at = vertices(piece);
   for (const i of new Set(piece.geometry.index.array)) {
     if (!(i & 63) && spent()) yield;
@@ -8014,8 +8185,8 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
             const lift2 = base ? (fine2 ? -6 : -2) * ease7(v4, 0.25, 0.55) : far * (loose && gathered ? 0.3 : 1) * (0.45 + 0.55 * crest) * sin7(PI7 * v4) - (loose ? 2 : 0);
             return lean ? lean(hang2(at, v4, lift2, share3)) : hang2(at, v4, lift2, share3);
           });
-          const smooth3 = line.map((p, j) => j === 0 || j === rows3 ? p : lerp2(p, lerp2(line[j - 1], line[j + 1], 0.5), 0.55));
-          lines.push(settle(smooth3, (j) => 3 + far * crest * sin7(PI7 * j / rows3), -1.1));
+          const smooth4 = line.map((p, j) => j === 0 || j === rows3 ? p : lerp2(p, lerp2(line[j - 1], line[j + 1], 0.5), 0.55));
+          lines.push(settle(smooth4, (j) => 3 + far * crest * sin7(PI7 * j / rows3), -1.1));
         }
         const pointAt = (s, v4) => lines[Math.round(s * across2)][Math.round(v4 * rows3)];
         yield* sheet.patch(across2, rows3, (s, v4) => {
@@ -8152,7 +8323,7 @@ function humanFace(root) {
     if (node.isSkinnedMesh && expressions.some((name) => name in (node.morphTargetDictionary ?? {}))) parts.push(node);
   });
   if (eyes.length !== 2 || !parts.length) return null;
-  const check = (name, value, least2, most) => {
+  const check2 = (name, value, least2, most) => {
     if (!Number.isFinite(value) || value < least2 || value > most) throw RangeError(`Expected ${name} from ${least2} to ${most}`);
   };
   const give = (values) => {
@@ -8174,15 +8345,15 @@ function humanFace(root) {
     set(values) {
       for (const [name, value] of Object.entries(values)) {
         if (!expressions.includes(name)) throw RangeError("Unknown expression: " + name);
-        check(name, value, ...expressionRanges[name]);
+        check2(name, value, ...expressionRanges[name]);
       }
       give(values);
       follow();
     },
     /** Turns both eyes in the head, in radians: side toward the figure's own left, up toward the brow. The upper lids follow. */
     look(side, up2 = 0) {
-      check("side", side, -gazeRange.side, gazeRange.side);
-      check("up", up2, -gazeRange.down, gazeRange.up);
+      check2("side", side, -gazeRange.side, gazeRange.side);
+      check2("up", up2, -gazeRange.down, gazeRange.up);
       if (share(side, up2) > 1 + 1e-9) throw RangeError("The eyes cannot look that far aside and up or down at once");
       for (const eye of eyes) eye.quaternion.setFromEuler(new Euler(-up2, side, 0, "YXZ"));
       follow();
@@ -10433,6 +10604,227 @@ var { floor: floor2, max: max13, min: min13 } = Math;
 // src/realism-foundry-3d/host-head.js
 import { Bone as Bone3, BufferAttribute as BufferAttribute14, BufferGeometry as BufferGeometry8, Color as Color14, Matrix4 as Matrix47, Ray, SkinnedMesh as SkinnedMesh3, Triangle as Triangle4, Vector3 as Vector325 } from "three";
 var { abs: abs13, hypot: hypot12, max: max14, min: min14, round: round8 } = Math;
+var smooth2 = (from, to, x) => {
+  const k = min14(1, max14(0, (x - from) / (to - from)));
+  return k * k * (3 - 2 * k);
+};
+var whole = ["Eyes", "Lashes", "Mouth", "Bristles", "Hair"];
+var headFit = {
+  up: 0.042,
+  // Its eyes over the joint of the head.
+  ahead: 0.037,
+  // Its middle before the joint of the neck.
+  turns: [0.07, 0.122],
+  // Its skin goes over from the head's turn to the neck's between these.
+  hangs: [0.015, 0.042],
+  // What lies this far before its middle is chin and beard, and turns with the head.
+  onto: [0.084, 0.116],
+  // Its neck comes down onto the body's between these,
+  below: 4e-3,
+  // and in under that one's skin at its end.
+  into: { under: 0.1, radius: 0.046, ahead: 0.025 }
+  // The body's neck goes on up into it, to a ring this far down and this wide, so far before the joint.
+};
+var headShare = (y, z, { turns, hangs } = headFit) => max14(1 - smooth2(turns[0], turns[1], -y), smooth2(hangs[0], hangs[1], z));
+var listsOf = ({ attributes, morphAttributes }) => [...Object.values(attributes), ...Object.values(morphAttributes).flat()];
+function neckSkin({ geometry }, [from, count], { gone }, eyes, axis) {
+  const { position, normal, skinIndex, skinWeight } = geometry.attributes, index = geometry.index, triangles2 = [];
+  for (let t = 0; t < index.count; t += 3) {
+    const corners4 = [0, 1, 2].map((k) => index.getX(t + k));
+    if (corners4[0] < from || corners4[0] >= from + count || corners4.some((i) => gone[i])) continue;
+    const ys = corners4.map((i) => position.getY(i) - eyes);
+    if (max14(...ys) > -0.17 && min14(...ys) < -0.06) triangles2.push({ corners: corners4, shape: new Triangle4(...corners4.map((i) => new Vector325().fromBufferAttribute(position, i))) });
+  }
+  const ray = new Ray(), hit2 = new Vector325(), by = new Vector325(), one = new Vector325();
+  return (x, y, z) => {
+    ray.direction.set(x, 0, z - axis).normalize();
+    let nearest, radius = Infinity;
+    for (let down2 = 0; down2 < 0.07 && !nearest; down2 += 4e-3) {
+      ray.origin.set(0, y - down2, axis);
+      for (const triangle of triangles2) {
+        const { a, b, c } = triangle.shape;
+        if (!ray.intersectTriangle(a, b, c, false, hit2)) continue;
+        const away = hit2.distanceTo(ray.origin);
+        if (away < radius && away > 0.02) {
+          radius = away;
+          nearest = triangle;
+          triangle.shape.getBarycoord(hit2, by);
+        }
+      }
+    }
+    if (!nearest || radius > 0.09) return;
+    const facing = new Vector325(), bones = /* @__PURE__ */ new Map();
+    by.toArray().forEach((share3, k) => {
+      const i = nearest.corners[k];
+      facing.addScaledVector(one.fromBufferAttribute(normal, i), share3);
+      for (let n = 0; n < 4; n++) {
+        const bone = skinIndex.getComponent(i, n);
+        bones.set(bone, (bones.get(bone) ?? 0) + share3 * skinWeight.getComponent(i, n));
+      }
+    });
+    return { radius, facing: facing.normalize(), bones };
+  };
+}
+function behead(mesh, onHead) {
+  const { geometry, userData: { parts } } = mesh, { position, skinIndex, skinWeight } = geometry.attributes, gone = new Uint8Array(position.count);
+  for (const name of whole) if (parts?.[name]) gone.fill(1, parts[name][0], parts[name][0] + parts[name][1]);
+  for (let i = 0; i < position.count; i++) {
+    let share3 = 0;
+    for (let n = 0; n < 4; n++) if (onHead.has(skinIndex.getComponent(i, n))) share3 += skinWeight.getComponent(i, n);
+    if (share3 > 0.5) gone[i] = 1;
+  }
+  const { array } = geometry.index, kept = [];
+  for (let t = 0; t < array.length; t += 3) if (!gone[array[t]] && !gone[array[t + 1]] && !gone[array[t + 2]]) kept.push(array[t], array[t + 1], array[t + 2]);
+  return { gone, kept };
+}
+function leadNeck(mesh, [from, count], { gone, kept }, eyes, middle2, neck, fit3, headAt, neckAt) {
+  const { geometry } = mesh, { position, normal, skinIndex, skinWeight } = geometry.attributes, { array } = geometry.index;
+  const skin = (i) => i >= from && i < from + count, lists = listsOf(geometry), { under: under2, radius, ahead: ahead3 } = fit3.into, axis = neck.z + ahead3;
+  const place2 = (i) => [position.getX(i), position.getY(i), position.getZ(i)].map((v4) => round8(1e5 * v4)).join(), cut3 = /* @__PURE__ */ new Set();
+  for (let t = 0; t < array.length; t += 3) {
+    const corners4 = [array[t], array[t + 1], array[t + 2]];
+    if (skin(corners4[0]) && corners4.some((i) => gone[i])) corners4.forEach((i, k) => {
+      const next = corners4[(k + 1) % 3];
+      if (!gone[i] && !gone[next]) cut3.add(place2(i) + " " + place2(next));
+    });
+  }
+  const led = /* @__PURE__ */ new Map(), used = new Set(kept);
+  let spare = from;
+  const lead = (i) => {
+    if (led.has(i)) return led.get(i);
+    while (used.has(spare)) spare++;
+    if (!skin(spare)) throw Error("No room for the new neck");
+    const to = spare++, x = position.getX(i), y = position.getY(i), z = position.getZ(i) - axis, r = hypot12(x, z) || 1;
+    for (const { array: array2, itemSize } of lists) array2.copyWithin(to * itemSize, i * itemSize, (i + 1) * itemSize);
+    const high = max14(eyes - under2, y + 5e-3), share3 = headShare(high - eyes, axis + z / r * radius - middle2, fit3);
+    position.setXYZ(to, x / r * radius, high, axis + z / r * radius);
+    normal.setXYZ(to, x / r, 0, z / r);
+    skinIndex.setXYZW(to, headAt, neckAt, 0, 0);
+    skinWeight.setXYZW(to, share3, 1 - share3, 0, 0);
+    led.set(i, to);
+    return to;
+  };
+  for (let t = 0, all = kept.length; t < all; t += 3) for (let k = 0; k < 3; k++) {
+    const a = kept[t + k], b = kept[t + (k + 1) % 3];
+    if (skin(a) && position.getY(a) > eyes - 0.2 && cut3.has(place2(b) + " " + place2(a))) kept.push(b, a, lead(a), b, lead(a), lead(b));
+  }
+  for (const i of new Set(kept)) {
+    const x = position.getX(i), z = position.getZ(i) - axis, r = hypot12(x, z), over = position.getY(i) - eyes + fit3.onto[1];
+    if (!skin(i) || over <= 0 || over > 0.06 || r > 0.09 || r <= radius) continue;
+    const k = 1 - min14(r - radius, 0.35 * over) / r;
+    position.setXYZ(i, x * k, position.getY(i), axis + z * k);
+  }
+  for (const list of lists) list.needsUpdate = true;
+}
+function check(head, { surface: surface2, scale, fit: fit3, tint }) {
+  const at = head?.geometry?.attributes?.position, normal = head?.geometry?.attributes?.normal;
+  if (!at || !normal || !head.geometry.index) throw RangeError("Expected a head as a mesh with an index and normals");
+  if (surface2.length !== 2 || !surface2.every(Number.isInteger) || surface2[0] < 0 || surface2[1] > at.count || surface2[0] >= surface2[1]) throw RangeError("Expected surface as the first vertex of its skin and the one after the last");
+  if (scale.length !== 3 || !scale.every((v4) => Number.isFinite(v4) && abs13(v4) >= 0.5 && abs13(v4) <= 2) || scale[1] < 0 || scale[2] < 0) throw RangeError("Expected scale as three numbers from 0.5 to 2, with the first below 0 for a mirrored head");
+  for (const [key, value] of Object.entries(fit3)) {
+    if (!Object.hasOwn(headFit, key)) throw RangeError("Unknown fit: " + key);
+    const like = headFit[key], sound = Array.isArray(like) ? value?.length === 2 && value.every(Number.isFinite) && value[0] < value[1] : typeof like === "number" ? Number.isFinite(value) : Object.entries(value ?? {}).every(([k, v4]) => Object.hasOwn(like, k) && Number.isFinite(v4));
+    if (!sound) throw RangeError("Check fit " + key);
+  }
+  if (tint) new Color14(tint);
+}
+function* wearHeadSteps(root, head, { surface: surface2 = [0, head?.geometry?.attributes?.position?.count], scale = [1, 1, 1], tint, hat, fit: changes = {} } = {}, spent = never) {
+  check(head, { surface: surface2, scale, fit: changes, tint });
+  const meshes = [];
+  root.traverse((node) => {
+    if (node.isSkinnedMesh) meshes.push(node);
+  });
+  const mesh = meshes.find(({ name }) => name === "Figure") ?? meshes.find(({ name }) => name === "Skin"), skeleton = mesh?.skeleton;
+  const at = (name) => skeleton ? skeleton.bones.findIndex((bone) => bone.name === name) : -1, headAt = at("head"), neckAt = at("neck");
+  if (headAt < 0 || neckAt < 0) throw RangeError("A head of your own needs a figure with a skeleton");
+  const fitted2 = hat == null ? null : yield* hatOnHeadSteps(head.geometry, { surface: surface2, scale, hat }, spent);
+  const fit3 = { ...headFit, ...changes, into: { ...headFit.into, ...changes.into } }, range = mesh.userData.parts?.Skin ?? [0, mesh.geometry.attributes.position.count];
+  const rest = (i) => new Vector325().setFromMatrixPosition(skeleton.boneInverses[i].clone().invert()), neck = rest(neckAt), eyes = rest(headAt).y + fit3.up, middle2 = neck.z + fit3.ahead, axis = neck.z + fit3.into.ahead;
+  const onHead = /* @__PURE__ */ new Set();
+  skeleton.bones[headAt].traverse((bone) => {
+    const i = skeleton.bones.indexOf(bone);
+    if (i >= 0) onHead.add(i);
+  });
+  const own = behead(mesh, onHead), around = neckSkin(mesh, range, own, eyes, axis);
+  if (spent()) yield;
+  for (const piece of meshes) {
+    if (piece !== mesh && whole.includes(piece.name)) {
+      piece.removeFromParent();
+      piece.geometry.dispose();
+      continue;
+    }
+    const left = piece === mesh ? own : behead(piece, onHead);
+    if (piece === mesh) leadNeck(mesh, range, left, eyes, middle2, neck, fit3, headAt, neckAt);
+    piece.geometry.setIndex(left.kept);
+    if (!left.kept.length) {
+      piece.removeFromParent();
+      piece.geometry.dispose();
+    }
+    if (spent()) yield;
+  }
+  if (tint) {
+    const by = new Color14(tint), { color } = mesh.geometry.attributes;
+    if (color) {
+      for (let i = range[0]; i < range[0] + range[1]; i++) color.setXYZ(i, color.getX(i) * by.r, color.getY(i) * by.g, color.getZ(i) * by.b);
+      color.needsUpdate = true;
+    } else mesh.material.color.multiply(by);
+  }
+  const place2 = new Matrix47().makeScale(...scale).setPosition(0, eyes, middle2), back = place2.clone().invert();
+  const { normal } = head.geometry.attributes, position = fitted2?.position ?? head.geometry.attributes.position, indices = new Uint16Array(4 * position.count), weights = new Float32Array(4 * position.count);
+  const laid2 = new Float32Array(3 * position.count), faces2 = new Float32Array(3 * position.count), p = new Vector325(), way = new Vector325(), { onto, hangs, below } = fit3;
+  for (let i = 0; i < position.count; i++) {
+    if (!(i & 63) && spent()) yield;
+    p.fromBufferAttribute(position, i).toArray(laid2, 3 * i);
+    way.fromBufferAttribute(normal, i).toArray(faces2, 3 * i);
+    const y = p.y * scale[1], z = p.z * scale[2], share3 = headShare(y, z, fit3);
+    indices.set([headAt, neckAt], 4 * i);
+    weights.set([share3, 1 - share3], 4 * i);
+    const on = i >= surface2[0] && i < surface2[1] ? smooth2(...onto, -y) * (1 - smooth2(...hangs, z)) : 0;
+    p.applyMatrix4(place2);
+    const skin = on && around(p.x, p.y, p.z);
+    if (!skin) continue;
+    const r = hypot12(p.x, p.z - axis), to = skin.radius - below * smooth2(onto[1] - 6e-3, onto[1] + 0.01, -y), k = (r + (to - r) * on) / r;
+    p.set(p.x * k, p.y, axis + (p.z - axis) * k).applyMatrix4(back).toArray(laid2, 3 * i);
+    skin.facing.set(skin.facing.x * scale[0], skin.facing.y * scale[1], skin.facing.z * scale[2]).normalize();
+    way.lerp(skin.facing, on).normalize().toArray(faces2, 3 * i);
+    const { bones } = skin;
+    for (const [bone, weight] of bones) bones.set(bone, weight * on);
+    for (const [bone, weight] of [[headAt, share3], [neckAt, 1 - share3]]) bones.set(bone, (bones.get(bone) ?? 0) + weight * (1 - on));
+    const most = [...bones].sort((a, b) => b[1] - a[1]).slice(0, 4), all = most.reduce((sum, [, weight]) => sum + weight, 0);
+    most.forEach(([bone, weight], n) => {
+      indices[4 * i + n] = bone;
+      weights[4 * i + n] = weight / all;
+    });
+  }
+  const geometry = new BufferGeometry8().setIndex(head.geometry.index);
+  for (const [name, attribute] of Object.entries(head.geometry.attributes)) geometry.setAttribute(name, attribute);
+  for (const [name, data, size] of [["position", laid2, 3], ["normal", faces2, 3], ["skinIndex", indices, 4], ["skinWeight", weights, 4]]) geometry.setAttribute(name, new BufferAttribute14(data, size));
+  if (fitted2?.color) geometry.setAttribute("color", fitted2.color);
+  Object.assign(geometry.morphAttributes, head.geometry.morphAttributes);
+  geometry.morphTargetsRelative = head.geometry.morphTargetsRelative;
+  for (const { start, count, materialIndex } of head.geometry.groups) geometry.addGroup(start, count, materialIndex);
+  const worn3 = new SkinnedMesh3(geometry, head.material);
+  worn3.name = "Host head";
+  worn3.frustumCulled = mesh.frustumCulled;
+  if (head.morphTargetInfluences) {
+    worn3.morphTargetInfluences = head.morphTargetInfluences;
+    worn3.morphTargetDictionary = head.morphTargetDictionary;
+  }
+  worn3.applyMatrix4(place2);
+  worn3.bind(skeleton, place2);
+  mesh.parent.add(worn3);
+  const frame3 = new Bone3();
+  frame3.name = "Host head frame";
+  frame3.applyMatrix4(new Matrix47().copy(skeleton.boneInverses[headAt]).multiply(place2));
+  skeleton.bones[headAt].add(frame3);
+  if (fitted2) frame3.add(fitted2.hat);
+  return { mesh: worn3, frame: frame3, place: place2, ...fitted2 && { hat: fitted2.hat }, remove() {
+    fitted2?.remove();
+    worn3.removeFromParent();
+    frame3.removeFromParent();
+    geometry.dispose();
+  } };
+}
 
 // src/realism-foundry-3d/people.js
 var hexColour = /^#[0-9a-f]{6}$/i;
@@ -10564,17 +10956,17 @@ function* readBody(spent) {
   const twins = list(count, 1);
   if (bytes.length !== at + 6 * count * like.length) throw Error("Incomplete human data");
   if (spent()) yield;
-  const near2 = earlier(count, index.map((i) => i + marks)), whole = [];
+  const near2 = earlier(count, index.map((i) => i + marks)), whole2 = [];
   for (const from of like) {
     const shape = new Int16Array(3 * count);
     for (let k = 0; k < 3; k++) for (let i = 0; i < count; i++) {
       if (!(i % 4096) && spent()) yield;
-      shape[3 * i + k] = planeAt(bytes, at, 3 * count, k * count + i) + guess(shape, whole[from], i, k, twins, near2);
+      shape[3 * i + k] = planeAt(bytes, at, 3 * count, k * count + i) + guess(shape, whole2[from], i, k, twins, near2);
     }
     at += 6 * count;
-    whole.push(shape);
+    whole2.push(shape);
   }
-  const shapes = yield* mapped(whole, (shape) => {
+  const shapes = yield* mapped(whole2, (shape) => {
     const out = new Float32Array(shape.length);
     for (let i = 0; i < out.length; i++) out[i] = shape[i] / 1e4;
     return out;
@@ -12168,7 +12560,7 @@ import { MathUtils as MathUtils7, Quaternion as Quaternion8, Vector3 as Vector32
 // src/realism-foundry-3d/arm.js
 import { MathUtils as MathUtils5, Matrix4 as Matrix49, Quaternion as Quaternion6, Vector3 as Vector327 } from "three";
 var { clamp: clamp14 } = MathUtils5;
-var smooth2 = (x) => {
+var smooth3 = (x) => {
   const k = clamp14(x, 0, 1);
   return k * k * (3 - 2 * k);
 };
@@ -12181,7 +12573,7 @@ var elbowBends = new Vector327(-1, 0, 0);
 function hinger(p) {
   const start = new Vector327(), next = new Vector327(), last = new Vector327(), way = new Vector327(), arm = new Vector327(), place2 = new Vector327(), jointTurn = new Quaternion6();
   return (upper, lower, end, axis) => {
-    const down2 = p.place(lower, next).sub(p.place(upper, start)).normalize(), bends = p.place(end, last).sub(p.place(lower, start)).normalize(), bent = smooth2(4 * way.copy(down2).cross(bends).length());
+    const down2 = p.place(lower, next).sub(p.place(upper, start)).normalize(), bends = p.place(end, last).sub(p.place(lower, start)).normalize(), bent = smooth3(4 * way.copy(down2).cross(bends).length());
     if (!bent) return;
     const own = arm.copy(axis).applyQuaternion(p.facing(upper, jointTurn)), reached = p.place(end, last);
     p.turn(upper, jointTurn.setFromAxisAngle(down2, bent * clamp14(hingeTurn.share * Math.atan2(place2.copy(own).cross(way).dot(down2), own.dot(way)), -hingeTurn.most, hingeTurn.most)));
@@ -12573,5 +12965,6 @@ export {
   humanFace,
   humanSteps,
   newTargets,
-  skirtHanger
+  skirtHanger,
+  wearHeadSteps
 };
