@@ -1,4 +1,5 @@
 [
+  {"id": 2563, "date": "2027-01-01", "platform": "unreal", "group": "weather", "text": "Pölarna täcker mer av den plana marken när det regnar.", "issues": [2797]},
   {"id": 2562, "date": "2027-01-01", "group": "avatars", "text": "Figurerna står nu rakt i ryggen med raka knän.", "issues": [3097]},
   {"id": 2561, "date": "2027-01-01", "platform": "unreal", "text": "Himlen i djurbokens foton blir inte längre för mörk.", "issues": [3095]},
   {"id": 2560, "date": "2027-01-01", "platform": "unreal", "text": "Olofs skrivbord kan nu också vara ett hörnbord.", "issues": [3514]},

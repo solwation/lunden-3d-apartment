@@ -4892,7 +4892,8 @@ sky's brightness and the locked exposure.
   Hus L (which holds L1007) and Hus A/B/C, taken from the export's measurement rays: so it rains outside and through
   windows, not in the rooms or under the portik. The pass no longer darkens wet surfaces: `M_LundenTiled` and
   `M_LundenGravel` end in `LundenWet` (after the snow and frost steps), the web's `wetGround` (asphalt, paving, gravel, road
-  paint: darker, glossier, puddles where world-xz value noise lies under the pool level on flat ground) and `wetSurface`
+  paint: darker, glossier, puddles where world-xz value noise lies under the pool level on flat ground, flat by the drawn
+  face as on the web and not by the shaded normal, #2797) and `wetSurface`
   (brick, render, roof: darker, glossier, faint run streaks on walls) fragment steps, by the instance parameter `WetKind`
   (`material-map.json`; 0 stays dry: the indoor tiles and the sheltered patio paving under the balcony, as the web's
   sheltered paving). `LundenWetSky` adds the web's explicit sky reflection on the film and in the puddles (the

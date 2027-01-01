@@ -7,7 +7,8 @@ Without files it takes the .py and .hlsl files under tools/unreal-engine that di
   - Python: the syntax, and every engine name (u.X, unreal.X, enum members, "Class:Function" calls, set_editor_property keys)
     that no builder at --base uses. Such a name may be right, but no build has proved it: look it up in Epic's Python
     API and name it on the follow-up line. A typo shows up here instead of in a Windows build.
-  - HLSL (changed Custom node strings in module constants, and .hlsl files): compiled by glslangValidator when it is
+  - HLSL (changed Custom node strings in module constants, what a module's *hlsl() functions without arguments return,
+    and .hlsl files): compiled by glslangValidator when it is
     installed (apt-get install glslang-tools). A Custom node's inputs are found from the undeclared names and their
     types guessed from the swizzles; give --type when the guess is wrong. Nodes that use Unreal's own functions are skipped.
 Exit 1 on a syntax error or HLSL that no input types compile; unproved names are listed, not failed.
@@ -16,6 +17,7 @@ It does not replace a build: graph wiring, pin names and the picture still need 
 import argparse
 import ast
 import itertools
+import json
 import os
 import re
 import shutil
@@ -83,8 +85,32 @@ def snippets(tree):
             value = text_of(node.value, known)
             if value is not None:
                 known[node.targets[0].id] = value
-                if isinstance(value, str) and "return" in value and ";" in value and "=>" not in value:  # (=>: a test's JavaScript)
+                if isinstance(value, str) and "return" in value and ";" in value and "=>" not in value and "\nimport " not in value:  # (=>: a test's JavaScript)
                     yield node.lineno, node.targets[0].id, value
+
+
+BUILT = '''
+import importlib, inspect, json, sys
+from unittest.mock import MagicMock
+sys.path.insert(0, sys.argv[1]); sys.modules["unreal"] = MagicMock()
+module, found = importlib.import_module(sys.argv[2]), []
+for name, make in inspect.getmembers(module, inspect.isfunction):
+    if name.endswith("hlsl") and make.__module__ == sys.argv[2] and not inspect.signature(make).parameters:
+        text = make()
+        if isinstance(text, str) and "return" in text:
+            found.append((make.__code__.co_firstlineno, name, text))
+print("\\n" + json.dumps(found))
+'''
+
+
+def built(file, tree):
+    """(line, name, code) of the node code that functions put together, with a stand-in for the engine; or why not."""
+    if not any(isinstance(n, ast.FunctionDef) and n.name.endswith("hlsl") and not n.args.args for n in tree.body):
+        return [], None
+    run = subprocess.run([sys.executable, "-c", BUILT, str(file.parent), file.stem], capture_output=True, text=True)
+    if run.returncode:
+        return [], (run.stderr.strip().splitlines() or ["no reason given"])[-1]
+    return [tuple(c) for c in json.loads(run.stdout.splitlines()[-1])], None
 
 
 def compiles(tool, source):
@@ -101,21 +127,27 @@ def check_hlsl(tool, code, given):
         return "skipped"
     inputs = {}
 
+    def direction(name):
+        return re.search(rf"\b(normalize|cross|reflect)\((dd[xy]\()?{name}\b(?!\.)", code)
+
     def attempt(types, result):
         head = "".join(f"static {t} {n};\n" for n, t in types.items())
         return compiles(tool, f"{head}{result} node() {{\n{code}\n}}\nfloat4 main() : SV_Target {{ node(); return 0; }}\n")
 
     for _ in range(40):  # name the inputs: a type error would hide the next unknown name, so take types that fit nearly anything
-        ok, message = attempt({**inputs, **given}, "float4")
-        name = re.search(r"'(\w+)' : unknown variable", message)
+        for result in ("float4", "float3", "float2", "float"):  # an early return of another width hides them too
+            message = attempt({**inputs, **given}, result)[1]
+            name = re.search(r"'(\w+)' : unknown variable", message)
+            if name:
+                break
         if not name or name[1] in inputs:
             break
-        inputs[name[1]] = "float4" if re.search(rf"\b{name[1]}\.", code) else "float"
+        inputs[name[1]] = "float3" if direction(name[1]) else "float4" if re.search(rf"\b{name[1]}\.", code) else "float"
     free = [n for n in inputs if n not in given]
     guesses = []
     for n in free:  # the swizzles used tell the width; a bare name is most often a scalar or a colour
         used = "".join(re.findall(rf"\b{n}\.([xyzwrgba]+)\b", code))
-        guesses.append(("float4",) if set(used) & set("wa") else ("float3",) if set(used) & set("zb") else ("float2", "float3") if used else ("float", "float3", "float2"))
+        guesses.append(("float3",) if direction(n) else ("float4",) if set(used) & set("wa") else ("float3",) if set(used) & set("zb") else ("float2", "float3") if used else ("float", "float3", "float2"))
     results = ("float3", "float", "float4", "float2")
     tries = [(c, r) for c in itertools.islice(itertools.product(*guesses), 128) for r in results]
     with ThreadPoolExecutor(os.cpu_count()) as pool:
@@ -155,6 +187,10 @@ def main():
                 before = subprocess.run(["git", "-C", str(ROOT), "show", f"{opt.base}:{file.relative_to(ROOT).as_posix()}"], capture_output=True, text=True)
                 old = {code for _, _, code in snippets(ast.parse(before.stdout))} if before.returncode == 0 else set()
             codes = [c for c in snippets(tree) if c[2] not in old]
+            made, why = built(file, tree)
+            codes += made
+            if why:
+                notes.append(f"  the *hlsl() functions did not run here: {why}")
             seen = set()
             for line, name in sorted(engine_names(tree)):
                 if name not in known and name not in seen:

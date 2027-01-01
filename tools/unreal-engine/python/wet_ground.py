@@ -96,10 +96,18 @@ def _noise(target, point):
 }}"""
 
 
+# How level the drawn face itself is, the web's `wetFlat` (#2797). The shaded normal leans at kerbs and on small
+# stones, which kept puddles off level ground. First in the node, so the derivatives are outside its branches; a
+# pass without derivatives falls back to the shaded normal.
+FACE = """float3 wetFace = cross(ddx(WorldCm), ddy(WorldCm));
+float wetSpan = length(wetFace), wetFlat = wetSpan > 1e-9 ? abs(wetFace.z) / wetSpan : abs(normalize(Normal).z);
+"""
+
+
 def _prelude():
     """Shared head of both nodes: the film w, the puddle mask wetP (world: Unreal XY = the web's xz, in m)."""
     q = PARAMS["puddle"]
-    return f"""if (Wet <= 0.0 || WetKind < 0.5) return {{ZERO}};
+    return f"""{FACE}if (Wet <= 0.0 || WetKind < 0.5) return {{ZERO}};
 float wetBare = 1.0 - saturate((SnowCover - 0.08) / 0.32);
 float w = min(1.0, Wet) * wetBare, pool = WetPool * wetBare;
 if (w <= 0.0) return {{ZERO}};
@@ -112,7 +120,7 @@ if (wetPud > 0.0 && pool > 0.0) {{
   {_noise('n0', f'W.xy / {f(q["scale"][0])}')}
   {_noise('n1', f'W.xy / {f(q["scale"][1])} + 17.3')}
   float wetT = 1.0 - wetPud * pool;
-  wetP = smoothstep(wetT, wetT + {f(q['edge'])}, n0 * 0.68 + n1 * 0.32) * smoothstep({f(q['flat'][0])}, {f(q['flat'][1])}, abs(n.z));
+  wetP = smoothstep(wetT, wetT + {f(q['edge'])}, n0 * 0.68 + n1 * 0.32) * smoothstep({f(q['flat'][0])}, {f(q['flat'][1])}, wetFlat);
 }}
 """
 

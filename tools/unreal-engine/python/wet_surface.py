@@ -61,7 +61,7 @@ def pick(key, default=0.0):
 def _prelude():
     """wet_ground._prelude over this module's kinds: the film w and the puddle mask wetP."""
     q = wg.PARAMS["puddle"]
-    return f"""if (Wet <= 0.0 || WetKind < 0.5) return {{ZERO}};
+    return f"""{wg.FACE}if (Wet <= 0.0 || WetKind < 0.5) return {{ZERO}};
 float wetBare = 1.0 - saturate((SnowCover - 0.08) / 0.32);
 float w = min(1.0, Wet) * wetBare, pool = WetPool * wetBare;
 if (w <= 0.0) return {{ZERO}};
@@ -74,7 +74,7 @@ if (wetPud > 0.0 && pool > 0.0) {{
   {wg._noise('n0', f'W.xy / {f(q["scale"][0])}')}
   {wg._noise('n1', f'W.xy / {f(q["scale"][1])} + 17.3')}
   float wetT = 1.0 - wetPud * pool;
-  wetP = smoothstep(wetT, wetT + {f(q['edge'])}, n0 * 0.68 + n1 * 0.32) * smoothstep({f(q['flat'][0])}, {f(q['flat'][1])}, abs(n.z));
+  wetP = smoothstep(wetT, wetT + {f(q['edge'])}, n0 * 0.68 + n1 * 0.32) * smoothstep({f(q['flat'][0])}, {f(q['flat'][1])}, wetFlat);
 }}
 """
 
