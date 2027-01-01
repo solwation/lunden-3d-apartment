@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { freeCanvasAfterUpload } from './lowmemory.js';
+import { freeCanvasAfterUpload, lowMemory } from './lowmemory.js';
+import { curtainRod, laceMaterial, lacePanel } from './foundry-curtain.js'; // #3522
 import { LEVELS, SOFFITS, CURTAIN_LIGHT as LIGHT, MATERIAL_LIBRARY } from './config.js';
 import { sfx } from './audio.js';
 import { materialChoices } from './materialcatalog.js';
@@ -205,84 +206,6 @@ function printTexture(theme, ground, ink) {
       const x = r() * S, y = r() * S;
       const col = [cyan, lime, amber][i % 3];
       wrap(x, y, 25, () => invader(1.3, col));
-    }
-  } else if (theme === 'unicorn') {
-    // Livia & Tuva (Sovrum 3): Pastel rainbows, unicorns, stars and clouds
-    const r = rng(70);
-    const pPink = '#f9a8d4', pViolet = '#c084fc', pCyan = '#7dd3fc', pYellow = '#fde047', pMint = '#86efac', white = '#ffffff', gold = '#fbbf24';
-    // Pastel cloud
-    const cloud = (sc) => {
-      g.scale(sc, sc);
-      g.fillStyle = white; g.strokeStyle = pViolet; g.lineWidth = 1.5;
-      g.beginPath();
-      g.arc(-16, 0, 14, 0, Math.PI * 2);
-      g.arc(0, -10, 18, 0, Math.PI * 2);
-      g.arc(16, 0, 14, 0, Math.PI * 2);
-      g.closePath();
-      g.fill(); g.stroke();
-    };
-    // Mini rainbow
-    const rainbow = (sc) => {
-      g.scale(sc, sc);
-      g.lineWidth = 4;
-      const colors = [pPink, pYellow, pMint, pCyan, pViolet];
-      for (let i = 0; i < colors.length; i++) {
-        g.strokeStyle = colors[i];
-        g.beginPath();
-        g.arc(0, 0, 24 - i * 4, Math.PI, 0, false);
-        g.stroke();
-      }
-    };
-    // Unicorn head profile
-    const unicorn = (sc) => {
-      g.scale(sc, sc);
-      g.fillStyle = white; g.strokeStyle = pViolet; g.lineWidth = 2;
-      // Head and neck
-      g.beginPath();
-      g.moveTo(0, 20); g.lineTo(24, 0); g.quadraticCurveTo(28, -12, 18, -20);
-      g.lineTo(8, -18); g.lineTo(4, -28); g.lineTo(-2, -20); // ear
-      g.quadraticCurveTo(-14, -12, -18, 20); g.closePath();
-      g.fill(); g.stroke();
-      // Horn
-      g.fillStyle = gold; g.strokeStyle = gold;
-      g.beginPath(); g.moveTo(10, -20); g.lineTo(22, -42); g.lineTo(4, -22); g.closePath();
-      g.fill(); g.stroke();
-      // Mane locks
-      const maneCols = [pPink, pViolet, pCyan, pYellow];
-      for (let k = 0; k < 4; k++) {
-        g.fillStyle = maneCols[k];
-        g.beginPath();
-        g.arc(-4 - k * 3, -16 + k * 8, 5, 0, Math.PI * 2);
-        g.fill();
-      }
-    };
-    // Sparkle star
-    const star = (sc, col) => {
-      g.scale(sc, sc);
-      g.fillStyle = col;
-      g.beginPath();
-      for (let k = 0; k < 8; k++) {
-        const rr = k % 2 ? 3 : 8, a = (k / 8) * Math.PI * 2;
-        g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-      }
-      g.closePath(); g.fill();
-    };
-    for (let i = 0; i < 10; i++) {
-      const x = r() * S, y = r() * S, flip = r() > 0.5 ? 1 : -1;
-      wrap(x, y, 45, () => { g.scale(flip, 1); unicorn(1.2); });
-    }
-    for (let i = 0; i < 12; i++) {
-      const x = r() * S, y = r() * S;
-      wrap(x, y, 40, () => rainbow(1.1));
-    }
-    for (let i = 0; i < 14; i++) {
-      const x = r() * S, y = r() * S;
-      wrap(x, y, 35, () => cloud(1.1));
-    }
-    for (let i = 0; i < 60; i++) {
-      const x = r() * S, y = r() * S;
-      const col = [pPink, pYellow, pCyan, gold, pViolet][i % 5];
-      wrap(x, y, 15, () => star(1 + r() * 0.8, col));
     }
   } else if (theme === 'kpop') {
     // Tilly (Sovrum 4): K-pop & dark violet/lilac theme
@@ -558,6 +481,31 @@ class Panel {
   }
 }
 
+/** One panel of Foundry's lace (#3522) on this curtain's rod, with Panel's interface. `hold` = the side it is pushed to (−1 west, 1 east). */
+class LacePanel {
+  constructor(spec, mat, y0, y1, xa, xb, hold) {
+    Object.assign(this, { y0, zc: spec.z, sweep: spec.lace.sweep, full: xb - xa });
+    const { mesh, lay } = lacePanel(mat, { cloth: spec.lace.cloth, height: y1 - y0, hold, seed: hold > 0 ? 1 : 4, detail: 'low' });
+    this.mesh = mesh; this.lay = lay;
+    mesh.castShadow = mesh.receiveShadow = true;
+    const g = mesh.geometry;
+    g.attributes.position.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(g.attributes.position.array.length), 3).setUsage(THREE.DynamicDrawUsage));
+    this.box = new THREE.Box3(new THREE.Vector3(xa - 0.05, y0, spec.z - 0.05), new THREE.Vector3(xb + 0.05, y1, spec.z + 0.05));
+    this.sphere = this.box.getBoundingSphere(new THREE.Sphere());
+  }
+
+  build(a, b) {
+    this.a = a; this.b = b;
+    const g = this.mesh.geometry;
+    this.lay(a, b, this.sweep * (1 - Math.min(1, (b - a) / this.full) ** 3)); // falls straighter the further it is drawn
+    // the other curtains lie in world axes too (the draught reads y), with fixed bounds over the whole reach
+    const p = g.attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) { p[i + 1] += this.y0; p[i + 2] += this.zc; }
+    g.boundingBox.copy(this.box); g.boundingSphere.copy(this.sphere); // (`lay` measures them in the panel's own axes)
+  }
+}
+
 export class Curtain {
   /** spec: a CURTAINS entry; `statics` gets the track (baked with the fittings). */
   constructor(spec, id, statics) {
@@ -567,8 +515,12 @@ export class Curtain {
     this.speed = spec.speed;
     const fl = LEVELS[spec.level].floor;
     const y0 = fl + spec.drop, y1 = fl + spec.top;
-    this.tex = freeCanvasAfterUpload(printTexture(spec.theme, spec.colors.ground, spec.colors.ink)); // drawn once (#628)
-    this.mat = new THREE.MeshStandardMaterial({ map: this.tex, emissiveMap: this.tex, emissive: 0x000000, roughness: LIGHT.roughness, side: THREE.DoubleSide, opacity: LIGHT.opacity, transparent: true, depthWrite: true, forceSinglePass: true });
+    const lace = spec.lace;
+    if (!lace) this.tex = freeCanvasAfterUpload(printTexture(spec.theme, spec.colors.ground, spec.colors.ink)); // drawn once (#628)
+    if (lace) {
+      this.mat = laceMaterial({ cloth: lace.cloth, colour: lace.colour, detail: lowMemory ? 'low' : 'high' });
+      this.tex = this.mat.emissiveMap = this.mat.map;
+    } else this.mat = new THREE.MeshStandardMaterial({ map: this.tex, emissiveMap: this.tex, emissive: 0x000000, roughness: LIGHT.roughness, side: THREE.DoubleSide, opacity: LIGHT.opacity, transparent: true, depthWrite: true, forceSinglePass: true });
     // One depth-tested pass avoids double blending of two-sided cloth. Gathered folds keep their density.
     // Three's default shadow depth material stays solid, so see-through does not create sharp sun pinholes.
     // Blinds.update sends the transmitted share through the room's existing diffuse fill instead.
@@ -585,7 +537,8 @@ export class Curtain {
       const open = park === 'left' ? [from, from + stack] : [to - stack, to];
       this.ends[key] = { open, shut: [from, to] };
       this.travel = Math.max(this.travel, Math.abs(open[0] - from), Math.abs(open[1] - to));
-      const panel = this[key] = new Panel(spec, spec.z, fabric, this.mat, y0, y1, from, to);
+      const panel = this[key] = lace ? new LacePanel(spec, this.mat, y0, y1, from, to, park === 'left' ? -1 : 1)
+        : new Panel(spec, spec.z, fabric, this.mat, y0, y1, from, to);
       panel.id = key;
       this.panels.push(panel);
       this.object.add(panel.mesh);
@@ -599,15 +552,23 @@ export class Curtain {
     const yc = fl + (sof?.height ?? LEVELS[spec.level].ceiling); // the soffit's underside (RH 2.4) or ceiling
     const box = (x0, x1, ya, yb, z0, z1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, yb - ya, z1 - z0), trackMat); m.position.set((x0 + x1) / 2, (ya + yb) / 2, (z0 + z1) / 2); return m; };
     const [tx0, tx1] = spec.rail ?? [spec.west, spec.east + 0.02];
-    statics.add(box(tx0, tx1, yc - 0.018, yc, spec.z - 0.012, spec.z + 0.012));
-    statics.add(box(tx0, tx1, yc - 0.004, yc, spec.z - 0.02, spec.z + 0.02));
-    statics.add(box(spec.stop - 0.012, spec.stop, yc - 0.03, yc - 0.018, spec.z - 0.01, spec.z + 0.01)); // west end stop
-    statics.add(box(spec.east, spec.east + 0.012, yc - 0.03, yc - 0.018, spec.z - 0.01, spec.z + 0.01)); // east end stop
+    if (lace) { // Foundry's rod, hung from the soffit at both ends
+      const rod = curtainRod({ width: tx1 - tx0, rod: lace.rod, detail: lowMemory ? 'low' : 'high' });
+      rod.position.set((tx0 + tx1) / 2, y1 - 0.0165, spec.z);
+      statics.add(rod);
+      for (const x of [tx0 + 0.036, tx1 - 0.036]) statics.add(box(x - 0.004, x + 0.004, rod.position.y, yc, spec.z - 0.008, spec.z + 0.008));
+    } else {
+      statics.add(box(tx0, tx1, yc - 0.018, yc, spec.z - 0.012, spec.z + 0.012));
+      statics.add(box(tx0, tx1, yc - 0.004, yc, spec.z - 0.02, spec.z + 0.02));
+      statics.add(box(spec.stop - 0.012, spec.stop, yc - 0.03, yc - 0.018, spec.z - 0.01, spec.z + 0.01)); // west end stop
+      statics.add(box(spec.east, spec.east + 0.012, yc - 0.03, yc - 0.018, spec.z - 0.01, spec.z + 0.01)); // east end stop
+    }
     this.yTop = y1;
     this.built = -1;
     this.sound = 0;
     this.set(spec.initial ?? 0);
     this.draught = new CurtainDraught(this, y1, y1 - y0); // #2198: billows in an open window's draught (cloth + shadow, uniforms only)
+    if (lace) Object.assign(this.draught.depth, { map: this.mat.map, alphaTest: lace.shadow }); // the sun draws the roses, not the net
     // #997: only cloth panels join the library; rail, geometry and legacy blind ID stay intact.
     const original = this.mat, variants = new Map([['original', original]]);
     const surface = { id: 'textile', name: 'Gardinernas tyg', category: 'gardin', choice: 'original', original,
@@ -615,7 +576,10 @@ export class Curtain {
         const choice = materialChoices('gardin').find(c => c.id === id);
         if (!choice) return false;
         if (!variants.has(id)) {
-          const mat = original.clone(); mat.map = mat.emissiveMap = fabricMap(choice, spec.tile); this.draught.patch(mat); variants.set(id, mat);
+          const mat = original.clone();
+          if (lace) mat.color.set(choice.color); // another colour of the same lace
+          else mat.map = mat.emissiveMap = fabricMap(choice, spec.tile);
+          this.draught.patch(mat); variants.set(id, mat);
         }
         const mat = variants.get(id); mat.emissive.copy(this.mat.emissive);
         this.mat = mat; this.tex = mat.map; surface.choice = id;

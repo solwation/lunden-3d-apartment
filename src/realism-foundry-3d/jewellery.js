@@ -1,4 +1,4 @@
-import { Triangle, Vector3 } from 'three'
+import { BufferAttribute, Color, DataTexture, SRGBColorSpace, Triangle, Vector3 } from 'three'
 import { hit } from './hats.js'
 import { partsWithin, surface, sweep, torsoParts, within } from './headgear.js'
 import { Form } from './patches.js'
@@ -6,7 +6,7 @@ import { Form } from './patches.js'
 // Earrings, necklaces, rings, bracelets and wristwatches for people.js, fitted to
 // the drawn skin and clothes in world millimetres before posing.
 
-const { abs, atan2, cos, hypot, max, min, sign, sin, PI } = Math
+const { abs, atan2, cos, hypot, max, min, round, sign, sin, PI } = Math
 const tau = 2*PI, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a)*t
 const V = (x, y, z) => new Vector3(x, y, z)
 const bend = (v, p) => sign(v)*abs(v)**(2/p)
@@ -443,6 +443,10 @@ function* addWatch(metal, watch, root, skinIndex, o, ctx, spent) {
     square: { halfW: 6.4*s, thick: 2.0*s, strap: WATCH.square, rx: 10.5*s, ry: 12.2*s, h: 5.5*s, dial: WATCH.dial, hand: WATCH.face },
     sport: { halfW: 7.8*s, thick: 2.3*s, strap: WATCH.sport, r: 17.6*s, h: 7.6*s, dial: WATCH.dial, hand: WATCH.face }
   }[kind]
+  const { strap, dial } = ctx.hexes ?? {}
+  if (strap != null) spec.strap = strap
+  // The hands stand out from a dial in any colour.
+  if (dial != null) Object.assign(spec, { dial, hand: new Color(dial).getHSL({}, SRGBColorSpace).l > .5 ? WATCH.dial : WATCH.face })
   const n = low ? 14 : 32
   const { center, armDir, out, across, rs, tris, bone } = yield* wristFrame(root, skinIndex, side, 52*s, spec.halfW, n, ctx, spent)
   metal.bone = watch.bone = bone
@@ -509,7 +513,7 @@ function* addWatch(metal, watch, root, skinIndex, o, ctx, spent) {
  * Adds any worn jewellery (earrings, necklace, ring, bracelet, wristwatch) to a human figure
  * before posing, fitted to the actual drawn skin and clothes. Adds no meshes if none is worn.
  */
-export function* dressJewellery(root, mesh, o, { joints, number, headScale, ears, skinIndex, skinTies }, spent) {
+export function* dressJewellery(root, mesh, o, { joints, number, headScale, ears, skinIndex, skinTies, watchHex }, spent) {
   const any = o.earrings !== 'none' || o.necklace !== 'none' || o.ring !== 'none' || o.bracelet !== 'none' || o.watch !== 'none'
   if (!any) return
   if (spent()) yield
@@ -533,7 +537,7 @@ export function* dressJewellery(root, mesh, o, { joints, number, headScale, ears
   }
   if (o.ring !== 'none') yield* addRing(metal, skinGeo, skinIndex, skinTies, o, { joints, number, s, low }, spent)
   if (o.bracelet !== 'none') yield* addBracelet(metal, root, skinIndex, o, { joints, number, s, low }, spent)
-  if (o.watch !== 'none') yield* addWatch(metal, watch, root, skinIndex, o, { joints, number, s, low }, spent)
+  if (o.watch !== 'none') yield* addWatch(metal, watch, root, skinIndex, o, { joints, number, s, low, hexes: watchHex }, spent)
 
   const put = function* (name, form, material) {
     if (!form.position.length) return
@@ -542,4 +546,108 @@ export function* dressJewellery(root, mesh, o, { joints, number, headScale, ears
   yield* put('Jewellery', metal, { name: 'jewellery', metalness: 1, roughness: .24 })
   yield* put('Pearls', pearls, { name: 'pearls', metalness: .1, roughness: .22 })
   yield* put('Watch', watch, { name: 'watch', roughness: .65 })
+}
+
+// Use the shared rest shape so the UV seam stays fixed across builds. The original, dense
+// tips give the same landmarks at both detail levels. Carry their coordinates
+// through the same vertex reduction and pose as the rest of the skin.
+export function* nailBeds({ geometry }, rest, number, skinTies, length, spent) {
+  const { position } = geometry.attributes, digits = new Map(), marks = new Float32Array(2*position.count).fill(NaN)
+  for (const side of ['left', 'right']) for (const name of ['Thumb', 'Index', 'Middle', 'Ring', 'Little'])
+    digits.set(number(side + name + 'Distal'), { name, points: [] })
+  for (let i = 0; i < position.count; i++) {
+    if (!(i & 255) && spent()) yield
+    const [bones, weights] = skinTies(i)
+    for (const [k, bone] of bones.entries()) if (digits.has(bone) && weights[k])
+      digits.get(bone).points.push({ i, p: V(...rest[i]), weight: weights[k] })
+  }
+  for (const { name, points } of digits.values()) {
+    if (spent()) yield
+    const mean = set => set.reduce((sum, { p }) => sum.add(p), V()).divideScalar(set.length)
+    const base = mean(points.filter(v => v.weight < 130)), centre = mean(points)
+    const along = centre.clone().sub(base).normalize()
+    const tip = mean(points.sort((a, b) => b.p.dot(along) - a.p.dot(along)).slice(0, 7))
+    along.subVectors(tip, base).normalize()
+    const thumb = name === 'Thumb', back = thumb ? V(0, -.45, 1) : V(0, -1, 0)
+    const across = V().crossVectors(along, back).normalize()
+    // About 11 or 16 mm on the middle finger. Scale both axes with the distal phalanx.
+    const size = tip.distanceTo(base), half = .17*size, reach = (length === 'long' ? .53 : .37)*size
+    const setback = (length === 'long' ? .045 : .095)*size
+    for (const { i, p } of points) {
+      const d = p.clone().sub(tip)
+      marks[2*i] = d.dot(across)/half
+      marks[2*i+1] = 1 + 2*(d.dot(along) + setback)/reach
+    }
+  }
+  geometry.setAttribute('_nail', new BufferAttribute(marks, 2))
+}
+
+// One rounded lacquer swatch for all ten fingers in the skin map. Preserve
+// the face's UVs in texels and pad the new end so linear filtering stays local.
+export function* paintNails({ geometry, material }, polish, skin, spent) {
+  const { map } = material, { data, width, height } = map.image
+  const side = 192, w = max(width, side), h = height + side + 8
+  const rgb = new Uint8Array(4*w*h), finish = new Uint8Array(4*w*h).fill(255)
+  const relief = material.normalMap && new Uint8Array(rgb.length)
+  if (relief) for (let k = 0; k < relief.length; k += 4) relief.set([128, 128, 255, 255], k)
+  for (let y = 0; y < height + 8; y++) {
+    const row = min(y, height - 1)*width*4
+    rgb.set(data.subarray(row, row + width*4), y*w*4)
+    if (relief) relief.set(material.normalMap.image.data.subarray(row, row + width*4), y*w*4)
+    if (material.roughnessMap) finish.set(material.roughnessMap.image.data.subarray(row, row + width*4), y*w*4)
+    for (let x = width; x < w; x++) rgb.set(data.subarray(row+4*width-4, row+4*width), 4*(y*w+x))
+  }
+  const shade = skin.clone()
+  for (let y = 0; y < side; y++) {
+    if (spent()) yield
+    for (let x = 0; x < side; x++) {
+      const u = (x + .5 - side/2)/32, v = (y + .5 - side/2)/32
+      const rim = (abs(u*(1 + .06*v))**3 + abs(v)**3)**(1/3)
+      const paint = clamp((1 - rim)*32 + .5), cuticle = .18*max(0, 1 - abs(rim - 1.03)*12)
+      const k = 4*((height + 8 + y)*w + x)
+      shade.copy(skin).multiplyScalar(1 - cuticle).lerp(polish, paint)
+        .multiplyScalar(1 - .17*paint*u*u).convertLinearToSRGB()
+      rgb.set([round(255*shade.r), round(255*shade.g), round(255*shade.b), 255], k)
+      finish[k+1] = round(255*(1 - .6*paint))
+    }
+    const start = 4*((height + 8 + y)*w + side)
+    for (let k = start; k < start + 4*(w - side); k += 4) rgb.copyWithin(k, start-4, start)
+  }
+  map.image = { data: rgb, width: w, height: h }
+  if (relief) material.normalMap.image = { data: relief, width: w, height: h }
+  if (material.roughnessMap) material.roughnessMap.image = { data: finish, width: w, height: h }
+  else material.roughnessMap = material.metalnessMap = Object.assign(new DataTexture(finish, w, h), {
+    magFilter: map.magFilter, minFilter: map.minFilter, generateMipmaps: true, needsUpdate: true
+  })
+
+  // Only the triangles that face the back of the hand. Split at the UV seam,
+  // copying all weights and morph targets. No overlay, gaps or extra draws.
+  const { _nail: marks, uv } = geometry.attributes, index = geometry.index.array, copies = new Map()
+  geometry.deleteAttribute('_nail')
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i)*width/w, uv.getY(i)*height/h)
+  for (let t = 0; t < index.length; t += 3) {
+    if (!(t % 1536) && spent()) yield
+    const a = index[t], b = index[t+1], c = index[t+2]
+    if (!Number.isFinite(marks.getY(a)) || !Number.isFinite(marks.getY(b)) || !Number.isFinite(marks.getY(c))) continue
+    if (max(marks.getY(a), marks.getY(b), marks.getY(c)) < -1.2) continue
+    const x = marks.getX(a), y = marks.getY(a)
+    if ((marks.getX(b)-x)*(marks.getY(c)-y) <= (marks.getY(b)-y)*(marks.getX(c)-x)) continue
+    for (let k = t; k < t+3; k++) {
+      if (!copies.has(index[k])) copies.set(index[k], uv.count + copies.size)
+      index[k] = copies.get(index[k])
+    }
+  }
+  const extend = ({ array, itemSize, normalized, name }) => {
+    const values = new array.constructor(array.length + itemSize*copies.size)
+    values.set(array)
+    for (const [from, to] of copies) values.set(array.subarray(from*itemSize, (from+1)*itemSize), to*itemSize)
+    return Object.assign(new BufferAttribute(values, itemSize, normalized), { name })
+  }
+  for (const [key, a] of Object.entries(geometry.attributes)) geometry.setAttribute(key, extend(a))
+  for (const [key, targets] of Object.entries(geometry.morphAttributes)) geometry.morphAttributes[key] = targets.map(extend)
+  const at = v => side/2 + 32*clamp(v, -2.95, 2.95)
+  for (const [from, to] of copies) {
+    geometry.attributes.uv.setXY(to, at(marks.getX(from))/w, (height + 8 + at(marks.getY(from)))/h)
+    geometry.attributes.color.setXYZ(to, 1, 1, 1)
+  }
 }

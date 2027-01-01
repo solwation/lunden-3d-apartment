@@ -30,10 +30,10 @@ class Cloth extends Form {
   }
 }
 
-/** A woven tile that repeats every `period` mm. shade(u, v) gives the share of the second yarn and the light. */
-function woven(name, dye, period, shade) {
+/** A woven tile that repeats every `period` mm. shade(u, v) gives the share of the second yarn and the light. Without `accent` that yarn is a paler or darker one to suit `dye`. */
+function woven(name, dye, period, shade, accent) {
   const light = .3*dye.r + .55*dye.g + .15*dye.b, size = 64, data = new Uint8Array(4*size*size), c = new Color()
-  const alt = light > .2 ? dye.clone().multiplyScalar(.35) : dye.clone().lerp(new Color(.8, .78, .7), .62)
+  const alt = accent ?? (light > .2 ? dye.clone().multiplyScalar(.35) : dye.clone().lerp(new Color(.8, .78, .7), .62))
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const [share, tone] = shade((x + .5)/size, (y + .5)/size)
     c.copy(dye).lerp(alt, share).multiplyScalar(tone).convertLinearToSRGB()
@@ -67,7 +67,7 @@ function fall(start, under) {
 const cut = (line, steps) => max(0, ...steps.slice(1).flatMap((b, i) => { const a = steps[i]; return [.2, .4, .6, .8].map(t => line(mix(a, b, t)) - mix(line(a), line(b), t)) }))
 
 /** The knot fills the gap of the collar and the blade hangs from it to the waist. */
-function* longTie({ throat, front, low, stopAt }, cloth, spent) {
+function* longTie({ throat, front, low, stopAt, tucked }, cloth, spent) {
   const { y: top, z: at } = throat, knot = low ? 3 : 8, round = low ? 8 : 20
   const seat = max(front(0, top - 14), front(6, top - 14), front(-6, top - 14))
   // From the top: half the width, half the depth and how far the knot has come down.
@@ -86,7 +86,7 @@ function* longTie({ throat, front, low, stopAt }, cloth, spent) {
     return [d, Number.isFinite(z) ? z : -9e3]
   }, spent)
   const line = fall([0, seat + 5], under.filter(p => p[1] > -8e3)), least = 1.6
-  const cols = low ? 2 : 8, steps = (low ? [0, 40, 90, 150, 215, 290, 350] : Array.from({ length: 27 }, (_, i) => i*(long - point)/26)).concat(low ? [long - point, long] : [long - point + .5, long - 24, long - 12, long]), lift = least + cut(line, steps)
+  const cols = low ? 2 : 8, steps = (tucked && low ? Array.from({ length: 7 }, (_, i) => i*(long - point)/7) : low ? [0, 40, 90, 150, 215, 290, 350] : Array.from({ length: 27 }, (_, i) => i*(long - point)/26)).concat(low ? [long - point, long] : [long - point + .5, long - 24, long - 12, long]), lift = least + cut(line, steps)
   const blade = (length, less, back, face) => cloth.lay(cols, steps.length - 1, (u, v) => {
     const d = steps[Math.round(v*(steps.length - 1))]*length/long, x = 2*u - 1
     const w = (half(d) - less)*clamp((length - d)/point), dimple = 2.6*exp(-((x*w/4.5)**2))*exp(-d/30)
@@ -102,8 +102,8 @@ function* longTie({ throat, front, low, stopAt }, cloth, spent) {
   blade(long - 40, 9, 0, 1)
 }
 
-/** Two pleated wings over two ends, gathered by the knot. */
-function* bowTie({ throat, front, low }, cloth, spent) {
+/** Two pleated wings over two ends, gathered by the knot, which goes in a cloth of its own where there is one. */
+function* bowTie({ throat, front, low, knot }, cloth, spent) {
   const { y: top, z: at } = throat, y0 = top + 5, wings = low ? 5 : 14, ring = low ? 8 : 18
   // It clears the collar where it lies.
   const out = x => max(at, ...[-16, -8, 0, 8].flatMap(h => [x - 6, x, x + 6].map(k => front(k, y0 + h))).filter(Number.isFinite))
@@ -122,7 +122,7 @@ function* bowTie({ throat, front, low }, cloth, spent) {
     })
   }
   if (spent()) yield
-  cloth.lay(ring, low ? 3 : 6, (u, v) => {
+  (knot ?? cloth).lay(ring, low ? 3 : 6, (u, v) => {
     const a = -tau*u, q = PI*(v - .5), w = 8*abs(cos(q))**.35, y = 10.5*sin(q)
     return [[w*sin(a), y0 - y, bows + 6 + 8.5*abs(cos(q))**.4*cos(a), .86 + .14*max(0, cos(a))], [w*sin(a) + 5, y], V(0, top - 4, at)]
   })
@@ -192,15 +192,37 @@ function* loopedScarf({ neck, front, wall, low }, cloth, spent) {
 }
 
 /** Long hair lies over the scarf instead of through it. */
-function* overScarf(hair, mm, { axis, at, deep, tall }, spent) {
+function* overScarf(hair, mm, { axis, at, deep, tall }, spent, tail) {
   const { position } = hair.geometry.attributes
-  for (let i = 0; i < position.count; i++) {
-    if (!(i & 63) && spent()) yield
+  // Loose strands slide radially. For a tied strand return the required
+  // backward travel instead, so that its whole cross-section can move.
+  const fit = (i, tied) => {
     const x = position.getX(i)/mm, y = position.getY(i)/mm, z = position.getZ(i)/mm - axis.z, r = hypot(x, z), [c, h] = at(atan2(x, z)), up = y - h
-    if (up > 110 || up < -170 || r < c - deep - 14) continue
+    if (up > 110 || up < -170 || (!tied && r < c - deep - 14)) return 0
     const inside = abs(up) < tall*1.1 ? sqrt(max(0, 1 - (up/tall/1.1)**2)) : 0, bulge = max(inside, 1 - (up > 0 ? ease(up, 10, 110) : ease(-up, 10, 170)))
     const least = c + (deep + 5)*(2*bulge - 1)
-    if (r < least) position.setXYZ(i, x*least/r*mm, y*mm, (axis.z + z*least/r)*mm)
+    if (r >= least) return 0
+    if (tied) return z + sqrt(least*least - x*x)
+    position.setXYZ(i, x*least/r*mm, y*mm, (axis.z + z*least/r)*mm)
+  }
+  const first = tail?.[0][0], last = tail?.at(-1).at(-1)
+  for (let i = 0; i < position.count; i++) {
+    if (!(i & 63) && spent()) yield
+    if (!tail || i < first || i > last) fit(i, false)
+  }
+  // The tail hangs down the back. Translate each ring by the distance
+  // its innermost point needs to travel, keeping the ring round.
+  let shift = 0, lastY = 0, length = 0
+  if (tail) for (const ring of tail) {
+    if (spent()) yield
+    const y = position.getY(ring[0])
+    // Keep the root in the hair band and bend away over the first 50 mm.
+    if (lastY) length += abs(y - lastY)
+    const bend = ease(length, 0, 50*mm)
+    // Below the loop the tail falls past the collar before returning to the back.
+    shift = max(shift - .15*abs(y - lastY), ...ring.map(i => fit(i, true)*mm*bend))
+    lastY = y
+    if (shift) for (const i of ring) position.setZ(i, position.getZ(i) - shift)
   }
   position.needsUpdate = true
 }
@@ -208,8 +230,8 @@ function* overScarf(hair, mm, { axis, at, deep, tall }, spent) {
 // The front of the clothes at a place, or `otherwise` where there are none.
 const lying = front => (x, y, otherwise = -Infinity) => { const z = front(x, y); return Number.isFinite(z) ? z : otherwise }
 
-/** Puts a tie and a scarf on a dressed person from people.js before it takes its pose. dyes holds their two colours. */
-export function* dressNeck(root, mesh, o, dyes, follow, spent) {
+/** Puts a tie and a scarf on a dressed person from people.js before it takes its pose. dyes holds their colours, `accent` for a pattern on the tie and `knot` for the middle of a bow. */
+export function* dressNeck(root, mesh, o, dyes, follow, spent, tail) {
   const mm = o.height/1750, low = o.detail === 'low', shirt = root.getObjectByName('Shirt'), collar = root.getObjectByName('Tailoring')
   const scaled = piece => vertices(piece).map(p => p.divideScalar(mm)), points = scaled(shirt), index = [...shirt.geometry.index.array]
   const neck = neckOf(index, points), throat = neck.filter(p => p.z > 0).reduce((a, b) => abs(b.x) < abs(a.x) ? b : a)
@@ -226,16 +248,20 @@ export function* dressNeck(root, mesh, o, dyes, follow, spent) {
     if (name === 'Tie') follow?.(piece, cloth.anchors.map(p => p.clone().multiplyScalar(mm)))
   }
   if (o.tie !== 'none') {
-    const cloth = new Cloth(), front = lying(frontAt(drawn, worn, o.tie === 'bow' ? 70 : 40)), twill = (u, v) => .95 + .05*sin(tau*16*(u - v))
+    const cloth = new Cloth(), knot = o.tie === 'bow' && dyes.knot ? new Cloth() : undefined, front = lying(frontAt(drawn, worn, o.tie === 'bow' ? 70 : 40)), twill = (u, v) => .95 + .05*sin(tau*16*(u - v))
     // Under a closed zip jacket the blade ends just inside the zip opening so it cannot poke through the chest.
     const lowY = min(...points.map(p => p.y))
-    const stopAt = o.jacket === 'zip' ? mix(throat.y, lowY, .16) - 10 : undefined
-    yield* (o.tie === 'bow' ? bowTie : longTie)({ throat, front, low, stopAt }, cloth, spent)
+    const tucked = !!root.getObjectByName('Waistcoat')
+    const stopAt = o.jacket === 'zip' ? mix(throat.y, lowY, .16) - 10 : tucked ? mix(throat.y, lowY, .39) - 16 : undefined
+    yield* (o.tie === 'bow' ? bowTie : longTie)({ throat, front, low, stopAt, tucked, knot }, cloth, spent)
     if (spent()) yield
-    yield* put('Tie', cloth, woven('silk ' + o.tiePattern, dyes.tie, 24, (u, v) => [silk[o.tiePattern](u, v), twill(u, v)]), { name: 'silk', roughness: .5 })
+    yield* put('Tie', cloth, woven('silk ' + o.tiePattern, dyes.tie, 24, (u, v) => [silk[o.tiePattern](u, v), twill(u, v)], dyes.accent), { name: 'silk', roughness: .5 })
+    if (knot) yield* put('Knot', knot, woven('silk knot', dyes.knot, 24, (u, v) => [0, twill(u, v)]), { name: 'silk', roughness: .5 })
     // A scarf lies over the tie.
-    for (const i of cloth.index) drawn.push(i + worn.length)
-    for (let i = 0; i < cloth.position.length; i += 3) worn.push(new Vector3().fromArray(cloth.position, i).multiplyScalar(1000))
+    for (const piece of knot ? [cloth, knot] : [cloth]) {
+      for (const i of piece.index) drawn.push(i + worn.length)
+      for (let i = 0; i < piece.position.length; i += 3) worn.push(new Vector3().fromArray(piece.position, i).multiplyScalar(1000))
+    }
   }
   if (o.scarf !== 'none') {
     // It lies over a jacket too.
@@ -249,6 +275,6 @@ export function* dressNeck(root, mesh, o, dyes, follow, spent) {
     }
     const loop = yield* loopedScarf({ neck, front: lying(frontAt(drawn, worn, 125)), wall, low }, cloth, spent), hair = root.getObjectByName('Hair')
     yield* put('Scarf', cloth, woven('wool ' + o.scarfPattern, dyes.scarf, 72, (u, v) => [wool[o.scarfPattern](u, v), .84 + .16*abs(sin(PI*12*u)) - .05*cos(tau*18*v)]), { name: 'wool', roughness: .95 })
-    if (hair) yield* overScarf(hair, mm, loop, spent)
+    if (hair) yield* overScarf(hair, mm, loop, spent, tail)
   }
 }

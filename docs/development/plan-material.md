@@ -296,7 +296,7 @@ material/              screenshots of our choices in Peab's option portal (local
   docs/symfonisk-bokhylla-staende.jpg); an oak hook rail with five black hooks on the Klk's outside facing the room door (its west wall in the alcove
   by the door, #329, `HOOKS`, `src/hooks.js`): a sage waffle dressing gown and a navy hoodie (hung by its hood), three hooks empty,
   clear of the switch · Sovrum 3 (second right) Livia & Tuva, bunk (unicorn sheets), an IKEA ALEX desk under the window
-  with crafts and a kids' chair (#92), grey lace curtains wanted at the window
+  with crafts and a kids' chair (#92), see-through grey lace curtains with roses on a black rod (#3522)
   ([photo](../gardin-spets-gra-sovrum3.jpg), cropped, with the view outside covered), an IKEA KULLEN chest wanted by the daybed's pillow
   ([pictures](../kullen-byra-vit-35x49.jpg), 80309241; SOURCED: 35 wide × 40 deep × 49 cm high, drawers 30 × 34 cm inside), a birch hook rail with white hooks on wardrobe G's end by the door: a pink zip hoodie and a rainbow
   tote, two hooks empty (#330, `KID_HOOKS`), a round dusty-pink short-pile rug Ø 160 (guess) out in the room under the bunk's ladder (#318)

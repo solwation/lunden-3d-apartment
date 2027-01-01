@@ -329,12 +329,17 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 // src/realism-foundry-3d/materials.js
 import { Float32BufferAttribute as Float32BufferAttribute2, MeshStandardMaterial as MeshStandardMaterial3, MeshPhysicalMaterial as MeshPhysicalMaterial3 } from "three";
 
+// src/realism-foundry-3d/metalwork.js
+import { BufferGeometry as BufferGeometry2, Float32BufferAttribute as Float32BufferAttribute3, LatheGeometry, Vector2 } from "three";
+var TAU = 2 * Math.PI;
+var TEETH = { pitch: 4e-3, out: 9e-4, in: 12e-4, play: 2e-4, lean: Math.PI / 9 };
+
 // src/realism-foundry-3d/lamp.js
 function emission(levels, width = 1) {
   const pixels = [];
   for (const level of levels) {
-    const c = Math.round(255 * new THREE3.Color().setScalar(level).convertLinearToSRGB().r);
-    pixels.push(c, c, c, 255);
+    const [red, green, blue, alpha = 1] = level.length ? level : [level, level, level];
+    pixels.push(...new THREE3.Color(red, green, blue).convertLinearToSRGB().toArray().map((c) => Math.round(255 * c)), Math.round(255 * alpha));
   }
   return Object.assign(new THREE3.DataTexture(new Uint8Array(pixels), width, levels.length / width), {
     colorSpace: THREE3.SRGBColorSpace,
@@ -353,18 +358,51 @@ function diffuser(colour, glow, strength, tint, emissiveMap) {
     emissiveMap
   });
 }
-function candleFlame(sides, colour, glow) {
-  const shape = new THREE3.SphereGeometry(7e-3, sides / 2, sides / 4).scale(1, 2.3, 1).translate(0, 0.013, 0);
+function lit(mesh, edge, core = 0, soft = false) {
+  const { material: material2 } = mesh;
+  material2.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+      float facing = saturate(abs(dot(normal, isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition))));
+      totalEmissiveRadiance *= mix(${edge.toFixed(3)}, 1., facing) + ${core.toFixed(3)} * pow(facing, 14.);
+      ${soft ? "diffuseColor.a *= smoothstep(.05, .75, facing);" : ""}`);
+  };
+  material2.customProgramCacheKey = () => ["lamp", edge, core, soft].join();
+  return mesh;
+}
+var FLAME = [[0.01, 0.06, 0.9, 0.4], [0.12, 0.14, 0.6, 0.5], [0.8, 0.6, 0.35, 0.8], [1, 1, 1, 0.95], [1, 0.92, 0.8, 0.9], [0.9, 0.66, 0.4, 0.75], [0.6, 0.3, 0.12, 0.45], [0.3, 0.1, 0.02, 0.1]];
+function candleFlame(sides, colour, glow, layered = false) {
+  const shape = new THREE3.SphereGeometry(7e-3, sides / 2, sides / (layered ? 2 : 4)).scale(1, 2.3, 1).translate(0, 0.013, 0);
   const { position, uv } = shape.attributes;
   for (let i = 0; i < position.count; i++) {
     const taper = 1 - uv.getY(i) ** 2;
     position.setX(i, position.getX(i) * taper);
     position.setZ(i, position.getZ(i) * taper);
   }
-  const fire = diffuser(colour, glow, 6, 11090697, emission([0.04, 0.33, 0.85, 1, 0.86, 0.51, 0.28, 0.12]));
-  const flame = new THREE3.Mesh(shape, fire);
+  if (layered) {
+    shape.computeVertexNormals();
+    const { normal } = shape.attributes;
+    for (let i = 0; i < normal.count; i++) if (!normal.getX(i) && !normal.getY(i) && !normal.getZ(i)) normal.setY(i, Math.sign(position.getY(i) - 0.01));
+  }
+  const map = emission(layered ? FLAME : FLAME.map((level) => level.slice(0, 3)));
+  const flame = new THREE3.Mesh(shape, diffuser(colour, glow, layered ? 3.5 : 6, 11090697, map));
   flame.name = "Flame";
-  return flame;
+  if (!layered) return flame;
+  const veil = { transparent: true, depthWrite: false, map };
+  Object.assign(flame.material, veil);
+  const core = new THREE3.Mesh(shape, new THREE3.MeshStandardMaterial({
+    name: "Hot core",
+    color: 1707780,
+    emissive: 16772254,
+    emissiveIntensity: 7 * glow,
+    emissiveMap: map,
+    ...veil
+  }));
+  core.name = "Core";
+  core.scale.set(0.6, 0.74, 0.6);
+  core.position.y = 3e-3;
+  core.renderOrder = 1;
+  flame.add(lit(core, 0.5, 0, true));
+  return lit(flame, 0.6, 0, true);
 }
 
 // src/realism-foundry-3d/winter-tree.js
@@ -743,21 +781,9 @@ var Decor = class extends DecorBatch {
       this.random();
       return;
     }
-    const flame = candleFlame(this.compact ? 16 : 32, 16757863, 1);
+    const flame = candleFlame(this.compact ? 16 : 32, 16757863, 1, !this.compact);
     flame.name = "Flame " + (this.emitters.length + 1);
-    if (!this.compact) {
-      Object.assign(flame.material, { transparent: true, opacity: 0.48, depthWrite: false });
-      flame.material.emissive.set(16742414);
-      const core = new THREE5.Mesh(flame.geometry, new THREE5.MeshStandardMaterial({
-        name: "Hot core",
-        color: 16763473,
-        emissive: 16772254,
-        emissiveIntensity: 7
-      }));
-      core.name = "Core " + (this.emitters.length + 1);
-      core.scale.set(0.55, 0.74, 0.55);
-      flame.add(core);
-    }
+    if (!this.compact) flame.children[0].name = "Core " + (this.emitters.length + 1);
     flame.position.copy(at);
     if (this.frame) flame.scale.setFromMatrixScale(this.frame);
     this.root.add(flame);
@@ -780,6 +806,9 @@ var Decor = class extends DecorBatch {
       const bulb = new THREE5.SphereGeometry((this.compact ? 0.012 : 95e-4) * this.bulbSizes[i], this.compact ? 5 : 8, this.compact ? 3 : 5);
       this.place(bulb.translate(p.x, p.y, p.z), groups.get(row), 6706505);
     });
+    if (this.wax?.emissiveMap && !this.externalLights && !this.emitters.some((e) => e.material === this.wax)) {
+      this.emitters.push({ material: this.wax, colour: this.wax.emissive.clone(), strength: this.wax.emissiveIntensity, y: null, flame: null, phase: 0, speed: 0 });
+    }
     for (const [material2, parts] of this.parts) {
       const mesh = new THREE5.Mesh(mergeGeometries2(parts), material2);
       mesh.name = material2.name;
@@ -871,7 +900,11 @@ function bow(decor, x, y, z, size = 1) {
     0.03 * size
   );
 }
-function candle(decor, x, base2, radius, height2, wick, lit, phase) {
+function waxGlow() {
+  const map = new THREE5.DataTexture(Uint8Array.from({ length: 32 }, (_, i) => i % 4 === 3 ? 255 : 255 * Math.floor(i / 4) / 7), 1, 8);
+  return Object.assign(map, { magFilter: THREE5.LinearFilter, minFilter: THREE5.LinearFilter, needsUpdate: true });
+}
+function candle(decor, x, base2, radius, height2, wick, lit2, phase) {
   decor.wax ??= new THREE5.MeshPhysicalMaterial({
     name: "Wax",
     vertexColors: true,
@@ -882,7 +915,7 @@ function candle(decor, x, base2, radius, height2, wick, lit, phase) {
     attenuationColor: 16767892,
     attenuationDistance: 0.022
   });
-  const depth = lit ? 4e-3 : 1e-3;
+  const depth = lit2 ? 4e-3 : 1e-3;
   const rim = [
     [0, 0],
     [0.98, 0],
@@ -899,7 +932,7 @@ function candle(decor, x, base2, radius, height2, wick, lit, phase) {
   const p = shape.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const a = Math.atan2(p.getX(i), p.getZ(i)) + phase;
-    const fall = lit ? 12e-4 + 7e-4 * Math.sin(3 * a) + 5e-4 * Math.cos(5 * a) : 2e-4;
+    const fall = lit2 ? 12e-4 + 7e-4 * Math.sin(3 * a) + 5e-4 * Math.cos(5 * a) : 2e-4;
     if (i % rim.length >= 4 && i % rim.length <= 7) p.setY(i, p.getY(i) - fall);
   }
   decor.place(
@@ -908,11 +941,19 @@ function candle(decor, x, base2, radius, height2, wick, lit, phase) {
     16773326,
     (p2) => 0.88 + 0.12 * Math.max(0, (p2.y - base2) / height2) ** 4
   );
-  const bottom = base2 + height2 - depth - 5e-4;
-  const thread = new THREE5.CylinderGeometry(6e-4, 8e-4, wick - bottom, 8);
-  decor.place(thread.translate(x, (wick + bottom) / 2, 0), decor.ceramic, lit ? 2365460 : 9466963);
+  if (!decor.externalLights) {
+    const uv = new THREE5.Float32BufferAttribute(new Float32Array(2 * p.count), 2);
+    for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5, lit2 ? Math.max(0, 1 - (base2 + height2 - p.getY(i)) / 0.024) ** 2 : 0);
+    shape.setAttribute("uv", uv);
+    decor.wax.emissiveMap ??= waxGlow();
+    decor.wax.emissive.set(16751152);
+    decor.wax.emissiveIntensity = 0.55;
+  }
+  const bottom = base2 + height2 - depth - 5e-4, top = wick + (lit2 ? 45e-4 : 0);
+  const thread = new THREE5.CylinderGeometry(5e-4, 8e-4, top - bottom, 8);
+  decor.place(thread.translate(x, (top + bottom) / 2, 0), decor.ceramic, lit2 ? 2365460 : 9466963);
 }
-function candlestick(decor, lit) {
+function candlestick(decor, lit2) {
   const { compact } = decor, apart = 0.054, around = compact ? 6 : 32;
   const at = (k) => (k - 1.5) * apart;
   decor.place(new THREE5.BoxGeometry(0.226, 0.014, 0.06).translate(0, 0.012, 0), decor.brass, 11764286);
@@ -937,13 +978,13 @@ function candlestick(decor, lit) {
     decor.place(berry.translate(x, moss(x, z) + 2e-3, z), decor.ceramic, 11539232);
   }
   for (let k = 0; k < 4; k++) {
-    const tall = 0.15 - 0.024 * Math.max(0, lit - k);
+    const tall = 0.15 - 0.024 * Math.max(0, lit2 - k);
     decor.place(new THREE5.CylinderGeometry(0.0135, 0.014, 0.022, around).translate(at(k), 0.034, 0), decor.brass, 13212236);
     if (compact) {
-      decor.place(new THREE5.LatheGeometry([[0, 0], [0.0105, 0], [0.0105, tall - 3e-3], [9e-3, tall], [4e-3, tall - (k < lit ? 3e-3 : 0)], [0, tall - (k < lit ? 3e-3 : 0)]].map(([r, h]) => new THREE5.Vector2(r, h)), around).translate(at(k), 0.035, 0), decor.ceramic, 15985366);
-      decor.place(new THREE5.CylinderGeometry(9e-4, 9e-4, 0.011, 4).translate(at(k), 0.04 + tall, 0), decor.ceramic, k < lit ? 2103830 : 15327436);
-    } else candle(decor, at(k), 0.035, 0.0105, tall, 0.043 + tall, k < lit, k);
-    if (k < lit) decor.flame(new THREE5.Vector3(at(k), 0.043 + tall, 0));
+      decor.place(new THREE5.LatheGeometry([[0, 0], [0.0105, 0], [0.0105, tall - 3e-3], [9e-3, tall], [4e-3, tall - (k < lit2 ? 3e-3 : 0)], [0, tall - (k < lit2 ? 3e-3 : 0)]].map(([r, h]) => new THREE5.Vector2(r, h)), around).translate(at(k), 0.035, 0), decor.ceramic, 15985366);
+      decor.place(new THREE5.CylinderGeometry(9e-4, 9e-4, 0.011, 4).translate(at(k), 0.04 + tall, 0), decor.ceramic, k < lit2 ? 2103830 : 15327436);
+    } else candle(decor, at(k), 0.035, 0.0105, tall, 0.043 + tall, k < lit2, k);
+    if (k < lit2) decor.flame(new THREE5.Vector3(at(k), 0.043 + tall, 0));
   }
 }
 function paintedStep(decor, x, h) {
@@ -1060,17 +1101,17 @@ function winter({
   finish = "mixed",
   detail = "high",
   lights = "twinkle",
-  lit = 4,
+  lit: lit2 = 4,
   sag = 0.07,
   bays = 2
 } = {}, { points, reducedMotion = false } = {}) {
   if (!Object.hasOwn(pieces, piece)) throw RangeError("Check winter decoration");
   const decor = createDecor(seed, detail, ribbon, finish, lights);
-  if (![size, sag].every(Number.isFinite) || size < 0.5 || size > 2 || sag < 0 || sag > 0.25 || ![lit, bays].every(Number.isInteger) || lit < 0 || lit > 4 || bays < 1 || bays > 4) throw RangeError("Check size, candles and bays");
+  if (![size, sag].every(Number.isFinite) || size < 0.5 || size > 2 || sag < 0 || sag > 0.25 || ![lit2, bays].every(Number.isInteger) || lit2 < 0 || lit2 > 4 || bays < 1 || bays > 4) throw RangeError("Check size, candles and bays");
   const strand = piece === "garland" || piece === "lights";
   if (points !== void 0 && !strand) throw RangeError("Points require a garland or lights");
   const supports = strand ? supportsFor(points, bays) : [];
-  pieces[piece](decor, { supports, sag, lit });
+  pieces[piece](decor, { supports, sag, lit: lit2 });
   const twinkle = finishDecor(decor, lights, reducedMotion, size);
   const root = new THREE5.Group();
   root.name = "Winter " + piece;
@@ -1135,13 +1176,13 @@ function winterParts({
     if (built) throw Error("Winter decorations already built");
   }
   return {
-    place(piece, at, { yaw = 0, size = 1, lit = 4 } = {}) {
+    place(piece, at, { yaw = 0, size = 1, lit: lit2 = 4 } = {}) {
       open();
       if (!Object.hasOwn(pieces, piece) || piece === "garland" || piece === "lights") throw RangeError("Check mounted piece");
-      if (!Number.isFinite(yaw) || !Number.isFinite(size) || size <= 0 || !Number.isInteger(lit) || lit < 0 || lit > 4) throw RangeError("Check placement");
+      if (!Number.isFinite(yaw) || !Number.isFinite(size) || size <= 0 || !Number.isInteger(lit2) || lit2 < 0 || lit2 > 4) throw RangeError("Check placement");
       const origin = pointAt(at);
       decor.frame = new THREE5.Matrix4().makeRotationY(yaw).scale(new THREE5.Vector3().setScalar(size)).setPosition(origin);
-      pieces[piece](decor, { lit });
+      pieces[piece](decor, { lit: lit2 });
       decor.frame = null;
       anchors.push(origin);
     },

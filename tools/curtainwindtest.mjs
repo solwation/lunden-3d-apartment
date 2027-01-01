@@ -48,3 +48,20 @@ test('patch: cloth and depth materials get the same offset, uniforms bound, vert
     assert.ok(vertexCompileSlack(m) >= C.amp && m.customProgramCacheKey().includes('curtain-wind'));
   }
 });
+
+test('#3522: the lace hangs in its own room, drawn or not, where the culling looks for it', async () => {
+  const { Curtain } = await import('../src/curtains.js'), { CURTAINS, LEVELS } = await import('../src/config.js');
+  const spec = CURTAINS.find((c) => c.lace), c = new Curtain(spec, 0, new T.Group()), p = new T.Vector3();
+  const floor = LEVELS[spec.level].floor;
+  for (const t of [0, 1]) {
+    c.set(t);
+    for (const { mesh: { geometry: g } } of Object.values(c.ends).map((e) => e.panel ?? e).concat(c.panels.map((e) => e.panel ?? e)).filter((e) => e.mesh)) {
+      const at = g.attributes.position;
+      for (let i = 0; i < at.count; i++) {
+        p.fromBufferAttribute(at, i);
+        assert.ok(g.boundingSphere.distanceToPoint(p) < 1e-6 && g.boundingBox.distanceToPoint(p) < 1e-6, `${p.toArray()} outside`);
+        assert.ok(p.y > floor && p.x > spec.rail[0] - 0.05 && p.x < spec.rail[1] + 0.05);
+      }
+    }
+  }
+});

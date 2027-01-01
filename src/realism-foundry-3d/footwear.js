@@ -409,7 +409,8 @@ function shoeOn(shape, wear, simple) {
   /** The foot goes inside the upper: its sides and toes `clear` inside the shoe's (which hides them),
    * the more the lower they are. */
   function tuckFoot(position) {
-    const clear = simple ? 6 : 3.5
+    // Coarse panels need the full 6 mm of clearance even on short lasts.
+    const clear = simple ? 6 / wear.lastScale : 3.5
     shape.ids.forEach((i, k) => {
       const [share, side, up] = shape.points[k], base = insole(shareOf(share)), over = up - base, s = Math.min(0.97, Math.max(0.03, shareOf(share) - leaning(shareOf(share), over)))
       const from = side - middle(s), way = Math.sign(from) || 1
@@ -444,12 +445,16 @@ const finishes = {
 export const shoeStyles = ['classic', ...Object.keys(finishes)]
 
 /** Fit the uppers and soles to the bare foot. All joints are in metres, points in body space. */
-export function* fitShoes(o, upper, points, parts, scale, joints, number, spent) {
+export function* fitShoes(o, upper, points, parts, scale, joints, number, spent, lastScale = 1) {
+  // Fit in the last's millimetres so the heel, vamp and ankle clearances
+  // shrink with a child's foot. Convert back for the mesh and toe joints.
+  const mm = 1000/lastScale
+  scale /= lastScale
   const { first, count, index } = parts.find(p => p.name === 'feet')
   const s = { count, position: Float32Array.from(points.subarray(3*first, 3*(first + count)), v => v*scale) }
   const shapes = readFeet(s)
-  const sides = ['left', 'right'], ankles = sides.map(side => joints[number(side + 'Foot')].map(v => v*1000))
-  const wear = { kind: o.shoeStyle, upper, ...finishes[o.shoeStyle] }, simple = o.shoeDetail === 'low'
+  const sides = ['left', 'right'], ankles = sides.map(side => joints[number(side + 'Foot')].map(v => v*mm))
+  const wear = { kind: o.shoeStyle, upper, lastScale, ...finishes[o.shoeStyle] }, simple = o.shoeDetail === 'low'
   const rise = wear.kind === 'heels' ? o.heelRise : 0
   if (spent()) yield
   fitFeet(s, shapes, ankles, o)
@@ -485,9 +490,9 @@ export function* fitShoes(o, upper, points, parts, scale, joints, number, spent)
     const side = sides[f], ankle = joints[number(side + 'Foot')], toes = joints[number(side + 'Toes')]
     ankle[1] += rise
     const ball = shape.raised?.ball ?? shape.heel + BALL*(shape.toe - shape.heel)
-    const forward = ball - (ankle[0]*1000 - shape.middle[0])*shape.along[0] - (ankle[2]*1000 - shape.middle[1])*shape.along[1]
-    toes[0] = ankle[0] + shape.along[0]*forward/1000
-    toes[2] = ankle[2] + shape.along[1]*forward/1000
+    const forward = ball - (ankles[f][0] - shape.middle[0])*shape.along[0] - (ankles[f][2] - shape.middle[1])*shape.along[1]
+    toes[0] = ankle[0] + shape.along[0]*forward/mm
+    toes[2] = ankle[2] + shape.along[1]*forward/mm
   }
   // Suppress triangles inside the last, without changing the source cut or its skin weights.
   const visible = []
@@ -503,7 +508,7 @@ export function* fitShoes(o, upper, points, parts, scale, joints, number, spent)
         const toe = Math.round(255*smoothstep((d-shape.heel)/(shape.toe-shape.heel), .62, .82))
         const foot = number(sides[f] + 'Foot'), toes = number(sides[f] + 'Toes')
         return [[toe === 255 ? 0 : foot, toe ? toes : 0, 0, 0], [255 - toe, toe, 0, 0]]
-      }, 1)
+      }, lastScale)
     }
   }
   return { visible, draw }

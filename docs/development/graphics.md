@@ -844,6 +844,10 @@ src/curtains.js        Sovrum 1's curtains (#342, CURTAINS): two floor-length te
                        CURTAINS.panels defines each closed span and parking side; cover sums the window overlap.
                        #464: kitchen valance is one short panel (hem 2.45 m), initially spread along the existing rail, dim 0.03.
                        #468: every rail spans the room's side-wall faces (CURTAINS.rail, plan.json); kitchen cloth spans the full width too. #566 gives the living room its own dense dark-green IKEA leaf print on white (IMG_0571); kitchen fabric stays unchanged.
+                       #3522: Livia's (Sovrum 3) are see-through grey lace on a black rod, Foundry's `curtain` (src/foundry-curtain.js) laid by
+                       `LacePanel` into the same Panel interface: `CURTAINS.lace` = cloth, colour, rod, sweep and the thread share that stops
+                       the sun. `lay` measures its bounds in the panel's own axes, so LacePanel puts the room's fixed ones back (else the
+                       culling drops the cloth near the window). A textile choice recolours the lace; low-memory mode gets the small texture.
                        Its '-valance' state id avoids inheriting the removed long curtains' position; subsequent positions save normally.
 src/lights.js #604     the mains (`setSupply`, 0 … 1, from power.js): every glow, pool light (not a `fire` lamp: the grill) and wash
                        × supply; `room.on` / small lamps' on are kept through a cut; `roomLit` false; `FloorLamp.glow` = k × supply (the tree)

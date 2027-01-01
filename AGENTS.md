@@ -114,6 +114,9 @@ Retain private measurements, scene bindings, textures and gameplay in this host.
   with `bash tools/build-loft-bed.sh --check`. Trace `src/loftbed.js`, `src/bedcare.js`
   and `src/materialcatalog.js`. Repeat the saved-variant, cup, bedding and room
   checks in [the verification notes](docs/verification/3451/README.md).
+- For `curtain` (#3522), trace `LacePanel` in `src/curtains.js` and `CURTAINS` in `src/config.js`. Rebuild with
+  `bash tools/build-curtain.sh`, run `node --test tools/curtainwindtest.mjs` and repeat the
+  [room views](docs/verification/3522/README.md), close to the window too.
 - For `winter` (#3444), trace `src/xmastree.js`, `src/christmas.js` and
   `tools/unreal-engine/export-instances.js`. Run `bash tools/build-winter.sh`, then
   `node --test tools/xmastreetest.mjs` and `tools/christmastest.html`. If the crown changed,

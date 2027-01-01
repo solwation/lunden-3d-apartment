@@ -49,8 +49,8 @@
   {
    "id": "f-curtain-bedroom3",
    "level": 1,
-   "railY": 5.61,
-   "drop": 2.345,
+   "railY": 5.62,
+   "drop": 2.355,
    "room": 1,
    "openings": [
     "window_l1_x179_z7"

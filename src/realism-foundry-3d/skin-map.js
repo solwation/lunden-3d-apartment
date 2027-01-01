@@ -51,7 +51,7 @@ const folds = [
 export function skinMap(options) { return drain(skinMapSteps(options)) }
 
 /** The same map in steps. It yields wherever `spent()` is true. */
-export function* skinMapSteps(options = {}, spent = never) {
+export function* skinMapSteps(options = {}, spent = never, relief) {
   const o = Object.fromEntries(Object.entries(skinRanges).map(([key, [,, value]]) => [key, value])), size = options.size ?? 512
   for (const [key, value] of Object.entries(options)) {
     if (key === 'size') { if (![64, 128, 256, 512, 1024].includes(value)) throw RangeError('Expected size 64, 128, 256, 512 or 1024'); continue }
@@ -85,6 +85,8 @@ export function* skinMapSteps(options = {}, spent = never) {
   }
   // Age spots, mostly at the temples and high on the cheeks.
   for (let i = 0, n = Math.round(26*ease(old, .45, 1)); i < n; i++) { const s = draw(i, 31) < .5 ? -1 : 1; spot(s*(44 + 40*draw(i, 32)), -34 + 88*draw(i, 33), 1.4 + 2.8*draw(i, 34)**2, .08 + .10*draw(i, 35), dark, .8, .7 + .6*draw(i, 36)) }
+  // Pigment variations like freckles must not leave dents in the skin.
+  const pigment = relief && dark.slice()
   // Lines, each a little uneven and never the same on both sides.
   for (const [f, { at, deep, wide, from: begins }] of folds.entries()) {
     const grown = ease(old, begins, begins + .55)
@@ -108,9 +110,11 @@ export function* skinMapSteps(options = {}, spent = never) {
     const rim = ease(round - abs(a), 0, .3)*ease(y, from, from + 22)*ease(to - y, 0, 24)
     if (!rim) { data.set([plain, plain, plain, 255], 4*k); continue }
     // Pores are largest on the nose and the cheeks beside it, and gone on the lips.
-    const large = .45 + .55*exp(-((ax/34)**2) - ((y + 28)/26)**2), mouth = exp(-((ax/25)**4) - ((y + 66)/9)**4)
+    const large = .45 + .55*exp(-((ax/34)**2) - ((y + 28)/26)**2), mouth = exp(-((ax/25)**4) - ((y + 72)/10)**4)
     const pore = noise(p[0]*1.25 + shift[0], p[1]*1.25, p[2]*1.25 + shift[1]), fine = noise(p[0]*.55 + shift[1], p[1]*.55, p[2]*.55), crease = noise(p[0]*.9 + 3*noise(p[0]*.2, y*.2, shift[2]), p[1]*.35, shift[2])
     let d = dark[k] + o.pores*large*(1 - mouth)*(.16*Math.max(0, pore - .12) + .03*fine) + .05*old*Math.max(0, crease)*(1 - mouth)
+    // A depression map for the close view. Preserve pores between the lines.
+    if (relief) relief[k] = rim*(d - pigment[k] + .18*o.pores*large*(1 - mouth)*pore + .05*old*crease)
     // The lips have fine upright furrows.
     d += mouth*.16*Math.max(0, noise(p[0]*.9 + shift[0], y*.10, 5))
     const patch = o.blotches*(.6*noise(p[0]*.055 + shift[0], y*.055, p[2]*.055 + shift[2]) + .4*noise(p[0]*.13, y*.13 + shift[1], p[2]*.13)), under = .10*exp(-(((ax - 30)/14)**2) - ((y + 13)/7)**2)*(.6 + .6*old)

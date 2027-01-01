@@ -64,7 +64,7 @@ export function armOf(ring, skin, { elbow, wrist, bones: [upper, lower] }, mm) {
   const rim = ring.map(p => { const f = frame(max(0, p.clone().sub(top).dot(first))), q = p.clone().sub(f.at); return [q.dot(f.across), q.dot(f.ahead)] })
   // The rim is cut at a slant. The first straight row lies below all of it.
   const from = max(...ring.map(p => p.clone().sub(top).dot(first)))
-  const row = (s, room, straight = 0, extra = 0) => {
+  const row = (s, room, straight = 0, extra = 0, crease = false) => {
     const f = frame(s), slab = []
     for (const p of near) {
       const q = p.clone().sub(f.at)
@@ -73,8 +73,13 @@ export function armOf(ring, skin, { elbow, wrist, bones: [upper, lower] }, mm) {
     const [x, z] = [0, 1].map(k => { const v = slab.map(p => p[k]), a = min(...v), b = max(...v); return [(a + b)/2, (b - a)/2] })
     const share = round(255*ease(s, bend - 42*mm, bend + 42*mm)), tie = share === 255 ? [[lower, 0, 0, 0], [255, 0, 0, 0]] : share ? [[lower, upper, 0, 0], [share, 255 - share, 0, 0]] : [[upper, 0, 0, 0], [255, 0, 0, 0]]
     return angles.map((a, i) => {
-      const [p, q] = rim[i], far = 1 + extra/hypot(p, q)
-      return [f.at.clone().addScaledVector(f.across, mix(x[0] + (x[1] + room)*sin(a), p*far, straight)).addScaledVector(f.ahead, mix(z[0] + (z[1] + room)*cos(a), q*far, straight)), tie]
+      // Two oblique rolls across the inside of the elbow. Both run
+      // through the rows bound to both bones, so they close on a bend.
+      const d = (s - bend)/mm + 18*sin(a)*side
+      const ridge = offset => Math.exp(-(((d - offset)/17)**2))
+      const roll = crease ? mm*(.55 - .45*cos(a))*(4*ridge(-28) + 3*ridge(26) - 3*ridge(0)) : 0
+      const [p, q] = rim[i], far = 1 + (extra + roll)/hypot(p, q)
+      return [f.at.clone().addScaledVector(f.across, mix(x[0] + (x[1] + room + roll)*sin(a), p*far, straight)).addScaledVector(f.ahead, mix(z[0] + (z[1] + room + roll)*cos(a), q*far, straight)), tie]
     })
   }
   return { bend, length, from, row }
@@ -87,14 +92,14 @@ export function* sleeve(cut, rim, arm, { room, extra = 0, short, cuff, tone, low
   const spaced = (a, b) => Array.from({ length: count }, (_, i) => a + (b - a)*i/count), folds = fold.map(d => arm.bend + d*mm).filter(s => s > start + 9*mm)
   // The elbow can lie just below the cut, so there may be no room for rows above its folds.
   const rows = [...folds[0] - start > 40*mm ? spaced(start, folds[0]) : [start], ...folds, ...spaced(folds.at(-1), band).slice(1)]
-    .map(s => [s, room, tone, 1 - ease(s, start, arm.bend + 90*mm)])
+    .map(s => [s, room, tone, 1 - ease(s, start, arm.bend + 36*mm)])
   // The cuff stands proud or draws the cloth in, turns at its edge and goes on inside.
   rows.push([band, room, tone*.8], [band + 1.5*mm, room + cuff.proud, tone*cuff.tone], [end - 1.5*mm, room + cuff.proud, tone*cuff.tone],
     [end, room + cuff.proud - 1.2, tone*cuff.tone*.8], [end - 1*mm, room + cuff.proud - 3, tone*.5], [end - 22*mm, room + cuff.proud - 3.5, tone*.4])
   let last = rim
   for (const [s, out, shade, straight] of low ? rows.filter((_, i) => i !== rows.length - 5 && i !== rows.length - 3) : rows) {
     if (spent()) yield
-    const next = arm.row(s, max(1, out)*mm, straight, extra*mm).map(([p, tie]) => cut.add(p, cut.dye ? cut.dye.clone().multiplyScalar(shade) : shade, tie))
+    const next = arm.row(s, max(1, out)*mm, straight, extra*mm, s < band).map(([p, tie]) => cut.add(p, cut.dye ? cut.dye.clone().multiplyScalar(shade) : shade, tie))
     cut.join(last, next)
     last = next
   }
@@ -167,6 +172,44 @@ export function frontOf(kind, { neck, hem }, mm) {
   const width = kind === 'blazer' ? stops([[centre.y + 40*mm, side], [throat, side*.97], [close, 46*mm], [low - 30*mm, 74*mm]])
     : stops([[centre.y + 40*mm, 40*mm], [throat, 30*mm], [close, 0], [low - 30*mm, 0]])
   return { centre, throat, close, low, width, open: p => p.z > centre.z ? abs(p.x) - width(p.y) : 1 }
+}
+
+/** Two pointed fronts under the blazer. Their outside edges tuck inside the
+ * jacket. The raised centre seam clears the placket and shirt buttons. */
+export function* waistcoat(cut, { index, points, front, dye, low, mm }, spent) {
+  const z = reach(index, points, ['x', 'y', 'z'], front.centre.z)
+  const tip = mix(front.throat, front.low, .39), bottom = front.low + 72*mm
+  const top = front.throat - 50*mm, rows = low ? 18 : 28, cols = low ? 4 : 8
+  const stitch = (x, y, lift, tone) => {
+    const p = new Vector3(x, y, z(x, y))
+    return cut.add(p.clone().add(new Vector3(0, 0, lift*mm)), tone, p)
+  }
+  for (const side of [-1, 1]) {
+    let last
+    for (let j = 0; j <= rows; j++) {
+      if (spent()) yield
+      const y = j <= rows/2 ? mix(top, tip, 2*j/rows) : mix(tip, bottom, 2*j/rows - 1)
+      const inner = max(0, (y - tip)/(top - tip))*(front.width(top) + 4*mm)
+      const row = Array.from({ length: cols + 1 }, (_, i) => {
+        const u = i/cols, x = side*mix(inner, front.width(y) + 15*mm, u)
+        const h = y - 25*mm*(1 - abs(2*u - 1))*ease(bottom - y, -60*mm, 0)
+        return stitch(x, h, 4 + 6*(1 - ease(abs(x), 12*mm, 40*mm)), dye.clone().multiplyScalar(i ? 1 - .25*u**4 : .62))
+      })
+      if (last) side > 0 ? cut.join(last, row, false) : cut.join(row, last, false)
+      last = row
+    }
+  }
+  const length = low ? 6 : 12
+  for (let j = 0; j < 4; j++) {
+    if (spent()) yield
+    const h = mix(tip, bottom, (j + .5)/4)
+    let last
+    for (const [radius, lift, tint] of [[6, 8, 0x33231a], [6, 12, 0x835837], [.5, 12, 0x231913]]) {
+      const row = Array.from({ length }, (_, i) => stitch(radius*mm*sin(i*tau/length), h + radius*mm*cos(i*tau/length), lift, new Color(tint)))
+      if (last) cut.join(row, last)
+      last = row
+    }
+  }
 }
 
 /** The jacket itself: the surface of the shirt moved out, cut open in front, with its edges turned in. */
@@ -250,7 +293,7 @@ export function* jacketShell(cut, { index: whole, points: drawn, normals: facing
 }
 
 /** Lapels, a turned-down collar and pocket flaps, laid on the jacket. */
-export function* lapels(cut, { shell, front, neck, low, mm }, spent) {
+export function* lapels(cut, { shell, front, neck, low, mm, facing = cut }, spent) {
   const points = cut.points.slice(), z = reach(shell, points, ['x', 'y', 'z'], front.centre.z), y = reach(shell, points, ['x', 'z', 'y'])
   // Just off the edge of the cloth, take the nearest place on it.
   const ground = (x, h) => {
@@ -260,12 +303,12 @@ export function* lapels(cut, { shell, front, neck, low, mm }, spent) {
     }
     return front.centre.z
   }
-  const on = (x, h, lift, carry) => {
+  const on = (x, h, lift, carry, panel = cut) => {
     const ahead = ground(x, h)
-    return cut.add(new Vector3(x, h, ahead + lift*mm), carry, new Vector3(x, h, ahead - 6*mm))
+    return panel.add(new Vector3(x, h, ahead + lift*mm), carry, new Vector3(x, h, ahead - 6*mm))
   }
   // From the button up to the gorge the front folds back on itself.
-  const gorge = front.throat - 12*mm, cols = low ? 2 : 5, rows = low ? 6 : 14
+  const gorge = front.throat - 12*mm, cols = low ? facing === cut ? 2 : 4 : 5, rows = low ? facing === cut ? 6 : 12 : 14
   for (const s of [1, -1]) {
     let last
     for (let j = 0; j <= rows; j++) {
@@ -273,17 +316,17 @@ export function* lapels(cut, { shell, front, neck, low, mm }, spent) {
       const v = j/rows, h = mix(front.close + 6*mm, gorge, v), wide = (v < .82 ? 74*ease(v, -.12, .86)*min(1, v*4) : 74)*mm
       const row = Array.from({ length: cols + 1 }, (_, i) => {
         const u = i/cols, x = front.width(h) - 1.5*mm + u*wide
-        return on(s*x, h + u*mix(4, 12, v)*mm, 2 + 3.2*sin(PI*min(1, u*.8 + .1)) + 1.5*u, 1 - .1*(1 - u))
+        return on(s*x, h + u*mix(4, 12, v)*mm, 2 + 3.2*sin(PI*min(1, u*.8 + .1)) + 1.5*u, 1 - .1*(1 - u), facing)
       })
       // The outer edge has the thickness of the cloth.
-      const edge = cut.points[row[cols]]
-      row.push(cut.add(edge.clone().add(new Vector3(0, 0, -5*mm)), .55, cut.anchors[row[cols]]))
-      if (last) s > 0 ? cut.join(row, last, false) : cut.join(last, row, false)
+      const edge = facing.points[row[cols]]
+      row.push(facing.add(edge.clone().add(new Vector3(0, 0, -5*mm)), .55, facing.anchors[row[cols]]))
+      if (last) s > 0 ? facing.join(row, last, false) : facing.join(last, row, false)
       last = row
     }
     // Close the notch's upper edge.
-    const under = last.slice(0, -1).map(i => cut.add(cut.points[i].clone().add(new Vector3(0, 1*mm, -5*mm)), .55, cut.anchors[i])), over = last.slice(0, -1)
-    s > 0 ? cut.join(under, over, false) : cut.join(over, under, false)
+    const under = last.slice(0, -1).map(i => facing.add(facing.points[i].clone().add(new Vector3(0, 1*mm, -5*mm)), .55, facing.anchors[i])), over = last.slice(0, -1)
+    s > 0 ? facing.join(under, over, false) : facing.join(over, under, false)
   }
   // The collar goes round the nape and down both edges to the gorge, where the lapels begin.
   const centre = mean(neck), ring = neck.filter(p => front.open(p) > -2*mm || p.z < centre.z).map(p => { const a = atan2(p.x - centre.x, p.z - centre.z); return { p, a: a < 0 ? a + tau : a, t: 0 } }).sort((a, b) => a.a - b.a)
@@ -346,13 +389,13 @@ export function* ribs(cut, { front, neck, collared, low, mm }, spent) {
 export function* fastenings(cut, { kind, shell, points, front, low, mm }, spent) {
   const z = reach(shell, points, ['x', 'y', 'z'], front.centre.z), dark = new Color(0x2a211b), rim = new Color(0x3d3027)
   if (kind === 'zip') {
-    const top = front.close + 2*mm, rows = low ? 12 : round((top - front.low)/(3*mm))
+    const top = front.close + 2*mm, rows = low ? 20 : round((top - front.low)/(3*mm))
     let last
     for (let j = 0; j <= rows; j++) {
       if (!(j % 16) && spent()) yield
       const h = mix(top, front.low + 3*mm, j/rows), metal = new Color(low ? 0x77756f : j % 2 ? 0xa5a29a : 0x4a4844), tape = new Color(0x2b2b2d)
       const row = [[-6, .4, tape], [-2.4, 2.2, tape], [-2, 3.4, metal], [2, 3.4, metal], [2.4, 2.2, tape], [6, .4, tape]].filter((_, i) => !low || i === 0 || i === 2 || i === 3 || i === 5)
-        .map(([x, lift, tone]) => { const ahead = max(z(0, h), z(x*mm, h)); return cut.add(new Vector3(x*mm, h, ahead + lift*mm), tone, new Vector3(0, h, ahead - 6*mm)) })
+        .map(([x, lift, tone]) => { const ahead = max(z(0, h), z(x*mm, h)); return cut.add(new Vector3(x*mm, h, ahead + (low ? lift + 1.6 : lift)*mm), tone, new Vector3(0, h, ahead - 6*mm)) })
       if (last) cut.join(last, row, false)
       last = row
     }

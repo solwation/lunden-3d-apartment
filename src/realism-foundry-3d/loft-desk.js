@@ -15,12 +15,12 @@ function display() {
   return finish('Display', 0x333333, .28, 0, { map, emissive: 0xffffff, emissiveMap: map })
 }
 
-function keys(box, caps, w, h, z) {
-  const pitch = w/15
+function keys(box, caps, w, h, z, columns = 15) {
+  const pitch = w/columns
   for (let row = 0; row < 5; row++) {
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < columns; i++) {
       const space = row === 4 && i === 4
-      box(caps, (space ? 6 : 1)*pitch-.002, .004, .015, (i-7+(space ? 2.5 : 0))*pitch, h, z+.018*row)
+      box(caps, (space ? 6 : 1)*pitch-.002, .004, .015, (i-(columns-1)/2+(space ? 2.5 : 0))*pitch, h, z+.018*row)
       if (space) i += 5
     }
   }
@@ -28,7 +28,7 @@ function keys(box, caps, w, h, z) {
 
 // Build the bezel around the glass. The solid back stays several millimetres
 // behind the pixels even on the thin laptop lid, avoiding flicker at distance.
-function panel(add, transform, dark, w, h, depth, rim, segments = 1) {
+export function panel(add, transform, dark, w, h, depth, rim, segments = 1, screen = display()) {
   const edge = .006
   const strip = (width, height, x, y) => add(dark, transform(
     new T.BoxGeometry(width,height,edge,width === rim ? 1 : segments).translate(x,y,(depth-edge)/2)))
@@ -36,7 +36,7 @@ function panel(add, transform, dark, w, h, depth, rim, segments = 1) {
     strip(w, rim, 0, side*(h-rim)/2)
     strip(rim, h-2*rim, side*(w-rim)/2, 0)
   }
-  add(display(), transform(new T.PlaneGeometry(w-2*rim,h-2*rim,segments).translate(0,0,depth/2-.0005)))
+  add(screen, transform(new T.PlaneGeometry(w-2*rim,h-2*rim,segments).translate(0,0,depth/2-.0005)))
 }
 
 function laptop(group, low, dark, silver) {
@@ -73,7 +73,7 @@ function monitor(group, low, dark, silver, glow) {
   join()
 }
 
-function tower(group, low, dark, silver, glow) {
+export function tower(group, low, dark, silver, glow) {
   const { box, rod, add, join } = batch(group, low)
   const glass = finish('Smoke', 0x35455c, .15, .16, { transparent: true, opacity: .44, depthWrite: false })
   for (const x of [-.065,.065]) for (const z of [-.1,.1]) box(dark, .025,.014,.026,x,.007,z)
@@ -95,7 +95,7 @@ function tower(group, low, dark, silver, glow) {
   join()
 }
 
-function headset(group, low, dark, silver, glow) {
+export function headset(group, low, dark, silver, glow) {
   const { add, box, rod, join } = batch(group, low)
   box(dark, .14,.012,.109,0,.006,0,.005)
   rod(silver,.006,[0,.012,-.037],[0,.247,-.037])
@@ -107,6 +107,21 @@ function headset(group, low, dark, silver, glow) {
     const ring = new T.TorusGeometry(.033,.002,5,low ? 12 : 22)
     add(glow, ring.rotateY(Math.PI/2).translate(s*.096,.118,0))
   }
+  join()
+}
+
+export function keyboard(group, low, dark, silver, glow, columns = 15) {
+  const { box, join } = batch(group, low), wide = .319*columns/15
+  box(dark,wide+.016,.014,.117,0,.007,0,.005)
+  box(glow,wide-.009,.002,.002,0,.006,.059)
+  keys(box, silver, wide, .016, -.036, columns)
+  join()
+}
+
+export function mouse(group, low, dark, glow) {
+  const { add, box, join } = batch(group, low)
+  add(dark, new T.SphereGeometry(1, low ? 8 : 20, low ? 6 : 12, 0, 2*Math.PI, 0, Math.PI/2).scale(.033,.034,.054))
+  box(glow,.005,.006,.019,0,.032,-.011,.002)
   join()
 }
 
@@ -140,15 +155,8 @@ export function furnish(root, { computer, lamp: light, books: stack, headphones,
   if (computer === 'desktop') {
     tower(place('Tower', -.554, -.293), low, dark, silver, glow)
     monitor(place('Monitor', -.11, -.371), low, dark, silver, glow)
-    const keyboard = batch(place('Keyboard', -.11, -.217), low)
-    keyboard.box(dark,.335,.014,.117,0,.007,0,.005)
-    keyboard.box(glow,.31,.002,.002,0,.006,.059)
-    keys(keyboard.box, silver, .319, .016, -.036)
-    keyboard.join()
-    const mouse = batch(place('Mouse', .137, -.217), low)
-    mouse.add(dark, new T.SphereGeometry(1, low ? 8 : 20, low ? 6 : 12, 0, 2*Math.PI, 0, Math.PI/2).scale(.033,.034,.054))
-    mouse.box(glow,.005,.006,.019,0,.032,-.011,.002)
-    mouse.join()
+    keyboard(place('Keyboard', -.11, -.217), low, dark, silver, glow)
+    mouse(place('Mouse', .137, -.217), low, dark, glow)
   }
   if (computer === 'laptop') laptop(place('Laptop', -.11, -.295), low, dark, silver)
   if (light === 'table') place('Lamp', -.98, -.295, lamp({ style: 'table', size: .66, detail }).root)

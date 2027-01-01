@@ -198,19 +198,9 @@ class Decor extends DecorBatch {
       this.random()
       return
     }
-    const flame = candleFlame(this.compact ? 16 : 32, 0xffb467, 1)
+    const flame = candleFlame(this.compact ? 16 : 32, 0xffb467, 1, !this.compact)
     flame.name = 'Flame ' + (this.emitters.length + 1)
-    if (!this.compact) {
-      // A translucent amber envelope lets the hotter core show through.
-      Object.assign(flame.material, { transparent: true, opacity: .48, depthWrite: false })
-      flame.material.emissive.set(0xff780e)
-      const core = new THREE.Mesh(flame.geometry, new THREE.MeshStandardMaterial({
-        name: 'Hot core', color: 0xffca51, emissive: 0xffec9e, emissiveIntensity: 7,
-      }))
-      core.name = 'Core ' + (this.emitters.length + 1)
-      core.scale.set(.55, .74, .55)
-      flame.add(core)
-    }
+    if (!this.compact) flame.children[0].name = 'Core ' + (this.emitters.length + 1)
     flame.position.copy(at)
     if (this.frame) flame.scale.setFromMatrixScale(this.frame)
     this.root.add(flame)
@@ -236,6 +226,10 @@ class Decor extends DecorBatch {
       const bulb = new THREE.SphereGeometry((this.compact ? .012 : .0095) * this.bulbSizes[i], this.compact ? 5 : 8, this.compact ? 3 : 5)
       this.place(bulb.translate(p.x, p.y, p.z), groups.get(row), 0x665549)
     })
+    // The wax glows with its flames. Steady, and without a phase of its own, so every other light keeps its own.
+    if (this.wax?.emissiveMap && !this.externalLights && !this.emitters.some(e => e.material === this.wax)) {
+      this.emitters.push({ material: this.wax, colour: this.wax.emissive.clone(), strength: this.wax.emissiveIntensity, y: null, flame: null, phase: 0, speed: 0 })
+    }
     for (const [material, parts] of this.parts) {
       const mesh = new THREE.Mesh(mergeGeometries(parts), material)
       mesh.name = material.name
@@ -319,6 +313,11 @@ function bow(decor, x, y, z, size = 1) {
     knot, .03 * size)
 }
 
+function waxGlow() {
+  const map = new THREE.DataTexture(Uint8Array.from({ length: 32 }, (_, i) => i % 4 === 3 ? 255 : 255 * Math.floor(i / 4) / 7), 1, 8)
+  return Object.assign(map, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true })
+}
+
 // A shallow pool inside a scalloped lip. The wick pivots are in the
 // host's coordinates, independent of how far down the wax has melted.
 function candle(decor, x, base, radius, height, wick, lit, phase) {
@@ -338,9 +337,18 @@ function candle(decor, x, base, radius, height, wick, lit, phase) {
   }
   decor.place(shape.translate(x, base, 0), decor.wax, 0xfff0ce,
     p => .88 + .12 * Math.max(0, (p.y - base) / height) ** 4)
-  const bottom = base + height - depth - .0005
-  const thread = new THREE.CylinderGeometry(.0006, .0008, wick - bottom, 8)
-  decor.place(thread.translate(x, (wick + bottom) / 2, 0), decor.ceramic, lit ? 0x241814 : 0x907453)
+  if (!decor.externalLights) {
+    // Light from the flame reaches some way down into the wax.
+    const uv = new THREE.Float32BufferAttribute(new Float32Array(2 * p.count), 2)
+    for (let i = 0; i < p.count; i++) uv.setXY(i, .5, lit ? Math.max(0, 1 - (base + height - p.getY(i)) / .024) ** 2 : 0)
+    shape.setAttribute('uv', uv)
+    decor.wax.emissiveMap ??= waxGlow()
+    decor.wax.emissive.set(0xff9a30)
+    decor.wax.emissiveIntensity = .55
+  }
+  const bottom = base + height - depth - .0005, top = wick + (lit ? .0045 : 0)
+  const thread = new THREE.CylinderGeometry(.0005, .0008, top - bottom, 8)
+  decor.place(thread.translate(x, (top + bottom) / 2, 0), decor.ceramic, lit ? 0x241814 : 0x907453)
 }
 
 function candlestick(decor, lit) {

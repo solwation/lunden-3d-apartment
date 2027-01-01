@@ -531,6 +531,76 @@ function material(name, { resolution = 0, polish, ...options } = {}) {
   return new Material({ name, ...base, ...maps, ...options });
 }
 
+// src/realism-foundry-3d/metalwork.js
+import { BufferGeometry as BufferGeometry3, Float32BufferAttribute as Float32BufferAttribute4, LatheGeometry, Vector2 } from "three";
+var TAU = 2 * Math.PI;
+var unit = (x, y) => {
+  const l = Math.hypot(x, y) || 1;
+  return [x / l, y / l];
+};
+function rounded(corners, { sides = Infinity, miss = 1e-4, tiny = miss, closed = false } = {}) {
+  const points = corners.filter((c) => (c[3] ?? 0) <= sides), n = points.length, out = [];
+  const at = (i) => points[(i + n) % n];
+  const side = (i) => {
+    const [a, b] = [at(i), at(i + 1)];
+    return unit(b[0] - a[0], b[1] - a[1]);
+  };
+  const long = (i) => Math.hypot(at(i + 1)[0] - at(i)[0], at(i + 1)[1] - at(i)[1]);
+  const bend = (i) => {
+    const [a, b] = [side(i - 1), side(i)];
+    return Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]);
+  };
+  const inner = (i) => closed || i > 0 && i < n - 1;
+  const reach = points.map((c, i) => inner(i) ? (c[2] ?? 0) * Math.abs(Math.tan(bend(i) / 2)) : 0);
+  const share = points.map((c, i) => Math.min(1, ...[i - 1, i].filter((k) => closed || k >= 0 && k < n - 1).map((k) => long(k) / Math.max(1e-12, reach[(k + n) % n] + reach[(k + 1) % n]))));
+  function put(x, y, [dx, dy]) {
+    const last = out.at(-1), next = [x, y, dy, -dx];
+    if (!last || Math.hypot(x - last[0], y - last[1]) > 1e-8 || last[2] * dy - last[3] * dx < 1 - 1e-6) out.push(next);
+  }
+  points.forEach(([x, y, fillet = 0], i) => {
+    if (!inner(i)) return put(x, y, side(i ? i - 1 : 0));
+    const a = side(i - 1), b = side(i), turn = bend(i), radius = fillet * share[i], cut = reach[i] * share[i];
+    if (radius < 1e-7 || Math.abs(turn) < 1e-4) {
+      put(x, y, a);
+      return put(x, y, b);
+    }
+    if (radius * (1 / Math.cos(turn / 2) - 1) < tiny) {
+      if (Math.abs(turn) < 0.8) return put(x, y, unit(a[0] + b[0], a[1] + b[1]));
+      put(x, y, a);
+      return put(x, y, b);
+    }
+    const steps = Math.max(1, Math.ceil(Math.abs(turn) / Math.min(1.6, 2 * Math.acos(Math.max(0, 1 - miss / radius))) - 1e-6));
+    const s = Math.sign(turn), cx = x - a[0] * cut - a[1] * s * radius, cy = y - a[1] * cut + a[0] * s * radius;
+    for (let k = 0; k <= steps; k++) {
+      const t = turn * k / steps, c = Math.cos(t), q = Math.sin(t), d = [a[0] * c - a[1] * q, a[0] * q + a[1] * c];
+      put(cx + d[1] * s * radius, cy - d[0] * s * radius, d);
+    }
+  });
+  return out;
+}
+function turnedMetal(corners, segments, { scale = 1 } = {}) {
+  const miss = Math.max(...corners.map((c) => c[0])) * (1 - Math.cos(Math.PI / Math.min(64, segments))), ease = 4 - 2.5 * Math.min(1, Math.max(0, (segments - 24) / 40));
+  const line = rounded(corners, { sides: segments, miss: ease * miss, tiny: 4 * miss });
+  const g = new LatheGeometry(line.map(([r, y]) => new Vector2(Math.max(0, r) * scale, y * scale)), segments);
+  const { normal } = g.attributes, rows = line.length;
+  for (let i = 0; i < normal.count; i++) {
+    const [r, , out, up] = line[i % rows], a = TAU * Math.floor(i / rows) / segments;
+    if (r < 1e-9) normal.setXYZ(i, 0, Math.sign(up), 0);
+    else normal.setXYZ(i, out * Math.sin(a), up, out * Math.cos(a));
+  }
+  return whole(g);
+}
+function whole(g) {
+  const { position: p } = g.attributes, all = g.index.array, kept = [];
+  const same = (a, b) => Math.hypot(p.getX(a) - p.getX(b), p.getY(a) - p.getY(b), p.getZ(a) - p.getZ(b)) < 1e-7;
+  for (let i = 0; i < all.length; i += 3) {
+    const [a, b, c] = [all[i], all[i + 1], all[i + 2]];
+    if (!same(a, b) && !same(b, c) && !same(c, a)) kept.push(a, b, c);
+  }
+  return g.setIndex(kept);
+}
+var TEETH = { pitch: 4e-3, out: 9e-4, in: 12e-4, play: 2e-4, lean: Math.PI / 9 };
+
 // src/realism-foundry-3d/lamp.js
 function turned(profile, sides) {
   const g = new THREE2.LatheGeometry(profile.map(([r, h]) => new THREE2.Vector2(r, h)), sides);
@@ -543,6 +613,7 @@ function turned(profile, sides) {
   }
   return g;
 }
+var spun = (corners, sides, low) => low ? turned(corners, sides) : turnedMetal(corners, sides);
 function add(parent, name, geometry, finish2) {
   const mesh = new THREE2.Mesh(geometry, finish2);
   mesh.name = name;
@@ -552,8 +623,8 @@ function add(parent, name, geometry, finish2) {
 function emission(levels, width = 1) {
   const pixels2 = [];
   for (const level of levels) {
-    const c = Math.round(255 * new THREE2.Color().setScalar(level).convertLinearToSRGB().r);
-    pixels2.push(c, c, c, 255);
+    const [red, green, blue, alpha = 1] = level.length ? level : [level, level, level];
+    pixels2.push(...new THREE2.Color(red, green, blue).convertLinearToSRGB().toArray().map((c) => Math.round(255 * c)), Math.round(255 * alpha));
   }
   return Object.assign(new THREE2.DataTexture(new Uint8Array(pixels2), width, levels.length / width), {
     colorSpace: THREE2.SRGBColorSpace,
@@ -572,13 +643,24 @@ function diffuser(colour, glow, strength, tint, emissiveMap) {
     emissiveMap
   });
 }
-function pendant(root, metal, sides, colour, glow, drop) {
+function lit(mesh, edge, core = 0, soft = false) {
+  const { material: material2 } = mesh;
+  material2.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+      float facing = saturate(abs(dot(normal, isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition))));
+      totalEmissiveRadiance *= mix(${edge.toFixed(3)}, 1., facing) + ${core.toFixed(3)} * pow(facing, 14.);
+      ${soft ? "diffuseColor.a *= smoothstep(.05, .75, facing);" : ""}`);
+  };
+  material2.customProgramCacheKey = () => ["lamp", edge, core, soft].join();
+  return mesh;
+}
+function pendant(root, metal, sides, colour, glow, drop, low) {
   const ceiling = 0.285 + drop;
-  const canopy = turned([
+  const canopy = spun([
     [6e-3, -0.035],
-    [0.034, -0.022],
+    [0.034, -0.022, 0.04],
     [0.05, -4e-3]
-  ], sides).translate(0, ceiling, 0);
+  ], sides, low).translate(0, ceiling, 0);
   const plate = new THREE2.CylinderGeometry(0.055, 0.055, 4e-3, sides).translate(0, ceiling - 2e-3, 0);
   add(root, "Canopy", mergeGeometries2([canopy, plate]), metal);
   const hanging = new THREE2.Group();
@@ -587,15 +669,15 @@ function pendant(root, metal, sides, colour, glow, drop) {
   root.add(hanging);
   const centre2 = 0.12 - hanging.position.y;
   const rod = turned([[6e-3, -drop], [6e-3, 0]], sides / 2);
-  const crown = turned([
+  const crown = spun([
     [0.066, 0.068],
-    [0.07, 0.076],
-    [0.048, 0.098],
-    [0.02, 0.106],
-    [0.012, 0.13],
+    [0.07, 0.076, 4e-3],
+    [0.048, 0.098, 0.03],
+    [0.02, 0.106, 0.012],
+    [0.012, 0.13, 2e-3],
     [0, 0.132]
-  ], sides).translate(0, centre2, 0);
-  const finial = turned([[0, -0.12], [8e-3, -0.114], [6e-3, -0.104], [0.016, -0.099], [0.014, -0.094]], sides / 2).translate(0, centre2, 0);
+  ], sides, low).translate(0, centre2, 0);
+  const finial = spun([[0, -0.12], [8e-3, -0.114, 4e-3], [6e-3, -0.104, 3e-3], [0.016, -0.099, 2e-3], [0.014, -0.094]], sides / 2, low).translate(0, centre2, 0);
   add(hanging, "Suspension", mergeGeometries2([rod, crown, finial]), metal);
   const steps = sides / 2;
   const arc = Array.from({ length: steps + 1 }, (_, i) => {
@@ -603,24 +685,32 @@ function pendant(root, metal, sides, colour, glow, drop) {
     return [0.098 * Math.cos(angle), 0.098 * Math.sin(angle)];
   });
   const opal = diffuser(colour, glow, 0.91, 6771521, emission([0.14, 0.23, 0.4, 0.68, 0.9, 1, 0.77, 0.23]));
-  add(hanging, "Opal", turned(arc, sides), opal).position.y = centre2;
+  const globe = add(hanging, "Opal", turned(arc, sides), opal);
+  globe.position.y = centre2;
+  if (!low) lit(globe, 0.3, 0.7);
 }
-function bars(count, radius, width, height, y) {
-  return Array.from({ length: count }, (_, i) => new THREE2.BoxGeometry(width, height, width).translate(0, y, radius).rotateY(2 * Math.PI * i / count));
+function bars(count, foot, top, width, height, y) {
+  return Array.from({ length: count }, (_, i) => {
+    const bar = new THREE2.BoxGeometry(width, height, width), { position } = bar.attributes;
+    for (let k = 0; k < position.count; k++) position.setZ(k, position.getZ(k) + foot + (top - foot) * (position.getY(k) / height + 0.5));
+    return bar.translate(0, y, 0).rotateY(2 * Math.PI * i / count);
+  });
 }
-function sconce(root, metal, sides, colour, glow) {
+function sconce(root, metal, sides, colour, glow, drop, low) {
   const bracket = [
     new RoundedBoxGeometry3(0.06, 0.11, 0.025, 1, 6e-3).translate(0, 0.157, -0.0825),
     new THREE2.CylinderGeometry(8e-3, 8e-3, 0.07, sides / 2).rotateX(Math.PI / 2).translate(0, 0.14, -0.035),
     new THREE2.SphereGeometry(0.011, sides / 2, 8).translate(0, 0.14, -0.022)
   ];
   add(root, "Bracket", mergeGeometries2(bracket.map((g) => g.index ? g.toNonIndexed() : g)), metal);
-  const stem = turned([[0, -0.36], [0.014, -0.36], [0.025, -0.2], [0.067, -0.156], [0.067, -0.13], [0, -0.13]], sides);
-  const cap = turned([[0, 0.13], [0.064, 0.13], [0.067, 0.15], [0.023, 0.16], [7e-3, 0.2], [0, 0.2]], sides);
-  add(root, "Sconce", mergeGeometries2([stem, cap, ...bars(10, 0.057, 5e-3, 0.28, 0)]), metal).position.y = 0.36;
+  const stem = spun([[0, -0.36], [0.014, -0.36, 2e-3], [0.025, -0.2, 0.05], [0.067, -0.156, 6e-3], [0.067, -0.13, 2e-3], [0, -0.13]], sides, low);
+  const cap = spun([[0, 0.13], [0.064, 0.13, 1e-3], [0.067, 0.15, 4e-3], [0.023, 0.16, 0.02], [7e-3, 0.2, 3e-3], [0, 0.2]], sides, low);
+  add(root, "Sconce", mergeGeometries2([stem, cap, ...bars(10, 0.0554, 0.0596, 5e-3, 0.27, 0)]), metal).position.y = 0.36;
   const shade = turned([[0.054, -0.13], [0.058, 0.13]], sides);
   const glass = diffuser(colour, glow, 1.3, 8609849, emission([0.32, 0.68, 0.9, 1, 1, 0.9, 0.68, 0.32]));
-  add(root, "Glass", shade, glass).position.y = 0.36;
+  const pane = add(root, "Glass", shade, glass);
+  pane.position.y = 0.36;
+  if (!low) lit(pane, 0.35, 0.5);
 }
 function pleats(sides) {
   const shade = turned([[0.139, 0.294], [0.119, 0.36], [0.093, 0.445], [0, 0.445]], sides);
@@ -635,26 +725,26 @@ function pleats(sides) {
   }
   return shade;
 }
-function table(root, metal, sides, colour, glow) {
-  const hardware = [turned([
+function table(root, metal, sides, colour, glow, drop, low) {
+  const hardware = [spun([
     [0, 0],
-    [0.086, 0],
-    [0.086, 0.011],
-    [0.078, 0.015],
-    [0.076, 0.023],
-    [0.036, 0.029],
-    [0.03, 0.04],
-    [0.019, 0.042],
-    [0.013, 0.063],
-    [0.012, 0.244],
-    [0.022, 0.25],
-    [0.02, 0.26],
-    [0.03, 0.287],
-    [0.013, 0.312],
-    [0.013, 0.448],
-    [0.022, 0.458],
+    [0.086, 0, 1e-3],
+    [0.086, 0.011, 2e-3],
+    [0.078, 0.015, 2e-3],
+    [0.076, 0.023, 4e-3],
+    [0.036, 0.029, 6e-3],
+    [0.03, 0.04, 4e-3],
+    [0.019, 0.042, 2e-3],
+    [0.013, 0.063, 0.02],
+    [0.012, 0.244, 3e-3],
+    [0.022, 0.25, 2e-3],
+    [0.02, 0.26, 3e-3],
+    [0.03, 0.287, 8e-3],
+    [0.013, 0.312, 0.01],
+    [0.013, 0.448, 4e-3],
+    [0.022, 0.458, 3e-3],
     [0, 0.477]
-  ], sides)];
+  ], sides, low)];
   for (const h of [0.075, 0.082, 0.22, 0.227]) {
     hardware.push(turned([[0.012, h], [0.016, h], [0.016, h + 5e-3], [0.012, h + 5e-3]], sides / 2));
   }
@@ -670,32 +760,54 @@ function table(root, metal, sides, colour, glow) {
   silk.roughness = 0.86;
   add(root, "Shade", pleats(sides * 2), silk);
 }
-function votive(root, metal, sides, colour, glow) {
-  const base = turned([[0, 0], [0.045, 0], [0.047, 7e-3], [0.043, 0.012], [0.041, 0.018], [0, 0.018]], sides);
+function votive(root, metal, sides, colour, glow, drop, low) {
+  const base = spun([[0, 0], [0.045, 0, 2e-3], [0.047, 7e-3, 3e-3], [0.043, 0.012, 3e-3], [0.041, 0.018, 1e-3], [0, 0.018]], sides, low);
   const lip = turned([[0.038, 0.078], [0.041, 0.078], [0.041, 0.083], [0.038, 0.084], [0.038, 0.078]], sides);
-  add(root, "Holder", mergeGeometries2([base, lip, ...bars(20, 0.0395, 3e-3, 0.064, 0.048)]), metal);
+  add(root, "Holder", mergeGeometries2([base, lip, ...bars(20, 0.0389, 0.0402, 3e-3, 0.064, 0.048)]), metal);
   const cup = turned([[0.038, 0.018], [0.0395, 0.079], [0.037, 0.081], [0, 0.079]], sides);
-  const glass = diffuser(colour, glow, 0.61, 11354379, emission([0.19, 0.45, 0.79, 1, 0.94, 0.72, 0.46, 0.28]));
+  const glass = diffuser(colour, glow, 0.61, 11354379, emission([0.19, 0.45, 0.79, 1, 0.94, 0.8, 0.84, 1]));
   add(root, "Votive", cup, glass);
-  add(root, "Wick", new THREE2.CylinderGeometry(9e-4, 1e-3, 7e-3, 8), material("ink")).position.y = 0.082;
+  add(root, "Wick", new THREE2.CylinderGeometry(7e-4, 1e-3, 0.0105, 8), material("ink", { color: 1182986 })).position.y = 0.0838;
   if (!glow) return;
-  const flame = candleFlame(sides, colour, glow);
+  const flame = candleFlame(sides, colour, glow, !low);
   flame.position.y = 0.083;
   root.add(flame);
   return flame;
 }
-function candleFlame(sides, colour, glow) {
-  const shape = new THREE2.SphereGeometry(7e-3, sides / 2, sides / 4).scale(1, 2.3, 1).translate(0, 0.013, 0);
+var FLAME = [[0.01, 0.06, 0.9, 0.4], [0.12, 0.14, 0.6, 0.5], [0.8, 0.6, 0.35, 0.8], [1, 1, 1, 0.95], [1, 0.92, 0.8, 0.9], [0.9, 0.66, 0.4, 0.75], [0.6, 0.3, 0.12, 0.45], [0.3, 0.1, 0.02, 0.1]];
+function candleFlame(sides, colour, glow, layered = false) {
+  const shape = new THREE2.SphereGeometry(7e-3, sides / 2, sides / (layered ? 2 : 4)).scale(1, 2.3, 1).translate(0, 0.013, 0);
   const { position, uv } = shape.attributes;
   for (let i = 0; i < position.count; i++) {
     const taper = 1 - uv.getY(i) ** 2;
     position.setX(i, position.getX(i) * taper);
     position.setZ(i, position.getZ(i) * taper);
   }
-  const fire = diffuser(colour, glow, 6, 11090697, emission([0.04, 0.33, 0.85, 1, 0.86, 0.51, 0.28, 0.12]));
-  const flame = new THREE2.Mesh(shape, fire);
+  if (layered) {
+    shape.computeVertexNormals();
+    const { normal } = shape.attributes;
+    for (let i = 0; i < normal.count; i++) if (!normal.getX(i) && !normal.getY(i) && !normal.getZ(i)) normal.setY(i, Math.sign(position.getY(i) - 0.01));
+  }
+  const map = emission(layered ? FLAME : FLAME.map((level) => level.slice(0, 3)));
+  const flame = new THREE2.Mesh(shape, diffuser(colour, glow, layered ? 3.5 : 6, 11090697, map));
   flame.name = "Flame";
-  return flame;
+  if (!layered) return flame;
+  const veil = { transparent: true, depthWrite: false, map };
+  Object.assign(flame.material, veil);
+  const core = new THREE2.Mesh(shape, new THREE2.MeshStandardMaterial({
+    name: "Hot core",
+    color: 1707780,
+    emissive: 16772254,
+    emissiveIntensity: 7 * glow,
+    emissiveMap: map,
+    ...veil
+  }));
+  core.name = "Core";
+  core.scale.set(0.6, 0.74, 0.6);
+  core.position.y = 3e-3;
+  core.renderOrder = 1;
+  flame.add(lit(core, 0.5, 0, true));
+  return lit(flame, 0.6, 0, true);
 }
 var fixtures = {
   pendant: { build: pendant, y: 0.12, range: 5 },
@@ -719,7 +831,7 @@ function lamp({
   const root = new THREE2.Group();
   root.name = "Lamp";
   const { build, y, range } = fixtures[style];
-  const flame = build(root, material(finish2), detail === "low" ? 24 : 48, colours[colour], glow, drop / size);
+  const flame = build(root, material(finish2), detail === "low" ? 24 : 48, colours[colour], glow, drop / size, detail === "low");
   if (style === "table" && detail === "high") textile(root.getObjectByName("Shade"), "silk", size);
   for (const part2 of root.children) {
     part2.position.multiplyScalar(size);
@@ -742,17 +854,17 @@ function display() {
   });
   return finish("Display", 3355443, 0.28, 0, { map, emissive: 16777215, emissiveMap: map });
 }
-function keys(box, caps, w, h, z) {
-  const pitch = w / 15;
+function keys(box, caps, w, h, z, columns = 15) {
+  const pitch = w / columns;
   for (let row = 0; row < 5; row++) {
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < columns; i++) {
       const space = row === 4 && i === 4;
-      box(caps, (space ? 6 : 1) * pitch - 2e-3, 4e-3, 0.015, (i - 7 + (space ? 2.5 : 0)) * pitch, h, z + 0.018 * row);
+      box(caps, (space ? 6 : 1) * pitch - 2e-3, 4e-3, 0.015, (i - (columns - 1) / 2 + (space ? 2.5 : 0)) * pitch, h, z + 0.018 * row);
       if (space) i += 5;
     }
   }
 }
-function panel(add2, transform, dark, w, h, depth, rim, segments = 1) {
+function panel(add2, transform, dark, w, h, depth, rim, segments = 1, screen = display()) {
   const edge = 6e-3;
   const strip = (width, height, x, y) => add2(dark, transform(
     new T3.BoxGeometry(width, height, edge, width === rim ? 1 : segments).translate(x, y, (depth - edge) / 2)
@@ -761,7 +873,7 @@ function panel(add2, transform, dark, w, h, depth, rim, segments = 1) {
     strip(w, rim, 0, side * (h - rim) / 2);
     strip(rim, h - 2 * rim, side * (w - rim) / 2, 0);
   }
-  add2(display(), transform(new T3.PlaneGeometry(w - 2 * rim, h - 2 * rim, segments).translate(0, 0, depth / 2 - 5e-4)));
+  add2(screen, transform(new T3.PlaneGeometry(w - 2 * rim, h - 2 * rim, segments).translate(0, 0, depth / 2 - 5e-4)));
 }
 function laptop(group, low, dark, silver) {
   const { add: add2, box, rod, join } = batch(group, low);
@@ -829,6 +941,19 @@ function headset(group, low, dark, silver, glow) {
   }
   join();
 }
+function keyboard(group, low, dark, silver, glow, columns = 15) {
+  const { box, join } = batch(group, low), wide = 0.319 * columns / 15;
+  box(dark, wide + 0.016, 0.014, 0.117, 0, 7e-3, 0, 5e-3);
+  box(glow, wide - 9e-3, 2e-3, 2e-3, 0, 6e-3, 0.059);
+  keys(box, silver, wide, 0.016, -0.036, columns);
+  join();
+}
+function mouse(group, low, dark, glow) {
+  const { add: add2, box, join } = batch(group, low);
+  add2(dark, new T3.SphereGeometry(1, low ? 8 : 20, low ? 6 : 12, 0, 2 * Math.PI, 0, Math.PI / 2).scale(0.033, 0.034, 0.054));
+  box(glow, 5e-3, 6e-3, 0.019, 0, 0.032, -0.011, 2e-3);
+  join();
+}
 function books(group, low) {
   const { box, join } = batch(group, low);
   const paper = finish("Pages", 15326401, 0.84);
@@ -858,15 +983,8 @@ function furnish(root, { computer, lamp: light, books: stack, headphones, detail
   if (computer === "desktop") {
     tower(place("Tower", -0.554, -0.293), low, dark, silver, glow);
     monitor(place("Monitor", -0.11, -0.371), low, dark, silver, glow);
-    const keyboard = batch(place("Keyboard", -0.11, -0.217), low);
-    keyboard.box(dark, 0.335, 0.014, 0.117, 0, 7e-3, 0, 5e-3);
-    keyboard.box(glow, 0.31, 2e-3, 2e-3, 0, 6e-3, 0.059);
-    keys(keyboard.box, silver, 0.319, 0.016, -0.036);
-    keyboard.join();
-    const mouse = batch(place("Mouse", 0.137, -0.217), low);
-    mouse.add(dark, new T3.SphereGeometry(1, low ? 8 : 20, low ? 6 : 12, 0, 2 * Math.PI, 0, Math.PI / 2).scale(0.033, 0.034, 0.054));
-    mouse.box(glow, 5e-3, 6e-3, 0.019, 0, 0.032, -0.011, 2e-3);
-    mouse.join();
+    keyboard(place("Keyboard", -0.11, -0.217), low, dark, silver, glow);
+    mouse(place("Mouse", 0.137, -0.217), low, dark, glow);
   }
   if (computer === "laptop") laptop(place("Laptop", -0.11, -0.295), low, dark, silver);
   if (light === "table") place("Lamp", -0.98, -0.295, lamp({ style: "table", size: 0.66, detail }).root);

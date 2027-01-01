@@ -1,25 +1,12 @@
 import { AnimationMixer, Box3, MathUtils, Quaternion, Skeleton, Vector3 } from 'three'
 import { contacts, seatProp } from './body-contact.js'
 import { figurePart } from './merged-figure.js'
-import { placeFoot, poser, seatRange } from './skeleton.js'
+import { neutral, placeFoot, seatRange } from './skeleton.js'
 import { skirtHanger } from './skirt.js'
 import { gait, running, walking } from './walk.js'
 
 const sides = ['left', 'right']
 const { smoothstep } = MathUtils
-
-// Work in the figure's own frame, even when the host rotates or scales it.
-// Only the bones are copied. Soles, lap and hands use the original surfaces.
-function neutral(bones) {
-  const copy = new Map()
-  for (const bone of bones) {
-    const joint = bone.clone(false)
-    joint.quaternion.identity()
-    copy.set(joint.name, joint)
-    if (bone.parent.isBone) copy.get(bone.parent.name).add(joint)
-  }
-  return poser(copy)
-}
 
 function breathing(bones, size) {
   const chest = bones.get('chest'), neck = bones.get('neck')

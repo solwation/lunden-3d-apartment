@@ -230,10 +230,15 @@ export const CURTAINS = [
   { level: 1, room: 'Sovrum 2', materialId: 'f-curtain-bedroom2', facade: 'south', theme: 'starwars', rail: [2.7517, 5.5514], west: 2.77, stop: 2.78, meet: 3.85, east: 5.53, z: 12.12, glass: [3.22, 4.47], stack: 0.22,
     top: 2.76, drop: 0.02, fullness: 1.4, amp: 0.028, tile: 0.65, speed: 0.38,
     colors: { ground: '#141a29', track: 0xf3f2ee, glow: 0x223254, warm: 0xffc27a }, glow: { day: 0.15, lamp: 0.07 } },
-  // Sovrum 3 (Livia & Tuva, L1 North): Unicorn / pastel rainbow theme on soft cream
-  { level: 1, room: 'Sovrum 3', materialId: 'f-curtain-bedroom3', facade: 'north', theme: 'unicorn', rail: [0.202, 2.6067], west: 0.90, stop: 0.92, meet: 1.80, east: 2.59, z: 0.58, glass: [1.25, 2.34], stack: 0.22,
-    top: 2.36, drop: 0.015, fullness: 1.4, amp: 0.028, tile: 0.6, speed: 0.38,
-    colors: { ground: '#fdf6fa', track: 0xf3f2ee, glow: 0xffeef7, warm: 0xffc27a }, glow: { day: 0.22, lamp: 0.09 } },
+  // Sovrum 3 (Livia, L1 North, #3522, the user; docs/gardin-spets-gra-sovrum3.jpg): see-through grey lace with roses and
+  // scalloped edges on a dark rod, Foundry's shared lace curtain. All *guess* from the photo: `lace.cloth` = m of cloth
+  // per panel laid flat, `lace.sweep` = how much narrower a panel pushed aside hangs towards the floor (0 when drawn shut),
+  // `lace.shadow` = the thread share that stops the sun (the roses and the edge, not the net), `stack` wider than the cotton's so that
+  // the lace shows, `dim` = the daylight it takes (thin net: less than the cotton's .54).
+  { level: 1, room: 'Sovrum 3', materialId: 'f-curtain-bedroom3', facade: 'north', rail: [0.90, 2.6], west: 0.90, stop: 0.94, meet: 1.80, east: 2.56, z: 0.58, glass: [1.25, 2.34], stack: 0.34,
+    lace: { cloth: 1.4, colour: 'grey', rod: 'black', sweep: 0.45, shadow: 0.6 }, dim: 0.25,
+    top: 2.37, drop: 0.015, fullness: 1.4, amp: 0.028, tile: 1.4, speed: 0.38,
+    colors: { track: 0x1d1d20, glow: 0x8d8792, warm: 0xffc27a }, glow: { day: 0.3, lamp: 0.08 } },
   // Sovrum 4 (Tilly, L1 South): K-pop & dark violet/lilac theme
   { level: 1, room: 'Sovrum 4', materialId: 'f-curtain-bedroom4', facade: 'south', theme: 'kpop', rail: [0.202, 2.6317], west: 0.22, stop: 0.23, meet: 1.45, east: 2.61, z: 12.12, glass: [0.72, 2.19], stack: 0.22,
     top: 2.76, drop: 0.02, fullness: 1.4, amp: 0.028, tile: 0.6, speed: 0.38,

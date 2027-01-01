@@ -56,6 +56,18 @@ export function poser(bones) {
   return { bones, rest, place, facing, face, turn, bend, aim, move, reach }
 }
 
+/** A poser on copies of these bones, unturned and in the figure's own frame, however the host turns or scales it. Turns are copied back from there. */
+export function neutral(bones) {
+  const copy = new Map()
+  for (const bone of bones) {
+    const joint = bone.clone(false)
+    joint.quaternion.identity()
+    copy.set(joint.name, joint)
+    if (bone.parent.isBone) copy.get(bone.parent.name).add(joint)
+  }
+  return poser(copy)
+}
+
 /** The thigh, the shin and the foot, with the sole along heading and tilted by pitch. */
 export function placeFoot(p, side, ankle, { heading, pitch = 0, knee }) {
   const ahead = v(Math.sin(heading), 0, Math.cos(heading))
@@ -244,11 +256,16 @@ function* layPalm(p, side, size, { height, gap: measure, place, thumb, flat, fre
     if (fresh) p.bend(side + 'ThumbMetacarpal', along.toArray(), -s*ball)
     if (thumb) p.bend(side + 'ThumbProximal', along.toArray(), -s*lift)
   }
+  const depth = gap => -Math.min(0, ...gap.values())
+  let best
   for (let pass = 0; pass < 22; pass++) {
     if (spent()) yield
     lay()
     if (pass === 21) break
-    const gap = yield* measure(), palm = Math.min(gap.get(side + 'Hand'), fresh ? Infinity : gap.get(side + 'ThumbMetacarpal'))
+    const gap = yield* measure(), deep = depth(gap)
+    // Once the hand is down. On a fold or a thin thigh the last passes can go back and forth.
+    if (pass > 10 && !(deep >= best?.deep)) best = { deep, height, lift, ball, bends: new Map(bends) }
+    const palm = Math.min(gap.get(side + 'Hand'), fresh ? Infinity : gap.get(side + 'ThumbMetacarpal'))
     height -= .7*palm
     if (fresh) ball = clamp(ball - .25*(Math.min(gap.get(side + 'ThumbMetacarpal'), flat ? Infinity : gap.get(side + 'ThumbProximal')) - .001)/(.05*size), 0, .8)
     if (thumb) lift = clamp(lift - (fresh ? .2 : .5)*(gap.get(side + 'ThumbDistal') - .001)/(.05*size), fresh ? -.6 : 0, .9)
@@ -257,6 +274,13 @@ function* layPalm(p, side, size, { height, gap: measure, place, thumb, flat, fre
       const name = side + digit + part, ahead = Math.min(...limb.slice(i).map(part => gap.get(side + digit + part)))
       bends.set(name, clamp(bends.get(name) - .5*clamp((ahead < 0 || flat ? ahead : gap.get(name) - .001)/(.045*size), -.5, .4), fresh && !flat ? -.3 : -.15, flat ? 1.1 : .8))
     })
+  }
+  // A finger left this deep in the cloth takes the best of those passes instead.
+  const left = depth(yield* measure())
+  if (left > .004 && best.deep < left) {
+    ({ height, lift, ball } = best)
+    for (const [name, by] of best.bends) bends.set(name, by)
+    lay()
   }
   // A hard surface carries the hand by what lies lowest. Cloth and skin give a little.
   if (fresh) for (let i = 0; i < 2; i++) {

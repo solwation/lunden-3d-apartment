@@ -229,7 +229,7 @@ export function contacts(root, skeleton) {
   }
   // How near the middle the knees come when the thighs meet, from the bare legs at rest.
   function together() {
-    const { position } = (figurePart(root, 'Legs') ?? figurePart(root, 'Trousers')).geometry.attributes, place = name => new Vector3().setFromMatrixPosition(skeleton.boneInverses[skeleton.bones.findIndex(b => b.name === name)].clone().invert())
+    const { position } = (figurePart(root, 'Trousers') ?? figurePart(root, 'Legs')).geometry.attributes, place = name => new Vector3().setFromMatrixPosition(skeleton.boneInverses[skeleton.bones.findIndex(b => b.name === name)].clone().invert())
     const hip = place('leftUpperLeg'), knee = place('leftLowerLeg')
     let room = Infinity
     for (let i = 0; i < position.count; i++) {
@@ -429,7 +429,7 @@ export function contacts(root, skeleton) {
   const settle = (p, seat, size, held, plan) => drain(settleSteps(p, seat, size, held, plan))
   function* settleSteps(p, seat, size, held, plan, spent = never) {
     // Either trousers or the briefs and exposed thighs support the hands.
-    const surfaces = (!figurePart(root, 'Trousers') ? ['Briefs', 'Legs'] : ['Trousers']).map(name => figurePart(root, name))
+    const surfaces = (!figurePart(root, 'Trousers') ? ['Briefs', 'Legs'] : figurePart(root, 'Legs') ? ['Trousers', 'Legs'] : ['Trousers']).map(name => figurePart(root, name))
     const shins = new Set(all.flatMap((b, i) => /LowerLeg|Foot|Toes/.test(b.name) ? [i] : []))
     const lap = surfaces.map(({ geometry }) => {
       const { skinIndex, skinWeight } = geometry.attributes
@@ -457,7 +457,7 @@ export function contacts(root, skeleton) {
       if (spent()) yield
       const over = skirt && spread(skirt)
       if (spent()) yield
-      cloth = skirt ? [over, posed(figurePart(root, 'Legs') ?? figurePart(root, 'Trousers'))] : surfaces.map(posed)
+      cloth = skirt ? [over, posed(figurePart(root, 'Trousers') ?? figurePart(root, 'Legs'))] : surfaces.map(posed)
       if (spent()) yield
       top = [...points(), ...skirt ? each(over.position) : []]
       // Between crossed legs the nearest point alone does not tell on which side of the cloth a finger is.

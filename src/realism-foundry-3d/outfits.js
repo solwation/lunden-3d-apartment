@@ -358,7 +358,7 @@ export function* crewCollar(cut, ring, skin, { low, mm }, spent) {
 }
 
 /** Chunky ribbed hem band at the bottom of a knitted Christmas jumper. */
-export function* ribbedHem(cut, ring, { low, mm }, spent) {
+export function* ribbedHem(cut, ring, { low, mm, wall }, spent) {
   const centre = mean(ring)
   const round = ring.map(p => atan2(p.x - centre.x, p.z - centre.z))
   const rows = low
@@ -372,10 +372,97 @@ export function* ribbedHem(cut, ring, { low, mm }, spent) {
       const out = new Vector3(p.x - centre.x, 0, p.z - centre.z).normalize()
       const q = p.clone().addScaledVector(out, off*mm)
       q.y += up*mm
+      // Where the shirt narrows over the hem, the band lies along it.
+      if (wall && up > 0) {
+        const axis = new Vector3(centre.x, q.y, centre.z), far = wall(axis, out)
+        if (far < 1) q.copy(axis).addScaledVector(out, far + off*mm)
+      }
       return cut.add(q, cut.dye.clone().multiplyScalar(tone*rib), p)
     })
     if (last) cut.join(last, next)
     last = next
+  }
+}
+
+const along = (rows, t) => { const s = t*(rows.length - 1), i = min(rows.length - 2, Math.floor(s)); return rows[i].map((v, k) => mix(v, rows[i + 1][k], s - i)) }
+/**
+ * The hood of a hoodie, lying down. It starts on the rim of the shirt's neck. At the front and over the shoulders it is
+ * a thick roll, and behind the neck a bag that hangs down the back. `over` is how far outside the shirt it lies.
+ */
+export function* hood(cut, ring, { index, points, skin, over = 0, low, mm }, spent) {
+  const centre = mean(ring), near = skin.filter(p => hypot(p.x - centre.x, p.z - centre.z) < 110*mm && p.y > centre.y - 60*mm && p.y < centre.y + 90*mm)
+  const wall = (a, y) => near.reduce((out, p) => {
+    const x = p.x - centre.x, z = p.z - centre.z, off = abs(atan2(sin(atan2(x, z) - a), cos(atan2(x, z) - a)))
+    return abs(p.y - y) < 14*mm && off < .3 ? max(out, hypot(x, z)*cos(off)) : out
+  }, 0)
+  const top = reach(index, points, ['x', 'z', 'y']), behind = reach(index, points.map(p => new Vector3(p.x, p.y, -p.z)), ['x', 'y', 'z'])
+  // Out from the rim, up from it and the shade, from the neck over the edge and down.
+  const front = [[1, 7, .6], [3, 15, .85], [7, 20, 1], [13, 19, 1], [17, 11, .98], [17, 0, .9], [13, -7, .72], [6, -10, .5]]
+  const side = [[1, 14, .5], [3, 29, .75], [9, 38, 1], [20, 38, 1], [32, 27, 1], [39, 10, .95], [36, 0, .75], [24, 0, .5]]
+  // Behind: how far out at the top and how thick lower down, up, the shade and how wide.
+  const back = [[1, 20, .5, 1], [4, 36, .8, 1.02], [11, 41, 1, 1.05], [17, 27, .42, 1.06], [25, 36, .9, 1.12], [41, 37, 1, 1.18], [55, 18, 1, 1.24], [50, -22, .98, 1.3], [48, -62, .95, 1.3], [39, -98, .88, 1.2], [22, -122, .74, 1.02], [3, -130, .5, .88]]
+  const rows = low ? 8 : 14
+  let last = ring.map(p => cut.add(p, cut.dye.clone().multiplyScalar(.5), p))
+  for (let j = 0; j < rows; j++) {
+    if (spent()) yield
+    const t = j/(rows - 1), f = along(front, t), s = along(side, t), b = along(back, t)
+    const next = ring.map(p => {
+      const a = atan2(p.x - centre.x, p.z - centre.z), rim = hypot(p.x - centre.x, p.z - centre.z), turned = ease(abs(a), .35, 1.5), hangs = ease(abs(a), 1.5, 2.1), deep = 1 - .34*(1 - ease(abs(a), 1.9, 2.75))
+      const [out, up, tone] = f.map((v, k) => mix(v, s[k], turned)), y = p.y + (up - 9*(1 - ease(abs(a), 0, .5))*ease(up, -10, 10))*mm
+      const r = max(rim + (out + over*ease(t, .2, .6))*mm, up > 0 ? wall(a, y) + 2*mm : 0), q = new Vector3(centre.x + r*sin(a), y, centre.z + r*cos(a))
+      // The roll rests on the shoulder.
+      if (t > .45) q.y = max(q.y, top(q.x, q.z) + (over + 2 + 10*(1 - ease(t, .7, 1))*ease(turned, 0, 1))*mm)
+      if (!hangs) return cut.add(q, cut.dye.clone().multiplyScalar(tone), p)
+      const x = centre.x + (p.x - centre.x)*b[3], h = p.y + b[1]*(b[1] < 0 ? deep : 1)*mm, cloth = -behind(x, min(h, p.y - 12*mm)), high = ease(b[1], -24, 16)
+      const z = mix(min(cloth, p.z) - (b[0] + over)*mm, p.z - (b[0] + over*ease(t, .2, .6))*mm, high)
+      // A seam runs down the middle.
+      const seam = low || t < .4 ? 1 : 1 - .3*Math.exp(-(((x - centre.x)/(5*mm))**2))
+      q.lerp(new Vector3(x, h, z), hangs)
+      // Between the shoulder and the back it lies on whichever is there.
+      if (q.y < top(q.x, q.z)) q.z = min(q.z, -behind(q.x, q.y) - (over + 3)*mm)
+      return cut.add(q, cut.dye.clone().multiplyScalar(mix(tone, b[2], hangs)*seam), p)
+    })
+    cut.join(next, last)
+    last = next
+  }
+}
+
+/** The front pocket of a hoodie, open at both slanted sides, from `bottom` up. */
+export function* frontPocket(cut, { index, points, bottom, low, mm }, spent) {
+  const z = reach(index, points, ['x', 'y', 'z']), rows = low ? 5 : 10, cols = low ? 6 : 14, tall = 178*mm, half = v => mix(132, 78, ease(v, .18, .92))*mm
+  let last
+  for (let j = -1; j <= rows + 1; j++) {
+    if (spent()) yield
+    const v = min(1, max(0, j/rows)), rimmed = j < 0 || j > rows
+    const row = Array.from({ length: cols + 3 }, (_, i) => {
+      const u = min(1, max(0, (i - 1)/cols)), edge = i < 1 || i > cols + 1, x = (2*u - 1)*half(v), y = bottom + v*tall
+      const lift = edge || rimmed ? .6 : 5, open = v > .18 && v < .92
+      const p = new Vector3(x, y, z(x, y))
+      // The folded edge leans out a little, so its corners have a direction too.
+      return cut.add(new Vector3(x + (edge ? sign(i - 1)*mm : 0), y + (rimmed ? sign(j)*mm : 0), p.z + lift*mm), cut.dye.clone().multiplyScalar(edge ? open ? .35 : .55 : rimmed ? .55 : u === 0 || u === 1 || v === 0 || v === 1 ? .84 : .97), p)
+    })
+    if (last) cut.join(row, last, false)
+    last = row
+  }
+}
+
+/** Two cords out of the front of the hood, hanging on the chest. */
+export function* drawstrings(cut, ring, { index, points, low, mm }, spent) {
+  const z = reach(index, points, ['x', 'y', 'z']), centre = mean(ring), front = ring.filter(p => p.z > centre.z), sides = low ? 4 : 7, rows = low ? 4 : 12
+  const dye = cut.dye, light = .3*dye.r + .55*dye.g + .15*dye.b, cord = new Color(light > .45 ? 0x77736b : 0xe8e3d6), tip = new Color(0x9a9ca0)
+  for (const side of [-1, 1]) {
+    const from = front.reduce((a, b) => abs(b.x - side*27*mm) < abs(a.x - side*27*mm) ? b : a), long = (side < 0 ? 150 : 138)*mm
+    let last
+    for (let j = 0; j <= rows + 2; j++) {
+      if (spent()) yield
+      const t = min(1, j/rows), end = j > rows ? 1 : 0, y = from.y - 2*mm - t*long - end*(j - rows)*7*mm, x = side*(27 + 5*t + 1.5*sin(5*t))*mm, r = (end ? 3.1 : 2.6)*(j === rows + 2 ? .5 : 1)*mm
+      const on = new Vector3(x, min(y, from.y - 6*mm), 0)
+      on.z = z(on.x, on.y)
+      const lift = (3 + 15*(1 - ease(t, 0, .12)))*mm
+      const row = Array.from({ length: sides }, (_, i) => cut.add(new Vector3(x + r*sin(i*tau/sides), y, on.z + lift + r*cos(i*tau/sides)), (end ? tip : cord).clone().multiplyScalar(!end && j % 2 ? .9 : 1), on))
+      if (last) cut.join(last, row)
+      last = row
+    }
   }
 }
 

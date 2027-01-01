@@ -161,8 +161,9 @@ async function run() {
     curt.set(0);
     check(curt.t === 0, `${curt.room} opens cleanly`);
   }
-  const wallFaces = [[2.7017, 5.5514], [2.7517, 5.5514], [0.202, 2.6067], [0.202, 2.6317], [2.1516, 5.5512], [0.2018, 5.5512]];
-  app.blinds.curtains.forEach((c, i) => check(c.spec.rail.every((x, side) => Math.abs(x - wallFaces[i][side]) < 0.001), `${c.room}: rail reaches both room walls`));
+  // #3522: Livia's lace hangs on its own short rod over the window instead of a wall-to-wall rail
+  const wallFaces = [[2.7017, 5.5514], [2.7517, 5.5514], [0.90, 2.6], [0.202, 2.6317], [2.1516, 5.5512], [0.2018, 5.5512]];
+  app.blinds.curtains.forEach((c, i) => check(c.spec.rail.every((x, side) => Math.abs(x - wallFaces[i][side]) < 0.001), `${c.room}: ${c.spec.lace ? 'the rod covers the window' : 'rail reaches both room walls'}`));
   const kitchen = app.blinds.curtains.find((c) => c.room === 'Kök / matplats');
   check(kitchen.panels.length === 1 && kitchen.name === 'gardinkappan', 'kitchen has one continuous valance');
   const hem = kitchen.panels[0].y0, top = kitchen.panels[0].y1;
@@ -206,11 +207,12 @@ async function run() {
   const { CURTAIN_LIGHT } = await import('../src/config.js');
   for(const cloth of app.blinds.curtains) {
     const m=cloth.mat;
-    check(!m.alphaHash && m.transparent && m.forceSinglePass && m.depthWrite && m.opacity===CURTAIN_LIGHT.opacity && m.opacity<1 && m.opacity>.9, `${cloth.room}: slight transparency in one depth-tested cloth pass`);
+    if (cloth.spec.lace) check(!m.alphaHash && m.transparent && m.forceSinglePass && !m.depthWrite && m.opacity===1 && cloth.draught.depth.map===m.map && cloth.draught.depth.alphaTest===cloth.spec.lace.shadow, `${cloth.room}: see-through net whose roses stop the sun`);
+    else check(!m.alphaHash && m.transparent && m.forceSinglePass && m.depthWrite && m.opacity===CURTAIN_LIGHT.opacity && m.opacity<1 && m.opacity>.9, `${cloth.room}: slight transparency in one depth-tested cloth pass`);
     check(m.roughness>.9 && m.map===m.emissiveMap && cloth.panels.every(p=>p.mesh.castShadow), `${cloth.room}: print, rough fabric and solid sun-blocking shadow retained`);
     cloth.glow(1,false);const glowDay=m.emissive.clone();cloth.glow(0,false);const glowDark=m.emissive.clone();cloth.glow(0,true);
     check((glowDay.r+glowDay.g+glowDay.b>0 && glowDark.r+glowDark.g+glowDark.b===0 && m.emissive.r+m.emissive.g+m.emissive.b>0), `${cloth.room}: daylight backlighting and warm room-lit glow, dark when unlit`);
-    check(cloth.spec.style==='valance' ? cloth.daylightCut<.05 : Math.abs(1-cloth.daylightCut-CURTAIN_LIGHT.diffuseTransmission)<1e-6, `${cloth.room}: diffuse transmission controls room fill; valance leaves lower glass free`);
+    check(cloth.spec.lace ? cloth.daylightCut===cloth.spec.dim && cloth.daylightCut<1-CURTAIN_LIGHT.diffuseTransmission : cloth.spec.style==='valance' ? cloth.daylightCut<.05 : Math.abs(1-cloth.daylightCut-CURTAIN_LIGHT.diffuseTransmission)<1e-6, `${cloth.room}: diffuse transmission controls room fill; valance leaves lower glass free`);
   }
   try { localStorage.removeItem('lunden.blinds'); } catch { /* */ }
 }

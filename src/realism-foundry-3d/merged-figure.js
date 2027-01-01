@@ -233,14 +233,18 @@ export function figurePart(root, name) {
   return { name, geometry, isSkinnedMesh: figure.isSkinnedMesh, skeleton: figure.skeleton }
 }
 
-/** The space a part fills as it is posed now, in world metres. */
+/** The space a part fills as it is posed now, in world metres. Cloth or skin that is left out under another layer does not count. */
 export function partBox(root, name) {
   root.updateWorldMatrix(true, true)
   const own = root.getObjectByName(name)
-  if (own) return new Box3().setFromObject(own, true)
+  const box = new Box3(), at = new Vector3()
+  if (own?.isMesh && own.geometry.index) {
+    for (const i of new Set(own.geometry.index.array)) box.expandByPoint(own.getVertexPosition(i, at).applyMatrix4(own.matrixWorld))
+    return box
+  }
+  if (own) return box.setFromObject(own, true)
   const figure = root.getObjectByName('Figure'), span = figure?.userData.parts?.[name]
   if (!span) return
-  const box = new Box3(), at = new Vector3()
   for (let i = span[0]; i < span[0] + span[1]; i++) box.expandByPoint(figure.getVertexPosition(i, at).applyMatrix4(figure.matrixWorld))
   return box
 }

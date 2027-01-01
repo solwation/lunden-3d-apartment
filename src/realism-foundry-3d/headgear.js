@@ -395,7 +395,7 @@ export function* dressEars(root, mesh, o, { eye, lines, eyeY, eyeZ, scale, ears,
  * with both cups resting flat on the upper chest, clear of collar, chin and hair.
  * Follows the upperChest bone.
  */
-export function* dressNeckPhones(root, mesh, o, { joints, number, headScale, skinIndex }, spent) {
+export function* dressNeckPhones(root, mesh, o, { joints, number, headScale, skinIndex, isChild }, spent) {
   if (spent()) yield
   const low = o.detail === 'low', s = o.height/1.75, hs = headScale, form = new Form()
   const colour = headphoneColours[o.headphonesColour], soft = o.headphonesColour === 'white' ? 0xb9b6ad : 0x2b2b2d, metal = 0x8d9296
@@ -586,6 +586,17 @@ export function* dressNeckPhones(root, mesh, o, { joints, number, headScale, ski
       }
     }
     const isTail = tailCount > 20 && wideCount < 10
+    // On a child's shorter neck the band flares over the shoulders just below
+    // the ears. Guide loose ends back over its rear edge instead of pushing
+    // them sideways as far as the shoulder. Interpolate between band samples.
+    const rear = x => {
+      const step = x < 0 ? -1 : 1
+      for (let i = links/2; i > 0 && i < links; i += step) {
+        const a = line[i], b = line[i + step]
+        if (b.x*step >= abs(x)) return mix(a.z, b.z, clamp((x - a.x)/(b.x - a.x)))
+      }
+      return neckZ
+    }
     for (let i = 0; i < pos.count; i++) {
       if (!(i & 63) && spent()) yield
       p.fromBufferAttribute(pos, i).multiplyScalar(1000)
@@ -599,7 +610,11 @@ export function* dressNeckPhones(root, mesh, o, { joints, number, headScale, ski
         const env = above*below*(1 - ease(abs(phi), phiMax - .08, phiMax + .22))
         const radial = r > 1 ? V(p.x/r, 0, (p.z - neckZ)/r) : V(0, 0, -1)
         const push = isTail ? tailNeed*env : max(0, b.r + 5.5*hs - r)*env
-        if (push > 0) {
+        if (isChild && !isTail) {
+          const drape = env*(1 - ease(p.z - neckZ, 0, 25*s))
+          p.z -= max(0, p.z - rear(p.x) + 17*hs)*drape
+          pos.setXYZ(i, p.x/1000, p.y/1000, p.z/1000)
+        } else if (push > 0) {
           p.addScaledVector(radial, push)
           pos.setXYZ(i, p.x/1000, p.y/1000, p.z/1000)
         }

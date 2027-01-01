@@ -7,10 +7,10 @@ import { FOUNDRY_PARAMETERS } from './foundry-parameters.js';
 // Swedish names. An option Foundry adds later shows its own name until it gets one here.
 const NAMES = {
   width: 'Bredd', depth: 'Djup', seats: 'Sittplatser', chaise: 'Schäslong', chaiseWidth: 'Schäslongens bredd', chaiseDepth: 'Schäslongens längd', legs: 'Ben',
-  form: 'Säng', computer: 'Dator', lamp: 'Lampa', books: 'Böcker', headphones: 'Hörlurar',
+  seam: 'Sömmar', form: 'Säng', computer: 'Dator', lamp: 'Lampa', books: 'Böcker', headphones: 'Hörlurar',
 };
 const VALUES = {
-  auto: 'Automatiskt', left: 'Vänster', right: 'Höger', none: 'Ingen', oak: 'Ek', walnut: 'Valnöt', black: 'Svart',
+  auto: 'Automatiskt', piped: 'Med passpoal', stitched: 'Utan passpoal', left: 'Vänster', right: 'Höger', none: 'Ingen', oak: 'Ek', walnut: 'Valnöt', black: 'Svart',
   bunk: 'Våningssäng', loft: 'Loftsäng', laptop: 'Bärbar', desktop: 'Stationär', table: 'Bordslampa', stack: 'Boktrave', stand: 'På stativ',
 };
 const HELP = { chaise: 'Vänster och höger sett från den som sitter i soffan.' };

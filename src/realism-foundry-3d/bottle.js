@@ -65,7 +65,7 @@ const shapes = {
     [.0164, .25], [.0152, .278], [.0178, .281], [.0178, .289], [.0152, .292], [.0148, .3], [.0116, .301]] },
 }
 
-const glassColours = { amber: 0x6a360d, clear: 0xe7f4ed, olive: 0x40511a, green: 0x22501a, blue: 0x264474 }
+const glassColours = { amber: 0xc47b33, clear: 0xf9fffb, olive: 0x8c9a39, green: 0x5caa38, blue: 0x507bc1 }
 const liquidColours = { gold: 0xb84d07, amber: 0x993306, red: 0x540717, straw: 0xe9c778, clear: 0xdfece6 }
 
 function section(rings, height, offset = 0) {
@@ -85,7 +85,21 @@ function between(rings, low, high, offset = 0) {
   ]
 }
 
-function loft(rings, segments, arc = TURN, crimp = false) {
+// Round the changes of slope between the paper and the finish. Cut back
+// by at most 5 mm on each side so the label, fill marks and fittings stay put.
+function shoulders(rings, start, end) {
+  return rings.flatMap(([r, y, c = 2], i) => {
+    if (y <= start || y >= end) return [rings[i]]
+    const toward = ([radius, height, corner = 2]) => {
+      const t = Math.min(.45, .005 / Math.hypot(radius - r, height - y), (y - start) / Math.abs(height - y))
+      return [(radius - r) * t, (height - y) * t, (corner - c) * t]
+    }
+    const a = toward(rings[i - 1]), b = toward(rings[i + 1])
+    return [0, .5, 1].map(t => [r, y, c].map((x, k) => x + (1 - t) ** 2 * a[k] + t ** 2 * b[k]))
+  })
+}
+
+function loft(rings, segments, arc = TURN, crimp = false, gap = 0, backGap = 0) {
   const position = [], uv = [], index = []
   const low = Math.min(...rings.map(r => r[1])), high = Math.max(...rings.map(r => r[1]))
   const row = segments + 1
@@ -96,7 +110,7 @@ function loft(rings, segments, arc = TURN, crimp = false) {
       const radius = crimp && j < 2 && k % 2 ? .9 * out : out
       position.push(radius * s, y, radius * c)
       uv.push(k / segments, high > low ? (y - low) / (high - low) : 0)
-      if (!j || !k) continue
+      if (!j || !k || j === gap || j === backGap) continue
       const d = j * row + k, b = d - row
       if (rings[j - 1][0] > 0) index.push(b - 1, b, d)
       if (r > 0) index.push(b - 1, d, d - 1)
@@ -134,12 +148,42 @@ const finish = (name, color, roughness, metalness = 0) =>
 
 const labelSteps = (arc, n) => 2 * Math.round(n * arc / TURN / 2)
 
-function label(root, rings, [low, high, arc], n) {
+// A small repeating relief leaves the entire colour map free for host artwork.
+function paperGrain(width, height) {
+  const size = 64, data = new Uint8Array(size * size * 4)
+  let seed = 198
+  const fibre = () => 128 + ((seed = Math.imul(seed, 1664525) + 1013904223 | 0) >> 25)
+  for (let i = 0; i < data.length; i += 4) data.set([fibre(), fibre(), 255, 255], i)
+  const grain = new THREE.DataTexture(data, size, size)
+  grain.wrapS = grain.wrapT = THREE.RepeatWrapping
+  grain.repeat.set(Math.max(1, Math.round(width / .019)), height / .019)
+  grain.generateMipmaps = true
+  grain.minFilter = THREE.LinearMipmapLinearFilter
+  grain.magFilter = THREE.LinearFilter
+  grain.needsUpdate = true
+  return grain
+}
+
+function label(root, rings, [low, high, arc], n, can = false) {
   // Share the wall's meridians, even on a coarse square bottle.
-  const steps = labelSteps(arc, n)
-  const paper = finish('Blank paper', 0xf0e3c9, .65)
+  const steps = labelSteps(arc, n), sweep = TURN * steps / n
+  const paper = can ? finish('Blank paper', colours.aluminium, .34, .77) : finish('Blank paper', 0xeee0bf, .8)
   paper.side = THREE.DoubleSide
-  mesh(root, 'Label', loft(between(rings, low, high, n === 24 ? .0007 : .00025), steps, TURN * steps / n), paper)
+  // Leave depth clearance at grazing angles even after export, where
+  // polygon offset is unavailable. Roll the cut edges down to the glass.
+  const offset = can ? 0 : n === 24 ? .0007 : .00055
+  const rows = between(rings, low, high, offset)
+  if (!can && n === 72) {
+    paper.normalMap = paperGrain(rows[0][0] * sweep, high - low)
+    paper.normalScale.set(.21, .21)
+    rows.splice(1, 0, section(rings, low + .00022, offset))
+    rows.splice(-1, 0, section(rings, high - .00022, offset))
+    rows[0][0] -= .00032
+    rows.at(-1)[0] -= .00032
+  }
+  const geometry = loft(rows, steps, sweep)
+  if (paper.normalMap) geometry.computeTangents()
+  mesh(root, 'Label', geometry, paper)
 }
 
 // Integrate horizontal slices as in the bar. Subtract the punt, so the
@@ -164,19 +208,38 @@ function surface(inside, full, rise, level) {
   return { top, toe, inner }
 }
 
-function fill(root, inside, full, rise, level, colour, n) {
+// A full, opaque sleeve replaces the hidden strip. Grazing wall triangles
+// can otherwise win a multisample depth test behind the paper. Keep an
+// overlap at either cut, including below a partially filled meniscus.
+function wrapped(rings, low, high, paper) {
+  const ordinary = () => ({ rows: between(rings, low, high), gap: 0 })
+  if (!paper || paper[2] !== TURN) return ordinary()
+  // The straight can sleeve covers the entire drink up to the lid.
+  if (paper[0] === low) return { rows: between(rings, low, high), gap: 1 }
+  const bottom = paper[0] + .0002, top = Math.min(paper[1] - .0002, high - .001)
+  if (top <= bottom) return ordinary()
+  const lower = between(rings, low, bottom)
+  return { rows: [...lower, ...between(rings, top, high)], gap: lower.length }
+}
+
+function fill(root, inside, full, rise, level, colour, n, paper) {
   if (!level) return
   const floor = inside[0][1], { top, toe, inner } = surface(inside, full, rise, level)
+  const { rows, gap } = wrapped(inside, floor, top, paper)
   const rings = [[inner(top), Math.min(floor + rise, top)], [toe, floor],
-    ...between(inside, floor, top), [inner(top), top]]
+    ...rows, [inner(top), top]]
   // A darker shoulder and a glint along the meniscus survive GLB export
   // without the bar's backlight shader. Keep the centre of the drink flat.
   const [r, , corner] = rings.at(-2)
   const edge = Math.min(.0008, (top - floor) * .2)
   rings.splice(-1, 0, [r - edge, top - edge, corner], [r - 2 * edge, top - edge, corner])
   rings.at(-1)[1] -= edge
-  const geometry = loft(rings, n)
+  const geometry = loft(rings, n, TURN, false, gap && gap + 2)
   const material = finish('Liquid ' + colour, liquidColours[colour], .15, .08)
+  // Even a full wrap can have a meniscus behind it. Bias grazing
+  // fragments away from the paper, as on shelf glass.
+  material.polygonOffset = true
+  material.polygonOffsetFactor = material.polygonOffsetUnits = 1
   const colours = []
   for (const [j, [, y]] of rings.entries()) {
     const k = j === rings.length - 4 ? 1 : .35 + .5 * (top - y) / (top - floor)
@@ -314,17 +377,29 @@ function close(root, rings, kind, own, n) {
   }
 }
 
-const canWall = top => [[0, .006], [.018, .003], [.024, 0], [.026, 0], [.028, .001], [.029, .004],
-  [.032, .006], [.033, .009], [.033, top - .014], [.032, top - .011], [.027, top - .005],
-  [.028, top - .002], [.028, top], [.026, top], [.025, top - .003], [.023, top - .004], [.021, top - .003]]
+// A domed bottom stands on an annular foot. The drawn shoulder contracts
+// into the double seam, then curls down to the recessed lid.
+const canWall = (top, fine = false) => [
+  [0, .006], [.018, .0036], [.024, 0], [.0255, 0], [.0265, .0008], [.028, .0036],
+  ...fine ? [[.0305, .0052]] : [], [.0325, .007], [.03325, .009],
+  [.03325, top - .014], [.0326, top - .0115],
+  ...fine ? [[.0314, top - .0098], [.028, top - .007]] : [],
+  [.026, top - .0045], ...fine ? [[.0259, top - .0033], [.0268, top - .003]] : [],
+  [.0272, top - .0025], [.0272, top - .0006], ...fine ? [[.0269, top - .00015]] : [],
+  [.0263, top], ...fine ? [[.0256, top - .00028]] : [],
+  [.025, top - .001], [.024, top - .0046], ...fine ? [[.023, top - .0048], [.022, top - .0035]] : [],
+  [.021, top - .003]
+]
 
 function can(root, top, level, colour, n) {
   const aluminium = finish('Aluminium', colours.aluminium, .27, .86)
   aluminium.side = THREE.DoubleSide
-  const wall = canWall(top)
-  mesh(root, 'Can', loft(wall, n), aluminium)
-  label(root, wall, [.009, top - .014, TURN], n)
-  fill(root, between(wall, .009, top - .014, -.0003), top - .014, .003, level, colour, n)
+  const wall = canWall(top, n === 72)
+  // The printable sleeve replaces the straight wall, just as on the shelf.
+  const start = wall.findIndex(([, y]) => y === top - .014)
+  mesh(root, 'Can', loft(wall, n, TURN, false, start), aluminium)
+  label(root, wall, [.009, top - .014, TURN], n, true)
+  fill(root, between(wall, .009, top - .014, -.00055), top - .014, .003, level, colour, n, [.009, top - .014, TURN])
 
   // The cut begins just beyond the rivet. A shallow recess masks the
   // clearance around the moving plate when viewed from above.
@@ -416,7 +491,8 @@ function shell(rings, around, sweep = TURN, gap = 0) {
   const position = [], normal = [], uv = [], colour = [], index = []
   const low = Math.min(...rings.map(r => r[1])), high = Math.max(...rings.map(r => r[1]))
   const slope = rings.slice(1).map(([r, y], j) => {
-    const [r0, y0] = rings[j], wide = j + 1 === gap ? 0 : r + r0
+    // A long straight wall must not flatten the first shoulder normal.
+    const [r0, y0] = rings[j], wide = j + 1 === gap ? 0 : (r + r0) / Math.max(.002, Math.hypot(y - y0, r - r0))
     return [wide * (y - y0), wide * (r0 - r)]
   })
   const same = (i, j) => rings[j] && rings[i][0] === rings[j][0] && rings[i][1] === rings[j][1]
@@ -489,8 +565,10 @@ function shelfBottle(root, shape, kind, own, top, rise, colour, liquid, sides, s
   // The close-up lets light through two walls and the drink. Bake that here.
   const pale = colour === 'clear', wall = linear(glassColours[colour]), drink = linear(liquidColours[liquid])
   const water = pale && liquid === 'clear'
-  const empty = [...wall.map(c => pale ? .065 * c : c * c), pale ? .34 : .95]
-  const full = [...wall.map((c, i) => (pale ? 1 : .6) * c * drink[i]), water ? .32 : pale ? .72 : .97]
+  // A clear wall contributes a faint highlight on each pass. Tinted glass
+  // has just the front pass: let the background show through the neck.
+  const empty = [...wall.map(c => pale ? .24 * c : c * .34), pale ? .10 : .87]
+  const full = [...wall.map((c, i) => c * (pale ? drink[i] : .26 + .56 * drink[i])), water ? .18 : pale ? .68 : .93]
   const skin = [[0, rise], ...body], even = top === null || top >= body.at(-1)[1]
   const edge = section(body, top ?? 0)
   const wallGeometry = shell(even ? paint(skin, top === null ? empty : full) : [
@@ -535,12 +613,10 @@ function shelfBottle(root, shape, kind, own, top, rise, colour, liquid, sides, s
 
 function shelfCan(root, top, sides) {
   const { paper, metal } = shelfMaterials(), wall = canWall(top), tint = linear(colours.aluminium)
-  const round = () => meridians(sides, false), label = [.009, top - .014, TURN], offset = .00025
-  shelfLabel(root, wall, label, sides, false, offset, paper)
+  const round = () => meridians(sides, false), label = [.009, top - .014, TURN]
+  shelfLabel(root, wall, label, sides, false, 0, paper)
   // The printed sleeve is the wall here, so only the ends are metal.
   const low = [[0, .006], ...lighter(wall.slice(2, 8), TOLERANCE)], high = lighter([...wall.slice(8, 15), [0, top - .003]], TOLERANCE)
-  low.at(-1)[0] += offset
-  high[0] = [high[0][0] + offset, high[0][1]]
   mesh(root, 'Can', shell(paint([...low, ...high], tint), round, TURN, low.length), metal)
   const tab = shell([[1, -.0009, 2, linear(colours.aluminium, .3)], [.86, .0004, 2, tint], [0, .0004, 2, tint]], round)
   const plate = mesh(root, 'Tab', tab.scale(.0072, 1, .0128).translate(0, 0, -.0055), metal)
@@ -574,7 +650,7 @@ export function bottle(options = {}) {
     const top = height ?? natural, high = top - .014
     if (shelf) shelfCan(root, top, sides)
     else can(root, top, level, liquid, n)
-    return { root, points: pointsOf(1, top, top, surface(between(canWall(top), .009, high, -.0003), high, .003, level).top, [.009, high, TURN]) }
+    return { root, points: pointsOf(1, top, top, surface(between(canWall(top), .009, high, -.00055), high, .003, level).top, [.009, high, TURN]) }
   }
   const { glass: rings, full, label: paper } = shapes[shape]
   const lip = rings.at(-1)[1], own = closureFor(shape), kind = chosen(shape, closure)
@@ -594,15 +670,23 @@ export function bottle(options = {}) {
   const throat = own === 'dasher'
     ? [[.006, lip], [.0055, lip - .004]]
     : [[.0104, lip], [.0102, lip - .001], [.0102, lip - .025]]
-  const outline = [[0, rise], [.016, rise * .57], [foot * .88, 0, corner], ...rings,
-    ...throat, ...inside.slice().reverse(),
+  const outer = n === 72 ? shoulders(rings, paper[1], lip - (own === 'dasher' ? .013 : .024)) : rings
+  const { rows, gap } = wrapped(outer, 0, lip, paper)
+  // Reuse the low-detail budget of the wrap for the two cut edges.
+  const coarse = n === 24 && gap
+  if (coarse && throat.length === 3) throat.splice(1, 1)
+  const base = [[0, rise], ...coarse ? [] : [[.016, rise * .57]], [foot * .88, 0, corner]]
+  const cavity = coarse ? lighter(inside, .00125) : inside
+  const back = wrapped(cavity, floor, cavity.at(-1)[1], paper)
+  const outline = [...base, ...rows, ...throat, ...back.rows.toReversed(),
     [inside[0][0] * .85, floor], [0, floor + rise]]
   const material = new THREE.MeshPhysicalMaterial({
     name: 'Glass ' + glass, color: glassColours[glass], roughness: .08, transmission: 1, ior: 1.5, thickness: .003
   })
-  mesh(root, 'Glass', loft(outline, n), material)
+  const cut = gap && gap + base.length, rear = back.gap && outline.length - 2 - back.gap
+  mesh(root, 'Glass', loft(outline, n, TURN, false, cut, rear), material)
   label(root, rings, paper, n)
-  fill(root, drink, full, rise, level, liquid, n)
+  fill(root, drink, full, rise, level, liquid, coarse ? 20 : n, paper)
   close(root, rings, kind, own, n)
   return { root, points }
 }

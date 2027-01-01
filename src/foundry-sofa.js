@@ -149,30 +149,87 @@ function contour(w, d, radius, steps) {
   }
   return points;
 }
-var cord = (points, low) => new T2.TubeGeometry(new T2.CatmullRomCurve3(points, true), low ? 24 : 48, WELT, low ? 3 : 4, true);
-function cushion(w, h, d, { crown, radius, edge = 0.02, bulge = 0 }, low) {
-  const rim = contour(w, d, radius, low ? 3 : 4), n = rim.length, sides = low ? 2 : 3;
-  const position = [], uv = [], index = [];
+function stitches() {
+  const pixels = new Uint8Array(16 * 16 * 4).fill(255);
+  for (let y = 2; y < 14; y++) for (let x = 0; x < 16; x++) {
+    const shade = y === 7 || y === 8 ? x < 3 ? 82 : 255 : y === 6 || y === 9 ? 159 : 211;
+    pixels.set([shade, shade, shade, 255], 4 * (16 * y + x));
+  }
+  return Object.assign(new T2.DataTexture(pixels, 16, 16), {
+    wrapS: T2.RepeatWrapping,
+    magFilter: T2.LinearFilter,
+    minFilter: T2.LinearMipmapLinearFilter,
+    generateMipmaps: true,
+    needsUpdate: true
+  });
+}
+function seamLoop(points, { low, piped, thread }) {
+  const n = points.length, sides = low ? 3 : 4;
+  const position = [], normal = [], uv = [], index = [], run = [0];
+  for (let i = 0; i < n; i++) run.push(run[i] + points[i].distanceTo(points[(i + 1) % n]));
+  const count = Math.round(run[n] / 4e-3);
+  const radius = piped ? WELT : 1e-3;
+  for (let i = 0; i <= n; i++) {
+    const p = points[i % n];
+    const along = p.clone().sub(points[(i + n - 1) % n]).normalize();
+    along.add(points[(i + 1) % n].clone().sub(p).normalize()).normalize();
+    const out = new T2.Vector3(-along.z, 0, along.x);
+    const up = new T2.Vector3().crossVectors(out, along).normalize();
+    for (let j = 0; j <= sides; j++) {
+      const angle = (j / sides - 0.5) * 2 * Math.PI;
+      const dir = out.clone().multiplyScalar(Math.cos(angle)).addScaledVector(up, Math.sin(angle));
+      position.push(...p.clone().addScaledVector(dir, radius));
+      normal.push(...dir);
+      uv.push(run[i] * (thread ? count : 1) / run[n], j / sides);
+      const a = i * (sides + 1) + j;
+      if (i && j) index.push(a - sides - 2, a - 1, a, a - sides - 2, a, a - sides - 1);
+    }
+  }
+  const geo = new T2.BufferGeometry();
+  geo.setAttribute("position", new T2.Float32BufferAttribute(position, 3));
+  geo.setAttribute("normal", new T2.Float32BufferAttribute(normal, 3));
+  geo.setAttribute("uv", new T2.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  return geo;
+}
+function cushion(w, h, d, { crown, radius, bulge = 0 }, style) {
+  const { low, thread } = style;
+  const rim = contour(w, d, radius, low ? 3 : 4), n = rim.length;
+  const position = [], uv = [], index = [], loops = [];
   const point = (x, y, z) => {
     position.push(x, y, z);
     uv.push(x / w + 0.5, z / d + 0.5);
     return position.length / 3 - 1;
   };
-  const top = h / 2 - edge, bottom = 5e-3 - h / 2;
-  const loops = [];
-  const middle = point(0, h / 2 + crown, 0);
-  for (const f of low ? [0.6, 0.93, 1] : [0.38, 0.7, 0.9, 0.97, 1]) {
-    const round = edge * Math.sqrt(1 - f ** 6);
-    loops.push(rim.map(([x, z]) => point(
-      x * f,
-      top + round + crown * (1 - (2 * x * f / w) ** 2) * (1 - (2 * z * f / d) ** 2),
-      z * f + (z > 0 ? bulge * Math.sin(f * Math.PI) * z * f * 2 / d : 0)
+  const top = h / 2 - 0.02, bottom = 5e-3 - h / 2;
+  const dent = bulge ? 0.011 : 0.017;
+  const middle = point(0, h / 2 + crown - dent, 0);
+  const cut = rim.map(([x, z], i) => {
+    const u = 2 * x / w, v = 2 * z / d;
+    const pinch = low ? 0 : [0, 0.35, 1, 0.2, 0, 0, 0, 0][i % 8];
+    const pull = 5e-3 * pinch + 6e-3 * (1 - u * u) * v * v;
+    return { x, z, u, v, pinch, pull };
+  });
+  for (const f of low ? [0.55, 0.93, 1] : [0.28, 0.55, 0.78, 0.9, 0.965, 0.99, 1]) {
+    const round = 0.02 * Math.sqrt(1 - f ** 8);
+    loops.push(cut.map(({ x, z, u, v, pinch, pull }) => {
+      const dome = crown * (1 - (u * f) ** 2) * (1 - (v * f) ** 2);
+      const crease = 4e-3 * pinch * Math.exp(-(((f - 0.92) / 0.055) ** 2));
+      const give = dent * Math.exp(-5 * f * f * (u * u + v * v));
+      return point(x * f, top + round + dome - give - pull * f ** 9 - crease, z * f);
+    }));
+  }
+  const upper = loops.at(-1);
+  for (const f of low ? [0.5, 1] : [0.16, 0.5, 0.82, 1]) {
+    const arch = Math.sin(f * Math.PI);
+    loops.push(cut.map(({ x, z, u, v, pull, pinch }) => point(
+      x + u * arch * (5e-3 - 4e-3 * pinch),
+      (top - pull) * (1 - f) + bottom * f,
+      z + v * arch * ((z > 0 ? bulge || 6e-3 : 4e-3) - 4e-3 * pinch)
     )));
   }
-  for (let s = 1; s <= sides; s++) {
-    const f = s / sides, arch = Math.sin(f * Math.PI), wide = 1 + 0.015 * arch;
-    loops.push(rim.map(([x, z]) => point(x * wide, top + (bottom - top) * f, z * wide + (z > 0 ? bulge * arch / 2 : 0))));
-  }
+  const lower = loops.at(-1);
+  loops.push(cut.map(({ x, z, u, v }) => point(x - 0.012 * u, -h / 2, z - 0.012 * v)));
   const under = point(0, -h / 2, 0), last = loops.at(-1);
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
@@ -185,37 +242,42 @@ function cushion(w, h, d, { crown, radius, edge = 0.02, bulge = 0 }, low) {
   const shell = new T2.BufferGeometry();
   shell.setAttribute("position", new T2.Float32BufferAttribute(position, 3));
   shell.setAttribute("uv", new T2.Float32BufferAttribute(uv, 2));
+  if (thread) shell.attributes.uv.array.fill(0);
   shell.setIndex(index);
   shell.computeVertexNormals();
-  return mergeGeometries2([shell, ...[top, bottom].map((y) => cord(rim.map(([x, z]) => new T2.Vector3(x, y, z)), low))]);
+  const edges = low ? [upper] : [upper, lower];
+  return mergeGeometries2([shell, ...edges.map((loop) => seamLoop(loop.map((i) => new T2.Vector3().fromBufferAttribute(shell.attributes.position, i)), style))]);
 }
-function block(x0, x1, y0, y1, z0, z1, radius, low) {
+function block(x0, x1, y0, y1, z0, z1, radius, { low, thread }) {
   const w = x1 - x0, h = y1 - y0, d = z1 - z0;
   const box = new RoundedBoxGeometry2(w, h, d, low ? 1 : 3, Math.min(radius, w / 2, h / 2, d / 2));
+  if (thread) box.attributes.uv.array.fill(0);
   return mergeVertices2(box).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 }
-function armFront(low) {
+function armFront(style) {
   const h = ARM_TOP - LEG, r = 0.055;
   const bend = (v, half) => Math.max(0, Math.abs(v) - (half - r));
-  return cord(contour(ARM - 0.012, h - 0.016, 0.035, 3).map(([x, y]) => new T2.Vector3(x, y, 1e-3 - r + Math.sqrt(Math.max(0, r * r - bend(x, ARM / 2) ** 2 - bend(y, h / 2) ** 2)))), low);
+  const points = contour(ARM - 0.012, h - 0.016, 0.035, style.low ? 3 : 6).map(([x, y]) => new T2.Vector3(x, r - 1e-3 - Math.sqrt(Math.max(0, r * r - bend(x, ARM / 2) ** 2 - bend(y, h / 2) ** 2)), y));
+  return seamLoop(points, style).rotateX(-Math.PI / 2);
 }
-function section({ x0, x1, back, front, armFrontZ, seats, left, right }, low) {
+function section({ x0, x1, back, front, armFrontZ, seats, left, right }, style) {
+  const { low } = style;
   const cloth = [
-    block(x0, x1, LEG, BASE, back, front, 0.02, low),
-    block(x0, x1, BASE, BASE + 0.3, back, back + 0.14, 0.03, low)
+    block(x0, x1, LEG, BASE, back, front, 0.02, style),
+    block(x0, x1, BASE, BASE + 0.3, back, back + 0.14, 0.03, style)
   ];
   const short = armFrontZ < front, a = x0 + (right && !short ? ARM : 0), b = x1 - (left && !short ? ARM : 0);
   const width = (b - a) / seats, length = front - back - BACK + 0.08;
-  const seat = cushion(width - 0.01, 0.15, length, { crown: 0.014, radius: 0.045, bulge: 8e-3 }, low);
-  const rest = cushion(width - 0.02, 0.19, 0.42, { crown: 0.016, radius: 0.05 }, low).rotateX(Math.PI / 2 - 0.16);
+  const seat = cushion(width - 0.01, 0.15, length, { crown: 0.014, radius: 0.045, bulge: short ? 0.012 : 8e-3 }, style);
+  const rest = cushion(width - 0.01, 0.19, 0.42, { crown: 0.016, radius: 0.05 }, style).rotateX(Math.PI / 2 - 0.16);
   for (let i = 0; i < seats; i++) {
     const x = a + width * (i + 0.5);
     cloth.push(seat.clone().translate(x, BASE + 0.061, front - length / 2 + 0.01));
     cloth.push(rest.clone().translate(x, SEAT + 0.19, back + 0.235));
   }
   for (const x of [right && x0 + ARM / 2, left && x1 - ARM / 2]) if (x !== false) {
-    cloth.push(block(x - ARM / 2, x + ARM / 2, LEG, ARM_TOP, back, armFrontZ, 0.055, low));
-    cloth.push(armFront(low).translate(x, (ARM_TOP + LEG) / 2, armFrontZ));
+    cloth.push(block(x - ARM / 2, x + ARM / 2, LEG, ARM_TOP, back, armFrontZ, 0.055, style));
+    cloth.push(armFront(style).translate(x, (ARM_TOP + LEG) / 2, armFrontZ));
   }
   const legs = [];
   for (const x of [x0 + 0.06, x1 - 0.06]) for (const z of [back + 0.06, front - 0.06]) {
@@ -248,6 +310,7 @@ function sofa({
   chaiseDepth = 1.58,
   fabric = "sage",
   legs = "oak",
+  seam = "piped",
   detail = "high"
 } = {}, host = {}) {
   range(width, 0.7, 3.6, "width");
@@ -257,6 +320,7 @@ function sofa({
   if (!["left", "right", "none"].includes(chaise)) throw RangeError("Check chaise");
   if (!["high", "low"].includes(detail)) throw RangeError("Check detail");
   if (!["auto", 1, 2, 3, 4].includes(seats)) throw RangeError("Check seats");
+  if (!["piped", "stitched"].includes(seam)) throw RangeError("Check seam");
   const size = sofaSeats({ width, chaise, chaiseWidth, seats });
   if (!(size.inner / size.seats > 0.44)) throw RangeError("Check width per seat");
   const color = choose(sofaFabrics, fabric, "fabric"), wood = choose(sofaLegs, legs, "legs");
@@ -269,11 +333,15 @@ function sofa({
     main[right ? "x0" : "x1"] = edge;
     main[chaise] = false;
   }
-  const built = parts.map((p) => section(p, low));
+  const style = { low, piped: seam === "piped", thread: !low && !host.cloth };
+  const built = parts.map((p) => section(p, style));
   const root = new T2.Group();
   root.name = "Sofa";
   const cover = part(root, "Upholstery", mergeGeometries2(built.flatMap((b) => b.cloth)), host.cloth ?? finish("Fabric", color, 0.95));
-  if (!low && !host.cloth) textile(cover, "plain");
+  if (style.thread) {
+    cover.material.map = stitches();
+    textile(cover, "plain", 0.38);
+  }
   part(root, "Legs", mergeGeometries2(built.flatMap((b) => b.legs)), host.wood ?? finish("Legs", wood, 0.55));
   const places = parts.flatMap((p, i) => {
     const a = p.x0 + (p.right && !i ? ARM : 0), b = p.x1 - (p.left && !i ? ARM : 0), step = (b - a) / p.seats;
