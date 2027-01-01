@@ -1,6 +1,6 @@
 // #3440: Foundry's shared person on a player's figure. The local skeleton (src/olof.js) stays the one that is posed: every pose, grip, seat
-// and carried thing reads it. This module draws the shared person in the same pose: the trunk's turns are spread over its spine, and each arm
-// and leg is solved again with its own lengths, so the wrists and soles are where the game put them. The local mesh stays for combat hits,
+// and carried thing reads it. This module draws the shared person in the same pose: Foundry's `followPose` (#3519) works out its spine, arms
+// and legs from where the game has the hips, wrists and ankles. The local mesh stays for combat hits,
 // the first-person body, the Spider-Man suit, a pumped arm and the smartphone. A look with something Foundry lacks (src/avatarhumanlook.js
 // `gaps`) keeps the local figure whole, and `?figur=lokal` keeps it for everyone.
 import * as T from 'three';
@@ -15,8 +15,7 @@ import { HIP, SHIN, THIGH } from './olof.js'; // (read in functions only: olof.j
 const SLICE = 5; // ms of building at a time, so that nobody's arrival holds the picture
 const SKIRT = 20;
 const NAPE = -.012, JAW = [1.5, .006], TINT = [1.17, 1.01, 1.13]; // in m from the head's joint: where the person's neck ends, the slope its chin is pushed in behind (under the beard); and the skin of his neck over Foundry's olive
-const FINGERS = ['Little', 'Ring', 'Middle', 'Index', 'Thumb'], SIDES = [['L', 'left', 1], ['R', 'right', -1]];
-const ONE = new T.Quaternion();
+const SIDES = [['L', 'left'], ['R', 'right']];
 
 let modules;
 const people = () => modules ??= Promise.all(['./foundry-people.js', './avatarheadskin.js'].map((name) => import(modelURL(name, import.meta.url).href))).then(([made, skin]) => ({ ...made, lightShader: skin.lightShader })).catch((e) => { modules = undefined; throw e; });
@@ -27,14 +26,14 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 function build(recipe, options, gone) {
   const run = queue.then(async () => {
     if (gone()) return null;
-    const { humanSteps, childSteps, humanFace, skirtHanger, lightShader } = await people();
+    const { humanSteps, childSteps, humanFace, skirtHanger, followPose, newTargets, lightShader } = await people();
     let end = 0;
     const steps = (recipe.kind === 'child' ? childSteps : humanSteps)({ ...recipe.options, ...options }, () => performance.now() > end);
     for (;;) {
       if (gone()) return null;
       end = performance.now() + SLICE;
       const { done, value } = steps.next();
-      if (done) return { root: value.root, face: humanFace(value.root), skirtHanger, lightShader };
+      if (done) return { root: value.root, face: humanFace(value.root), skirtHanger, followPose, newTargets, lightShader };
       await pause();
     }
   });
@@ -58,29 +57,18 @@ function light(material, avatar, lightShader) {
   material.customProgramCacheKey = function () { return key.call(this) + '-person3440'; };
 }
 
-const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), d = new T.Vector3(), e = new T.Vector3(), q = new T.Quaternion(), r = new T.Quaternion(), t = new T.Quaternion();
-const side = (name) => name.replace('Hand', '');
-const DOWN = new T.Vector3(0, -1, 0);
+const a = new T.Vector3();
 
-/** The person's bones driven by the figure's. All in the figure's own frame, in metres. */
+/** Hands the game's figure over to Foundry's `followPose`, which works out the person's joints: where the hips, wrists and ankles are and how each
+ * part is turned. All in the figure's own frame, in metres. */
 class Follower {
-  constructor(root, scale) {
-    this.scale = scale;
-    const at = this.at = {}, B = this.bones = {};
+  constructor(root, scale, { followPose, newTargets }) {
+    this.scale = scale; this.to = newTargets(); this.to.hips.follow = 1; // the game's hips stay level when the trunk leans or lies down
+    this.live = followPose(root, { stands: { hips: HIP * scale, ankles: (HIP - THIGH - SHIN) * scale } });
+    const B = this.bones = {}, at = this.at = {};
     root.updateMatrixWorld(true);
     root.traverse((o) => { if (o.isBone) { B[o.name] = o; at[o.name] = root.worldToLocal(o.getWorldPosition(new T.Vector3())); } });
-    this.rest = Object.fromEntries(Object.entries(B).map(([name, o]) => [name, o.position.clone()]));
-    this.limbs = SIDES.flatMap(([s, name]) => [['shoulder' + s, 'elbow' + s, 'hand' + s, name + 'UpperArm', name + 'LowerArm', name + 'Hand', name + 'MiddleProximal'],
-      ['thigh' + s, 'knee' + s, 'foot' + s, name + 'UpperLeg', name + 'LowerLeg', name + 'Foot', null]].map(([p0, p1, p2, j0, j1, j2, tip]) => ({
-      p0, p1, p2, j0, j1, j2, leg: !tip, upper: at[j1].clone().sub(at[j0]), lower: at[j2].clone().sub(at[j1]),
-      across: tip ? at[side(j2) + 'IndexProximal'].clone().sub(at[side(j2) + 'LittleProximal']).normalize() : null,
-      // the hands hang a little turned in; the game's hang straight down
-      hand: tip ? new T.Quaternion().setFromUnitVectors(at[tip].clone().sub(at[j2]).normalize(), DOWN) : ONE,
-      goal: new T.Vector3(), pole: new T.Vector3(), turn: new T.Quaternion(),
-    })));
-    for (const l of this.limbs) { l.a = l.upper.length(); l.b = l.lower.length(); l.u = l.upper.clone().normalize(); l.v = l.lower.clone().normalize(); }
     this.taller = at.leftUpperLeg.y - HIP * scale; // its hip joints over the game's
-    this.sole = at.leftFoot.y - (HIP - THIGH - SHIN) * scale;
   }
 
   /** Where a bone of the game's figure is, and how it is turned, in the figure's frame. */
@@ -95,75 +83,29 @@ class Follower {
     }
   }
 
-  pose(bones, grips) {
+  /** `grips` [L, R]: the fingers' curls. `free` [L, R]: 1 for an empty hand, which keeps out of the body and the clothes. */
+  pose(bones, grips, free) {
     this.read(bones);
-    const B = this.bones, P = this.place, Q = this.turned, { scale } = this;
-    // Goals first: the ankles over soles of its own thickness, the wrists where they are.
-    for (const l of this.limbs) {
-      l.goal.copy(P[l.p2]);
-      if (l.leg) l.goal.add(a.set(0, this.sole, 0).applyQuaternion(Q[l.p2]));
-      l.pole.copy(P[l.p1]).sub(a.copy(P[l.p0]).add(P[l.p2]).multiplyScalar(.5));
+    const P = this.place, Q = this.turned, { to } = this;
+    to.hips.at.copy(P.hips); to.hips.turn.copy(Q.hips); to.trunk.copy(Q.torso); to.head.copy(Q.head);
+    const lies = 1 - T.MathUtils.smoothstep(a.set(0, 1, 0).applyQuaternion(Q.torso).y, .45, .6); // in bed or in the water the feet stand on nothing
+    for (const [i, [s, side]] of SIDES.entries()) {
+      const foot = to.feet[side], hand = to.hands[side];
+      foot.at.copy(P['foot' + s]); foot.turn.copy(Q['foot' + s]); foot.free = lies;
+      hand.at.copy(P['hand' + s]); hand.turn.copy(Q['hand' + s]); hand.curls = this.curls(i, grips[i]); hand.free = free[i];
+      for (const [pole, from, middle, end] of [[foot.knee, 'thigh', 'knee', 'foot'], [hand.elbow, 'shoulder', 'elbow', 'hand']])
+        pole.copy(P[middle + s]).sub(a.copy(P[from + s]).add(P[end + s]).multiplyScalar(.5)).normalize();
+      if (!foot.knee.lengthSq()) foot.knee.set(0, 0, 1);
+      if (!hand.elbow.lengthSq()) hand.elbow.set(0, 0, -1);
     }
-    // The hips as much higher as its legs are longer when it stands, the same as the game's on a seat, and never out of reach of the floor.
-    const hips = B.hips, up = T.MathUtils.smoothstep(P.hips.y / scale, .55, .85);
-    a.copy(this.at.leftUpperLeg).add(this.at.rightUpperLeg).multiplyScalar(.5).sub(this.at.hips).applyQuaternion(Q.hips); // from the hips' bone to between the joints
-    hips.position.copy(P.hips).sub(a); hips.position.y += this.taller * up;
-    hips.quaternion.copy(Q.hips);
-    let drop = 0;
-    if (up > 0) for (const l of this.limbs) if (l.leg) {
-      b.copy(this.at[l.j0]).sub(this.at.hips).applyQuaternion(Q.hips).add(hips.position);
-      const reach = .999 * (l.a + l.b), flat = Math.hypot(b.x - l.goal.x, b.z - l.goal.z), most = l.goal.y + Math.sqrt(Math.max(0, reach * reach - flat * flat));
-      drop = Math.max(drop, b.y - most);
-    }
-    hips.position.y -= Math.min(drop, .12 * scale) * up;
-    // The lean and turn of the one-piece trunk over three joints, the head's over two.
-    q.copy(Q.hips).invert().multiply(Q.torso);
-    B.spine.quaternion.copy(ONE).slerp(q, .5); B.chest.quaternion.copy(ONE).slerp(q, .3); B.upperChest.quaternion.copy(ONE).slerp(q, .2);
-    q.copy(Q.torso).invert().multiply(Q.head);
-    B.neck.quaternion.copy(ONE).slerp(q, .4); B.head.quaternion.copy(ONE).slerp(q, .6);
-    const chest = this.walk(['hips', 'spine', 'chest', 'upperChest']);
-    for (const l of this.limbs) this.limb(l, l.leg ? { p: hips.position, w: Q.hips, from: 'hips' } : { ...chest, from: 'upperChest' });
-    for (const [s, hand, sx] of SIDES) for (const [f, name] of FINGERS.entries()) {
-      const g = grips?.[s]; if (!g) break;
-      const { across } = this.limbs.find((l) => l.j2 === hand + 'Hand');
-      // Foundry's hand hangs half closed already: take its own curl off. The thumb closes across the palm.
-      const k = f === 4 ? .5 : 1, bend = (bone, v) => B[hand + name + bone]?.quaternion.setFromAxisAngle(across, -sx * k * v);
-      bend(f === 4 ? 'Metacarpal' : 'Proximal', g[2 * f] - (f === 4 ? 0 : .3)); bend(f === 4 ? 'Proximal' : 'Intermediate', g[2 * f + 1] - (f === 4 ? 0 : .3)); if (f < 4) bend('Distal', .6 * (g[2 * f + 1] - .3));
-    }
+    this.live.pose(to);
   }
 
-  /** The place and turn of the last of a chain of bones. */
-  walk(names) {
-    const p = this.cp ??= new T.Vector3(), w = this.cw ??= new T.Quaternion();
-    names.forEach((name, i) => {
-      const o = this.bones[name];
-      if (i) { p.add(d.copy(this.rest[name]).applyQuaternion(w)); w.multiply(o.quaternion); } else { p.copy(o.position); w.copy(o.quaternion); }
-    });
-    return { p, w };
-  }
-
-  /** Two bones from their joint to the goal, bent the way the game bends its own. */
-  limb(l, { p, w, from }) {
-    const B = this.bones, Q = this.turned;
-    a.copy(this.at[l.j0]).sub(this.at[from]).applyQuaternion(w).add(p); // the shoulder or hip joint
-    b.copy(l.goal).sub(a); const far = T.MathUtils.clamp(b.length(), Math.abs(l.a - l.b) + 1e-3, l.a + l.b - 1e-4); b.normalize();
-    c.copy(l.pole).addScaledVector(b, -l.pole.dot(b));
-    if (c.lengthSq() < 1e-8) c.set(0, 0, l.leg ? 1 : -1).addScaledVector(b, -(l.leg ? b.z : -b.z));
-    c.normalize();
-    const cos = T.MathUtils.clamp((l.a * l.a + far * far - l.b * l.b) / (2 * l.a * far), -1, 1);
-    d.copy(b).multiplyScalar(cos).addScaledVector(c, Math.sqrt(1 - cos * cos)); // along the upper bone
-    e.copy(b).multiplyScalar(far).addScaledVector(d, -l.a).normalize(); // and the lower one
-    const upper = this.aim(q, Q[l.p0], l.u, d);
-    B[l.j0].quaternion.copy(t.copy(w).invert()).multiply(upper);
-    const lower = this.aim(r, Q[l.p1], l.v, e);
-    B[l.j1].quaternion.copy(t.copy(upper).invert()).multiply(lower);
-    B[l.j2].quaternion.copy(t.copy(lower).invert()).multiply(Q[l.p2]).multiply(l.hand);
-  }
-
-  /** The game's own turn of the bone, swung the last bit so that `rest` points along `to`. */
-  aim(out, turn, rest, to) {
-    const now = (this.now ??= new T.Vector3()).copy(rest).applyQuaternion(turn);
-    return out.setFromUnitVectors(now, to).multiply(turn);
+  /** Foundry counts the fingers from the index finger, the game from the little one. */
+  curls(i, from) {
+    const out = (this.curled ??= [0, 1].map(() => Array.from({ length: 5 }, () => [0, 0])))[i];
+    for (let f = 0; f < 5; f++) { const k = f < 4 ? 3 - f : 4; out[f][0] = from[2 * k]; out[f][1] = from[2 * k + 1]; }
+    return out;
   }
 }
 
@@ -222,9 +164,9 @@ export class AvatarHuman {
     });
   }
 
-  attach({ root, face, skirtHanger, lightShader, head }) {
+  attach({ root, face, skirtHanger, followPose, newTargets, lightShader, head }) {
     const { avatar } = this, k = avatar.object.scale.y;
-    this.face = face; this.follow = new Follower(root, k);
+    this.face = face; this.follow = new Follower(root, k, { followPose, newTargets });
     this.person = root;
     let skeleton; root.traverse((o) => { skeleton ??= o.skeleton; });
     this.skirt = skirtHanger?.(root, skeleton) ?? null; // before the follower moves a bone
@@ -251,7 +193,7 @@ export class AvatarHuman {
     if (person.visible !== on) person.visible = on;
     if (!on) { if (this.masked) { this.masked = false; avatar.mask.position.set(0, 0, 0); avatar.mask.scale.setScalar(1); avatar.bones.head.add(avatar.mask); } return; }
     const [l, r2] = [0, 5].map((from) => this.fingers(u.uFing.value, from));
-    this.follow.pose(avatar.bones, { L: l, R: r2 });
+    this.follow.pose(avatar.bones, [l, r2], avatar.handFree ?? (avatar.handsOn ? [0, 0] : [1, 1]));
     if (avatar.mask?.visible) this.wearMask(avatar.mask);
     person.updateMatrixWorld(true);
     if (this.skirt && this.stirred()) { this.skirt.hang(); person.updateMatrixWorld(true); } // over the thighs as they lie now

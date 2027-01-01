@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { Avatar } from '../src/avatar.js';
 import { ik, THIGH, SHIN } from '../src/olof.js';
-import { footGround, slopePitch } from '../src/avatarfootik.js';
+import { footGround } from '../src/avatarfootik.js';
 import { avatarLook } from '../src/config.js';
 
 test('two-bone IK: reach, knee direction, unreachable clamp', () => {
@@ -23,13 +23,6 @@ test('two-bone IK: reach, knee direction, unreachable clamp', () => {
   }
   const far = new THREE.Vector3(0, -2, 0), [, f] = solve(far);
   assert.ok(f.length() <= THIGH + SHIN + 1e-6 && f.length() > THIGH + SHIN - 0.01 && Math.abs(f.x) < 1e-3 && f.y < 0, 'unreachable: a straight leg towards the target');
-});
-
-test('slope pitch: a ramp tilts the sole, a step edge does not', () => {
-  assert.ok(Math.abs(slopePitch(0, 0.015, 0.05, 0.278) - Math.atan2(0.05, 0.278)) < 1e-9, 'a ramp');
-  assert.equal(slopePitch(0, 0.19, 0.19, 0.278), 0, 'edge under the toe and ankle');
-  assert.equal(slopePitch(0, 0, 0.15, 0.278), 0, 'a riser just ahead of the ankle: heights off the line');
-  assert.equal(slopePitch(NaN, 0, 0, 0.278), 0);
 });
 
 const DT = 1 / 60, SOLE = 0.05, SOLEPTS = [[0, -SOLE, -0.084], [0, -SOLE, 0.194]]; // the shoe's heel and toe on its sole, in the foot bone's frame

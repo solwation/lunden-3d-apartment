@@ -11,8 +11,8 @@ function noise(seed) {
 }
 function lattice(size, random) {
   const values = Float64Array.from({ length: size * size }, random);
-  return (u, v3) => {
-    const x = u * size, y = v3 * size;
+  return (u, v4) => {
+    const x = u * size, y = v4 * size;
     const x0 = Math.floor(x), y0 = Math.floor(y);
     const left = (x0 % size + size) % size, right = left + 1 === size ? 0 : left + 1;
     const low = (y0 % size + size) % size * size, high = low + size === size * size ? 0 : low + size;
@@ -23,7 +23,7 @@ function lattice(size, random) {
     return top + (bottom - top) * sy;
   };
 }
-var byte = (v3) => Math.max(0, Math.min(255, Math.round(v3 * 255)));
+var byte = (v4) => Math.max(0, Math.min(255, Math.round(v4 * 255)));
 function mapOf(data, size, color) {
   const map = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
@@ -72,9 +72,9 @@ function steelDetail(size, polish = "brushed") {
   if (polish !== "brushed" && polish !== "polished") throw RangeError("Check steel polish");
   const random = noise(1127), grain2 = lattice(4, random), smudge = lattice(6, random);
   const brushed = polish === "brushed";
-  const { map, roughnessMap } = pair("steel " + polish, size, 1128, (u, v3, jitter2) => {
-    const lines = grain2(u, v3 * 23) - 0.5 + 0.45 * (grain2(2 * u, v3 * 13) - 0.5);
-    const touch = Math.max(0, smudge(u, v3) - 0.56) ** 2;
+  const { map, roughnessMap } = pair("steel " + polish, size, 1128, (u, v4, jitter2) => {
+    const lines = grain2(u, v4 * 23) - 0.5 + 0.45 * (grain2(2 * u, v4 * 13) - 0.5);
+    const touch = Math.max(0, smudge(u, v4) - 0.56) ** 2;
     const grit = jitter2() - 0.5;
     return [
       0.985 + 0.016 * lines - 0.13 * touch + 8e-3 * grit,
@@ -87,13 +87,13 @@ function lacquerDetail(size) {
   return pair("lacquer", size, 4351, /* @__PURE__ */ (() => {
     let figure;
     let pores;
-    return (u, v3, random) => {
+    return (u, v4, random) => {
       figure ??= lattice(6, random);
       pores ??= lattice(96, random);
-      const warp = v3 * 14 + 2.5 * figure(u, v3) + 0.6 * pores(u * 0.05, v3 * 0.5);
+      const warp = v4 * 14 + 2.5 * figure(u, v4) + 0.6 * pores(u * 0.05, v4 * 0.5);
       const grain2 = 0.5 + 0.5 * Math.sin(warp * Math.PI * 2 + 1.7 * Math.sin(u * Math.PI * 4));
-      const shade = 0.88 + 0.06 * grain2 + 0.06 * pores(u * 0.25, v3);
-      return [shade, 0.26 + 0.14 * grain2 + 0.1 * pores(u, v3)];
+      const shade = 0.88 + 0.06 * grain2 + 0.06 * pores(u * 0.25, v4);
+      return [shade, 0.26 + 0.14 * grain2 + 0.1 * pores(u, v4)];
     };
   })());
 }
@@ -101,11 +101,11 @@ function brassDetail(size) {
   return pair("brass", size, 4352, /* @__PURE__ */ (() => {
     let streaks;
     let tarnish;
-    return (u, v3, random) => {
+    return (u, v4, random) => {
       streaks ??= lattice(128, random);
       tarnish ??= lattice(5, random);
-      const brush = streaks(u * 0.02, v3);
-      const wear = Math.max(0, tarnish(u, v3) - 0.55) * 2.2;
+      const brush = streaks(u * 0.02, v4);
+      const wear = Math.max(0, tarnish(u, v4) - 0.55) * 2.2;
       return [0.93 + 0.07 * brush - 0.14 * wear, 0.2 + 0.16 * brush + 0.3 * wear];
     };
   })());
@@ -114,11 +114,11 @@ function velvetDetail(size) {
   return pair("velvet", size, 4354, /* @__PURE__ */ (() => {
     let crush;
     let pile;
-    return (u, v3, random) => {
+    return (u, v4, random) => {
       crush ??= lattice(9, random);
       pile ??= lattice(128, random);
-      const c = crush(u, v3);
-      return [0.86 + 0.1 * c + 0.04 * pile(u, v3), 0.7 + 0.2 * (1 - c)];
+      const c = crush(u, v4);
+      return [0.86 + 0.1 * c + 0.04 * pile(u, v4), 0.7 + 0.2 * (1 - c)];
     };
   })());
 }
@@ -149,9 +149,9 @@ function textile(mesh, weave, scale = 1) {
   const at = (x, y) => height[(y + size) % size * size + (x + size) % size];
   const wave = (cycles) => Math.cos(2 * Math.PI * cycles);
   for (let i = 0; i < height.length; i++) {
-    const u = i % size / size, v3 = Math.floor(i / size) / size;
+    const u = i % size / size, v4 = Math.floor(i / size) / size;
     const fuzz = random() - 0.5;
-    height[i] = weave === "pile" ? fuzz : weave === "twill" ? 0.55 * wave(9 * u - 6 * v3) + 0.18 * wave(16 * v3) + 0.22 * fuzz : weave === "knit" ? 0.45 * wave(8 * u) + 0.32 * wave(10 * v3 + 0.28 * wave(8 * u)) + 0.25 * fuzz : 0.38 * (wave(12 * u) + wave(12 * v3)) + 0.22 * wave(6 * u) * wave(6 * v3) + 0.18 * fuzz;
+    height[i] = weave === "pile" ? fuzz : weave === "twill" ? 0.55 * wave(9 * u - 6 * v4) + 0.18 * wave(16 * v4) + 0.22 * fuzz : weave === "knit" ? 0.45 * wave(8 * u) + 0.32 * wave(10 * v4 + 0.28 * wave(8 * u)) + 0.25 * fuzz : 0.38 * (wave(12 * u) + wave(12 * v4)) + 0.22 * wave(6 * u) * wave(6 * v4) + 0.18 * fuzz;
   }
   const relief = weave === "silk" ? 0.11 : 0.26;
   const n = new THREE.Vector3();
@@ -252,14 +252,14 @@ var gutter = 8;
 var block = 4;
 var grain = 0.012;
 var widest = [384, 256];
-var up = (v3, step2) => ceil(v3 / step2) * step2;
-var inside = (v3, n, wrap) => wrap === RepeatWrapping2 ? (v3 % n + n) % n : max(0, min(n - 1, v3));
+var up = (v4, step2) => ceil(v4 / step2) * step2;
+var inside = (v4, n, wrap) => wrap === RepeatWrapping2 ? (v4 % n + n) % n : max(0, min(n - 1, v4));
 var uvOf = (geometry, map) => geometry.attributes[map.channel ? "uv" + map.channel : "uv"];
 function repeatOf({ attributes: { position }, index }, uv) {
   let metres = 0, turns = 0, low = Infinity, high = -Infinity;
-  for (let i = 0; i < uv.count; i++) for (const v3 of [uv.getX(i), uv.getY(i)]) {
-    low = min(low, v3);
-    high = max(high, v3);
+  for (let i = 0; i < uv.count; i++) for (const v4 of [uv.getX(i), uv.getY(i)]) {
+    low = min(low, v4);
+    high = max(high, v4);
   }
   if (low >= 0 && high <= 1) return Infinity;
   for (let t = 0; t < index.count; t += 3) for (let k = 0; k < 3; k++) {
@@ -285,10 +285,10 @@ function unroll({ index }, uv, turns) {
         copies.set(key, from.length);
         from.push(i);
         for (const k of [0, 1]) {
-          const v3 = uv.getComponent(i, k) - shift[k];
-          at.push(v3);
-          low[k] = min(low[k], v3);
-          high[k] = max(high[k], v3);
+          const v4 = uv.getComponent(i, k) - shift[k];
+          at.push(v4);
+          low[k] = min(low[k], v4);
+          high[k] = max(high[k], v4);
         }
       }
       drawn2.push(copies.get(key));
@@ -354,7 +354,7 @@ function* mergeSteps(root, pieces, spent = never) {
       }
       cells.push(cell = { map, tones: material3.sheen && brighter(glow), own: own && material3, finish: finish2, size, start, width: up(count2[0] + 2 * gutter, block), height: up(count2[1] + 2 * gutter, block), alpha: material3.alphaTest && cutout / material3.alphaTest });
     } else {
-      const key = finish2.map((v3) => round(v3 * 255)).join();
+      const key = finish2.map((v4) => round(v4 * 255)).join();
       if (!plain.has(key)) {
         plain.set(key, cell = { finish: finish2, width: 4 * block, height: 4 * block });
         cells.push(cell);
@@ -386,8 +386,8 @@ function* mergeSteps(root, pieces, spent = never) {
         const { data, width: width2, height: height2 } = m.image;
         let sum = 0;
         for (let n = 0; n < block * block; n++) {
-          const u = floor((block * i + n % block + 0.5 - gutter + start[0]) / size[0] * width2), v3 = floor((block * j + floor(n / block) + 0.5 - gutter + start[1]) / size[1] * height2);
-          sum += data[4 * (inside(v3, height2, m.wrapT) * width2 + inside(u, width2, m.wrapS)) + k];
+          const u = floor((block * i + n % block + 0.5 - gutter + start[0]) / size[0] * width2), v4 = floor((block * j + floor(n / block) + 0.5 - gutter + start[1]) / size[1] * height2);
+          sum += data[4 * (inside(v4, height2, m.wrapT) * width2 + inside(u, width2, m.wrapS)) + k];
         }
         return sum / (block * block);
       };
@@ -520,8 +520,8 @@ function ringOf(reached) {
   ring = [[0, mix(a[1], b[1], -a[0] / (b[0] - a[0]))], ...ring.slice(start + 1), ...ring.slice(0, start + 1)];
   const run2 = [0];
   ring.forEach((p, i) => {
-    const q = ring[(i + 1) % ring.length];
-    run2.push(run2[i] + Math.hypot(q[0] - p[0], q[1] - p[1]));
+    const q2 = ring[(i + 1) % ring.length];
+    run2.push(run2[i] + Math.hypot(q2[0] - p[0], q2[1] - p[1]));
   });
   return { ring, run: run2, length: run2.at(-1) };
 }
@@ -534,27 +534,27 @@ function round2({ ring, run: run2, length }, share2) {
 }
 var mean2 = (outline2) => {
   const low = [Infinity, Infinity], high = [-Infinity, -Infinity];
-  outline2.forEach((v3, i) => {
-    low[i % 2] = Math.min(low[i % 2], v3);
-    high[i % 2] = Math.max(high[i % 2], v3);
+  outline2.forEach((v4, i) => {
+    low[i % 2] = Math.min(low[i % 2], v4);
+    high[i % 2] = Math.max(high[i % 2], v4);
   });
   return [0, 1].map((k) => (low[k] + high[k]) / 2);
 };
-function section(points, index, y) {
+function section(points2, index, y) {
   const out = [];
   for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) {
-    const a = 3 * index[i + k], b = 3 * index[i + (k + 1) % 3], da = points[a + 1] - y, db = points[b + 1] - y;
+    const a = 3 * index[i + k], b = 3 * index[i + (k + 1) % 3], da = points2[a + 1] - y, db = points2[b + 1] - y;
     if (da * db > 0 || da === db) continue;
     const t = da / (da - db);
-    out.push(mix(points[a], points[b], t), mix(points[a + 2], points[b + 2], t));
+    out.push(mix(points2[a], points2[b], t), mix(points2[a + 2], points2[b + 2], t));
   }
   return out;
 }
 function* cutSkirt({ cloth, body, shirt, joints: joints2, size, dress }, spent) {
   const hip = joints2.leftUpperLeg, knee = joints2.leftLowerLeg, height = (share2) => mix(hip[1], knee[1], share2), mm = size / 1e3;
-  const extent = ({ points, index }) => {
+  const extent = ({ points: points2, index }) => {
     let y = -Infinity;
-    for (const i of index) y = Math.max(y, points[3 * i + 1]);
+    for (const i of index) y = Math.max(y, points2[3 * i + 1]);
     return y;
   };
   const top = extent(cloth), waist = top + (shirt ? 45 : -4) * mm, hem = height(shares.at(-1));
@@ -564,7 +564,7 @@ function* cutSkirt({ cloth, body, shirt, joints: joints2, size, dress }, spent) 
     if (spent()) yield;
     const y = mix(waist, hem, i / count), now = new Float64Array(ways).fill(-Infinity);
     reach(section(cloth.points, cloth.index, Math.min(y, top - 45 * mm)), now);
-    for (const { points, index } of body) reach(section(points, index, y), now);
+    for (const { points: points2, index } of body) reach(section(points2, index, y), now);
     const loose = 1.5 * mm + flare * ease(free - y, 0, free - hem);
     for (let w = 0; w < ways; w++) now[w] += loose * (1 - 0.35 * across[w] ** 2 * ease(free - y, 0, 60 * mm));
     if (shirt && !i) reach(section(shirt.points, shirt.index, y), now).forEach((r, w) => {
@@ -578,11 +578,11 @@ function* cutSkirt({ cloth, body, shirt, joints: joints2, size, dress }, spent) 
     const f = clamp((waist - y) / (waist - hem)) * count, i = Math.min(count - 1, Math.floor(f)), t = f - i;
     return levels[i].reached.map((r, w) => mix(r, levels[i + 1].reached[w], t));
   };
-  const edge2 = shirt ? section(shirt.points, shirt.index, waist) : section(cloth.points, cloth.index, top - 45 * mm), middle = mean2(edge2);
+  const edge2 = shirt ? section(shirt.points, shirt.index, waist) : section(cloth.points, cloth.index, top - 45 * mm), middle2 = mean2(edge2);
   const radius = (dx, dz) => {
     let to = 0;
     for (let i = 0; i < edge2.length; i += 4) {
-      const ax = edge2[i] - middle[0], az = edge2[i + 1] - middle[1], bx = edge2[i + 2] - middle[0], bz = edge2[i + 3] - middle[1], d = dx * (bz - az) - dz * (bx - ax);
+      const ax = edge2[i] - middle2[0], az = edge2[i + 1] - middle2[1], bx = edge2[i + 2] - middle2[0], bz = edge2[i + 3] - middle2[1], d = dx * (bz - az) - dz * (bx - ax);
       if (!d) continue;
       const t = (ax * (bz - az) - az * (bx - ax)) / d, u = (ax * dz - az * dx) / d;
       if (t > 0 && u >= 0 && u <= 1) to = Math.max(to, t);
@@ -590,32 +590,32 @@ function* cutSkirt({ cloth, body, shirt, joints: joints2, size, dress }, spent) 
     return to;
   };
   const snug = ([x, z], y) => {
-    const held = 1 - ease(waist - y, 26 * mm, 100 * mm), dx = x - middle[0], dz = z - middle[1];
+    const held = 1 - ease(waist - y, 26 * mm, 100 * mm), dx = x - middle2[0], dz = z - middle2[1];
     if (!held) return [x, z];
     const scale = mix(1, Math.min(1, (radius(dx, dz) || 1) + 2 * mm / Math.hypot(dx, dz)), held);
-    return [middle[0] + dx * scale, middle[1] + dz * scale];
+    return [middle2[0] + dx * scale, middle2[1] + dz * scale];
   };
   const inside2 = (x, z) => {
-    const dx = x - middle[0], dz = z - middle[1], scale = Math.min(1, (radius(dx, dz) || 1) - 2 * mm / Math.hypot(dx, dz));
-    return [middle[0] + dx * scale, middle[1] + dz * scale];
+    const dx = x - middle2[0], dz = z - middle2[1], scale = Math.min(1, (radius(dx, dz) || 1) - 2 * mm / Math.hypot(dx, dz));
+    return [middle2[0] + dx * scale, middle2[1] + dz * scale];
   };
   return { waist, hem, free, size, dress, at, inside: inside2, snug, heights: shares.map(height) };
 }
-function* clearArms(skirt, points, joints2, { list, carried, first = 0, count, gap }, spent) {
+function* clearArms(skirt, points2, joints2, { list, carried, first = 0, count, gap }, spent) {
   if (spent()) yield;
   const names = list.map(([name]) => name), arm = (side) => new Set(names.flatMap((name, i) => name.startsWith(side) && /UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little/.test(name) ? [i] : []));
-  const sides = [["left", 1], ["right", -1]].map(([side, sign7]) => ({ sign: sign7, own: arm(side), at: joints2[names.indexOf(side + "UpperArm")], ids: [] }));
+  const sides2 = [["left", 1], ["right", -1]].map(([side, sign7]) => ({ sign: sign7, own: arm(side), at: joints2[names.indexOf(side + "UpperArm")], ids: [] }));
   const near2 = [];
-  for (const side of sides) for (let i = first; i < first + count; i++) {
+  for (const side of sides2) for (let i = first; i < first + count; i++) {
     if (!(i & 1023) && spent()) yield;
     let w = 0;
     for (let k = 0; k < 4; k++) if (side.own.has(carried[8 * i + k])) w += carried[8 * i + 4 + k] / 255;
     if (w) {
       side.ids.push([i, w]);
-      if (w > 0.999 && side.sign > 0) near2.push([points[3 * i], points[3 * i + 1], points[3 * i + 2]]);
+      if (w > 0.999 && side.sign > 0) near2.push([points2[3 * i], points2[3 * i + 1], points2[3 * i + 2]]);
     }
   }
-  const [cx, cy] = sides[0].at, rings = /* @__PURE__ */ new Map(), step2 = 0.01 * skirt.size;
+  const [cx, cy] = sides2[0].at, rings = /* @__PURE__ */ new Map(), step2 = 0.01 * skirt.size;
   const ringAt = (y) => {
     const key = Math.round(y / step2);
     if (!rings.has(key)) rings.set(key, ringOf(skirt.at(key * step2)));
@@ -644,17 +644,17 @@ function* clearArms(skirt, points, joints2, { list, carried, first = 0, count, g
   if (spent()) yield;
   for (let i = 0; i < 12; i++) {
     if (spent()) yield;
-    const middle = (low + high) / 2;
-    if (room2(middle) < gap) low = middle;
-    else high = middle;
+    const middle2 = (low + high) / 2;
+    if (room2(middle2) < gap) low = middle2;
+    else high = middle2;
   }
-  for (const { sign: sign7, own, at, ids } of sides) {
+  for (const { sign: sign7, own, at, ids } of sides2) {
     const swing = (p, i, w) => {
       const a = sign7 * high * w, c = Math.cos(a), s = Math.sin(a), x = p[i] - at[0], y = p[i + 1] - at[1];
       p[i] = at[0] + x * c - y * s;
       p[i + 1] = at[1] + x * s + y * c;
     };
-    for (const [i, w] of ids) swing(points, 3 * i, w);
+    for (const [i, w] of ids) swing(points2, 3 * i, w);
     joints2.forEach((joint, i) => {
       if (own.has(i) && joint !== at) swing(joint, 0, 1);
     });
@@ -679,7 +679,7 @@ function skirtBones(bones, skirt) {
 function* skirtSurface(skirt, { low, follow, seat, period, coat, apron, vest }, spent) {
   const { waist, free, size, dress, heights, first } = skirt, mm = size / 1e3;
   const hem = apron === "short" ? heights[3] : skirt.hem - (apron ? 37 * mm : 0);
-  const sides = apron ? low ? 14 : 40 : coat ? low ? 36 : 60 : low ? 24 : 96, part = { position: [], index: [], tones: [], uv: [], ties: [] };
+  const sides2 = apron ? low ? 14 : 40 : coat ? low ? 36 : 60 : low ? 24 : 96, part = { position: [], index: [], tones: [], uv: [], ties: [] };
   const band = (dress ? 24 : 32) * mm, line = [];
   const drop = waist - hem;
   if (apron) line.push([waist, 0, 0.92], [waist - band, 0, 0.98]);
@@ -710,42 +710,42 @@ function* skirtSurface(skirt, { low, follow, seat, period, coat, apron, vest }, 
   }
   const girth = ringOf(skirt.at(mix(waist, hem, 0.5))).length, tiles = Math.max(1, Math.round(girth / period));
   const deep = (coat ? 8 : dress ? 20 : 11) * mm, folds2 = 8;
-  for (const [row, [y, off, tone]] of line.entries()) {
+  for (const [row, [y, off2, tone]] of line.entries()) {
     if (spent()) yield;
     const ring = ringOf(skirt.at(y)), t = ease(free - y, 40 * mm, free - hem + 60 * mm);
     const extra = apron ? mix(vest ? 18 : 8, 19, ease(waist - y, 0, 30 * mm)) + (dress ? 18 : 6) * t : coat ? 19 + (dress ? 22 : 12) * t : skirt.edge && dress ? -6 * ease(free - y, 40 * mm, 120 * mm) * (1 - t) : 0;
     const point2 = (share2) => {
-      const [[x, z], [a, b], [c, d]] = [0, -0.5 / sides, 0.5 / sides].map((by) => skirt.snug(round2(ring, share2 + by), y)), l = Math.hypot(c - a, d - b) || 1;
-      const turn3 = tau * share2, wave = 0.5 + 0.5 * Math.cos(folds2 * turn3 + 0.9 * Math.sin(2 * turn3 + 0.6) + 0.5), out = off + deep * t * wave + extra * mm;
+      const [[x, z], [a, b], [c, d]] = [0, -0.5 / sides2, 0.5 / sides2].map((by) => skirt.snug(round2(ring, share2 + by), y)), l = Math.hypot(c - a, d - b) || 1;
+      const turn3 = tau * share2, wave = 0.5 + 0.5 * Math.cos(folds2 * turn3 + 0.9 * Math.sin(2 * turn3 + 0.6) + 0.5), out = off2 + deep * t * wave + extra * mm;
       const relief = apron && vest ? 17 * mm * (1 - ease(waist - y, 85 * mm, 175 * mm)) : 0;
       return [x + out * (d - b) / l, y, z - out * (c - a) / l + relief * (1 - ease(Math.abs(share2 - 0.5), 0.19, 0.29))];
     };
     if (apron && !row) part.belt = point2;
     let r = 0;
     while (r < rows - 2 && y < heights[r + 1]) r++;
-    const down = clamp((heights[r] - y) / (heights[r] - heights[r + 1]));
-    for (let s = 0; s <= sides; s++) {
+    const down2 = clamp((heights[r] - y) / (heights[r] - heights[r + 1]));
+    for (let s = 0; s <= sides2; s++) {
       const span = coat && 0.5 - (52 + 42 * t) * mm / ring.length;
-      const share2 = apron ? 0.5 + (2 * s / sides - 1) * mix(0.191, 0.148, ease(waist - y, 0, 0.18 * size)) : coat ? (1 + (2 * s / sides - 1) * span) % 1 : s / sides % 1, p = point2(share2), i = part.position.length / 3;
+      const share2 = apron ? 0.5 + (2 * s / sides2 - 1) * mix(0.191, 0.148, ease(waist - y, 0, 0.18 * size)) : coat ? (1 + (2 * s / sides2 - 1) * span) % 1 : s / sides2 % 1, p = point2(share2), i = part.position.length / 3;
       part.position.push(...p);
       part.tones.push(tone);
-      part.uv.push(s / sides * tiles, y / period);
+      part.uv.push(s / sides2 * tiles, y / period);
       if (y > heights[0]) part.ties.push(p);
       else {
         const f = share2 * columns, c = Math.floor(f), t2 = f - c;
-        const parts = [[r, c, (1 - down) * (1 - t2)], [r, c + 1, (1 - down) * t2], [r + 1, c, down * (1 - t2)], [r + 1, c + 1, down * t2]];
+        const parts = [[r, c, (1 - down2) * (1 - t2)], [r, c + 1, (1 - down2) * t2], [r + 1, c, down2 * (1 - t2)], [r + 1, c + 1, down2 * t2]];
         const weights = parts.map(([, , w]) => Math.round(255 * w)), most = weights.indexOf(Math.max(...weights));
         weights[most] += 255 - weights.reduce((a, b) => a + b);
         part.ties.push([parts.map(([r2, c2], k) => weights[k] ? first + r2 * columns + c2 % columns : 0), weights]);
       }
-      if (row && s < sides) {
-        const a = i - sides - 1;
+      if (row && s < sides2) {
+        const a = i - sides2 - 1;
         part.index.push(a, a + 1, i, a + 1, i + 1, i);
       }
     }
   }
-  if (coat) finishCoat(part, skirt.edge, sides, line.length, mm);
-  part.sides = sides;
+  if (coat) finishCoat(part, skirt.edge, sides2, line.length, mm);
+  part.sides = sides2;
   part.tie = (i) => Array.isArray(part.ties[i][0]) ? part.ties[i] : follow(v(...part.ties[i]));
   if (seat) part.keep = {
     reach: heights.map((y) => Array.from(skirt.at(y), (r) => Math.round(r * 1e4))),
@@ -759,7 +759,7 @@ function* skirtSurface(skirt, { low, follow, seat, period, coat, apron, vest }, 
   };
   return part;
 }
-function finishCoat(part, edge2, sides, rows2, mm) {
+function finishCoat(part, edge2, sides2, rows2, mm) {
   const { position, tones, ties, index } = part, at = (i) => v().fromArray(position, 3 * i);
   const add3 = (p, tie, tone) => {
     position.push(...p.toArray());
@@ -769,8 +769,8 @@ function finishCoat(part, edge2, sides, rows2, mm) {
   part.seam = tones.length;
   const upper = edge2.map(([p, tie]) => add3(p, tie, 1));
   let a = 0, b = 0;
-  while (a + 1 < upper.length || b < sides) {
-    const next = b === sides || a + 1 < upper.length && at(upper[a + 1]).distanceToSquared(at(b)) < at(upper[a]).distanceToSquared(at(b + 1));
+  while (a + 1 < upper.length || b < sides2) {
+    const next = b === sides2 || a + 1 < upper.length && at(upper[a + 1]).distanceToSquared(at(b)) < at(upper[a]).distanceToSquared(at(b + 1));
     if (next) {
       index.push(upper[a], upper[a + 1], b);
       a++;
@@ -782,7 +782,7 @@ function finishCoat(part, edge2, sides, rows2, mm) {
   for (const side of [-1, 1]) {
     let last;
     for (let r = 0; r < rows2 - 2; r++) {
-      const i = r * (sides + 1) + (side < 0 ? 0 : sides), p = at(i), into = at(i - side).sub(p).normalize();
+      const i = r * (sides2 + 1) + (side < 0 ? 0 : sides2), p = at(i), into = at(i - side).sub(p).normalize();
       const turn3 = add3(p.clone().addScaledVector(into, -mm).setZ(p.z - 4 * mm), ties[i], 0.62);
       const under2 = add3(p.clone().addScaledVector(into, 14 * mm).setZ(p.z - 4.5 * mm), ties[i], 0.38);
       const row = [i, turn3, under2];
@@ -791,14 +791,14 @@ function finishCoat(part, edge2, sides, rows2, mm) {
     }
   }
 }
-function closeSeam(normal, sides) {
-  for (let i = 0; i < normal.length / 3; i += sides + 1) {
-    const j = i + sides, n = [0, 1, 2].map((k) => normal[3 * i + k] + normal[3 * j + k]), l = Math.hypot(...n) || 1;
+function closeSeam(normal, sides2) {
+  for (let i = 0; i < normal.length / 3; i += sides2 + 1) {
+    const j = i + sides2, n = [0, 1, 2].map((k) => normal[3 * i + k] + normal[3 * j + k]), l = Math.hypot(...n) || 1;
     for (let k = 0; k < 3; k++) normal[3 * i + k] = normal[3 * j + k] = n[k] / l;
   }
 }
-var frame = (side, down) => {
-  const x = side.clone().normalize(), z = x.clone().cross(down).normalize().negate();
+var frame = (side, down2) => {
+  const x = side.clone().normalize(), z = x.clone().cross(down2).normalize().negate();
   return new Matrix42().makeBasis(x, z.clone().cross(x), z);
 };
 var figureOf = (root) => root.getObjectByName("hips")?.parent;
@@ -855,12 +855,12 @@ function skirtHanger(root, skeleton) {
       at.divideScalar(sum);
     });
   }
-  function lifted2(leg) {
-    const { hip, knee, thigh } = legs[leg], long = hip.y - knee.y, p = v(), hem = shares.at(-1);
+  function lifted2(leg2) {
+    const { hip, knee, thigh } = legs[leg2], long = hip.y - knee.y, p = v(), hem = shares.at(-1);
     inverse.copy(moves[thigh]).invert();
     let top = -Infinity;
     samples2.forEach((s, i) => {
-      if (s.side !== leg || s.share <= 1.02) return;
+      if (s.side !== leg2 || s.share <= 1.02) return;
       p.copy(placed[i]).applyMatrix4(inverse);
       const back = Math.max(0, Math.hypot(p.x - knee.x, p.z - knee.z) - 0.125 * size);
       top = Math.max(top, p.y - knee.y - 1.5 * back);
@@ -880,9 +880,9 @@ function skirtHanger(root, skeleton) {
     for (let pass = 0; pass < 4; pass++) for (const r of [0, 1, 2, 3]) for (let c = 0; c < columns; c++) {
       const mine = turns[r][c], around = [r ? turns[r - 1][c] : above, turns[r + 1][c], turns[r][(c + 1) % columns], turns[r][(c + columns - 1) % columns]];
       sum.set(0, 0, 0, 0);
-      for (const q of around) {
-        const s = Math.sign(q.dot(mine)) || 1;
-        sum.set(sum.x + s * q.x, sum.y + s * q.y, sum.z + s * q.z, sum.w + s * q.w);
+      for (const q2 of around) {
+        const s = Math.sign(q2.dot(mine)) || 1;
+        sum.set(sum.x + s * q2.x, sum.y + s * q2.y, sum.z + s * q2.z, sum.w + s * q2.w);
       }
       mine.slerp(sum.normalize(), outer ? 0.44 : 0.5 * by);
     }
@@ -902,41 +902,41 @@ function skirtHanger(root, skeleton) {
         const share2 = shares[r] * (1 - 0.5 * raised2[i] * ease(shares[r], 0.2, 0.86));
         return v().lerpVectors(hip, knee, share2).applyMatrix4(moves[thigh]);
       });
-      const middle = centres[0].clone().add(centres[1]).multiplyScalar(0.5), between = centres[0].clone().sub(centres[1]).normalize();
+      const middle2 = centres[0].clone().add(centres[1]).multiplyScalar(0.5), between = centres[0].clone().sub(centres[1]).normalize();
       const up2 = downs[0].clone().add(downs[1]).negate();
       up2.addScaledVector(between, -up2.dot(between)).normalize();
       const front = fronts[0].clone().add(fronts[1]);
       front.addScaledVector(up2, -front.dot(up2)).normalize();
-      const left = up2.clone().cross(front), outline2 = [], q = v();
+      const left = up2.clone().cross(front), outline2 = [], q2 = v();
       for (const [i, p] of placed.entries()) {
         if (samples2[i].share > 1.02) continue;
-        q.copy(p).sub(middle);
-        if (Math.abs(q.dot(up2)) < band) outline2.push(q.dot(left), q.dot(front));
+        q2.copy(p).sub(middle2);
+        if (Math.abs(q2.dot(up2)) < band) outline2.push(q2.dot(left), q2.dot(front));
       }
       const body = reach(outline2);
       if (first) {
-        const free2 = kept.reach[r].map((v3, w) => v3 / 1e4 - middle.x * across[w] - middle.z * ahead[w] - body[w]);
-        first[r] = { free: free2, girth: ringOf(kept.reach[r].map((v3) => v3 / 1e4)).length, seen: ringOf(body.map((b2, w) => b2 + free2[w])) };
+        const free2 = kept.reach[r].map((v4, w) => v4 / 1e4 - middle2.x * across[w] - middle2.z * ahead[w] - body[w]);
+        first[r] = { free: free2, girth: ringOf(kept.reach[r].map((v4) => v4 / 1e4)).length, seen: ringOf(body.map((b2, w) => b2 + free2[w])) };
       }
       const { free, girth, seen } = first ? first[r] : rested[r];
-      const lap = ease(1 - Math.abs(up2.y) * (up2.y < 0 ? 1 - crossed : 1), 0.25, 0.8), upright = [left.y, front.y], long = Math.hypot(...upright) || 1;
+      const lap2 = ease(1 - Math.abs(up2.y) * (up2.y < 0 ? 1 - crossed : 1), 0.25, 0.8), upright = [left.y, front.y], long = Math.hypot(...upright) || 1;
       const least2 = free.map((f) => Math.min(clear, f)), extra = free.map((f, w) => {
         const rise2 = (across[w] * upright[0] + ahead[w] * upright[1]) / long;
-        return (f - least2[w]) * (1 - lap * (rise2 < 0 ? 1 - 0.1 * (1 + rise2) : 0.9 * rise2));
+        return (f - least2[w]) * (1 - lap2 * (rise2 < 0 ? 1 - 0.1 * (1 + rise2) : 0.9 * rise2));
       });
       const slack = extra.reduce((sum, e) => sum + e, 0) * tau / ways, taut = body.reduce((sum, b2, w) => sum + b2 + least2[w], 0) * tau / ways;
       const loose = first ? 1 : slack > 1e-6 ? clamp((girth - taut) / slack, 0.1, 1) : 0;
       const ring = ringOf(body.map((b2, w) => b2 + least2[w] + extra[w] * loose));
-      const marks = 48, points = Array.from({ length: marks }, (_, i) => round2(ring, i / marks)), aim = Array.from({ length: columns }, (_, c2) => round2(seen, c2 / columns));
+      const marks = 48, points2 = Array.from({ length: marks }, (_, i) => round2(ring, i / marks)), aim = Array.from({ length: columns }, (_, c2) => round2(seen, c2 / columns));
       const match = (turn4) => aim.reduce((sum, [x, z], c2) => {
-        const [a2, b2] = points[(c2 * marks / columns + turn4 + marks) % marks];
+        const [a2, b2] = points2[(c2 * marks / columns + turn4 + marks) % marks];
         return sum + a2 * x + b2 * z;
       }, 0);
       let best = 0;
       for (let turn4 = -10; turn4 <= 10; turn4++) if (match(turn4) > match(best) + 1e-9) best = turn4;
       const [a, b, c] = [match(best - 1), match(best), match(best + 1)], phase = (best + clamp(0.5 * (a - c) / (a - 2 * b + c || 1), -0.5, 0.5)) / marks;
       out.push(Array.from({ length: columns }, (_, c2) => {
-        const [x, z] = round2(ring, c2 / columns + phase), p = middle.clone().addScaledVector(left, x).addScaledVector(front, z);
+        const [x, z] = round2(ring, c2 / columns + phase), p = middle2.clone().addScaledVector(left, x).addScaledVector(front, z);
         const turn4 = tau * c2 / columns, side = 0.5 + 0.5 * Math.sin(turn4);
         p.addScaledVector(up2, 0.5 * Math.cos(turn4) * mix(raised2[1], raised2[0], side) * ease(shares[r], 0.2, 0.86) * shares[r] * legs[0].hip.distanceTo(legs[0].knee));
         const seat = r < fitted ? mix(bent[1], bent[0], side) * ease(Math.cos(turn4), -0.1, 0.6) : 0;
@@ -960,7 +960,7 @@ function skirtHanger(root, skeleton) {
     if (s.share > 0.6) return [];
     let r = 0;
     while (r < rows - 2 && s.share > shares[r + 1]) r++;
-    const down = clamp((s.share - shares[r]) / (shares[r + 1] - shares[r])), row = still[r].map((p, c2) => p.clone().lerp(still[r + 1][c2], down));
+    const down2 = clamp((s.share - shares[r]) / (shares[r + 1] - shares[r])), row = still[r].map((p, c2) => p.clone().lerp(still[r + 1][c2], down2));
     let near2, best = Infinity;
     for (let c2 = 0; c2 < columns; c2++) {
       const a = row[c2], b = row[(c2 + 1) % columns], x = b.x - a.x, z = b.z - a.z, t2 = clamp(((s.p.x - a.x) * x + (s.p.z - a.z) * z) / (x * x + z * z)), far = Math.hypot(a.x + t2 * x - s.p.x, a.z + t2 * z - s.p.z);
@@ -971,7 +971,7 @@ function skirtHanger(root, skeleton) {
     }
     const [c, t] = near2;
     if (best > 0.12 * size) return [];
-    const cell = [[r, c], [r, (c + 1) % columns], [r + 1, c], [r + 1, (c + 1) % columns]], weights = [(1 - down) * (1 - t), (1 - down) * t, down * (1 - t), down * t];
+    const cell = [[r, c], [r, (c + 1) % columns], [r + 1, c], [r + 1, (c + 1) % columns]], weights = [(1 - down2) * (1 - t), (1 - down2) * t, down2 * (1 - t), down2 * t];
     return [{ i, cell, weights, off: v(), on: cell.reduce((on, [r2, c2], k) => on.addScaledVector(still[r2][c2], weights[k]), v()) }];
   });
   function push(grid2) {
@@ -993,14 +993,14 @@ function skirtHanger(root, skeleton) {
     for (let pass = 0; pass < 9; pass++) {
       if (!(pass % 3)) {
         const now = frames2(grid2).map((row, r) => row.map((m, c) => m.multiply(own[r][c])));
-        for (const { cell, weights, on: on2, off } of bearing) {
-          off.set(0, 0, 0);
-          cell.forEach(([r, c], k) => off.addScaledVector(side.subVectors(on2, still[r][c]).applyMatrix4(now[r][c]), weights[k]));
+        for (const { cell, weights, on: on2, off: off2 } of bearing) {
+          off2.set(0, 0, 0);
+          cell.forEach(([r, c], k) => off2.addScaledVector(side.subVectors(on2, still[r][c]).applyMatrix4(now[r][c]), weights[k]));
         }
       }
-      for (const { i, cell, weights, off } of bearing) {
+      for (const { i, cell, weights, off: off2 } of bearing) {
         const [a, b, c, d] = cell.map(([r, c2]) => grid2[r][c2]);
-        on.copy(off);
+        on.copy(off2);
         [a, b, c, d].forEach((p, k) => on.addScaledVector(p, weights[k]));
         out.crossVectors(side.subVectors(b, a).add(d).sub(c), fall2.subVectors(c, a).add(d).sub(b)).normalize();
         if (out.dot(outward[i]) < 0.3) continue;
@@ -1011,8 +1011,8 @@ function skirtHanger(root, skeleton) {
       }
     }
     if (outer) {
-      const pelvis = moves[bones.indexOf(hips)], down = (i) => v(0, -1, 0).transformDirection(moves[i]);
-      const bend2 = legs.map(({ thigh, shin }) => ease(1 - down(thigh).dot(down(shin)), 0.05, 0.6));
+      const pelvis2 = moves[bones.indexOf(hips)], down2 = (i) => v(0, -1, 0).transformDirection(moves[i]);
+      const bend2 = legs.map(({ thigh, shin }) => ease(1 - down2(thigh).dot(down2(shin)), 0.05, 0.6));
       const rise2 = legs.map(({ thigh }) => ease(1 - moves[thigh].elements[5], 0.04, 0.52));
       for (let c = 0; c < columns; c++) {
         const turn4 = tau * c / columns, left = 0.5 + 0.5 * Math.sin(turn4);
@@ -1020,7 +1020,7 @@ function skirtHanger(root, skeleton) {
         for (let r = rows - 1; r > 2; r--) grid2[r][c].lerp(grid2[r - 1][c], lift2 * 0.22 * (r - 2));
         const weight = mix(rise2[1], rise2[0], left) * ease(-Math.cos(turn4), 0.1, 0.6);
         if (!weight) continue;
-        const fixed = on.copy(still[0][c]).add(v(0, 0.08 * size, 0)).applyMatrix4(pelvis);
+        const fixed = on.copy(still[0][c]).add(v(0, 0.08 * size, 0)).applyMatrix4(pelvis2);
         for (let r = 0; r < 3; r++) {
           const p = grid2[r][c], t = (r + 1) / 4;
           side.copy(fixed).lerp(grid2[3][c], t);
@@ -1075,12 +1075,12 @@ var ease2 = (x, a, b) => {
   const t = min2(1, max2(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-var mean3 = (points) => points.reduce((sum, p) => sum.add(p), new Vector35()).divideScalar(points.length);
+var mean3 = (points2) => points2.reduce((sum, p) => sum.add(p), new Vector35()).divideScalar(points2.length);
 var stops = (list) => (y) => {
   const i = list.findIndex(([at]) => y >= at);
   if (i < 1) return list[i < 0 ? list.length - 1 : 0][1];
-  const [[a, v3], [b, w]] = [list[i - 1], list[i]];
-  return mix2(v3, w, (a - y) / (a - b));
+  const [[a, v4], [b, w]] = [list[i - 1], list[i]];
+  return mix2(v4, w, (a - y) / (a - b));
 };
 var jacketCuts = ["none", "blazer", "zip", "coat"];
 var pocketSquareStyles = ["none", "folded", "peaked"];
@@ -1112,28 +1112,28 @@ function armOf(ring, skin, { elbow, wrist, bones: [upper, lower] }, mm) {
   const near2 = skin.filter((p) => sign(p.x) === side && p.y < top.y + 60 * mm && p.distanceTo(top) < length + 80 * mm);
   const frame2 = (s) => {
     const at2 = s < bend2 ? top.clone().addScaledVector(first, s) : elbow.clone().addScaledVector(second, s - bend2);
-    const down = first.clone().lerp(second, ease2(s, bend2 - 60 * mm, bend2 + 60 * mm)).normalize();
-    const across3 = new Vector35(down.y, -down.x, 0).multiplyScalar(-1).normalize();
-    return { at: at2, down, across: across3, ahead: new Vector35().crossVectors(across3, down).normalize() };
+    const down2 = first.clone().lerp(second, ease2(s, bend2 - 60 * mm, bend2 + 60 * mm)).normalize();
+    const across3 = new Vector35(down2.y, -down2.x, 0).multiplyScalar(-1).normalize();
+    return { at: at2, down: down2, across: across3, ahead: new Vector35().crossVectors(across3, down2).normalize() };
   };
-  const { at, across: across2, ahead: ahead2 } = frame2(0);
+  const { at, across: across2, ahead: ahead3 } = frame2(0);
   const angles = ring.map((p) => {
-    const q = p.clone().sub(at);
-    return atan2(q.dot(across2), q.dot(ahead2));
+    const q2 = p.clone().sub(at);
+    return atan2(q2.dot(across2), q2.dot(ahead3));
   });
   const rim = ring.map((p) => {
-    const f = frame2(max2(0, p.clone().sub(top).dot(first))), q = p.clone().sub(f.at);
-    return [q.dot(f.across), q.dot(f.ahead)];
+    const f = frame2(max2(0, p.clone().sub(top).dot(first))), q2 = p.clone().sub(f.at);
+    return [q2.dot(f.across), q2.dot(f.ahead)];
   });
   const from = max2(...ring.map((p) => p.clone().sub(top).dot(first)));
   const row = (s, room2, straight = 0, extra = 0, crease = false, flex = 42) => {
     const f = frame2(s), slab = [];
     for (const p of near2) {
-      const q = p.clone().sub(f.at);
-      if (abs2(q.dot(f.down)) < 16 * mm && q.length() < 90 * mm) slab.push([q.dot(f.across), q.dot(f.ahead)]);
+      const q2 = p.clone().sub(f.at);
+      if (abs2(q2.dot(f.down)) < 16 * mm && q2.length() < 90 * mm) slab.push([q2.dot(f.across), q2.dot(f.ahead)]);
     }
     const [x, z] = [0, 1].map((k) => {
-      const v3 = slab.map((p) => p[k]), a = min2(...v3), b = max2(...v3);
+      const v4 = slab.map((p) => p[k]), a = min2(...v4), b = max2(...v4);
       return [(a + b) / 2, (b - a) / 2];
     });
     const share2 = round3(255 * ease2(s, bend2 - flex * mm, bend2 + flex * mm)), tie = share2 === 255 ? [[lower, 0, 0, 0], [255, 0, 0, 0]] : share2 ? [[lower, upper, 0, 0], [share2, 255 - share2, 0, 0]] : [[upper, 0, 0, 0], [255, 0, 0, 0]];
@@ -1141,8 +1141,8 @@ function armOf(ring, skin, { elbow, wrist, bones: [upper, lower] }, mm) {
       const d = (s - bend2) / mm + 18 * sin(a) * side;
       const ridge = (offset) => Math.exp(-(((d - offset) / 17) ** 2));
       const roll3 = crease ? mm * (0.55 - 0.45 * cos(a)) * (4 * ridge(-28) + 3 * ridge(26) - 3 * ridge(0)) : 0;
-      const [p, q] = rim[i], far = 1 + (extra + roll3) / hypot2(p, q);
-      return [f.at.clone().addScaledVector(f.across, mix2(x[0] + (x[1] + room2 + roll3) * sin(a), p * far, straight)).addScaledVector(f.ahead, mix2(z[0] + (z[1] + room2 + roll3) * cos(a), q * far, straight)), tie];
+      const [p, q2] = rim[i], far = 1 + (extra + roll3) / hypot2(p, q2);
+      return [f.at.clone().addScaledVector(f.across, mix2(x[0] + (x[1] + room2 + roll3) * sin(a), p * far, straight)).addScaledVector(f.ahead, mix2(z[0] + (z[1] + room2 + roll3) * cos(a), q2 * far, straight)), tie];
     });
   };
   return { bend: bend2, length, from, row };
@@ -1183,12 +1183,12 @@ function* rollCollar(cut3, ring, skin, { low, mm }, spent) {
   const wall = (a, y) => {
     let out = 0;
     for (const p of near2) if (abs2(p.y - y) < 14 * mm) {
-      const x = p.x - centre.x, z = p.z - centre.z, off = abs2(atan2(sin(atan2(x, z) - a), cos(atan2(x, z) - a)));
-      if (off < 0.3) out = max2(out, hypot2(x, z) * cos(off));
+      const x = p.x - centre.x, z = p.z - centre.z, off2 = abs2(atan2(sin(atan2(x, z) - a), cos(atan2(x, z) - a)));
+      if (off2 < 0.3) out = max2(out, hypot2(x, z) * cos(off2));
     }
     return out;
   };
-  const height = 47, top = ring.map((p, i) => mix2(max2(...ring.filter((q) => q.z > centre.z && abs2(q.x) < 25 * mm).map((q) => q.y)), centre.y + 8 * mm, nape(round9[i])) + (height + 6 * nape(round9[i])) * mm);
+  const height = 47, top = ring.map((p, i) => mix2(max2(...ring.filter((q2) => q2.z > centre.z && abs2(q2.x) < 25 * mm).map((q2) => q2.y)), centre.y + 8 * mm, nape(round9[i])) + (height + 6 * nape(round9[i])) * mm);
   let last = ring.map((p) => cut3.add(p, cut3.dye.clone().multiplyScalar(0.7), p));
   const rows2 = [[0.2, 3, 0.6], [0.55, 4, 0.7], [0.97, 3.5, 0.8], [1, 6, 1], [0.97, 8.5, 1], [0.6, 10, 0.97], [0.25, 12, 0.97], [-0.05, 15, 0.95], [-0.1, 14, 0.7], [0, 7, 0.45]];
   for (const [up2, out, tone] of low ? [rows2[1], rows2[3], rows2[5], rows2[7]] : rows2) {
@@ -1202,12 +1202,12 @@ function* rollCollar(cut3, ring, skin, { low, mm }, spent) {
     last = next;
   }
 }
-function reach2(index, points, [u, v3, w], from = -Infinity) {
+function reach2(index, points2, [u, v4, w], from = -Infinity) {
   const cell = 0.02, cells = /* @__PURE__ */ new Map();
   for (let i = 0; i < index.length; i += 3) {
-    const t = [0, 1, 2].map((k) => points[index[i + k]]);
+    const t = [0, 1, 2].map((k) => points2[index[i + k]]);
     if (t.every((p) => p[w] < from)) continue;
-    const [a0, a1, b0, b1] = [u, v3].flatMap((k) => [min2(...t.map((p) => p[k])), max2(...t.map((p) => p[k]))]).map((x) => Math.floor(x / cell));
+    const [a0, a1, b0, b1] = [u, v4].flatMap((k) => [min2(...t.map((p) => p[k])), max2(...t.map((p) => p[k]))]).map((x) => Math.floor(x / cell));
     for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) {
       const key = a + "," + b;
       if (!cells.has(key)) cells.set(key, []);
@@ -1217,9 +1217,9 @@ function reach2(index, points, [u, v3, w], from = -Infinity) {
   return (x, y) => {
     let best = -Infinity;
     for (const [a, b, c] of cells.get(Math.floor(x / cell) + "," + Math.floor(y / cell)) ?? []) {
-      const d = (b[u] - a[u]) * (c[v3] - a[v3]) - (b[v3] - a[v3]) * (c[u] - a[u]);
+      const d = (b[u] - a[u]) * (c[v4] - a[v4]) - (b[v4] - a[v4]) * (c[u] - a[u]);
       if (!d) continue;
-      const s = ((x - a[u]) * (c[v3] - a[v3]) - (y - a[v3]) * (c[u] - a[u])) / d, t = ((b[u] - a[u]) * (y - a[v3]) - (b[v3] - a[v3]) * (x - a[u])) / d;
+      const s = ((x - a[u]) * (c[v4] - a[v4]) - (y - a[v4]) * (c[u] - a[u])) / d, t = ((b[u] - a[u]) * (y - a[v4]) - (b[v4] - a[v4]) * (x - a[u])) / d;
       if (s >= -1e-6 && t >= -1e-6 && s + t <= 1.000001) best = max2(best, a[w] + s * (b[w] - a[w]) + t * (c[w] - a[w]));
     }
     return best;
@@ -1231,8 +1231,8 @@ function frontOf(kind, { neck, hem }, mm) {
   const width = kind === "coat" ? stops([[centre.y + 40 * mm, side], [throat, side * 0.97], [close, 24 * mm], [low - 30 * mm, 42 * mm]]) : kind !== "zip" ? stops([[centre.y + 40 * mm, side], [throat, side * 0.97], [close, 46 * mm], [low - 30 * mm, 74 * mm]]) : stops([[centre.y + 40 * mm, 40 * mm], [throat, 30 * mm], [close, 0], [low - 30 * mm, 0]]);
   return { centre, throat, close, low, width, open: (p) => p.z > centre.z ? abs2(p.x) - width(p.y) : 1 };
 }
-function* waistcoat(cut3, { index, points, front, dye, low, mm }, spent) {
-  const z = reach2(index, points, ["x", "y", "z"], front.centre.z);
+function* waistcoat(cut3, { index, points: points2, front, dye, low, mm }, spent) {
+  const z = reach2(index, points2, ["x", "y", "z"], front.centre.z);
   const tip = mix2(front.throat, front.low, 0.39), bottom = front.low + 72 * mm;
   const top = front.throat - 50 * mm, rows2 = low ? 18 : 28, cols = low ? 4 : 8;
   const stitch = (x, y, lift2, tone) => {
@@ -1280,25 +1280,25 @@ function* turnIn(cut3, rim, flat, along3, { low, mm, deep = low ? 14 : 16 }, spe
 }
 function* jacketShell(cut3, { index: whole, points: drawn2, normals: facing, front, sleeves, out, overSkirt, low, mm }, spent) {
   let index = whole;
-  const points = drawn2.slice(), normals = facing.slice();
+  const points2 = drawn2.slice(), normals = facing.slice();
   const cuts = [[(p) => p.x, false], [(p) => p.y - front.close, true]];
   if (front.seam) cuts.push([(p) => p.y - front.seam, true]);
   for (const [part, all] of cuts) {
     const next = [], cuts2 = /* @__PURE__ */ new Map(), across2 = (a, b) => {
       const key = min2(a, b) + "," + max2(a, b);
       if (!cuts2.has(key)) {
-        const t = part(points[a]) / (part(points[a]) - part(points[b]));
-        cuts2.set(key, points.push(points[a].clone().lerp(points[b], t)) - 1);
+        const t = part(points2[a]) / (part(points2[a]) - part(points2[b]));
+        cuts2.set(key, points2.push(points2[a].clone().lerp(points2[b], t)) - 1);
         normals.push(normals[a].clone().lerp(normals[b], t).normalize());
       }
       return cuts2.get(key);
     };
     for (let i = 0; i < index.length; i += 3) {
       const t = [index[i], index[i + 1], index[i + 2]], s = t.map((k) => {
-        const v3 = part(points[k]);
-        return abs2(v3) < 1e-7 ? 0 : sign(v3);
+        const v4 = part(points2[k]);
+        return abs2(v4) < 1e-7 ? 0 : sign(v4);
       });
-      if (!(s.includes(1) && s.includes(-1)) || !(all || t.some((k) => points[k].z > front.centre.z))) {
+      if (!(s.includes(1) && s.includes(-1)) || !(all || t.some((k) => points2[k].z > front.centre.z))) {
         next.push(...t);
         continue;
       }
@@ -1314,34 +1314,34 @@ function* jacketShell(cut3, { index: whole, points: drawn2, normals: facing, fro
     }
     index = next;
   }
-  const made = /* @__PURE__ */ new Map(), lift2 = points.map((p, i) => {
-    const q = p.clone().addScaledVector(normals[i], out * mm);
+  const made2 = /* @__PURE__ */ new Map(), lift2 = points2.map((p, i) => {
+    const q2 = p.clone().addScaledVector(normals[i], out * mm);
     if (overSkirt && p.y < front.low + 180 * mm) {
       const room2 = (low ? 17 : 6) * mm * ease2(p.y - front.low, 180 * mm, 75 * mm) * ease2(p.z, 95 * mm, 0);
-      const scale = 1 + room2 / (hypot2(q.x, q.z) || 1);
-      q.x *= scale;
-      q.z *= scale;
+      const scale = 1 + room2 / (hypot2(q2.x, q2.z) || 1);
+      q2.x *= scale;
+      q2.z *= scale;
     }
-    return q;
+    return q2;
   });
   if (front.seam) {
-    for (const [i, p] of points.entries()) if (abs2(p.y - front.seam) < 1e-7) lift2[i].y = front.seam;
+    for (const [i, p] of points2.entries()) if (abs2(p.y - front.seam) < 1e-7) lift2[i].y = front.seam;
     const above = [];
-    for (let i = 0; i < index.length; i += 3) if ([0, 1, 2].every((k) => points[index[i + k]].y >= front.seam - 1e-7)) above.push(index[i], index[i + 1], index[i + 2]);
+    for (let i = 0; i < index.length; i += 3) if ([0, 1, 2].every((k) => points2[index[i + k]].y >= front.seam - 1e-7)) above.push(index[i], index[i + 1], index[i + 2]);
     index = above;
   }
-  const field = points.map(front.open);
+  const field = points2.map(front.open);
   const own = (i) => {
-    if (!made.has(i)) made.set(i, cut3.add(lift2[i], 1, points[i]));
-    return made.get(i);
+    if (!made2.has(i)) made2.set(i, cut3.add(lift2[i], 1, points2[i]));
+    return made2.get(i);
   };
   const between = (a, b) => {
     const key = min2(a, b) + "," + max2(a, b);
-    if (!made.has(key)) {
+    if (!made2.has(key)) {
       const t = field[a] / (field[a] - field[b]);
-      made.set(key, cut3.add(lift2[a].clone().lerp(lift2[b], t), 1, points[a].clone().lerp(points[b], t)));
+      made2.set(key, cut3.add(lift2[a].clone().lerp(lift2[b], t), 1, points2[a].clone().lerp(points2[b], t)));
     }
-    return made.get(key);
+    return made2.get(key);
   };
   for (let i = 0; i < index.length; i += 3) {
     if (!(i % 384) && spent()) yield;
@@ -1384,27 +1384,27 @@ function* jacketShell(cut3, { index: whole, points: drawn2, normals: facing, fro
   return { shell, arms, bottom };
 }
 function* lapels(cut3, { shell, front, neck, leans, low, mm, facing = cut3, breadth = 74, collar: collar2 = true }, spent) {
-  const points = cut3.points.slice(), z = reach2(shell, points, ["x", "y", "z"], front.centre.z), y = reach2(shell, points, ["x", "z", "y"]);
+  const points2 = cut3.points.slice(), z = reach2(shell, points2, ["x", "y", "z"], front.centre.z), y = reach2(shell, points2, ["x", "z", "y"]);
   const ground = (x, h2) => {
     for (let k = 0; k < 14; k++) for (const [dx, dy] of k ? [[sign(x), 0], [-sign(x), 0], [0, -1], [sign(x), -1]] : [[0, 0]]) {
-      const ahead2 = z(x + dx * k * 2 * mm, h2 + dy * k * 2 * mm);
-      if (ahead2 > -Infinity) return ahead2;
+      const ahead3 = z(x + dx * k * 2 * mm, h2 + dy * k * 2 * mm);
+      if (ahead3 > -Infinity) return ahead3;
     }
     return front.centre.z;
   };
   const on = (x, h2, lift2, carry2, panel2 = cut3) => {
-    const ahead2 = ground(x, h2);
-    return panel2.add(new Vector35(x, h2, ahead2 + lift2 * mm), carry2, new Vector35(x, h2, ahead2 - 6 * mm));
+    const ahead3 = ground(x, h2);
+    return panel2.add(new Vector35(x, h2, ahead3 + lift2 * mm), carry2, new Vector35(x, h2, ahead3 - 6 * mm));
   };
   const gorge = front.throat - 12 * mm, cols = low ? facing === cut3 ? 2 : 4 : 5, rows2 = low ? facing === cut3 ? 6 : 12 : 14;
   for (const s of [1, -1]) {
     let last2;
     for (let j = 0; j <= rows2; j++) {
       if (spent()) yield;
-      const v3 = j / rows2, h2 = mix2(front.close + 6 * mm, gorge, v3), wide2 = (v3 < 0.82 ? breadth * ease2(v3, -0.12, 0.86) * min2(1, v3 * 4) : breadth) * mm;
+      const v4 = j / rows2, h2 = mix2(front.close + 6 * mm, gorge, v4), wide2 = (v4 < 0.82 ? breadth * ease2(v4, -0.12, 0.86) * min2(1, v4 * 4) : breadth) * mm;
       const row = Array.from({ length: cols + 1 }, (_, i) => {
         const u = i / cols, x = front.width(h2) - 1.5 * mm + u * wide2;
-        return on(s * x, h2 + u * mix2(4, 12, v3) * mm, 2 + 3.2 * sin(PI * min2(1, u * 0.8 + 0.1)) + 1.5 * u, 1 - 0.1 * (1 - u), facing);
+        return on(s * x, h2 + u * mix2(4, 12, v4) * mm, 2 + 3.2 * sin(PI * min2(1, u * 0.8 + 0.1)) + 1.5 * u, 1 - 0.1 * (1 - u), facing);
       });
       const edge3 = facing.points[row[cols]];
       row.push(facing.add(edge3.clone().add(new Vector35(0, 0, -5 * mm)), 0.55, facing.anchors[row[cols]]));
@@ -1430,17 +1430,17 @@ function* lapels(cut3, { shell, front, neck, leans, low, mm, facing = cut3, brea
   for (const [up2, wide2, tone] of low ? profile.filter((_, i) => ![1, 4, 6].includes(i)) : profile) {
     if (spent()) yield;
     const row = span.map(({ p, a, t }, i) => {
-      const off = t || up2 !== null ? wide2 : 23 + (wide2 - 23) * mix2(0.45, 1, 0.5 - 0.5 * cos(a));
+      const off2 = t || up2 !== null ? wide2 : 23 + (wide2 - 23) * mix2(0.45, 1, 0.5 - 0.5 * cos(a));
       const lean = up2 === null ? 0 : inward[i] * ease2(up2, -1, 27);
       const nape = 0.5 - 0.5 * cos(a), out = new Vector35(p.x - centre.x, 0, p.z - centre.z).normalize(), flat = ease2(t, 0, 0.5), under2 = tone < 0.6 ? 0.5 : 4.5;
-      const q = p.clone().addScaledVector(t ? new Vector35(sign(p.x), 0.12 * t, 0).lerp(out, 1 - flat) : out, mix2(off, (off - 11) * 0.95, flat) * mm - lean);
-      if (up2 !== null) q.y += up2 * mm * mix2(0.55, 1, nape) * (1 - flat);
+      const q2 = p.clone().addScaledVector(t ? new Vector35(sign(p.x), 0.12 * t, 0).lerp(out, 1 - flat) : out, mix2(off2, (off2 - 11) * 0.95, flat) * mm - lean);
+      if (up2 !== null) q2.y += up2 * mm * mix2(0.55, 1, nape) * (1 - flat);
       else if (!t) {
-        const floor3 = y(q.x, q.z), hang2 = p.y - mix2(20, 34, nape) * mm * ease2(off, 20, 60) - (tone < 0.6 ? 3 : 0) * mm;
-        q.y = floor3 === -Infinity ? hang2 : max2(floor3 + under2 * mm, hang2);
+        const floor3 = y(q2.x, q2.z), hang2 = p.y - mix2(20, 34, nape) * mm * ease2(off2, 20, 60) - (tone < 0.6 ? 3 : 0) * mm;
+        q2.y = floor3 === -Infinity ? hang2 : max2(floor3 + under2 * mm, hang2);
       }
-      if (t) q.z = max2(mix2(q.z, 0, flat ? 1 : 0), ground(q.x, q.y) + (up2 === null || up2 > 20 ? under2 : 1) * mm);
-      return cut3.add(q, tone, p);
+      if (t) q2.z = max2(mix2(q2.z, 0, flat ? 1 : 0), ground(q2.x, q2.y) + (up2 === null || up2 > 20 ? under2 : 1) * mm);
+      return cut3.add(q2, tone, p);
     });
     if (last) cut3.join(last, row, false);
     last = row;
@@ -1451,8 +1451,8 @@ function* lapels(cut3, { shell, front, neck, leans, low, mm, facing = cut3, brea
   while (wide < 200 * mm && z(wide + 4 * mm, h) > front.centre.z + 25 * mm) wide += 4 * mm;
   for (const s of [1, -1]) {
     let last2;
-    for (const [down, lift2, tone] of [[0, 0.6, 0.5], [1, 2.8, 1], [44, 3.2, 1], [46, 0.4, 0.5]]) {
-      const row = Array.from({ length: 9 }, (_, i) => on(s * (wide - 96 * mm * (1 - i / 8)), h + (22 - down + 5 * i / 8) * mm, lift2, tone));
+    for (const [down2, lift2, tone] of [[0, 0.6, 0.5], [1, 2.8, 1], [44, 3.2, 1], [46, 0.4, 0.5]]) {
+      const row = Array.from({ length: 9 }, (_, i) => on(s * (wide - 96 * mm * (1 - i / 8)), h + (22 - down2 + 5 * i / 8) * mm, lift2, tone));
       if (last2) s > 0 ? cut3.join(last2, row, false) : cut3.join(row, last2, false);
       last2 = row;
     }
@@ -1461,19 +1461,19 @@ function* lapels(cut3, { shell, front, neck, leans, low, mm, facing = cut3, brea
 function* ribs(cut3, { front, neck, collared: collared2, low, mm }, spent) {
   const centre = mean3(neck), span = neck.map((p) => ({ p, a: atan2(p.x - centre.x, p.z - centre.z) })).filter(({ p }) => front.open(p) > -1 * mm || p.z < centre.z).map(({ p, a }) => ({ p, a: a < 0 ? a + tau2 : a })).sort((a, b) => a.a - b.a);
   let last;
-  for (const [up2, off, tone] of low ? [[-2, 13, 0.8], [34, 10, 0.9], [30, 6, 0.6], [0, 7, 0.5]] : [[-3, 14, 0.7], [4, 13, 0.92], [20, 11, 0.92], [36, 9, 0.92], [38, 7.5, 0.85], [36, 6, 0.7], [18, 7, 0.6], [0, 8, 0.5]]) {
+  for (const [up2, off2, tone] of low ? [[-2, 13, 0.8], [34, 10, 0.9], [30, 6, 0.6], [0, 7, 0.5]] : [[-3, 14, 0.7], [4, 13, 0.92], [20, 11, 0.92], [36, 9, 0.92], [38, 7.5, 0.85], [36, 6, 0.7], [18, 7, 0.6], [0, 8, 0.5]]) {
     if (spent()) yield;
     const row = span.map(({ p, a }) => {
-      const nape = 0.5 - 0.5 * cos(a), q = p.clone().addScaledVector(new Vector35(p.x - centre.x, 0, p.z - centre.z).normalize(), (off + (collared2 ? 9 : 0)) * mm);
-      q.y += up2 * mm * mix2(0.85, 1.1, nape);
-      return cut3.add(q, tone, p);
+      const nape = 0.5 - 0.5 * cos(a), q2 = p.clone().addScaledVector(new Vector35(p.x - centre.x, 0, p.z - centre.z).normalize(), (off2 + (collared2 ? 9 : 0)) * mm);
+      q2.y += up2 * mm * mix2(0.85, 1.1, nape);
+      return cut3.add(q2, tone, p);
     });
     if (last) cut3.join(row, last, false);
     last = row;
   }
 }
-function* fastenings(cut3, { kind, shell, points, front, low, mm }, spent) {
-  const z = reach2(shell, points, ["x", "y", "z"], front.centre.z), dark = new Color2(2760987), rim = new Color2(4010023);
+function* fastenings(cut3, { kind, shell, points: points2, front, low, mm }, spent) {
+  const z = reach2(shell, points2, ["x", "y", "z"], front.centre.z), dark = new Color2(2760987), rim = new Color2(4010023);
   if (kind === "zip") {
     const top = front.close + 2 * mm, rows2 = low ? 20 : round3((top - front.low) / (3 * mm));
     let last;
@@ -1481,8 +1481,8 @@ function* fastenings(cut3, { kind, shell, points, front, low, mm }, spent) {
       if (!(j % 16) && spent()) yield;
       const h = mix2(top, front.low + 3 * mm, j / rows2), metal = new Color2(low ? 7828847 : j % 2 ? 10855066 : 4868164), tape = new Color2(2829101);
       const row = [[-6, 0.4, tape], [-2.4, 2.2, tape], [-2, 3.4, metal], [2, 3.4, metal], [2.4, 2.2, tape], [6, 0.4, tape]].filter((_, i) => !low || i === 0 || i === 2 || i === 3 || i === 5).map(([x, lift2, tone]) => {
-        const ahead2 = max2(z(0, h), z(x * mm, h));
-        return cut3.add(new Vector35(x * mm, h, ahead2 + (low ? lift2 + 1.6 : lift2) * mm), tone, new Vector35(0, h, ahead2 - 6 * mm));
+        const ahead3 = max2(z(0, h), z(x * mm, h));
+        return cut3.add(new Vector35(x * mm, h, ahead3 + (low ? lift2 + 1.6 : lift2) * mm), tone, new Vector35(0, h, ahead3 - 6 * mm));
       });
       if (last) cut3.join(last, row, false);
       last = row;
@@ -1507,22 +1507,22 @@ function* fastenings(cut3, { kind, shell, points, front, low, mm }, spent) {
   }
 }
 var jacketMaterial = { side: DoubleSide2, roughness: 0.88 };
-function breastPocket({ shell, points, front, mm, wide: welted = 78, off = 50, least: least2 = 14 }) {
-  const z = reach2(shell, points, ["x", "y", "z"], front.centre.z);
+function breastPocket({ shell, points: points2, front, mm, wide: welted = 78, off: off2 = 50, least: least2 = 14 }) {
+  const z = reach2(shell, points2, ["x", "y", "z"], front.centre.z);
   const gorge = front.throat - 12 * mm, h = mix2(front.close, gorge, 0.46);
-  let outer = front.width(h) + (off + welted) * mm;
+  let outer = front.width(h) + (off2 + welted) * mm;
   while (outer > front.width(h) + (least2 + welted) * mm && z(outer, h) < front.centre.z + 20 * mm) outer -= 3 * mm;
   const wide = welted * mm, cx = outer - wide / 2, slant = 0.12;
   const ground = (x, y) => {
     for (let k = 0; k < 10; k++) for (const [dx, dy] of k ? [[-1, 0], [1, 0], [0, -1], [0, 1]] : [[0, 0]]) {
-      const ahead2 = z(x + dx * k * 2 * mm, y + dy * k * 2 * mm);
-      if (ahead2 > -Infinity) return ahead2;
+      const ahead3 = z(x + dx * k * 2 * mm, y + dy * k * 2 * mm);
+      if (ahead3 > -Infinity) return ahead3;
     }
     return front.centre.z + 40 * mm;
   };
   const put = (cut3, x, up2, lift2, colour) => {
-    const y = h + (x - cx) * slant + up2 * mm, ahead2 = ground(x, y);
-    return cut3.add(new Vector35(x, y, ahead2 + lift2 * mm), colour, new Vector35(x, y, ahead2 - 6 * mm));
+    const y = h + (x - cx) * slant + up2 * mm, ahead3 = ground(x, y);
+    return cut3.add(new Vector35(x, y, ahead3 + lift2 * mm), colour, new Vector35(x, y, ahead3 - 6 * mm));
   };
   return { cx, wide, put };
 }
@@ -1532,12 +1532,12 @@ function* pocketSquare(cut3, { style, dye, low, ...on }, spent) {
   const peak = (u) => style === "peaked" ? max2(14 * max2(0, 1 - abs2(u - 0.34) / 0.32), 24 * max2(0, 1 - abs2(u - 0.68) / 0.34)) + 4 : 15 + 2.5 * sin(PI * u) + (u > 0.45 ? 3.5 : 0);
   let last;
   const layers = low ? [[0, 1.8, 0.76], [0.6, 3.8, 0.96], [1, 3.4, 1.04]] : [[0, 1.6, 0.68], [0.25, 3.4, 0.92], [0.65, 4.4, 1], [1, 3.8, 1.06], [0.96, 2.2, 0.72]];
-  for (const [v3, lift2, shade] of layers) {
+  for (const [v4, lift2, shade] of layers) {
     if (spent()) yield;
     const row = Array.from({ length: cols + 1 }, (_, i) => {
       const u = i / cols, x = cx + (u - 0.5) * sqWide;
-      const fold2 = style === "peaked" ? 1.4 * sin(PI * 4 * u) * v3 : 0.8 * sin(PI * 2 * u) * v3;
-      return put(cut3, x, v3 * peak(u), lift2 + fold2, dye.clone().multiplyScalar(shade));
+      const fold2 = style === "peaked" ? 1.4 * sin(PI * 4 * u) * v4 : 0.8 * sin(PI * 2 * u) * v4;
+      return put(cut3, x, v4 * peak(u), lift2 + fold2, dye.clone().multiplyScalar(shade));
     });
     if (last) cut3.join(row, last, false);
     last = row;
@@ -1552,11 +1552,11 @@ function breastWelt(cut3, { low, ...on }) {
     last = row;
   }
 }
-function* lapelFlower(cut3, { colour, shell, points, front, low, mm, breadth = 74 }, spent) {
-  const z = reach2(shell, points, ["x", "y", "z"], front.centre.z);
-  const gorge = front.throat - 12 * mm, v3 = 0.7, h = mix2(front.close + 6 * mm, gorge, v3);
-  const wide = breadth * ease2(v3, -0.12, 0.86) * mm, u = 0.48;
-  const fx = front.width(h) - 1.5 * mm + u * wide, fy = h + u * mix2(4, 12, v3) * mm;
+function* lapelFlower(cut3, { colour, shell, points: points2, front, low, mm, breadth = 74 }, spent) {
+  const z = reach2(shell, points2, ["x", "y", "z"], front.centre.z);
+  const gorge = front.throat - 12 * mm, v4 = 0.7, h = mix2(front.close + 6 * mm, gorge, v4);
+  const wide = breadth * ease2(v4, -0.12, 0.86) * mm, u = 0.48;
+  const fx = front.width(h) - 1.5 * mm + u * wide, fy = h + u * mix2(4, 12, v4) * mm;
   const fz = z(fx, fy);
   if (fz === -Infinity) return;
   const d = 6 * mm;
@@ -1625,11 +1625,11 @@ var jitter = (i, salt = 0) => {
   const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
   return x - Math.floor(x);
 };
-var sub = (a, b) => a.map((v3, i) => v3 - b[i]);
+var sub = (a, b) => a.map((v4, i) => v4 - b[i]);
 var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 var unit = (a) => {
   const l = Math.hypot(...a) || 1;
-  return a.map((v3) => v3 / l);
+  return a.map((v4) => v4 / l);
 };
 var normalsOf = (position, index, weld) => normalSteps(position, index, weld, () => false).next().value;
 function* normalSteps(position, index, weld, spent) {
@@ -1637,10 +1637,10 @@ function* normalSteps(position, index, weld, spent) {
   for (let i = 0; i < index.length; i += 3) {
     if (!(i % 768) && spent()) yield;
     const [a, b, c] = [index[i], index[i + 1], index[i + 2]], A = at(a), n = cross(sub(at(b), A), sub(at(c), A));
-    for (const v3 of [a, b, c]) for (let k = 0; k < 3; k++) out[3 * v3 + k] += n[k];
+    for (const v4 of [a, b, c]) for (let k = 0; k < 3; k++) out[3 * v4 + k] += n[k];
   }
   if (weld) {
-    const same = /* @__PURE__ */ new Map(), key = (i) => at(i).map((v3) => Math.round(v3 * 1e6)).join();
+    const same = /* @__PURE__ */ new Map(), key = (i) => at(i).map((v4) => Math.round(v4 * 1e6)).join();
     for (let i = 0; i < out.length / 3; i++) {
       if (!(i & 255) && spent()) yield;
       const k = key(i), sum = same.get(k) ?? [0, 0, 0];
@@ -1661,10 +1661,10 @@ function* normalSteps(position, index, weld, spent) {
 function* surfaceSteps(source, unit4, spent) {
   const { position, normal, index, colours, uv } = source;
   const geometry = new BufferGeometry2();
-  geometry.setAttribute("position", new BufferAttribute4(Float32Array.from(position, (v3) => v3 * unit4), 3));
+  geometry.setAttribute("position", new BufferAttribute4(Float32Array.from(position, (v4) => v4 * unit4), 3));
   if (normal) geometry.setAttribute("normal", new BufferAttribute4(Float32Array.from(normal), 3));
   if (spent()) yield;
-  if (colours) geometry.setAttribute("color", new BufferAttribute4(Float32Array.from(colours, (v3) => Math.min(1, v3)), 3));
+  if (colours) geometry.setAttribute("color", new BufferAttribute4(Float32Array.from(colours, (v4) => Math.min(1, v4)), 3));
   if (uv) geometry.setAttribute("uv", new BufferAttribute4(Float32Array.from(uv), 2));
   if (spent()) yield;
   geometry.setIndex([...index]);
@@ -1705,8 +1705,8 @@ function hit(triangles2, o, d, contact) {
   }
   return near2;
 }
-function hull(points) {
-  const sorted = [...points].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+function hull(points2) {
+  const sorted = [...points2].sort((p, q2) => p[0] - q2[0] || p[1] - q2[1]);
   const half = (list) => {
     const out = [];
     for (const p of list) {
@@ -1788,21 +1788,21 @@ function* fitFelt(skin, hair, keepOff, hat, columns2, spent) {
   const { over } = closeCap(hat.hat) ?? FELT_HAT;
   const up2 = new Vector36(sin2(hat.tilt), 1, sin2(hat.lean + (closeCap(hat.hat)?.lean ?? 0))).normalize();
   const side = new Vector36(1, 0, 0).addScaledVector(up2, -up2.x).normalize();
-  const ahead2 = side.clone().cross(up2);
+  const ahead3 = side.clone().cross(up2);
   let rest = -Infinity;
-  for (const [points2, clear] of [[keepOff.ears, over.ears], [keepOff.brows, over.brows]]) {
-    for (const p of points2) rest = Math.max(rest, p.dot(up2) + clear);
+  for (const [points3, clear] of [[keepOff.ears, over.ears], [keepOff.brows, over.brows]]) {
+    for (const p of points3) rest = Math.max(rest, p.dot(up2) + clear);
   }
   const at = up2.clone().multiplyScalar(rest);
   at.addScaledVector(side, -at.x / side.x);
   const way = new Vector36(), from = new Vector36();
   const reach3 = (triangles2, a, h) => {
-    way.set(0, 0, 0).addScaledVector(side, sin2(a)).addScaledVector(ahead2, cos2(a));
+    way.set(0, 0, 0).addScaledVector(side, sin2(a)).addScaledVector(ahead3, cos2(a));
     from.copy(at).addScaledVector(up2, h).addScaledVector(way, 300);
     return 300 - Math.min(hit(triangles2, from, way.negate()), 300);
   };
-  at.addScaledVector(ahead2, (reach3(skin, 0, 0) - reach3(skin, PI2, 0)) / 2);
-  const points = [];
+  at.addScaledVector(ahead3, (reach3(skin, 0, 0) - reach3(skin, PI2, 0)) / 2);
+  const points2 = [];
   for (let k = 0; k < columns2; k++) {
     if (spent()) yield;
     const a = tau3 * k / columns2;
@@ -1811,14 +1811,14 @@ function* fitFelt(skin, hair, keepOff, hat, columns2, spent) {
       const scalp = reach3(skin, a, h);
       out = Math.max(out, scalp + clamp2(reach3(hair, a, h) - scalp, 0, FELT_HAT.hair));
     }
-    points.push([out * sin2(a), out * cos2(a)]);
+    points2.push([out * sin2(a), out * cos2(a)]);
   }
-  const taut = hull(points);
+  const taut = hull(points2);
   if (taut.length < 3) throw RangeError("No support for the hat band at this height");
-  const hulled = points.map((_, k) => {
+  const hulled = points2.map((_, k) => {
     const x = sin2(tau3 * k / columns2), y = cos2(tau3 * k / columns2);
     return Math.min(...taut.map((p, i) => {
-      const q = taut[(i + 1) % taut.length], ex = q[0] - p[0], ey = q[1] - p[1], far = (p[0] * ey - p[1] * ex) / (x * ey - y * ex);
+      const q2 = taut[(i + 1) % taut.length], ex = q2[0] - p[0], ey = q2[1] - p[1], far = (p[0] * ey - p[1] * ex) / (x * ey - y * ex);
       return far > 0 ? far : Infinity;
     }));
   });
@@ -1828,13 +1828,13 @@ function* fitFelt(skin, hair, keepOff, hat, columns2, spent) {
   band = band.map((r) => r + slack);
   let top = 0;
   for (let i = 0; i < skin.length; i += 3) top = Math.max(top, from.set(skin[i], skin[i + 1], skin[i + 2]).sub(at).dot(up2));
-  return { at, up: up2, side, ahead: ahead2, band, height: Math.max(FELT_HAT.height, (top + FELT_HAT.top + FELT_HAT.crease + 3 * FELT_HAT.felt) / (1 - FELT_HAT.fall)) };
+  return { at, up: up2, side, ahead: ahead3, band, height: Math.max(FELT_HAT.height, (top + FELT_HAT.top + FELT_HAT.crease + 3 * FELT_HAT.felt) / (1 - FELT_HAT.fall)) };
 }
 var crownOut = (fit3, a, h) => round4(fit3.band, a) * shoulder(clamp2(h, 0, 1));
-function* santaHat(fit3, { size, side: hand, seed }, simple, spent) {
-  const { at, up: up2, side, ahead: ahead2, band, height } = fit3;
+function* santaHat(fit3, { size, side: hand2, seed }, simple, spent) {
+  const { at, up: up2, side, ahead: ahead3, band, height } = fit3;
   const form = new Form(), fur = 16773335, cols = simple ? 24 : 56;
-  const place2 = (x, y, z, tone) => [...at.clone().addScaledVector(side, x).addScaledVector(up2, y).addScaledVector(ahead2, z).toArray(), tone];
+  const place2 = (x, y, z, tone) => [...at.clone().addScaledVector(side, x).addScaledVector(up2, y).addScaledVector(ahead3, z).toArray(), tone];
   const count = () => form.position.length / 3;
   const bend2 = height - 12, reach3 = Math.max(...band) + 35 * size;
   const path = [
@@ -1849,83 +1849,83 @@ function* santaHat(fit3, { size, side: hand, seed }, simple, spent) {
     [reach3 * 0.96, bend2 - 4, 0.21, 2.64],
     [reach3, bend2 - 35 * size, 0.07, PI2]
   ];
-  form.patch(12063526, cols, path.length - 1, (u, v3) => {
-    const [x, h, r, turn3] = path[Math.round(v3 * (path.length - 1))], a = tau3 * u;
-    const fold2 = sin2(6 * a + 3 * v3 + seed) + 0.5 * sin2(9 * a - 5 * v3);
+  form.patch(12063526, cols, path.length - 1, (u, v4) => {
+    const [x, h, r, turn3] = path[Math.round(v4 * (path.length - 1))], a = tau3 * u;
+    const fold2 = sin2(6 * a + 3 * v4 + seed) + 0.5 * sin2(9 * a - 5 * v4);
     const out = (round4(band, a) + 4 * fold2) * r;
-    return place2(hand * x + cos2(turn3) * out * sin2(a), h - hand * sin2(turn3) * out * sin2(a), out * cos2(a), 0.92 + 0.08 * fold2 - 0.2 * cos2(3 * PI2 * v3));
+    return place2(hand2 * x + cos2(turn3) * out * sin2(a), h - hand2 * sin2(turn3) * out * sin2(a), out * cos2(a), 0.92 + 0.08 * fold2 - 0.2 * cos2(3 * PI2 * v4));
   });
   const parts = { crown: [0, count()] };
   if (spent()) yield;
   const rim = [[-8, 8], [0, 0], [10, 2], [15, 11], [16, 29], [12, 39], [4, 43], [-7, 37]];
-  const pile = (u, v3) => jitter(Math.round(u % 1 * cols) + 101 * Math.round(v3 * 100), seed);
-  form.patch(fur, cols, rim.length - 1, (u, v3) => {
-    const [d, h] = rim[Math.round(v3 * (rim.length - 1))], a = tau3 * u, tuft = pile(u, v3);
+  const pile = (u, v4) => jitter(Math.round(u % 1 * cols) + 101 * Math.round(v4 * 100), seed);
+  form.patch(fur, cols, rim.length - 1, (u, v4) => {
+    const [d, h] = rim[Math.round(v4 * (rim.length - 1))], a = tau3 * u, tuft = pile(u, v4);
     const out = round4(band, a) + d + 4 * tuft;
-    return place2(out * sin2(a), h + 2 * sin2(5 * a) + 4 * tuft, out * cos2(a), 0.74 + 0.24 * tuft - 0.24 * cos2(tau3 * v3));
+    return place2(out * sin2(a), h + 2 * sin2(5 * a) + 4 * tuft, out * cos2(a), 0.74 + 0.24 * tuft - 0.24 * cos2(tau3 * v4));
   });
   parts.brim = [parts.crown[1], count()];
   if (spent()) yield;
-  form.patch(fur, simple ? 10 : 24, simple ? 7 : 16, (u, v3) => {
-    const a = u * tau3, b = PI2 * (v3 - 0.5), tuft = pile(u, v3), r = (25 + 5 * tuft) * size;
-    return place2(hand * reach3 + r * sin2(a) * cos2(b), bend2 - 48 * size + r * sin2(b), r * cos2(a) * cos2(b), 0.76 + 0.2 * tuft + 0.1 * sin2(b));
+  form.patch(fur, simple ? 10 : 24, simple ? 7 : 16, (u, v4) => {
+    const a = u * tau3, b = PI2 * (v4 - 0.5), tuft = pile(u, v4), r = (25 + 5 * tuft) * size;
+    return place2(hand2 * reach3 + r * sin2(a) * cos2(b), bend2 - 48 * size + r * sin2(b), r * cos2(a) * cos2(b), 0.76 + 0.2 * tuft + 0.1 * sin2(b));
   });
   parts.pompom = [parts.brim[1], count()];
   return { form, parts, fit: fit3 };
 }
-function* domeOver({ band, up: up2, side, ahead: ahead2 }, skin, base, { loose, out, squarer, turns }, spent) {
+function* domeOver({ band, up: up2, side, ahead: ahead3 }, skin, base, { loose, out, squarer, turns }, spent) {
   const way = new Vector36(), from = new Vector36();
   let summit = 0;
   for (let j = 1; j <= 6; j++) for (let k = 0; k < turns; k++) {
     if (spent()) yield;
     const a = tau3 * k / turns, t = PI2 / 2 * j / 6;
-    way.set(0, 0, 0).addScaledVector(side, sin2(a) * cos2(t)).addScaledVector(ahead2, cos2(a) * cos2(t)).addScaledVector(up2, sin2(t));
+    way.set(0, 0, 0).addScaledVector(side, sin2(a) * cos2(t)).addScaledVector(ahead3, cos2(a) * cos2(t)).addScaledVector(up2, sin2(t));
     const far = hit(skin, from.copy(base).addScaledVector(way, 300), way.negate());
     if (far > 300) throw RangeError("No support for the cap on this crown");
-    const lies = 300 - far + loose, wide = Math.min(0.9, lies * cos2(t) / (round4(band, a) + out));
-    summit = Math.max(summit, lies * sin2(t) / (1 - wide ** squarer) ** (1 / squarer));
+    const lies2 = 300 - far + loose, wide = Math.min(0.9, lies2 * cos2(t) / (round4(band, a) + out));
+    summit = Math.max(summit, lies2 * sin2(t) / (1 - wide ** squarer) ** (1 / squarer));
   }
   return summit;
 }
 function* knitCap(fit3, skin, { size, seed, colour }, simple, spent) {
-  const { at, up: up2, side, ahead: ahead2, band } = fit3, { ribs: ribs2, rib, loose, slouch } = KNIT_CAP, cuff = KNIT_CAP.cuff * size;
+  const { at, up: up2, side, ahead: ahead3, band } = fit3, { ribs: ribs2, rib, loose, slouch } = KNIT_CAP, cuff = KNIT_CAP.cuff * size;
   const form = new Form(), cols = simple ? 26 : 4 * ribs2, rows2 = simple ? 5 : 11, start = cuff - 9;
   const way = new Vector36(), from = new Vector36(), base = at.clone().addScaledVector(up2, start);
-  const lay = (a, out, h, tone) => [...way.copy(at).addScaledVector(side, out * sin2(a)).addScaledVector(ahead2, out * cos2(a)).addScaledVector(up2, h).toArray(), tone];
+  const lay = (a, out, h, tone) => [...way.copy(at).addScaledVector(side, out * sin2(a)).addScaledVector(ahead3, out * cos2(a)).addScaledVector(up2, h).toArray(), tone];
   const turns = 24, squarer = 2.15, summit = (yield* domeOver(fit3, skin, base, { loose: loose[0], out: 3, squarer, turns }, spent)) + loose[1] * size;
   const wale = (a) => simple ? 0 : cos2(ribs2 * a);
   const count = () => form.position.length / 3;
-  form.patch(colour, cols, rows2, (u, v3) => {
-    const a = tau3 * u, t = PI2 / 2 * v3, back = Math.max(0, -cos2(a)), x = v3 === 1 ? 0 : cos2(t) ** (2 / squarer);
-    const soft = (1.8 * sin2(3 * a + seed + 4 * v3) + slouch * size * back) * sin2(PI2 * v3) + rib * wale(a) * (1 - 0.5 * v3);
-    const gather = smoothstep(v3, 0.86, 1);
+  form.patch(colour, cols, rows2, (u, v4) => {
+    const a = tau3 * u, t = PI2 / 2 * v4, back = Math.max(0, -cos2(a)), x = v4 === 1 ? 0 : cos2(t) ** (2 / squarer);
+    const soft2 = (1.8 * sin2(3 * a + seed + 4 * v4) + slouch * size * back) * sin2(PI2 * v4) + rib * wale(a) * (1 - 0.5 * v4);
+    const gather = smoothstep(v4, 0.86, 1);
     return lay(
       a,
-      (round4(band, a) + 3 + soft) * x,
+      (round4(band, a) + 3 + soft2) * x,
       start + summit * sin2(t) ** (2 / squarer) - 3 * gather,
-      (0.93 + 0.13 * wale(a)) * (0.62 + 0.38 * smoothstep(v3, 0, 0.14)) * (1 - 0.2 * gather)
+      (0.93 + 0.13 * wale(a)) * (0.62 + 0.38 * smoothstep(v4, 0, 0.14)) * (1 - 0.2 * gather)
     );
   });
   const parts = { crown: [0, count()] };
   if (spent()) yield;
   const inner = Array.from({ length: turns }, (_, k) => {
-    way.set(0, 0, 0).addScaledVector(side, sin2(tau3 * k / turns)).addScaledVector(ahead2, cos2(tau3 * k / turns));
+    way.set(0, 0, 0).addScaledVector(side, sin2(tau3 * k / turns)).addScaledVector(ahead3, cos2(tau3 * k / turns));
     return 297 - Math.min(290, hit(skin, from.copy(at).addScaledVector(up2, 3).addScaledVector(way, 300), way.negate()));
   });
   const turn3 = simple ? [[0, 3, 0.3], [1, -4, 0.7], [8, 2, 0.9], [9, 0.86, 1, 1], [1, 0.96, 0.8, 1]] : [[0, 3, 0.3], [-1, 0, 0.4], [3, -4.5, 0.74], [7.5, -2, 0.9], [9.5, 6, 1], [10, 0.5, 1, 1], [9, 0.86, 1, 1], [6, 0.99, 0.95, 1], [1, 0.95, 0.6, 1]];
-  form.patch(colour, cols, turn3.length - 1, (u, v3) => {
-    const a = tau3 * u, [d, h, tone, share2] = turn3[Math.round(v3 * (turn3.length - 1))], outer = smoothstep(d, 2, 8);
-    if (!v3) return lay(a, round4(inner, a), h, tone);
+  form.patch(colour, cols, turn3.length - 1, (u, v4) => {
+    const a = tau3 * u, [d, h, tone, share2] = turn3[Math.round(v4 * (turn3.length - 1))], outer = smoothstep(d, 2, 8);
+    if (!v4) return lay(a, round4(inner, a), h, tone);
     return lay(a, round4(band, a) + d + (rib * wale(a) + 0.7 * sin2(2 * a + seed)) * outer, (share2 ? h * cuff : h) + 1.2 * sin2(3 * a + 2 * seed) * (share2 ? 1 : 0.4), tone * (1 + 0.14 * wale(a) * outer));
   });
   parts.cuff = [parts.crown[1], count()];
   return { form, parts, fit: fit3 };
 }
 function* peakedCap(fit3, skin, { hat, size, colour }, simple, spent) {
-  const { at, up: up2, side, ahead: ahead2, band } = fit3, { loose, gap: [wide, tall], strap, seam, peak, fall: fall2, bend: bend2, thick } = PEAKED_CAP;
+  const { at, up: up2, side, ahead: ahead3, band } = fit3, { loose, gap: [wide, tall], strap, seam, peak, fall: fall2, bend: bend2, thick } = PEAKED_CAP;
   const form = new Form(), squarer = 2.15, turned = hat === "cap-back" ? PI2 : 0, way = new Vector36(), from = new Vector36();
   const summit = (yield* domeOver(fit3, skin, at, { loose: loose[0], out: 1, squarer, turns: 24 }, spent)) + loose[1] * size;
-  const lay = (a, out, h, tone) => [...way.copy(at).addScaledVector(side, out * sin2(a)).addScaledVector(ahead2, out * cos2(a)).addScaledVector(up2, h).toArray(), tone];
+  const lay = (a, out, h, tone) => [...way.copy(at).addScaledVector(side, out * sin2(a)).addScaledVector(ahead3, out * cos2(a)).addScaledVector(up2, h).toArray(), tone];
   const count = () => form.position.length / 3;
   const share2 = simple ? [0, 0.1, 0.3, 0.5, 0.7, 0.9] : [0, 0.035, 0.09, 0.18, 0.28, 0.38, 0.48, 0.6, 0.72, 0.82, 0.91, 0.965], cols = 6 * share2.length, rows2 = simple ? 5 : 11;
   const angle = (u) => {
@@ -1940,40 +1940,40 @@ function* peakedCap(fit3, skin, { hat, size, colour }, simple, spent) {
     const x = Math.abs(Math.atan2(sin2(a), cos2(a))) / w;
     return x < 1 ? Math.sqrt(1 - x * x) : 0;
   };
-  form.patch(colour, cols, rows2, (u, v3) => {
-    const a = angle(u), sewn = Math.exp(-((Math.min(a % (tau3 / 6), tau3 / 6 - a % (tau3 / 6)) / 0.035) ** 2)), foot = Math.asin((tall * size * open(a) / summit) ** (squarer / 2));
-    const t = lerp(foot, PI2 / 2, v3), hem = 1 - smoothstep(v3, 0, 0.09);
-    return dome(a, t, (0.9 - 1.9 * sewn) * sin2(PI2 * Math.min(1, 0.12 + v3)), (0.97 - 0.22 * sewn) * (1 - 0.16 * hem) * (0.9 + 0.1 * sin2(t)));
+  form.patch(colour, cols, rows2, (u, v4) => {
+    const a = angle(u), sewn = Math.exp(-((Math.min(a % (tau3 / 6), tau3 / 6 - a % (tau3 / 6)) / 0.035) ** 2)), foot2 = Math.asin((tall * size * open(a) / summit) ** (squarer / 2));
+    const t = lerp(foot2, PI2 / 2, v4), hem = 1 - smoothstep(v4, 0, 0.09);
+    return dome(a, t, (0.9 - 1.9 * sewn) * sin2(PI2 * Math.min(1, 0.12 + v4)), (0.97 - 0.22 * sewn) * (1 - 0.16 * hem) * (0.9 + 0.1 * sin2(t)));
   });
   const parts = { crown: [0, count()] };
   if (spent()) yield;
   const inner = Array.from({ length: 24 }, (_, k) => {
-    way.set(0, 0, 0).addScaledVector(side, sin2(tau3 * k / 24)).addScaledVector(ahead2, cos2(tau3 * k / 24));
+    way.set(0, 0, 0).addScaledVector(side, sin2(tau3 * k / 24)).addScaledVector(ahead3, cos2(tau3 * k / 24));
     return 297 - Math.min(290, hit(skin, from.copy(at).addScaledVector(up2, 2).addScaledVector(way, 300), way.negate()));
   });
   const edge2 = [[2, 0.3], [-1, 0.5], [-1.2, 0.74], [1, 0.8]];
-  form.patch(colour, cols, 3, (u, v3) => {
-    const k = Math.round(3 * v3), a = angle(u) + turned + PI2;
+  form.patch(colour, cols, 3, (u, v4) => {
+    const k = Math.round(3 * v4), a = angle(u) + turned + PI2;
     return lay(a, k ? round4(band, a) + [0, -1, 1, 1.6][k] : round4(inner, a), ...edge2[k]);
   });
-  for (const [half2, off, tone] of [[wide + 0.07, 1.6, 0.84], [0.17, 3, 0.93]]) form.patch(colour, simple ? 6 : 14, 3, (u, v3) => {
-    const a = turned + PI2 + (2 * u - 1) * half2, k = Math.round(3 * v3);
-    return lay(a, round4(band, a) + (k === 0 || k === 3 ? -0.5 : off), [0, 0.5, strap - 0.5, strap][k] * size - 0.6, tone * (k === 0 || k === 3 ? 0.6 : 1));
+  for (const [half2, off2, tone] of [[wide + 0.07, 1.6, 0.84], [0.17, 3, 0.93]]) form.patch(colour, simple ? 6 : 14, 3, (u, v4) => {
+    const a = turned + PI2 + (2 * u - 1) * half2, k = Math.round(3 * v4);
+    return lay(a, round4(band, a) + (k === 0 || k === 3 ? -0.5 : off2), [0, 0.5, strap - 0.5, strap][k] * size - 0.6, tone * (k === 0 || k === 3 ? 0.6 : 1));
   });
   parts.band = [parts.crown[1], count()];
   if (spent()) yield;
-  const q = simple ? [0, 0.5, 1, 1, 0.5, 0] : [0, 0.3, 0.62, 0.9, 1, 1, 0.9, 0.62, 0.3, 0], half = q.length / 2;
-  form.patch(colour, simple ? 12 : 28, q.length - 1, (u, v3) => {
-    const k = Math.round(v3 * (q.length - 1)), s = 2 * u - 1, a = turned + seam * s, above = k >= half, far = peak * size * (1 - Math.abs(s) ** 2.5) ** 0.62 * q[k];
+  const q2 = simple ? [0, 0.5, 1, 1, 0.5, 0] : [0, 0.3, 0.62, 0.9, 1, 1, 0.9, 0.62, 0.3, 0], half = q2.length / 2;
+  form.patch(colour, simple ? 12 : 28, q2.length - 1, (u, v4) => {
+    const k = Math.round(v4 * (q2.length - 1)), s = 2 * u - 1, a = turned + seam * s, above = k >= half, far = peak * size * (1 - Math.abs(s) ** 2.5) ** 0.62 * q2[k];
     const r = round4(band, a) + 0.6, x = r * sin2(a) + far * 0.1 * sin2(a), z = r * cos2(a) + far * cos2(turned) * (1 - 0.06 * Math.abs(s));
-    const h = 2 - fall2 * far - bend2 * s * s * (far / peak) ** 0.8 + (above ? thick / 2 : -thick / 2) * (q[k] === 1 ? 0.55 : 1);
-    way.copy(at).addScaledVector(side, x).addScaledVector(ahead2, z).addScaledVector(up2, h);
-    return [way.x, way.y, way.z, above ? 0.98 - 0.1 * (q[k] === 1) : 0.6];
+    const h = 2 - fall2 * far - bend2 * s * s * (far / peak) ** 0.8 + (above ? thick / 2 : -thick / 2) * (q2[k] === 1 ? 0.55 : 1);
+    way.copy(at).addScaledVector(side, x).addScaledVector(ahead3, z).addScaledVector(up2, h);
+    return [way.x, way.y, way.z, above ? 0.98 - 0.1 * (q2[k] === 1) : 0.6];
   });
   parts.peak = [parts.band[1], count()];
-  form.patch(colour, simple ? 6 : 12, 3, (u, v3) => {
-    const a = tau3 * u, t = PI2 / 2 * v3;
-    return lay(a, 7.5 * cos2(t), summit - 0.5 + 4.5 * sin2(t), 0.8 + 0.2 * v3);
+  form.patch(colour, simple ? 6 : 12, 3, (u, v4) => {
+    const a = tau3 * u, t = PI2 / 2 * v4;
+    return lay(a, 7.5 * cos2(t), summit - 0.5 + 4.5 * sin2(t), 0.8 + 0.2 * v4);
   });
   parts.button = [parts.peak[1], count()];
   return { form, parts, fit: fit3 };
@@ -1981,34 +1981,34 @@ function* peakedCap(fit3, skin, { hat, size, colour }, simple, spent) {
 function* feltHat(skin, hair, keepOff, hat, simple, press, coarse, spent) {
   const p = new Vector36(), columns2 = simple ? 28 : 40;
   const fit3 = yield* fitFelt(skin, hair, keepOff, hat, columns2, spent);
-  const { at, up: up2, side, ahead: ahead2, height } = fit3;
+  const { at, up: up2, side, ahead: ahead3, height } = fit3;
   const lay = (a, out, h, shade = 1) => {
-    p.copy(at).addScaledVector(side, out * sin2(a)).addScaledVector(ahead2, out * cos2(a)).addScaledVector(up2, h);
+    p.copy(at).addScaledVector(side, out * sin2(a)).addScaledVector(ahead3, out * cos2(a)).addScaledVector(up2, h);
     return [p.x, p.y, p.z, shade];
   };
-  const middle = at.clone().addScaledVector(up2, -20), from = new Vector36(), way = new Vector36(), back = new Vector36();
-  const inside2 = (q) => {
-    const x = way.copy(q).sub(at).dot(side), z = way.dot(ahead2), h = way.dot(up2);
+  const middle2 = at.clone().addScaledVector(up2, -20), from = new Vector36(), way = new Vector36(), back = new Vector36();
+  const inside2 = (q2) => {
+    const x = way.copy(q2).sub(at).dot(side), z = way.dot(ahead3), h = way.dot(up2);
     return { a: Math.atan2(x, z), out: Math.hypot(x, z), h };
   };
   const lit = ({ out, a, h }) => {
-    const [dark, down] = (closeCap(hat.hat) ?? FELT_HAT).shade;
-    return 1 - dark * smoothstep(h, -down, 0) * (1 - smoothstep(out, round4(fit3.band, a) + 10, round4(fit3.band, a) + 50));
+    const [dark, down2] = (closeCap(hat.hat) ?? FELT_HAT).shade;
+    return 1 - dark * smoothstep(h, -down2, 0) * (1 - smoothstep(out, round4(fit3.band, a) + 10, round4(fit3.band, a) + 50));
   };
-  const sinks = coarse ? FELT_HAT.reach : 0;
+  const sinks2 = coarse ? FELT_HAT.reach : 0;
   yield* press((p2, loose) => {
     let { a, out, h } = inside2(p2);
     if (h > -FELT_HAT.ease) {
-      const far = p2.distanceTo(middle);
-      way.copy(p2).sub(middle).divideScalar(far);
-      const scalp = 300 - hit(skin, from.copy(middle).addScaledVector(way, 300), back.copy(way).negate());
+      const far = p2.distanceTo(middle2);
+      way.copy(p2).sub(middle2).divideScalar(far);
+      const scalp = 300 - hit(skin, from.copy(middle2).addScaledVector(way, 300), back.copy(way).negate());
       if (!Number.isFinite(scalp)) return;
       const bare = peaked(hat.hat) ? smoothstep(hat.hat === "cap" ? -cos2(a) : cos2(a), cos2(PEAKED_CAP.gap[0] + 0.35), cos2(PEAKED_CAP.gap[0])) * (1 - smoothstep(h, PEAKED_CAP.gap[1] * hat.size + 12, PEAKED_CAP.gap[1] * hat.size + 34)) : 0;
-      const lies = Math.min(far, scalp + lerp(FELT_HAT.hair, lerp(FELT_HAT.top, 5, bare), smoothstep(h, 8, 45))) - (loose ? clamp2(h - sinks, 0, FELT_HAT.deep) * (1 - bare) : 0);
-      p2.addScaledVector(way, (lies - far) * smoothstep(h, -FELT_HAT.ease, 0));
+      const lies2 = Math.min(far, scalp + lerp(FELT_HAT.hair, lerp(FELT_HAT.top, 5, bare), smoothstep(h, 8, 45))) - (loose ? clamp2(h - sinks2, 0, FELT_HAT.deep) * (1 - bare) : 0);
+      p2.addScaledVector(way, (lies2 - far) * smoothstep(h, -FELT_HAT.ease, 0));
       ({ a, out, h } = inside2(p2));
       const most = crownOut(fit3, a, h / height) - FELT_HAT.felt;
-      if (h > 0 && out > most && !closeCap(hat.hat)) p2.addScaledVector(side, (most - out) * sin2(a)).addScaledVector(ahead2, (most - out) * cos2(a));
+      if (h > 0 && out > most && !closeCap(hat.hat)) p2.addScaledVector(side, (most - out) * sin2(a)).addScaledVector(ahead3, (most - out) * cos2(a));
     }
     return lit({ a, out, h });
   });
@@ -2018,13 +2018,13 @@ function* feltHat(skin, hair, keepOff, hat, simple, press, coarse, spent) {
   }
   const form = new Form(), felt = hat.colour, cord = hat.cord;
   const wide = (a) => about(FELT_HAT.brim, a) * hat.size;
-  const brim = (a, q, under2) => {
+  const brim = (a, q2, under2) => {
     const turned = about(FELT_HAT.curl, a);
     return lay(
       a,
-      round4(fit3.band, a) + q * wide(a) - 0.12 * Math.max(0, turned) * q ** 3,
-      turned * q * q - (under2 ? FELT_HAT.thick : 0) * (q > 0.99 ? 0.8 : 1),
-      under2 ? 0.62 + 0.2 * q : 0.78 + 0.3 * q
+      round4(fit3.band, a) + q2 * wide(a) - 0.12 * Math.max(0, turned) * q2 ** 3,
+      turned * q2 * q2 - (under2 ? FELT_HAT.thick : 0) * (q2 > 0.99 ? 0.8 : 1),
+      under2 ? 0.62 + 0.2 * q2 : 0.78 + 0.3 * q2
     );
   };
   const wall = simple ? [0, 0.3, 0.58, 0.78] : [0, 0.22, 0.42, 0.6, 0.74, 0.86];
@@ -2035,10 +2035,10 @@ function* feltHat(skin, hair, keepOff, hat, simple, press, coarse, spent) {
     const crease = FELT_HAT.crease * top * Math.exp(-((x / 0.21) ** 2)) * smoothstep(z, -0.8, -0.15) * (1 - 0.35 * smoothstep(z, 0.35, 0.8));
     const front = Math.abs(Math.atan2(sin2(a), cos2(a)));
     const pinch = FELT_HAT.pinch * Math.exp(-(((front - 0.72) / 0.27) ** 2) - ((h - 0.8) / 0.2) ** 2);
-    const soft = 1 + 0.014 * sin2(2 * a + hat.seed) * smoothstep(h, 0.1, 0.5);
+    const soft2 = 1 + 0.014 * sin2(2 * a + hat.seed) * smoothstep(h, 0.1, 0.5);
     return lay(
       a,
-      Math.max(0, r * soft - pinch),
+      Math.max(0, r * soft2 - pinch),
       height * h * (1 + FELT_HAT.fall * (z - 0.5)) - crease,
       (0.8 + 0.24 * smoothstep(h, 0, 0.35)) * (1 - 0.3 * crease / FELT_HAT.crease) * (1 - 0.2 * pinch / FELT_HAT.pinch)
     );
@@ -2048,26 +2048,26 @@ function* feltHat(skin, hair, keepOff, hat, simple, press, coarse, spent) {
     (a) => lay(a, round4(fit3.band, a) - FELT_HAT.felt, 18, 0.35),
     (a) => lay(a, round4(fit3.band, a) - FELT_HAT.felt, 0, 0.35),
     (a) => {
-      way.set(0, 0, 0).addScaledVector(side, sin2(a)).addScaledVector(ahead2, cos2(a));
+      way.set(0, 0, 0).addScaledVector(side, sin2(a)).addScaledVector(ahead3, cos2(a));
       return lay(a, 297 - Math.min(290, hit(skin, from.copy(at).addScaledVector(up2, 2).addScaledVector(way, 300), way.negate())), 2, 0.4);
     },
-    ...(simple ? [0, 0.6, 1] : [0, 0.45, 0.8, 1]).map((q) => (a) => brim(a, q, true)),
-    ...(simple ? [1, 0.6] : [1, 0.8, 0.45]).map((q) => (a) => brim(a, q, false)),
+    ...(simple ? [0, 0.6, 1] : [0, 0.45, 0.8, 1]).map((q2) => (a) => brim(a, q2, true)),
+    ...(simple ? [1, 0.6] : [1, 0.8, 0.45]).map((q2) => (a) => brim(a, q2, false)),
     ...wall.map((h) => (a) => crown(a, h, shoulder(h))),
     ...across2.map((r) => (a) => {
       const h = (1 - r ** 4) ** 0.25;
       return crown(a, h, r * (1 - FELT_HAT.taper * h));
     })
   ];
-  form.patch(felt, columns2, rows2.length - 1, (u, v3) => rows2[Math.round(v3 * (rows2.length - 1))](tau3 * u));
+  form.patch(felt, columns2, rows2.length - 1, (u, v4) => rows2[Math.round(v4 * (rows2.length - 1))](tau3 * u));
   const count = () => form.position.length / 3, parts = { felt: [0, count()] };
   parts.crown = [count() - (wall.length + across2.length) * (columns2 + 1), count()];
   if (spent()) yield;
-  const [turns, steps, sides] = simple ? [9, 4, 3] : [17, 4, 4];
+  const [turns, steps, sides2] = simple ? [9, 4, 3] : [17, 4, 4];
   for (const strand of [0, 1]) {
-    form.patch(cord[strand], turns * steps, sides, (u, v3) => {
+    form.patch(cord[strand], turns * steps, sides2, (u, v4) => {
       const a = tau3 * u, twist = tau3 * (turns * u + strand / 2);
-      const r = FELT_HAT.cord, t = tau3 * v3;
+      const r = FELT_HAT.cord, t = tau3 * v4;
       const x = r * (1 + 0.4 * cos2(twist)) + 0.66 * r * cos2(t), y = r * (1.4 + 0.4 * sin2(twist)) + 0.66 * r * sin2(t);
       return lay(a, crownOut(fit3, a, y / height) + x - 1, y, 0.7 + 0.3 * sin2(t) + 0.1 * cos2(t));
     });
@@ -2076,16 +2076,16 @@ function* feltHat(skin, hair, keepOff, hat, simple, press, coarse, spent) {
   if (spent()) yield;
   if (hat.hat === "felt-plain") return { form, parts: { ...parts, trim: [count(), count()] }, fit: fit3, shade: (x, y, z) => lit(inside2(p.set(x, y, z).multiplyScalar(1e3))) };
   const root = hat.side * (hat.feather ? 1.05 : 1.75);
-  const lie = (a, h, off) => crownOut(fit3, a, h / height) + off;
+  const lie = (a, h, off2) => crownOut(fit3, a, h / height) + off2;
   if (hat.feather) {
     const long = 128 + 14 * jitter(hat.seed, 1), n = simple ? 12 : 24;
     const spine = (s) => ({ a: root + hat.side * (0.25 * s + 0.75 * s * s), h: 4 + long * (s - 0.28 * s * s), off: 5 + 9 * s * s });
-    form.patch(11570270, 2, n, (u, v3) => {
-      const { a, h, off } = spine(v3), next = spine(v3 + 0.02), r = lie(a, h, off);
+    form.patch(11570270, 2, n, (u, v4) => {
+      const { a, h, off: off2 } = spine(v4), next = spine(v4 + 0.02), r = lie(a, h, off2);
       const da = (next.a - a) * r, dh = next.h - h, m = Math.hypot(da, dh);
-      const half = v3 < 0.12 ? 1.6 : (2 + 7 * sin2(PI2 * Math.min(1, 0.16 + 0.84 * v3)) ** 0.7) * (0.9 + 0.2 * jitter(Math.round(v3 * n), hat.seed + 2 + u));
-      const w = (2 * u - 1) * (v3 > 0.99 ? 0.5 : half);
-      const shade = (Math.round(v3 * n) % 3 === 0 ? 0.14 : 1) * (u === 0.5 ? 1.4 : 1);
+      const half = v4 < 0.12 ? 1.6 : (2 + 7 * sin2(PI2 * Math.min(1, 0.16 + 0.84 * v4)) ** 0.7) * (0.9 + 0.2 * jitter(Math.round(v4 * n), hat.seed + 2 + u));
+      const w = (2 * u - 1) * (v4 > 0.99 ? 0.5 : half);
+      const shade = (Math.round(v4 * n) % 3 === 0 ? 0.14 : 1) * (u === 0.5 ? 1.4 : 1);
       return lay(a - w * dh / m / r, r + (u === 0.5 ? 1.5 : 0), h + w * da / m, shade);
     });
   } else {
@@ -2093,15 +2093,15 @@ function* feltHat(skin, hair, keepOff, hat, simple, press, coarse, spent) {
     for (let k = 0; k < strands2; k++) {
       const spread2 = Math.sqrt((k + 0.5) / strands2), t = 2.39996 * k, long = 66 + 14 * jitter(k, hat.seed) - 12 * spread2;
       const wide2 = simple ? 2.6 : 1.5;
-      form.patch(4866104, 1, 2, (u, v3) => {
-        const h = 10 + long * v3, bend2 = spread2 * (3 + 25 * v3 * v3), r = lie(root, 0, 7 + 4 * v3) + bend2 * cos2(t);
-        return lay(root + (bend2 * sin2(t) + (2 * u - 1) * wide2 * (1 - 0.8 * v3)) / r, r, h, v3 > 0.9 ? 8 : 0.35);
+      form.patch(4866104, 1, 2, (u, v4) => {
+        const h = 10 + long * v4, bend2 = spread2 * (3 + 25 * v4 * v4), r = lie(root, 0, 7 + 4 * v4) + bend2 * cos2(t);
+        return lay(root + (bend2 * sin2(t) + (2 * u - 1) * wide2 * (1 - 0.8 * v4)) / r, r, h, v4 > 0.9 ? 8 : 0.35);
       });
     }
   }
-  form.patch(hat.feather ? cord[0] : 11775650, 8, 4, (u, v3) => {
-    const t = tau3 * u, q = PI2 * (v3 - 0.5), [x, y, z] = hat.feather ? [8, 8, 6] : [6, 11, 6];
-    return lay(root + x * sin2(t) * cos2(q) / lie(root, 0, 0), lie(root, 0, 7) + z * cos2(t) * cos2(q), 13 + y * sin2(q), 0.7 + 0.4 * v3);
+  form.patch(hat.feather ? cord[0] : 11775650, 8, 4, (u, v4) => {
+    const t = tau3 * u, q2 = PI2 * (v4 - 0.5), [x, y, z] = hat.feather ? [8, 8, 6] : [6, 11, 6];
+    return lay(root + x * sin2(t) * cos2(q2) / lie(root, 0, 0), lie(root, 0, 7) + z * cos2(t) * cos2(q2), 13 + y * sin2(q2), 0.7 + 0.4 * v4);
   });
   parts.trim = [parts.cord[1], count()];
   return { form, parts, fit: fit3, shade: (x, y, z) => lit(inside2(p.set(x, y, z).multiplyScalar(1e3))) };
@@ -2121,9 +2121,9 @@ var PARTY_HAT = {
   /** How far off the scalp it leaves the hair of a low-detail person, whose few wide faces cut across the skull between their corners. */
   clear: 6
 };
-function hatSide({ up: up2, side, ahead: ahead2, height, radius }, u) {
+function hatSide({ up: up2, side, ahead: ahead3, height, radius }, u) {
   const a = tau3 * u - PI2 / 2;
-  return new Vector36().addScaledVector(side, radius * cos2(a)).addScaledVector(ahead2, radius * sin2(a)).addScaledVector(up2, -height).normalize();
+  return new Vector36().addScaledVector(side, radius * cos2(a)).addScaledVector(ahead3, radius * sin2(a)).addScaledVector(up2, -height).normalize();
 }
 function* fitHat(solid, hat, columns2, centre, spent) {
   const place2 = new Vector36(sin2(hat.tilt), 1, sin2(hat.lean)).normalize();
@@ -2131,18 +2131,18 @@ function* fitHat(solid, hat, columns2, centre, spent) {
   const crown = outside.clone().addScaledVector(place2, -Math.min(hit(solid, outside, place2.clone().negate()), 400));
   const up2 = new Vector36(sin2(1.25 * hat.tilt), 1, sin2(1.25 * hat.lean)).normalize();
   const side = new Vector36(1, 0, 0).addScaledVector(up2, -up2.x).normalize();
-  const ahead2 = side.clone().cross(up2);
+  const ahead3 = side.clone().cross(up2);
   const height = PARTY_HAT.height * hat.size;
   const right = new Vector36(1, 0, 0), outsideRight = new Vector36(160, 36, centre.z);
   const width = 160 - hit(solid, outsideRight, right.negate());
   const radius = width > 0 ? Math.min(PARTY_HAT.radius, 0.65 * width) : PARTY_HAT.radius;
-  const down = up2.clone().negate();
+  const down2 = up2.clone().negate();
   let sum = 0, met = 0;
   for (let k = 0; k < 16; k++) {
     if (spent()) yield;
     const a = tau3 * k / 16;
-    const from = crown.clone().addScaledVector(side, radius * cos2(a)).addScaledVector(ahead2, radius * sin2(a)).addScaledVector(up2, 100);
-    const far = hit(solid, from, down);
+    const from = crown.clone().addScaledVector(side, radius * cos2(a)).addScaledVector(ahead3, radius * sin2(a)).addScaledVector(up2, 100);
+    const far = hit(solid, from, down2);
     if (far < 200) {
       sum += 100 - far;
       met++;
@@ -2150,7 +2150,7 @@ function* fitHat(solid, hat, columns2, centre, spent) {
   }
   if (!met) throw RangeError("No support for the cone on this crown");
   const tip = crown.clone().addScaledVector(up2, sum / met + height);
-  const fit3 = { tip, up: up2, side, ahead: ahead2, height, radius, rim: [] };
+  const fit3 = { tip, up: up2, side, ahead: ahead3, height, radius, rim: [] };
   const slant = Math.hypot(radius, height);
   const reach3 = [];
   for (let k = 0; k < 4 * columns2; k++) {
@@ -2174,36 +2174,36 @@ function* fitHat(solid, hat, columns2, centre, spent) {
 }
 function elastic(head, from, to, chin) {
   const across2 = to.clone().sub(from).normalize();
-  const down = chin.clone().sub(from);
-  down.addScaledVector(across2, -down.dot(across2)).normalize();
-  const out = across2.clone().cross(down);
+  const down2 = chin.clone().sub(from);
+  down2.addScaledVector(across2, -down2.dot(across2)).normalize();
+  const out = across2.clone().cross(down2);
   const flat = (p2) => {
     const d = p2.clone().sub(from);
-    return [d.dot(across2), d.dot(down)];
+    return [d.dot(across2), d.dot(down2)];
   };
-  const points = [[0, 0], flat(to)];
-  const width = points[1][0];
+  const points2 = [[0, 0], flat(to)];
+  const width = points2[1][0];
   const p = [new Vector36(), new Vector36(), new Vector36()], cut3 = new Vector36();
   for (let t = 0; t < head.length; t += 9) {
-    p.forEach((v3, k) => v3.set(head[t + 3 * k], head[t + 3 * k + 1], head[t + 3 * k + 2]));
+    p.forEach((v4, k) => v4.set(head[t + 3 * k], head[t + 3 * k + 1], head[t + 3 * k + 2]));
     for (let k = 0; k < 3; k++) {
       const a = p[k], b = p[(k + 1) % 3];
       const da = cut3.copy(a).sub(from).dot(out), db = cut3.copy(b).sub(from).dot(out);
       if (da * db >= 0) continue;
-      const q = flat(cut3.copy(a).lerp(b, da / (da - db)));
-      if (q[1] > 0) points.push(q);
+      const q2 = flat(cut3.copy(a).lerp(b, da / (da - db)));
+      if (q2[1] > 0) points2.push(q2);
     }
   }
-  const round9 = hull(points);
+  const round9 = hull(points2);
   const start = round9.findIndex(([x, y]) => x === 0 && y === 0);
   let path = [...round9.slice(start), ...round9.slice(0, start)];
   if (path[1]?.[0] === width) path = [path[0], ...path.slice(1).reverse()];
-  const kept = path.filter((q, i) => !i || i === path.length - 1 || Math.hypot(q[0] - path[i - 1][0], q[1] - path[i - 1][1]) > 3);
-  const middle = width / 2, deep = Math.max(...kept.map((q) => q[1])) / 2;
+  const kept = path.filter((q2, i) => !i || i === path.length - 1 || Math.hypot(q2[0] - path[i - 1][0], q2[1] - path[i - 1][1]) > 3);
+  const middle2 = width / 2, deep = Math.max(...kept.map((q2) => q2[1])) / 2;
   return kept.map(([x, y], i) => {
     const clear = i && i < kept.length - 1 ? PARTY_HAT.elastic * 1.1 : 0;
-    const n = Math.hypot(x - middle, y - deep) || 1;
-    return from.clone().addScaledVector(across2, x + clear * (x - middle) / n).addScaledVector(down, y + clear * (y - deep) / n);
+    const n = Math.hypot(x - middle2, y - deep) || 1;
+    return from.clone().addScaledVector(across2, x + clear * (x - middle2) / n).addScaledVector(down2, y + clear * (y - deep) / n);
   });
 }
 function* partyHat(skin, crown, chin, hat, simple, press, coarse, spent) {
@@ -2212,11 +2212,11 @@ function* partyHat(skin, crown, chin, hat, simple, press, coarse, spent) {
   const b = new Vector36(), c = new Vector36();
   const columns2 = simple ? 24 : 40;
   const fit3 = yield* fitHat(crown, hat, columns2, centre, spent);
-  const down = fit3.up.clone().negate(), from = new Vector36();
+  const down2 = fit3.up.clone().negate(), from = new Vector36();
   yield* press((a, loose) => {
     if (!loose) return;
-    const over = b.copy(a).sub(fit3.tip).dot(down), off = c.copy(b).addScaledVector(down, -over).length();
-    const amount = 1 - smoothstep(off, fit3.radius + PARTY_HAT.press[0], fit3.radius + PARTY_HAT.press[1]);
+    const over = b.copy(a).sub(fit3.tip).dot(down2), off2 = c.copy(b).addScaledVector(down2, -over).length();
+    const amount = 1 - smoothstep(off2, fit3.radius + PARTY_HAT.press[0], fit3.radius + PARTY_HAT.press[1]);
     if (!amount || a.y < centre.y) return;
     if (coarse) {
       b.subVectors(a, coarse);
@@ -2224,8 +2224,8 @@ function* partyHat(skin, crown, chin, hat, simple, press, coarse, spent) {
       if (far < 200) a.addScaledVector(b, (200 - far + PARTY_HAT.clear - stands2) * amount);
       return;
     }
-    const drop = hit(crown, from.copy(a).addScaledVector(fit3.up, 60), down) - 62;
-    if (drop > 0 && drop < 145) a.addScaledVector(down, drop * amount);
+    const drop = hit(crown, from.copy(a).addScaledVector(fit3.up, 60), down2) - 62;
+    if (drop > 0 && drop < 145) a.addScaledVector(down2, drop * amount);
   });
   const positions = [], normals = [], uvs = [], colours = [], indices = [];
   const vertex = (p, n, uv, tint, shade = 1) => {
@@ -2304,20 +2304,20 @@ function* partyHat(skin, crown, chin, hat, simple, press, coarse, spent) {
     const d = length.at(-1) * (i / links), k = Math.max(1, length.findIndex((x) => x >= d));
     return path[k - 1].clone().lerp(path[k], (d - length[k - 1]) / (length[k] - length[k - 1]));
   });
-  const sides = simple ? 3 : 5, thread = new Color4(14538440);
-  grid2(sides, cord.length - 1, (i, j) => {
+  const sides2 = simple ? 3 : 5, thread = new Color4(14538440);
+  grid2(sides2, cord.length - 1, (i, j) => {
     const along3 = cord[Math.min(j + 1, cord.length - 1)].clone().sub(cord[Math.max(0, j - 1)]).normalize();
     const n1 = cord[j].clone().sub(centre);
     n1.addScaledVector(along3, -n1.dot(along3)).normalize();
     const n2 = along3.clone().cross(n1);
-    const n = n1.multiplyScalar(cos2(tau3 * i / sides)).addScaledVector(n2, sin2(tau3 * i / sides));
+    const n = n1.multiplyScalar(cos2(tau3 * i / sides2)).addScaledVector(n2, sin2(tau3 * i / sides2));
     return vertex(cord[j].clone().addScaledVector(n, PARTY_HAT.elastic), n, [0, 0], thread);
   });
   parts.elastic = [parts.topper[1], count()];
   return { form: { position: positions, normal: normals, uv: uvs, colours, index: indices }, parts, fit: { ...fit3, cord }, shade: null };
 }
 var fan = tau3 / 3;
-var place = (u, v3) => [0.5 + 0.5 * (1 - v3) * sin2((u - 0.5) * fan), 0.04 + 0.92 * (1 - v3) * cos2((u - 0.5) * fan)];
+var place = (u, v4) => [0.5 + 0.5 * (1 - v4) * sin2((u - 0.5) * fan), 0.04 + 0.92 * (1 - v4) * cos2((u - 0.5) * fan)];
 function paper(ground, figure, simple) {
   const size = simple ? 128 : 256, width = size * 2, bytes = new Uint8Array(4 * width * size);
   const ink = ground === 15263968 || ground === 12035716 ? 5909894 : 16774370;
@@ -2330,14 +2330,14 @@ function paper(ground, figure, simple) {
   };
   for (let y = 0; y < size; y++) for (let x = 0; x < width; x++) {
     const dx = (x + 0.5) / size - 1, dy = ((y + 0.5) / size - 0.04) / 0.92;
-    const u = 0.5 + Math.atan2(dx, dy) / fan, v3 = 1 - Math.hypot(dx, dy);
-    const printed = figure === "gores" && Math.abs(8 * u - Math.round(8 * u)) > 0.25 || figure === "spiral" && (5 * v3 - 2 * u + 10) % 1 < 0.475 || figure === "zigzag" && (4 * v3 + 3.5 - 0.42 * Math.abs((8 * u + 8) % 2 - 1)) % 1 < 0.28;
-    set(x, y, (x < 8 || x >= width - 8) && y < 8 ? 16777215 : v3 < 0.075 ? 14264639 : printed ? ink : ground);
+    const u = 0.5 + Math.atan2(dx, dy) / fan, v4 = 1 - Math.hypot(dx, dy);
+    const printed = figure === "gores" && Math.abs(8 * u - Math.round(8 * u)) > 0.25 || figure === "spiral" && (5 * v4 - 2 * u + 10) % 1 < 0.475 || figure === "zigzag" && (4 * v4 + 3.5 - 0.42 * Math.abs((8 * u + 8) % 2 - 1)) % 1 < 0.28;
+    set(x, y, (x < 8 || x >= width - 8) && y < 8 ? 16777215 : v4 < 0.075 ? 14264639 : printed ? ink : ground);
   }
-  const shape = (u, v3, radius, colour, star) => {
+  const shape = (u, v4, radius, colour, star) => {
     for (const round9 of [u - 1, u, u + 1]) {
       if (round9 < -0.1 || round9 > 1.1) continue;
-      const [x, y] = place(round9, v3), r = radius * size;
+      const [x, y] = place(round9, v4), r = radius * size;
       for (let j = Math.max(0, Math.floor(y * size - r)); j < Math.min(size, y * size + r); j++) {
         for (let i = Math.max(0, Math.floor(x * width - r)); i < Math.min(width, x * width + r); i++) {
           const dx = (i + 0.5 - x * width) / r, dy = (j + 0.5 - y * size) / (0.92 * r);
@@ -2349,14 +2349,14 @@ function paper(ground, figure, simple) {
   };
   if (figure === "dots" || figure === "stars") {
     for (let row = 0; row < 7; row++) {
-      const v3 = 0.17 + row * 0.12, count = Math.max(2, Math.round(9 * (1 - v3)));
-      for (let k = 0; k < count; k++) shape((k + row % 2 / 2) / count, v3, (figure === "stars" ? 0.055 : 0.042) * (1 - 0.35 * v3), ink, figure === "stars");
+      const v4 = 0.17 + row * 0.12, count = Math.max(2, Math.round(9 * (1 - v4)));
+      for (let k = 0; k < count; k++) shape((k + row % 2 / 2) / count, v4, (figure === "stars" ? 0.055 : 0.042) * (1 - 0.35 * v4), ink, figure === "stars");
     }
   } else if (figure === "confetti") {
     const colours = [13185086, 2389176, 15051054, 3116891, 9060250];
     for (let k = 0; k < 80; k++) {
-      const v3 = 1 - Math.sqrt(1 - 0.92 * jitter(k, 31));
-      if (v3 > 0.1) shape(jitter(k, 30), v3, 0.021 + 0.015 * jitter(k, 32), colours[k % 5]);
+      const v4 = 1 - Math.sqrt(1 - 0.92 * jitter(k, 31));
+      if (v4 > 0.1) shape(jitter(k, 30), v4, 0.021 + 0.015 * jitter(k, 32), colours[k % 5]);
     }
   }
   const texture2 = (data) => {
@@ -2383,21 +2383,21 @@ var orientation = { tilt: 0.045, lean: -0.03, side: 1, cord: [11770453, 6177830]
 var banded = (kind) => kind === "felt" || kind === "felt-plain" || kind === "tuft" || kind === "santa" || Boolean(closeCap(kind));
 function* triangles(geometry, above, mm, spent) {
   const { index, attributes: { position } } = geometry;
-  const out = [], points = [new Vector36(), new Vector36(), new Vector36()];
+  const out = [], points2 = [new Vector36(), new Vector36(), new Vector36()];
   const count = index?.count ?? position.count;
   if (position.itemSize !== 3 || !count || count % 3) throw RangeError("Expected a triangulated surface");
   for (let i = 0; i < count; i += 3) {
     if (!(i % 1536) && spent()) yield;
     for (let k = 0; k < 3; k++) {
-      const p = mm(position, index ? index.getX(i + k) : i + k, points[k]);
+      const p = mm(position, index ? index.getX(i + k) : i + k, points2[k]);
       if (!Number.isFinite(p.lengthSq())) throw RangeError("Invalid head vertex");
     }
-    if (Math.max(points[0].y, points[1].y, points[2].y) > above) for (const v3 of points) out.push(v3.x, v3.y, v3.z);
+    if (Math.max(points2[0].y, points2[1].y, points2[2].y) > above) for (const v4 of points2) out.push(v4.x, v4.y, v4.z);
   }
   return out;
 }
 function* fit2(head, o, origin, scale, landmarks, spent) {
-  const mm = (p, i, q) => q.fromBufferAttribute(p, i).divideScalar(scale).sub(origin).multiplyScalar(1e3);
+  const mm = (p, i, q2) => q2.fromBufferAttribute(p, i).divideScalar(scale).sub(origin).multiplyScalar(1e3);
   const press = function* (adjust) {
     for (const [surface2, loose] of [[head.shell, false], [head.hair, true]]) {
       if (!surface2) continue;
@@ -2418,19 +2418,19 @@ function* fit2(head, o, origin, scale, landmarks, spent) {
   const skin = yield* triangles(head.skin, closeCap(o.hat) ? -70 : felt ? -10 : -135, mm, spent);
   if (!skin.length) throw RangeError("Expected a head in metres at eye level");
   const marks = landmarks ? landmarks(skin, mm) : head;
-  let made;
+  let made2;
   if (felt) {
     const round9 = [];
     for (const g of head.shell ? [head.shell, head.hair?.index && head.hair] : [head.hair]) {
-      if ((g?.index ?? g?.attributes.position)?.count) for (const v3 of yield* triangles(g, 0, mm, spent)) round9.push(v3);
+      if ((g?.index ?? g?.attributes.position)?.count) for (const v4 of yield* triangles(g, 0, mm, spent)) round9.push(v4);
     }
-    made = yield* feltHat(skin, round9, marks, hat, simple, press, head.coarse, spent);
+    made2 = yield* feltHat(skin, round9, marks, hat, simple, press, head.coarse, spent);
   } else {
-    made = yield* partyHat(skin, yield* triangles(head.crown ?? head.skin, 15, mm, spent), marks.chin, hat, simple, press, head.coarse && new Vector36(0, 10, 0), spent);
+    made2 = yield* partyHat(skin, yield* triangles(head.crown ?? head.skin, 15, mm, spent), marks.chin, hat, simple, press, head.coarse && new Vector36(0, 10, 0), spent);
   }
-  const offset = origin.toArray(), { position } = made.form;
+  const offset = origin.toArray(), { position } = made2.form;
   for (let i = 0; i < position.length; i++) position[i] += offset[i % 3];
-  return made;
+  return made2;
 }
 var finishOf = (o) => ({ side: DoubleSide3, ...banded(o.hat) ? { name: o.hat === "knit" ? "wool" : peaked(o.hat) ? "twill" : "felt", roughness: o.hat === "knit" ? 0.96 : peaked(o.hat) ? 0.86 : 0.92 } : { name: "printed paper", ...paper(o.colour, o.partyPattern, o.hatDetail === "low") } });
 function* dressHead(root, mesh, o, colour, eyeY, eyeZ, scale, spent) {
@@ -2472,7 +2472,7 @@ var ease3 = (x, a, b) => {
   return t * t * (3 - 2 * t);
 };
 var byte2 = (value) => min3(255, max3(0, round5(255 * value)));
-var mean4 = (points) => points.reduce((sum, p) => sum.add(p), new Vector37()).divideScalar(points.length);
+var mean4 = (points2) => points2.reduce((sum, p) => sum.add(p), new Vector37()).divideScalar(points2.length);
 var bracesStyles = ["none", "leather"];
 var bracesColours = {
   brown: 4927003,
@@ -2505,8 +2505,8 @@ function pointsOf(mesh) {
   return Array.from({ length: p.count }, (_, i) => new Vector37().fromBufferAttribute(p, i));
 }
 function trouserTuck(legs, size) {
-  const points = pointsOf(legs), mm = size / 1e3;
-  const waistRing = rimsOf(legs.geometry.index.array).map((r) => r.map((i) => points[i])).sort((a, b) => mean4(b).y - mean4(a).y)[0];
+  const points2 = pointsOf(legs), mm = size / 1e3;
+  const waistRing = rimsOf(legs.geometry.index.array).map((r) => r.map((i) => points2[i])).sort((a, b) => mean4(b).y - mean4(a).y)[0];
   const centre = mean4(waistRing);
   const samples2 = waistRing.map((p) => {
     const dx = p.x - centre.x, dz = p.z - centre.z;
@@ -2519,10 +2519,10 @@ function trouserTuck(legs, size) {
     const prev = samples2[(i + n - 1) % n], next = samples2[i];
     let span = next.a - prev.a;
     if (span <= 0) span += tau4;
-    let off = a - prev.a;
-    if (off < 0) off += tau4;
-    if (off > span) off = 0;
-    const t = span > 1e-6 ? clamp3(off / span) : 0;
+    let off2 = a - prev.a;
+    if (off2 < 0) off2 += tau4;
+    if (off2 > span) off2 = 0;
+    const t = span > 1e-6 ? clamp3(off2 / span) : 0;
     return { y: mix3(prev.y, next.y, t), r: mix3(prev.r, next.r, t) };
   };
   const front = atAngle(0);
@@ -2585,8 +2585,8 @@ function* leatherBraces(root, mesh, { bracesColour, detail }, { shirt, legs, shi
   const negPts = shirtPts.map((p) => new Vector37(p.x, p.y, -p.z));
   const backReach = reach2(shirtIdx, negPts, ["x", "y", "z"], -(midZ + 10 * mm));
   const backZ = (x, y) => {
-    const v3 = backReach(x, y);
-    return v3 > -Infinity ? -v3 : Infinity;
+    const v4 = backReach(x, y);
+    return v4 > -Infinity ? -v4 : Infinity;
   };
   const topY = reach2(shirtIdx, shirtPts, ["x", "z", "y"]);
   const neckHalfW = max3(...neck.map((p) => abs3(p.x)));
@@ -2693,8 +2693,8 @@ function* leatherBraces(root, mesh, { bracesColour, detail }, { shirt, legs, shi
       if (across2.x < 0) across2.negate();
       const out = new Vector37().crossVectors(across2, tangent).normalize();
       const row = profile.map(([u, lift2, shade]) => {
-        const q = pts[i].p.clone().addScaledVector(across2, u * mm).addScaledVector(out, lift2 * mm);
-        return leather.add(q, ink(shade), pts[i].p);
+        const q2 = pts[i].p.clone().addScaledVector(across2, u * mm).addScaledVector(out, lift2 * mm);
+        return leather.add(q2, ink(shade), pts[i].p);
       });
       if (lastRow) leather.join(row, lastRow, false);
       lastRow = row;
@@ -2750,9 +2750,9 @@ function* leatherBraces(root, mesh, { bracesColour, detail }, { shirt, legs, shi
       [cx + w / 2, cy - h / 2, z1],
       [cx - w / 2, cy - h / 2, z1]
     ];
-    const v3 = corners4.map(([x, y, z], k) => hardware.add(new Vector37(x, y, z), k >= 4 ? tone : darkBrass, anchor));
-    const faces = dirZ > 0 ? [[4, 5, 6, 7], [0, 4, 7, 3], [5, 1, 2, 6], [0, 1, 5, 4], [7, 6, 2, 3]] : [[7, 6, 5, 4], [3, 7, 4, 0], [6, 2, 1, 5], [4, 5, 1, 0], [3, 2, 6, 7]];
-    for (const [a, b, c, e] of faces) hardware.index.push(v3[a], v3[b], v3[c], v3[c], v3[e], v3[a]);
+    const v4 = corners4.map(([x, y, z], k) => hardware.add(new Vector37(x, y, z), k >= 4 ? tone : darkBrass, anchor));
+    const faces2 = dirZ > 0 ? [[4, 5, 6, 7], [0, 4, 7, 3], [5, 1, 2, 6], [0, 1, 5, 4], [7, 6, 2, 3]] : [[7, 6, 5, 4], [3, 7, 4, 0], [6, 2, 1, 5], [4, 5, 1, 0], [3, 2, 6, 7]];
+    for (const [a, b, c, e] of faces2) hardware.index.push(v4[a], v4[b], v4[c], v4[c], v4[e], v4[a]);
   };
   for (const s of [1, -1]) {
     const by = yBar - 52 * mm, bx = s * mix3(frontX, shoulderX, ease3(0.42, 0.05, 0.95));
@@ -2776,21 +2776,21 @@ function* crewCollar(cut3, ring, skin, { low, mm }, spent) {
   const wall = (a, y) => {
     let out = 0;
     for (const p of near2) if (abs3(p.y - y) < 14 * mm) {
-      const x = p.x - centre.x, z = p.z - centre.z, off = abs3(atan22(sin3(atan22(x, z) - a), cos3(atan22(x, z) - a)));
-      if (off < 0.3) out = max3(out, hypot3(x, z) * cos3(off));
+      const x = p.x - centre.x, z = p.z - centre.z, off2 = abs3(atan22(sin3(atan22(x, z) - a), cos3(atan22(x, z) - a)));
+      if (off2 < 0.3) out = max3(out, hypot3(x, z) * cos3(off2));
     }
     return out;
   };
   let last = ring.map((p) => cut3.add(p, cut3.dye.clone().multiplyScalar(0.72), p));
   const rows2 = low ? [[0, 3.5, 0.86], [10, 4, 0.98], [18, 2.2, 0.92], [11, 0.8, 0.52]] : [[-2, 3.5, 0.74], [3, 4.4, 0.94], [10, 4.2, 1], [17, 3.2, 0.96], [19, 1.8, 0.88], [15, 0.8, 0.62], [6, 0.6, 0.46]];
-  for (const [up2, off, tone] of rows2) {
+  for (const [up2, off2, tone] of rows2) {
     if (spent()) yield;
     const snug = ease3(up2, 0, 16);
     const next = ring.map((p, i) => {
       const a = round9[i], y = p.y + up2 * mm, rim = hypot3(p.x - centre.x, p.z - centre.z), neckR = wall(a, y);
       const rib = 1 + 0.08 * sin3(24 * a);
       const base = neckR > 10 * mm ? mix3(rim, neckR + 2.5 * mm, 0.65 * snug) : rim;
-      const r = max3(neckR + 2 * mm, base + off * mm);
+      const r = max3(neckR + 2 * mm, base + off2 * mm);
       return cut3.add(new Vector37(centre.x + r * sin3(a), y, centre.z + r * cos3(a)), cut3.dye.clone().multiplyScalar(tone * rib), p);
     });
     cut3.join(next, last);
@@ -2802,18 +2802,18 @@ function* ribbedHem(cut3, ring, { low, mm, wall }, spent) {
   const round9 = ring.map((p) => atan22(p.x - centre.x, p.z - centre.z));
   const rows2 = low ? [[42, 0.4, 0.75], [40, 2.8, 0.96], [2, 2.6, 0.94], [0, -1, 0.55]] : [[44, 0.4, 0.72], [42, 3, 0.95], [28, 3.2, 1], [14, 3, 0.98], [2, 2.5, 0.92], [0, 0.5, 0.72], [2, -2.5, 0.48]];
   let last;
-  for (const [up2, off, tone] of rows2) {
+  for (const [up2, off2, tone] of rows2) {
     if (spent()) yield;
     const next = ring.map((p, i) => {
       const a = round9[i], rib = 1 + 0.09 * sin3(42 * a);
       const out = new Vector37(p.x - centre.x, 0, p.z - centre.z).normalize();
-      const q = p.clone().addScaledVector(out, off * mm);
-      q.y += up2 * mm;
+      const q2 = p.clone().addScaledVector(out, off2 * mm);
+      q2.y += up2 * mm;
       if (wall && up2 > 0) {
-        const axis = new Vector37(centre.x, q.y, centre.z), far = wall(axis, out);
-        if (far < 1) q.copy(axis).addScaledVector(out, far + off * mm);
+        const axis = new Vector37(centre.x, q2.y, centre.z), far = wall(axis, out);
+        if (far < 1) q2.copy(axis).addScaledVector(out, far + off2 * mm);
       }
-      return cut3.add(q, cut3.dye.clone().multiplyScalar(tone * rib), p);
+      return cut3.add(q2, cut3.dye.clone().multiplyScalar(tone * rib), p);
     });
     if (last) cut3.join(last, next);
     last = next;
@@ -2821,15 +2821,15 @@ function* ribbedHem(cut3, ring, { low, mm, wall }, spent) {
 }
 var along = (rows2, t) => {
   const s = t * (rows2.length - 1), i = min3(rows2.length - 2, Math.floor(s));
-  return rows2[i].map((v3, k) => mix3(v3, rows2[i + 1][k], s - i));
+  return rows2[i].map((v4, k) => mix3(v4, rows2[i + 1][k], s - i));
 };
-function* hood(cut3, ring, { index, points, skin, over = 0, low, mm }, spent) {
+function* hood(cut3, ring, { index, points: points2, skin, over = 0, low, mm }, spent) {
   const centre = mean4(ring), near2 = skin.filter((p) => hypot3(p.x - centre.x, p.z - centre.z) < 110 * mm && p.y > centre.y - 60 * mm && p.y < centre.y + 90 * mm);
   const wall = (a, y) => near2.reduce((out, p) => {
-    const x = p.x - centre.x, z = p.z - centre.z, off = abs3(atan22(sin3(atan22(x, z) - a), cos3(atan22(x, z) - a)));
-    return abs3(p.y - y) < 14 * mm && off < 0.3 ? max3(out, hypot3(x, z) * cos3(off)) : out;
+    const x = p.x - centre.x, z = p.z - centre.z, off2 = abs3(atan22(sin3(atan22(x, z) - a), cos3(atan22(x, z) - a)));
+    return abs3(p.y - y) < 14 * mm && off2 < 0.3 ? max3(out, hypot3(x, z) * cos3(off2)) : out;
   }, 0);
-  const top = reach2(index, points, ["x", "z", "y"]), behind = reach2(index, points.map((p) => new Vector37(p.x, p.y, -p.z)), ["x", "y", "z"]);
+  const top = reach2(index, points2, ["x", "z", "y"]), behind = reach2(index, points2.map((p) => new Vector37(p.x, p.y, -p.z)), ["x", "y", "z"]);
   const front = [[1, 7, 0.6], [3, 15, 0.85], [7, 20, 1], [13, 19, 1], [17, 11, 0.98], [17, 0, 0.9], [13, -7, 0.72], [6, -10, 0.5]];
   const side = [[1, 14, 0.5], [3, 29, 0.75], [9, 38, 1], [20, 38, 1], [32, 27, 1], [39, 10, 0.95], [36, 0, 0.75], [24, 0, 0.5]];
   const back = [[1, 20, 0.5, 1], [4, 36, 0.8, 1.02], [11, 41, 1, 1.05], [17, 27, 0.42, 1.06], [25, 36, 0.9, 1.12], [41, 37, 1, 1.18], [55, 18, 1, 1.24], [50, -22, 0.98, 1.3], [48, -62, 0.95, 1.3], [39, -98, 0.88, 1.2], [22, -122, 0.74, 1.02], [3, -130, 0.5, 0.88]];
@@ -2840,39 +2840,39 @@ function* hood(cut3, ring, { index, points, skin, over = 0, low, mm }, spent) {
     const t = j / (rows2 - 1), f = along(front, t), s = along(side, t), b = along(back, t);
     const next = ring.map((p) => {
       const a = atan22(p.x - centre.x, p.z - centre.z), rim = hypot3(p.x - centre.x, p.z - centre.z), turned = ease3(abs3(a), 0.35, 1.5), hangs = ease3(abs3(a), 1.5, 2.1), deep = 1 - 0.34 * (1 - ease3(abs3(a), 1.9, 2.75));
-      const [out, up2, tone] = f.map((v3, k) => mix3(v3, s[k], turned)), y = p.y + (up2 - 9 * (1 - ease3(abs3(a), 0, 0.5)) * ease3(up2, -10, 10)) * mm;
-      const r = max3(rim + (out + over * ease3(t, 0.2, 0.6)) * mm, up2 > 0 ? wall(a, y) + 2 * mm : 0), q = new Vector37(centre.x + r * sin3(a), y, centre.z + r * cos3(a));
-      if (t > 0.45) q.y = max3(q.y, top(q.x, q.z) + (over + 2 + 10 * (1 - ease3(t, 0.7, 1)) * ease3(turned, 0, 1)) * mm);
-      if (!hangs) return cut3.add(q, cut3.dye.clone().multiplyScalar(tone), p);
+      const [out, up2, tone] = f.map((v4, k) => mix3(v4, s[k], turned)), y = p.y + (up2 - 9 * (1 - ease3(abs3(a), 0, 0.5)) * ease3(up2, -10, 10)) * mm;
+      const r = max3(rim + (out + over * ease3(t, 0.2, 0.6)) * mm, up2 > 0 ? wall(a, y) + 2 * mm : 0), q2 = new Vector37(centre.x + r * sin3(a), y, centre.z + r * cos3(a));
+      if (t > 0.45) q2.y = max3(q2.y, top(q2.x, q2.z) + (over + 2 + 10 * (1 - ease3(t, 0.7, 1)) * ease3(turned, 0, 1)) * mm);
+      if (!hangs) return cut3.add(q2, cut3.dye.clone().multiplyScalar(tone), p);
       const x = centre.x + (p.x - centre.x) * b[3], h = p.y + b[1] * (b[1] < 0 ? deep : 1) * mm, cloth = -behind(x, min3(h, p.y - 12 * mm)), high = ease3(b[1], -24, 16);
       const z = mix3(min3(cloth, p.z) - (b[0] + over) * mm, p.z - (b[0] + over * ease3(t, 0.2, 0.6)) * mm, high);
       const seam = low || t < 0.4 ? 1 : 1 - 0.3 * Math.exp(-(((x - centre.x) / (5 * mm)) ** 2));
-      q.lerp(new Vector37(x, h, z), hangs);
-      if (q.y < top(q.x, q.z)) q.z = min3(q.z, -behind(q.x, q.y) - (over + 3) * mm);
-      return cut3.add(q, cut3.dye.clone().multiplyScalar(mix3(tone, b[2], hangs) * seam), p);
+      q2.lerp(new Vector37(x, h, z), hangs);
+      if (q2.y < top(q2.x, q2.z)) q2.z = min3(q2.z, -behind(q2.x, q2.y) - (over + 3) * mm);
+      return cut3.add(q2, cut3.dye.clone().multiplyScalar(mix3(tone, b[2], hangs) * seam), p);
     });
     cut3.join(next, last);
     last = next;
   }
 }
-function* frontPocket(cut3, { index, points, bottom, low, mm }, spent) {
-  const z = reach2(index, points, ["x", "y", "z"]), rows2 = low ? 5 : 10, cols = low ? 6 : 14, tall = 178 * mm, half = (v3) => mix3(132, 78, ease3(v3, 0.18, 0.92)) * mm;
+function* frontPocket(cut3, { index, points: points2, bottom, low, mm }, spent) {
+  const z = reach2(index, points2, ["x", "y", "z"]), rows2 = low ? 5 : 10, cols = low ? 6 : 14, tall = 178 * mm, half = (v4) => mix3(132, 78, ease3(v4, 0.18, 0.92)) * mm;
   let last;
   for (let j = -1; j <= rows2 + 1; j++) {
     if (spent()) yield;
-    const v3 = min3(1, max3(0, j / rows2)), rimmed2 = j < 0 || j > rows2;
+    const v4 = min3(1, max3(0, j / rows2)), rimmed2 = j < 0 || j > rows2;
     const row = Array.from({ length: cols + 3 }, (_, i) => {
-      const u = min3(1, max3(0, (i - 1) / cols)), edge2 = i < 1 || i > cols + 1, x = (2 * u - 1) * half(v3), y = bottom + v3 * tall;
-      const lift2 = edge2 || rimmed2 ? 0.6 : 5, open = v3 > 0.18 && v3 < 0.92;
+      const u = min3(1, max3(0, (i - 1) / cols)), edge2 = i < 1 || i > cols + 1, x = (2 * u - 1) * half(v4), y = bottom + v4 * tall;
+      const lift2 = edge2 || rimmed2 ? 0.6 : 5, open = v4 > 0.18 && v4 < 0.92;
       const p = new Vector37(x, y, z(x, y));
-      return cut3.add(new Vector37(x + (edge2 ? sign2(i - 1) * mm : 0), y + (rimmed2 ? sign2(j) * mm : 0), p.z + lift2 * mm), cut3.dye.clone().multiplyScalar(edge2 ? open ? 0.35 : 0.55 : rimmed2 ? 0.55 : u === 0 || u === 1 || v3 === 0 || v3 === 1 ? 0.84 : 0.97), p);
+      return cut3.add(new Vector37(x + (edge2 ? sign2(i - 1) * mm : 0), y + (rimmed2 ? sign2(j) * mm : 0), p.z + lift2 * mm), cut3.dye.clone().multiplyScalar(edge2 ? open ? 0.35 : 0.55 : rimmed2 ? 0.55 : u === 0 || u === 1 || v4 === 0 || v4 === 1 ? 0.84 : 0.97), p);
     });
     if (last) cut3.join(row, last, false);
     last = row;
   }
 }
-function* drawstrings(cut3, ring, { index, points, low, mm }, spent) {
-  const z = reach2(index, points, ["x", "y", "z"]), centre = mean4(ring), front = ring.filter((p) => p.z > centre.z), sides = low ? 4 : 7, rows2 = low ? 4 : 12;
+function* drawstrings(cut3, ring, { index, points: points2, low, mm }, spent) {
+  const z = reach2(index, points2, ["x", "y", "z"]), centre = mean4(ring), front = ring.filter((p) => p.z > centre.z), sides2 = low ? 4 : 7, rows2 = low ? 4 : 12;
   const dye = cut3.dye, light = 0.3 * dye.r + 0.55 * dye.g + 0.15 * dye.b, cord = new Color5(light > 0.45 ? 7828331 : 15262678), tip = new Color5(10132640);
   for (const side of [-1, 1]) {
     const from = front.reduce((a, b) => abs3(b.x - side * 27 * mm) < abs3(a.x - side * 27 * mm) ? b : a), long = (side < 0 ? 150 : 138) * mm;
@@ -2883,7 +2883,7 @@ function* drawstrings(cut3, ring, { index, points, low, mm }, spent) {
       const on = new Vector37(x, min3(y, from.y - 6 * mm), 0);
       on.z = z(on.x, on.y);
       const lift2 = (3 + 15 * (1 - ease3(t, 0, 0.12))) * mm;
-      const row = Array.from({ length: sides }, (_, i) => cut3.add(new Vector37(x + r * sin3(i * tau4 / sides), y, on.z + lift2 + r * cos3(i * tau4 / sides)), (end ? tip : cord).clone().multiplyScalar(!end && j % 2 ? 0.9 : 1), on));
+      const row = Array.from({ length: sides2 }, (_, i) => cut3.add(new Vector37(x + r * sin3(i * tau4 / sides2), y, on.z + lift2 + r * cos3(i * tau4 / sides2)), (end ? tip : cord).clone().multiplyScalar(!end && j % 2 ? 0.9 : 1), on));
       if (last) cut3.join(last, row);
       last = row;
     }
@@ -2938,12 +2938,12 @@ function christmasKnit(shirt, sleeves, baseDye, mm) {
   const gold = new Color5(14198846);
   const cols = 64, rows2 = 80, cell = 4, width = cols * cell, height = rows2 * cell;
   const grid2 = Array.from({ length: rows2 }, () => new Uint8Array(cols));
-  const set = (r, c, v3) => {
-    if (r >= 0 && r < rows2) grid2[r][(c % cols + cols) % cols] = v3;
+  const set = (r, c, v4) => {
+    if (r >= 0 && r < rows2) grid2[r][(c % cols + cols) % cols] = v4;
   };
-  const stamp = (art, r0, c0, v3) => {
+  const stamp = (art, r0, c0, v4) => {
     for (let y = 0; y < art.length; y++) for (let x = 0; x < art[y].length; x++) {
-      if (art[y][x] === "#") set(r0 + art.length - 1 - y, c0 + x, v3);
+      if (art[y][x] === "#") set(r0 + art.length - 1 - y, c0 + x, v4);
     }
   };
   for (let c = 0; c < cols; c++) {
@@ -3017,7 +3017,7 @@ function christmasKnit(shirt, sleeves, baseDye, mm) {
 // src/realism-foundry-3d/clothes.js
 var turn = Math.PI * 2;
 var byte3 = (value) => Math.min(255, Math.round(255 * value));
-var mean5 = (points) => points.reduce((sum, p) => sum.add(p), new Vector38()).divideScalar(points.length);
+var mean5 = (points2) => points2.reduce((sum, p) => sum.add(p), new Vector38()).divideScalar(points2.length);
 var vertices = (mesh) => {
   const p = mesh.geometry.attributes.position;
   return Array.from({ length: p.count }, (_, i) => new Vector38().fromBufferAttribute(p, i));
@@ -3030,15 +3030,15 @@ function fabric(mesh, sleeves, pattern2, laid2) {
   const marl = pattern2 === "marl", size = marl ? 128 : 64, period = repeat(pattern2);
   const data = new Uint8Array(4 * size * size), colour = new Color6(), grey = new Color6(light, light, light);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const u = (x + 0.5) / size, v3 = (y + 0.5) / size;
+    const u = (x + 0.5) / size, v4 = (y + 0.5) / size;
     if (marl) {
-      const a = Math.sin(turn * (11 * u + 8 * v3) + 1.3) * Math.sin(turn * 9 * v3 + 0.4);
-      const b = Math.sin(turn * (10 * u - 15 * v3) + 2.1) * Math.sin(turn * 11 * v3 + 1.1);
+      const a = Math.sin(turn * (11 * u + 8 * v4) + 1.3) * Math.sin(turn * 9 * v4 + 0.4);
+      const b = Math.sin(turn * (10 * u - 15 * v4) + 2.1) * Math.sin(turn * 11 * v4 + 1.1);
       colour.copy(base).lerp(grey, 0.3).multiplyScalar(1 + 0.45 * (0.6 * a + 0.4 * b));
     } else if (pattern2 === "checks") {
-      const row = v3 < 0.3, column = u < 0.3;
+      const row = v4 < 0.3, column = u < 0.3;
       colour.copy(base).lerp(alt, row || column ? 0.62 : 0).multiplyScalar(row && column ? 0.72 : 1);
-    } else colour.copy(v3 < 0.5 ? alt : base);
+    } else colour.copy(v4 < 0.5 ? alt : base);
     colour.convertLinearToSRGB();
     data.set([byte3(colour.r), byte3(colour.g), byte3(colour.b), 255], 4 * (y * size + x));
   }
@@ -3068,11 +3068,11 @@ function twoTone(shirt, sleeves, mm) {
     colour.copy(x < 0 ? base : alt).multiplyScalar(x === 0 || x === -1 ? 0.5 : x === 1 || x === -2 ? 0.8 : 1).convertLinearToSRGB();
     data.set([byte3(colour.r), byte3(colour.g), byte3(colour.b), 255], 4 * i);
   }
-  const index = shirt.geometry.index.array, points = vertices(shirt), far = points.map(() => -1);
-  for (const ring of openings(index, points).sleeves) {
-    const side = Math.sign(mean5(ring).x), { level, seen } = upSleeve(index, points, ring, mm);
-    const body = Math.max(...points.filter((p, i) => !seen.has(i) && p.y < level && p.y > level - 90 * mm).map((p) => p.x * side)), top = Math.max(...points.map((p) => p.y));
-    for (const [i, p] of points.entries()) if (p.x * side > 0) {
+  const index = shirt.geometry.index.array, points2 = vertices(shirt), far = points2.map(() => -1);
+  for (const ring of openings(index, points2).sleeves) {
+    const side = Math.sign(mean5(ring).x), { level, seen } = upSleeve(index, points2, ring, mm);
+    const body = Math.max(...points2.filter((p, i) => !seen.has(i) && p.y < level && p.y > level - 90 * mm).map((p) => p.x * side)), top = Math.max(...points2.map((p) => p.y));
+    for (const [i, p] of points2.entries()) if (p.x * side > 0) {
       const out = p.x * side - body - mm * (1 - 18 * smooth(p.y, level, top - 30 * mm));
       far[i] = p.y > level ? out : seen.has(i) ? Math.max(out, 12 * mm) : Math.min(out, -12 * mm);
     }
@@ -3106,13 +3106,13 @@ function panel(part, rows2, closed = true) {
     }
   }
 }
-function bindTo(mesh, points) {
+function bindTo(mesh, points2) {
   const { skinIndex, skinWeight } = mesh.geometry.attributes;
   const tied = (a, i) => a.array.subarray(i * 4, i * 4 + 4);
   return (p) => {
     const near2 = [];
-    for (let i = 0; i < points.length; i++) {
-      const d = p.distanceToSquared(points[i]);
+    for (let i = 0; i < points2.length; i++) {
+      const d = p.distanceToSquared(points2[i]);
       if (!d) return [tied(skinIndex, i), tied(skinWeight, i)];
       if (near2.length === 6 && d >= near2[5][1]) continue;
       near2.push([i, d]);
@@ -3163,16 +3163,16 @@ function rims(index) {
   }
   return rings;
 }
-function openings(index, points) {
-  const rings = rims(index).map((ring) => ring.map((i) => points[i]));
+function openings(index, points2) {
+  const rings = rims(index).map((ring) => ring.map((i) => points2[i]));
   const [neck, a, b, hem] = rings.sort((a2, b2) => mean5(b2).y - mean5(a2).y);
   return { neck, sleeves: mean5(a).x < mean5(b).x ? [a, b] : [b, a], hem };
 }
-var neckOf = (index, points) => openings(index, points).neck;
-function frontAt(index, points, width) {
+var neckOf = (index, points2) => openings(index, points2).neck;
+function frontAt(index, points2, width) {
   const strip2 = [];
   for (let i = 0; i < index.length; i += 3) {
-    const tri = [points[index[i]], points[index[i + 1]], points[index[i + 2]]];
+    const tri = [points2[index[i]], points2[index[i + 1]], points2[index[i + 2]]];
     if (tri.some((p) => p.x <= width) && tri.some((p) => p.x >= -width)) strip2.push(tri);
   }
   return (x, y) => {
@@ -3181,19 +3181,19 @@ function frontAt(index, points, width) {
       const d = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
       if (!d) continue;
       const u = ((x - a.x) * (c.y - a.y) - (y - a.y) * (c.x - a.x)) / d;
-      const v3 = ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) / d;
-      if (u >= -1e-6 && v3 >= -1e-6 && u + v3 <= 1.000001) z = Math.max(z, a.z + u * (b.z - a.z) + v3 * (c.z - a.z));
+      const v4 = ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) / d;
+      if (u >= -1e-6 && v4 >= -1e-6 && u + v4 <= 1.000001) z = Math.max(z, a.z + u * (b.z - a.z) + v4 * (c.z - a.z));
     }
     return z;
   };
 }
 function* fastened(part, rim, centre, ink, mm, z, fit3, spent) {
-  const { skin, index, length, wing, anchors, snug, flat } = fit3, wall = [], faces = [];
+  const { skin, index, length, wing, anchors, snug, flat } = fit3, wall = [], faces2 = [];
   for (let i = 0; i < index.length; i += 3) {
     if (!(i % 768) && spent()) yield;
     const a = skin[index[i]];
     if (Math.abs(a.y - centre.y) < 120 * mm && Math.abs(a.x) < 160 * mm) {
-      faces.push(i);
+      faces2.push(i);
       wall.push(...a.toArray(), ...skin[index[i + 1]].toArray(), ...skin[index[i + 2]].toArray());
     }
   }
@@ -3203,9 +3203,9 @@ function* fastened(part, rim, centre, ink, mm, z, fit3, spent) {
     const high = p.y + mm * (26 + front * (6 + 14 * length));
     const at = (y, ease10) => {
       const o = new Vector38(centre.x, y, centre.z), contact = {}, r = hit(wall, o, way, contact);
-      const q = o.addScaledVector(way, Number.isFinite(r) ? r + ease10 * mm : Math.hypot(p.x - centre.x, p.z - centre.z));
-      if (contact.weights) anchors.set(q, contact.weights.map((w, k) => [index[faces[contact.face] + k], w]));
-      return q;
+      const q2 = o.addScaledVector(way, Number.isFinite(r) ? r + ease10 * mm : Math.hypot(p.x - centre.x, p.z - centre.z));
+      if (contact.weights) anchors.set(q2, contact.weights.map((w, k) => [index[faces2[contact.face] + k], w]));
+      return q2;
     };
     const edge2 = at(high, 4), mid = at((p.y + high) / 2, 5);
     const roll3 = edge2.clone().addScaledVector(way, 3 * mm);
@@ -3222,15 +3222,15 @@ function* fastened(part, rim, centre, ink, mm, z, fit3, spent) {
   panel(part, [
     bib.map(({ mid }) => [mid, ink(0.87)]),
     bib.map(({ p, mid }) => {
-      const q = p.clone();
-      q.z = Math.max(q.z + 2 * mm, mid.z);
-      return [q, ink(0.9), p];
+      const q2 = p.clone();
+      q2.z = Math.max(q2.z + 2 * mm, mid.z);
+      return [q2, ink(0.9), p];
     }),
     bib.map(({ p }) => {
-      const q = p.clone();
-      q.y -= 12 * mm;
-      q.z = z(q.x, q.y) + 2 * mm;
-      return [q, ink(0.83), p];
+      const q2 = p.clone();
+      q2.y -= 12 * mm;
+      q2.z = z(q2.x, q2.y) + 2 * mm;
+      return [q2, ink(0.83), p];
     })
   ], false);
   fit3.throat = stand[0].edge;
@@ -3239,54 +3239,54 @@ function* fastened(part, rim, centre, ink, mm, z, fit3, spent) {
     const ends = leaf.map(({ p, way, roll: roll3 }, i) => {
       const along3 = Math.min(i, leaf.length - 1 - i);
       const tip = Math.max(0, 1 - along3 / 5);
-      const q = p.clone().addScaledVector(way, (snug ? 1 : 6) * mm);
-      q.x += Math.sign(p.x) * tip * (snug ? 5 : 26) * mm;
-      q.y -= (tip * 34 - 4) * mm;
+      const q2 = p.clone().addScaledVector(way, (snug ? 1 : 6) * mm);
+      q2.x += Math.sign(p.x) * tip * (snug ? 5 : 26) * mm;
+      q2.y -= (tip * 34 - 4) * mm;
       if (wing) {
         const f = way.z;
-        q.lerp(roll3, 1 - f * 0.65);
-        q.y = roll3.y - mm * (6 + 23 * tip);
-        q.x += Math.sign(p.x) * 12 * tip * mm;
+        q2.lerp(roll3, 1 - f * 0.65);
+        q2.y = roll3.y - mm * (6 + 23 * tip);
+        q2.x += Math.sign(p.x) * 12 * tip * mm;
       }
-      if (way.z > 0) q.z = Math.max(q.z, z(q.x, q.y) + (snug ? 2 : 7) * mm);
-      return q;
+      if (way.z > 0) q2.z = Math.max(q2.z, z(q2.x, q2.y) + (snug ? 2 : 7) * mm);
+      return q2;
     });
     panel(part, [
       leaf.map(({ roll: roll3, edge: edge2 }) => [roll3, ink(1), edge2]),
       leaf.map(({ p, roll: roll3, way, mid }, i) => [snug ? p : roll3.clone().lerp(ends[i], 0.5).addScaledVector(way, (flat ? 2 : 5) * mm), ink(0.94), mid]),
-      ends.map((q, i) => [q, ink(0.83), leaf[i].p]),
-      ends.map((q, i) => [q.clone().addScaledVector(leaf[i].way, -2 * mm), ink(0.47), leaf[i].p])
+      ends.map((q2, i) => [q2, ink(0.83), leaf[i].p]),
+      ends.map((q2, i) => [q2.clone().addScaledVector(leaf[i].way, -2 * mm), ink(0.47), leaf[i].p])
     ], false);
   }
 }
-function* tailoring(part, index, points, { neck, sleeves, hem, sleeveDye }, dye, mm, buttoned, room2, spent, tuck, snug, fit3, studs, leans) {
+function* tailoring(part, index, points2, { neck, sleeves, hem, sleeveDye }, dye, mm, buttoned, room2, spent, tuck, snug, fit3, studs, leans) {
   const ink = (factor) => dye.clone().multiplyScalar(factor);
   if (!buttoned) for (const sleeve2 of sleeves) {
     const centre2 = mean5(sleeve2);
-    panel(part, [[18, -2, 0.5], [18, 5, 0.76], [3, 5, 0.72], [2, 5, 1], [0, 5, 0.68], [0, 0, 0.4]].filter((_, i) => !room2 || i === 1 || i === 5).map(([up2, off, tone]) => sleeve2.map((p) => {
-      const q = p.clone().addScaledVector(p.clone().sub(centre2).normalize(), mm * off);
-      q.y += up2 * mm;
-      q.x -= Math.sign(centre2.x) * up2 * mm * 0.2;
-      return [q, sleeveDye.clone().multiplyScalar(tone), p];
+    panel(part, [[18, -2, 0.5], [18, 5, 0.76], [3, 5, 0.72], [2, 5, 1], [0, 5, 0.68], [0, 0, 0.4]].filter((_, i) => !room2 || i === 1 || i === 5).map(([up2, off2, tone]) => sleeve2.map((p) => {
+      const q2 = p.clone().addScaledVector(p.clone().sub(centre2).normalize(), mm * off2);
+      q2.y += up2 * mm;
+      q2.x -= Math.sign(centre2.x) * up2 * mm * 0.2;
+      return [q2, sleeveDye.clone().multiplyScalar(tone), p];
     })));
   }
   const centre = mean5(neck), front = neck.filter((p) => p.z > centre.z).reduce((a, b) => Math.abs(b.x) < Math.abs(a.x) ? b : a);
-  const z = frontAt(index, points, 125 * mm);
+  const z = frontAt(index, points2, 125 * mm);
   const start = neck.indexOf(front);
   const around = [...neck.slice(start), ...neck.slice(0, start + 1)];
   if (fit3) yield* fastened(part, around.slice(0, -1), centre, ink, mm, z, fit3, spent);
-  else panel(part, yield* mapped([[0, 0, 0.58], [26, -5, 0.67], [27, -2, 1], [24, 2, 0.9], [0, snug ? 9 : 19, 0.78], [-2, snug ? 8 : 18, 0.46]], ([up2, off, tone], row) => around.map((p, i) => {
+  else panel(part, yield* mapped([[0, 0, 0.58], [26, -5, 0.67], [27, -2, 1], [24, 2, 0.9], [0, snug ? 9 : 19, 0.78], [-2, snug ? 8 : 18, 0.46]], ([up2, off2, tone], row) => around.map((p, i) => {
     const along3 = Math.min(i, neck.length - i);
     const point2 = Math.max(0, 1 - Math.abs(along3 - 1) / 5);
     const edge2 = i === 0 || i === neck.length;
     const fold2 = row >= 4 ? point2 : 0;
     const within2 = leans && row >= 4 ? 11 * Math.min(1, Math.max(0, 0.5 - (p.z - centre.z) / (50 * mm))) : 0;
-    const q = p.clone().addScaledVector(new Vector38(p.x - centre.x, 0, p.z - centre.z).normalize(), mm * (off - within2 + (snug ? 0 : fold2 * 13)) - (leans?.(p) ?? 0) * Math.max(0, up2) / 27);
-    if (edge2) q.x += (i ? 1 : -1) * mm * (row >= 4 ? 9 : row ? 12 : 0);
-    else q.x += Math.sign(p.x) * mm * fold2 * (snug ? 2 : 25);
-    q.y += mm * (up2 - fold2 * (edge2 ? 5 : snug ? 24 : buttoned ? 48 : 35));
-    if (row >= 4 && p.z > centre.z) q.z = Math.max(q.z, z(q.x, q.y) + (row === 4 ? 7 : 5) * mm * (snug ? 0.4 : 1));
-    return [q, ink(tone), p];
+    const q2 = p.clone().addScaledVector(new Vector38(p.x - centre.x, 0, p.z - centre.z).normalize(), mm * (off2 - within2 + (snug ? 0 : fold2 * 13)) - (leans?.(p) ?? 0) * Math.max(0, up2) / 27);
+    if (edge2) q2.x += (i ? 1 : -1) * mm * (row >= 4 ? 9 : row ? 12 : 0);
+    else q2.x += Math.sign(p.x) * mm * fold2 * (snug ? 2 : 25);
+    q2.y += mm * (up2 - fold2 * (edge2 ? 5 : snug ? 24 : buttoned ? 48 : 35));
+    if (row >= 4 && p.z > centre.z) q2.z = Math.max(q2.z, z(q2.x, q2.y) + (row === 4 ? 7 : 5) * mm * (snug ? 0.4 : 1));
+    return [q2, ink(tone), p];
   }), spent), false);
   const top = Math.min(...neck.map((p) => p.y)) - 4 * mm;
   const bottom = buttoned ? tuck ? tuck.waist - 8 * mm : Math.max(...hem.filter((p) => p.z > centre.z && Math.abs(p.x) < 40 * mm).map((p) => p.y)) + 2 * mm : top - 120 * mm;
@@ -3344,11 +3344,11 @@ function* roll(part, sleeve2, skin, dye, mm, low, spent, up2) {
   }
   panel(part, rows2);
 }
-function* hang(root, piece, points, edge2, kind, bone, depth, spent, extra = 0) {
-  const centre = mean5(edge2.map((i) => points[i]));
+function* hang(root, piece, points2, edge2, kind, bone, depth, spent, extra = 0) {
+  const centre = mean5(edge2.map((i) => points2[i]));
   const joint = kind === "hem" ? "hips" : (centre.x < 0 ? "right" : "left") + bone;
   const mark2 = clothPanel(root, kind, centre, { joint });
-  const neighbours = points.map(() => []), index = piece.geometry.index.array;
+  const neighbours = points2.map(() => []), index = piece.geometry.index.array;
   for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) {
     if (!(i % 768) && spent()) yield;
     const a = index[i + k], b = index[i + (k + 1) % 3];
@@ -3359,7 +3359,7 @@ function* hang(root, piece, points, edge2, kind, bone, depth, spent, extra = 0) 
   const paint = (mesh, i, p) => mark2(mesh, i, 1 - (p.y - centre.y - extra) / depth, p);
   for (const i of queue) {
     if (spent()) yield;
-    const point2 = points[i];
+    const point2 = points2[i];
     if (point2.y >= centre.y + depth + extra) continue;
     paint(piece, i, point2);
     for (const j of neighbours[i]) if (!seen.has(j)) {
@@ -3375,10 +3375,10 @@ function fold(distance, width) {
 }
 function drapeShirt(shirt, mm) {
   const { geometry } = shirt, { position, normal } = geometry.attributes;
-  const points = vertices(shirt), { sleeves, hem } = openings(geometry.index.array, points);
+  const points2 = vertices(shirt), { sleeves, hem } = openings(geometry.index.array, points2);
   const cuffs = sleeves.map(mean5), waist = mean5(hem).y, edges = new Set(sleeves.flat());
   const out = new Vector38();
-  for (const [i, p] of points.entries()) {
+  for (const [i, p] of points2.entries()) {
     if (edges.has(p)) continue;
     const cuff = cuffs[Number(p.x > 0)], side = Math.sign(p.x);
     const x = Math.abs(p.x) / mm, up2 = (p.y - waist) / mm, arm = (p.y - cuff.y) / mm;
@@ -3395,27 +3395,27 @@ function drapeShirt(shirt, mm) {
   }
   geometry.computeVertexNormals();
 }
-function upSleeve(index, points, ring, mm) {
-  const at = new Map(points.map((p, i) => [p, i])), next = points.map(() => []), rim = mean5(ring).y, low = Math.min(...ring.map((p) => p.y)) - 20 * mm;
+function upSleeve(index, points2, ring, mm) {
+  const at = new Map(points2.map((p, i) => [p, i])), next = points2.map(() => []), rim = mean5(ring).y, low = Math.min(...ring.map((p) => p.y)) - 20 * mm;
   for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) next[index[i + k]].push(index[i + (k + 1) % 3], index[i + (k + 2) % 3]);
   let reach3 = 133, seen;
   do {
     reach3 -= 8;
     const queue = ring.map((p) => at.get(p));
     seen = new Set(queue);
-    for (const i of queue) for (const j of next[i]) if (!seen.has(j) && points[j].y < rim + reach3 * mm) {
+    for (const i of queue) for (const j of next[i]) if (!seen.has(j) && points2[j].y < rim + reach3 * mm) {
       seen.add(j);
       queue.push(j);
     }
-  } while (reach3 > 40 && [...seen].some((i) => points[i].y < low));
+  } while (reach3 > 40 && [...seen].some((i) => points2[i].y < low));
   return { reach: reach3, seen, level: rim + reach3 * mm };
 }
 function taperSleeves(shirt, mm) {
-  const { geometry } = shirt, { position } = geometry.attributes, index = geometry.index.array, points = vertices(shirt);
-  for (const ring of openings(index, points).sleeves) {
-    const rim = mean5(ring), side = Math.sign(rim.x), { reach: reach3, seen } = upSleeve(index, points, ring, mm);
+  const { geometry } = shirt, { position } = geometry.attributes, index = geometry.index.array, points2 = vertices(shirt);
+  for (const ring of openings(index, points2).sleeves) {
+    const rim = mean5(ring), side = Math.sign(rim.x), { reach: reach3, seen } = upSleeve(index, points2, ring, mm);
     for (const i of seen) {
-      const p = points[i], up2 = (p.y - rim.y) / mm, draw = 0.24 * (1 - smooth(up2, -25, reach3));
+      const p = points2[i], up2 = (p.y - rim.y) / mm, draw = 0.24 * (1 - smooth(up2, -25, reach3));
       const x = rim.x - side * 0.19 * up2 * mm;
       position.setX(i, p.x + (x - p.x) * draw);
       position.setZ(i, p.z + (rim.z - p.z) * draw);
@@ -3427,10 +3427,10 @@ var smooth = (x, a, b) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly, loose) {
+function* cutTrousers(piece, worn3, size, cover, stored, spent, hemOnly, loose) {
   const g = piece.geometry, index = g.index.array, old = vertices(piece), n = old.length;
   const { skinIndex, skinWeight } = g.attributes;
-  const feet = worn2.flatMap(vertices), drops = worn2.map((part) => onCloth(part).cast);
+  const feet = worn3.flatMap(vertices), drops = worn3.map((part) => onCloth(part).cast);
   const rings = rims(index).sort((a, b) => mean5(a.map((i) => old[i])).y - mean5(b.map((i) => old[i])).y);
   if (rings.length !== 3) return;
   const saddle = old.filter((p) => Math.abs(p.x) < 0.012 * size);
@@ -3454,8 +3454,8 @@ function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly, loose) 
       if (spent()) yield;
       const band = own.filter((i) => Math.abs(base[i].y - y) < step2);
       const span = (key) => {
-        const v3 = band.map((i) => base[i][key]);
-        return (Math.min(...v3) + Math.max(...v3)) / 2;
+        const v4 = band.map((i) => base[i][key]);
+        return (Math.min(...v4) + Math.max(...v4)) / 2;
       };
       levels.push([y, span("x"), span("z")]);
     }
@@ -3493,8 +3493,8 @@ function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly, loose) 
     const around = feet.filter((p) => p.x * side > 0 && p.z - hemZ < 45 * mm && p.y < rimY + 30 * mm);
     const girth = Array.from({ length: turns }, (_, k) => {
       const a = k * turn / turns, ux = Math.sin(a), uz = Math.cos(a);
-      const [beside, ahead2, behind] = loose ? [112, 116, 106] : [56, 84, 78];
-      let r = 1 / ((Math.abs(ux) / (beside * mm)) ** 2.2 + (Math.abs(uz) / ((uz > 0 ? ahead2 : behind) * mm)) ** 2.2) ** (1 / 2.2) + (loose ? 9 * mm * wave(ux, uz) : 0);
+      const [beside2, ahead3, behind] = loose ? [112, 116, 106] : [56, 84, 78];
+      let r = 1 / ((Math.abs(ux) / (beside2 * mm)) ** 2.2 + (Math.abs(uz) / ((uz > 0 ? ahead3 : behind) * mm)) ** 2.2) ** (1 / 2.2) + (loose ? 9 * mm * wave(ux, uz) : 0);
       if (uz < 0.45) for (const p of around) r = Math.max(r, (p.x - hemX) * ux + (p.z - hemZ) * uz + 9 * mm);
       return r;
     });
@@ -3506,12 +3506,12 @@ function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly, loose) 
       return ring;
     };
     even(girth);
-    const down = new Vector38(0, -1, 0);
+    const down2 = new Vector38(0, -1, 0);
     const rest = even(yield* mapped(girth, (r, k) => {
       const a = k * turn / turns, ux = Math.sin(a), uz = Math.cos(a);
       let high = 30 * mm;
-      for (const off of [-8 * mm, 0, 10 * mm]) for (const drop of drops) {
-        const hit2 = drop(new Vector38(hemX + (r + off) * ux, rimY + 120 * mm, hemZ + (r + off) * uz), down, rimY + 120 * mm);
+      for (const off2 of [-8 * mm, 0, 10 * mm]) for (const drop of drops) {
+        const hit2 = drop(new Vector38(hemX + (r + off2) * ux, rimY + 120 * mm, hemZ + (r + off2) * uz), down2, rimY + 120 * mm);
         if (hit2) high = Math.max(high, hit2.at.y + 4 * mm);
       }
       return high;
@@ -3535,7 +3535,7 @@ function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly, loose) 
       const i = of.reduce((a, b) => old[b].y < old[a].y ? b : a);
       return skinIndex?.getX(i);
     };
-    const foot = lead(rim), shin = lead(own.filter((i) => old[i].y > calf));
+    const foot2 = lead(rim), shin = lead(own.filter((i) => old[i].y > calf));
     for (const i of own) {
       if (spent()) yield;
       const p = base[i], [dx, dz, r] = rel.get(i), ux = dx / r, uz = dz / r;
@@ -3550,21 +3550,21 @@ function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly, loose) 
       }
       if (stored && shin !== void 0 && stored[i] - rimStored < 216) {
         const share2 = Math.round(128 * (1 - smooth(hemmed2.has(i) ? 0 : 1.2 * (stored[i] - rimStored + 4), 0, 110)));
-        skinIndex.setXYZW(i, shin, share2 ? foot : 0, 0, 0);
+        skinIndex.setXYZW(i, shin, share2 ? foot2 : 0, 0, 0);
         skinWeight.array.set([255 - share2, share2, 0, 0], 4 * i);
       }
       if (p.y > calf) {
-        const leg = (1 - smooth(p.y, crotch - 60 * mm, crotch + 20 * mm)) * free(p.y);
+        const leg2 = (1 - smooth(p.y, crotch - 60 * mm, crotch + 20 * mm)) * free(p.y);
         const out2 = Math.max(r - spare(p.y), reach3(p.y, ux, uz)) + 3 * mm + room2(p.y, ux, uz) - r;
-        next[i].x += out2 * ux * leg;
-        next[i].z += out2 * uz * leg;
+        next[i].x += out2 * ux * leg2;
+        next[i].z += out2 * uz * leg2;
         if (loose) apart(next[i]);
         continue;
       }
       const t = hemmed2.has(i) ? 1 : Math.min(1, (calf - p.y) / (calf - rimY + 4 * mm)), hem = hemAt(ux, uz);
       const y = calf - t * (calf - hem), wide = reach3(calf, ux, uz) + 3 * mm + room2(calf, ux, uz), r1 = oval(ux, uz);
-      const lap = Math.max(0, uz) ** 2 * (4 * mm * Math.exp(-(((y - hem - 16 * mm) / (12 * mm)) ** 2)) - 6 * mm * Math.exp(-(((y - hem - 46 * mm) / (16 * mm)) ** 2)));
-      const out = wide + (r1 - wide) * t + lap;
+      const lap2 = Math.max(0, uz) ** 2 * (4 * mm * Math.exp(-(((y - hem - 16 * mm) / (12 * mm)) ** 2)) - 6 * mm * Math.exp(-(((y - hem - 46 * mm) / (16 * mm)) ** 2)));
+      const out = wide + (r1 - wide) * t + lap2;
       let x = cx + (hemX - cx) * t + out * ux, z = cz + (hemZ - cz) * t + out * uz;
       if (y > rimY + 90 * mm) {
         const short2 = support2(y, ux, uz) - 9 * mm - (x * ux + z * uz);
@@ -3577,25 +3577,25 @@ function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly, loose) 
       if (loose) apart(next[i]);
       if (!stored && shin !== void 0) {
         const share2 = Math.round(128 * (1 - smooth(y, hem, hem + 110 * mm)));
-        skinIndex.setXYZW(i, shin, share2 ? foot : 0, 0, 0);
+        skinIndex.setXYZW(i, shin, share2 ? foot2 : 0, 0, 0);
         skinWeight.array.set([255 - share2, share2, 0, 0], 4 * i);
       }
     }
   }
-  const pelvis = [];
-  for (let i = 0; i < n; i++) if (base[i].y > crotch - 60 * mm) pelvis.push(i);
-  const middle = mean5(pelvis.map((i) => base[i])).z;
-  for (const i of pelvis) {
+  const pelvis2 = [];
+  for (let i = 0; i < n; i++) if (base[i].y > crotch - 60 * mm) pelvis2.push(i);
+  const middle2 = mean5(pelvis2.map((i) => base[i])).z;
+  for (const i of pelvis2) {
     if (spent()) yield;
-    const p = base[i], way = p.z > middle ? 1 : -1;
+    const p = base[i], way = p.z > middle2 ? 1 : -1;
     const w = smooth(p.y, crotch - 60 * mm, crotch) * free(p.y);
     if (!w || fixed.has(i)) continue;
     let most = way * p.z;
-    for (const j of pelvis) {
-      const q = base[j];
-      if ((q.z - middle) * way <= 0) continue;
-      const dy = q.y - p.y;
-      most = Math.max(most, way * q.z - (way > 0 ? 0.02 : 0.05) * Math.abs(q.x - p.x) - (dy > 0 ? (way > 0 ? 0.12 : 0.28) * dy : -0.5 * dy));
+    for (const j of pelvis2) {
+      const q2 = base[j];
+      if ((q2.z - middle2) * way <= 0) continue;
+      const dy = q2.y - p.y;
+      most = Math.max(most, way * q2.z - (way > 0 ? 0.02 : 0.05) * Math.abs(q2.x - p.x) - (dy > 0 ? (way > 0 ? 0.12 : 0.28) * dy : -0.5 * dy));
     }
     next[i].z += way * (most - way * p.z) * w;
   }
@@ -3612,7 +3612,7 @@ function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly, loose) 
     return sum.divideScalar(near2[i].size + 2);
   }, spent);
   let cut3 = old.map((p, i) => p.clone().add(move[i]));
-  const flat = cut3.map((p) => p.z > middle ? Math.exp(-((p.x / (75 * mm)) ** 4)) * smooth(p.y, crotch - 90 * mm, crotch - 30 * mm) * (1 - smooth(p.y, crotch + 90 * mm, crotch + 150 * mm)) * free(p.y) : 0);
+  const flat = cut3.map((p) => p.z > middle2 ? Math.exp(-((p.x / (75 * mm)) ** 4)) * smooth(p.y, crotch - 90 * mm, crotch - 30 * mm) * (1 - smooth(p.y, crotch + 90 * mm, crotch + 150 * mm)) * free(p.y) : 0);
   for (let pass = 0; pass < 8; pass++) cut3 = yield* mapped(cut3, (p, i) => {
     if (!flat[i] || fixed.has(i)) return p;
     const sum = new Vector38();
@@ -3634,7 +3634,7 @@ function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly, loose) 
   g.computeVertexNormals();
 }
 function onCloth(piece) {
-  const points = vertices(piece), index = piece.geometry.index.array, { normal, skinIndex, skinWeight } = piece.geometry.attributes;
+  const points2 = vertices(piece), index = piece.geometry.index.array, { normal, skinIndex, skinWeight } = piece.geometry.attributes;
   const found = /* @__PURE__ */ new Map();
   const tie = (at) => {
     const share2 = /* @__PURE__ */ new Map();
@@ -3647,30 +3647,30 @@ function onCloth(piece) {
     weights[0] += 255 - weights.reduce((sum, w) => sum + w, 0);
     return [most.map(([b], i) => weights[i] ? b : 0), weights];
   };
-  const faces = [];
+  const faces2 = [];
   for (let i = 0; i < index.length; i += 3) {
-    const a = points[index[i]], e1 = points[index[i + 1]].clone().sub(a), e2 = points[index[i + 2]].clone().sub(a);
-    faces.push([a, e1, e2, i]);
+    const a = points2[index[i]], e1 = points2[index[i + 1]].clone().sub(a), e2 = points2[index[i + 2]].clone().sub(a);
+    faces2.push([a, e1, e2, i]);
   }
-  const h = new Vector38(), s = new Vector38(), q = new Vector38();
+  const h = new Vector38(), s = new Vector38(), q2 = new Vector38();
   const cast = (origin, way, far = 0.6) => {
     let best = far, hit2;
-    for (const [a, e1, e2, i2] of faces) {
+    for (const [a, e1, e2, i2] of faces2) {
       const det = e1.dot(h.crossVectors(way, e2));
       if (Math.abs(det) < 1e-12) continue;
       const u2 = s.subVectors(origin, a).dot(h) / det;
       if (u2 < 0 || u2 > 1) continue;
-      const v4 = way.dot(q.crossVectors(s, e1)) / det;
-      if (v4 < 0 || u2 + v4 > 1) continue;
-      const t = e2.dot(q) / det;
+      const v5 = way.dot(q2.crossVectors(s, e1)) / det;
+      if (v5 < 0 || u2 + v5 > 1) continue;
+      const t = e2.dot(q2) / det;
       if (t > 1e-6 && t < best) {
         best = t;
-        hit2 = [i2, u2, v4];
+        hit2 = [i2, u2, v5];
       }
     }
     if (!hit2) return null;
-    const [i, u, v3] = hit2, n = new Vector38(), corners4 = [[index[i], 1 - u - v3], [index[i + 1], u], [index[i + 2], v3]];
-    for (const [k, w] of corners4) n.addScaledVector(q.fromBufferAttribute(normal, k), w);
+    const [i, u, v4] = hit2, n = new Vector38(), corners4 = [[index[i], 1 - u - v4], [index[i + 1], u], [index[i + 2], v4]];
+    for (const [k, w] of corners4) n.addScaledVector(q2.fromBufferAttribute(normal, k), w);
     const at = origin.clone().addScaledVector(way, best);
     found.set(at, corners4);
     return { at, out: n.normalize() };
@@ -3678,19 +3678,19 @@ function onCloth(piece) {
   return { cast, tie };
 }
 function* sewTrousers(part, piece, cast, size, jeans, hem, spent) {
-  const points = vertices(piece), mm = size / 1e3;
+  const points2 = vertices(piece), mm = size / 1e3;
   const dye = piece.material.color, ink = (tone) => dye.clone().multiplyScalar(tone);
   const thread = jeans ? dye.clone().lerp(new Color6(13208110), 0.45) : ink(1.16);
-  const rings = rims(piece.geometry.index.array).map((ring) => ring.map((i) => points[i])).sort((a, b) => mean5(a).y - mean5(b).y);
-  const waist = rings[2], middle = mean5(waist), floor3 = Math.min(...rings[0].map((p) => p.y), ...rings[1].map((p) => p.y));
-  const crotch = Math.min(...points.filter((p) => Math.abs(p.x) < 12 * mm).map((p) => p.y));
+  const rings = rims(piece.geometry.index.array).map((ring) => ring.map((i) => points2[i])).sort((a, b) => mean5(a).y - mean5(b).y);
+  const waist = rings[2], middle2 = mean5(waist), floor3 = Math.min(...rings[0].map((p) => p.y), ...rings[1].map((p) => p.y));
+  const crotch = Math.min(...points2.filter((p) => Math.abs(p.x) < 12 * mm).map((p) => p.y));
   const run2 = (hits, profile, closed = false) => {
     const line = hits.filter((hit2) => hit2 && hit2.at.y < hem - 8 * mm);
     if (line.length < 2) return;
     panel(part, line.map((hit2, k) => {
       const along3 = line[Math.min(line.length - 1, k + 1)].at.clone().sub(line[Math.max(0, k - 1)].at);
       const across2 = along3.cross(hit2.out).normalize();
-      return profile.map(([off, lift2, colour]) => [hit2.at.clone().addScaledVector(across2, off * mm).addScaledVector(hit2.out, lift2 * mm), colour, hit2.at]);
+      return profile.map(([off2, lift2, colour]) => [hit2.at.clone().addScaledVector(across2, off2 * mm).addScaledVector(hit2.out, lift2 * mm), colour, hit2.at]);
     }), closed);
   };
   const felled = [[-5.5, 0.6, ink(0.66)], [-2.6, 1.5, thread], [0, 1, ink(0.8)], [2.6, 1.5, thread], [5.5, 0.6, ink(0.66)]];
@@ -3703,18 +3703,18 @@ function* sewTrousers(part, piece, cast, size, jeans, hem, spent) {
   };
   const band = 38 * mm;
   for (const side of [1, -1]) {
-    const own = points.filter((p) => p.x * side > 0);
+    const own = points2.filter((p) => p.x * side > 0);
     const inside2 = (y) => {
       const slab = own.filter((p) => Math.abs(p.y - y) < 18 * mm);
       if (slab.length < 4) return null;
       const span = (key) => {
-        const v3 = slab.map((p) => p[key]);
-        return (Math.min(...v3) + Math.max(...v3)) / 2;
+        const v4 = slab.map((p) => p[key]);
+        return (Math.min(...v4) + Math.max(...v4)) / 2;
       };
       return new Vector38(span("x"), y, span("z"));
     };
     const heights = [];
-    for (let y = floor3 + 6 * mm; y < middle.y; y += y < floor3 + 110 * mm ? 12 * mm : 30 * mm) heights.push(y);
+    for (let y = floor3 + 6 * mm; y < middle2.y; y += y < floor3 + 110 * mm ? 12 * mm : 30 * mm) heights.push(y);
     const outer = yield* mapped(heights, (y) => {
       const from2 = inside2(y);
       return from2 && cast(from2, new Vector38(side, 0, 0));
@@ -3725,8 +3725,8 @@ function* sewTrousers(part, piece, cast, size, jeans, hem, spent) {
       return from2 && cast(from2, new Vector38(-side, 0, 0), from2.x * side - 3 * mm);
     }, spent), felled);
     const hip = Math.max(...own.filter((p) => Math.abs(p.y - crotch - 150 * mm) < 30 * mm).map((p) => p.x * side));
-    const from = (x, y, way2) => cast(new Vector38(side * x, y, middle.z + way2), new Vector38(0, 0, -way2), 1.4);
-    const rise3 = middle.y - band;
+    const from = (x, y, way2) => cast(new Vector38(side * x, y, middle2.z + way2), new Vector38(0, 0, -way2), 1.4);
+    const rise3 = middle2.y - band;
     const mouth = yield* mapped(Array.from({ length: 11 }), (_, k) => {
       const t = k / 10, x = hip - (jeans ? 96 : 52) * mm * (1 - t) ** (jeans ? 1.9 : 1) - 8 * mm, y = rise3 - 4 * mm - (jeans ? 78 : 150) * mm * (jeans ? t ** 0.75 : t);
       return from(x, y, 1);
@@ -3735,40 +3735,40 @@ function* sewTrousers(part, piece, cast, size, jeans, hem, spent) {
     if (jeans) {
       const cx = 0.47 * hip, y0 = rise3 - 84 * mm, wide = 66 * mm, tall = 124 * mm;
       const outline2 = [[-1, 0], [-0.93, 0.55], [-0.86, 1], [-0.43, 1.07], [0, 1.14], [0.43, 1.07], [0.86, 1], [0.93, 0.55], [1, 0]];
-      run2(yield* mapped(outline2, ([u, v3]) => from(cx + u * wide, y0 - v3 * tall, -1), spent), felled);
+      run2(yield* mapped(outline2, ([u, v4]) => from(cx + u * wide, y0 - v4 * tall, -1), spent), felled);
       run2(yield* mapped([-1, -0.5, 0, 0.5, 1], (u) => from(cx + u * wide, y0, -1), spent), [[-3, 0.6, ink(0.62)], [-1, 1.7, ink(1)], [5, 1.8, ink(1)], [7.5, 1.7, thread], [10, 0.6, ink(0.82)]]);
     } else {
       const lip = [[-5.5, 0.6, ink(0.74)], [-2.4, 1.7, ink(1.04)], [0, 0.8, ink(0.3)], [2.4, 1.7, ink(1.04)], [5.5, 0.6, ink(0.74)]];
       run2(yield* mapped([-1, -0.5, 0, 0.5, 1], (u) => from(0.5 * hip + u * 62 * mm, rise3 - 66 * mm, -1), spent), lip);
     }
   }
-  const front = (x, y) => cast(new Vector38(x, y, middle.z + 1), new Vector38(0, 0, -1), 1.4);
-  const rise2 = top(new Vector38(0, 0, middle.z + 1)) - band, deep = Math.min(158 * mm, rise2 - crotch - 30 * mm);
+  const front = (x, y) => cast(new Vector38(x, y, middle2.z + 1), new Vector38(0, 0, -1), 1.4);
+  const rise2 = top(new Vector38(0, 0, middle2.z + 1)) - band, deep = Math.min(158 * mm, rise2 - crotch - 30 * mm);
   run2(yield* mapped(Array.from({ length: 9 }), (_, k) => front(1.5 * mm, rise2 - 2 * mm - (deep + 12 * mm) * k / 8), spent), [[-5, 0.6, ink(0.82)], [-1, 1.6, ink(1)], [1.5, 1.9, ink(0.98)], [3, 0.4, ink(0.5)], [5.5, 0.6, ink(0.7)]]);
   run2(yield* mapped(Array.from({ length: 12 }), (_, k) => {
     const t = k / 11, bend2 = Math.max(0, (t - 0.62) / 0.38);
     return front(36 * mm * Math.sqrt(1 - bend2 * bend2) + 2 * mm * bend2, rise2 - 3 * mm - deep * (0.62 * Math.min(1, t / 0.62) + 0.38 * Math.sin(bend2 * Math.PI / 2)));
   }, spent), single);
   if (jeans) {
-    const back = (x, y) => cast(new Vector38(x, y, middle.z - 1), new Vector38(0, 0, 1), 1.4);
-    const reach3 = Math.max(...points.filter((p) => Math.abs(p.y - middle.y + 70 * mm) < 25 * mm).map((p) => Math.abs(p.x))) - 6 * mm;
+    const back = (x, y) => cast(new Vector38(x, y, middle2.z - 1), new Vector38(0, 0, 1), 1.4);
+    const reach3 = Math.max(...points2.filter((p) => Math.abs(p.y - middle2.y + 70 * mm) < 25 * mm).map((p) => Math.abs(p.x))) - 6 * mm;
     run2(yield* mapped(Array.from({ length: 17 }), (_, k) => {
       const u = k / 8 - 1;
-      return back(u * reach3, top(new Vector38(u * reach3, 0, middle.z - 1)) - band - (12 + 30 * (1 - Math.abs(u))) * mm);
+      return back(u * reach3, top(new Vector38(u * reach3, 0, middle2.z - 1)) - band - (12 + 30 * (1 - Math.abs(u))) * mm);
     }, spent), felled);
   }
   if (hem < Infinity) return;
   const spokes = 48, way = (k) => new Vector38(Math.sin(k * turn / spokes), 0, Math.cos(k * turn / spokes));
   const depth = [[1, 2.6, 0.8], [4, 3, 1.05], [19, 3, 1], [34, 3, 1.05], [38, 2.4, 0.7], [39.5, 0.6, 0.56]];
   const columns2 = yield* mapped(Array.from({ length: spokes }), (_, k) => {
-    let low = middle.y - 60 * mm, high = middle.y + 40 * mm;
-    if (!cast(new Vector38(0, low, middle.z), way(k))) return null;
+    let low = middle2.y - 60 * mm, high = middle2.y + 40 * mm;
+    if (!cast(new Vector38(0, low, middle2.z), way(k))) return null;
     for (let step2 = 0; step2 < 9; step2++) {
       const y = (low + high) / 2;
-      if (cast(new Vector38(0, y, middle.z), way(k))) low = y;
+      if (cast(new Vector38(0, y, middle2.z), way(k))) low = y;
       else high = y;
     }
-    return depth.map(([down]) => cast(new Vector38(0, low - down * mm, middle.z), way(k)));
+    return depth.map(([down2]) => cast(new Vector38(0, low - down2 * mm, middle2.z), way(k)));
   }, spent);
   if (columns2.every((column) => column && column.every(Boolean))) {
     panel(part, depth.map(([, lift2, tone], row) => columns2.map((column) => {
@@ -3777,10 +3777,10 @@ function* sewTrousers(part, piece, cast, size, jeans, hem, spent) {
     })));
     for (const k of [5, 14, 24, 34, 43]) {
       if (spent()) yield;
-      const loop = [1, 7, 19, 32, 43].map((down) => cast(new Vector38(0, columns2[k][0].at.y + (1 - down) * mm, middle.z), way(k)));
+      const loop = [1, 7, 19, 32, 43].map((down2) => cast(new Vector38(0, columns2[k][0].at.y + (1 - down2) * mm, middle2.z), way(k)));
       run2(loop, [[-6, 3, ink(0.6)], [-4.5, 5, ink(0.98)], [0, 5.4, ink(1.06)], [4.5, 5, ink(0.98)], [6, 3, ink(0.6)]]);
     }
-    const at = front(-1 * mm, top(new Vector38(0, 0, middle.z + 1)) - 19 * mm);
+    const at = front(-1 * mm, top(new Vector38(0, 0, middle2.z + 1)) - 19 * mm);
     if (at) {
       const metal = jeans ? [4865064, 11901538, 14205066, 9402956] : [0.42, 0.7, 0.92, 0.5].map((tone) => ink(tone).getHex());
       const up2 = new Vector38(0, 1, 0), across2 = up2.clone().cross(at.out).normalize();
@@ -3793,23 +3793,23 @@ function* sewTrousers(part, piece, cast, size, jeans, hem, spent) {
   }
 }
 var roundNecked = (top) => top === "t-shirt" || top === "long-sleeve";
-function* bindRim(part, ties, piece, points, ring, { dye, detail, width, offset = 0 }, each, spent) {
+function* bindRim(part, ties, piece, points2, ring, { dye, detail, width, offset = 0 }, each, spent) {
   const { normal, skinIndex, skinWeight } = piece.geometry.attributes;
   const length = ring.length, run2 = [0];
-  for (const [k, i] of ring.entries()) run2.push(run2[k] + points[i].distanceTo(points[ring[(k + 1) % length]]));
+  for (const [k, i] of ring.entries()) run2.push(run2[k] + points2[i].distanceTo(points2[ring[(k + 1) % length]]));
   const stitches = Math.round(run2[length] / 35e-4);
   for (let k = 0; k <= length; k++) {
     if (spent()) yield;
-    const i = ring[k % length], p = points[i];
+    const i = ring[k % length], p = points2[i];
     const out = new Vector38().fromBufferAttribute(normal, i);
-    const along3 = points[ring[(k + 1) % length]].clone().sub(points[ring[(k + length - 1) % length]]);
+    const along3 = points2[ring[(k + 1) % length]].clone().sub(points2[ring[(k + length - 1) % length]]);
     const inside2 = new Vector38().crossVectors(out, along3).normalize();
     const profile = detail === "low" ? [[0, 0, 0.76], [1, 1.8, 0.91]] : [[0, 0, 0.52], [0, 1.5, 0.76], [0.2, 2, 1], [0.85, 1.8, 0.91], [1, -0.4, 0.55]];
-    for (const [j, [v3, lift2, tone]] of profile.entries()) {
+    for (const [j, [v4, lift2, tone]] of profile.entries()) {
       const a = ties.length, b = a - profile.length;
-      part.position.push(...p.clone().addScaledVector(out, (lift2 + offset) / 1e3).addScaledVector(inside2, v3 * width).toArray());
+      part.position.push(...p.clone().addScaledVector(out, (lift2 + offset) / 1e3).addScaledVector(inside2, v4 * width).toArray());
       part.colours.push(...dye.clone().multiplyScalar(tone).toArray());
-      part.uv.push(run2[k] * stitches / run2[length], v3);
+      part.uv.push(run2[k] * stitches / run2[length], v4);
       each?.(a, p);
       ties.push([skinIndex?.array.subarray(i * 4, i * 4 + 4), skinWeight?.array.subarray(i * 4, i * 4 + 4)]);
       if (k && j) part.index.push(b - 1, a - 1, a, b - 1, a, b);
@@ -3829,23 +3829,23 @@ function* bindEdges(root, mesh, { top, sleeves, pattern: pattern2, jacket, heigh
     const piece = root.getObjectByName(name);
     if (!piece) continue;
     if (spent()) yield;
-    const points = vertices(piece);
+    const points2 = vertices(piece);
     const rings = rims(piece.geometry.index.array);
-    const bottom = rings.slice().sort((a, b) => mean5(a.map((i) => points[i])).y - mean5(b.map((i) => points[i])).y)[0];
-    const highest = Math.max(...rings.map((r) => mean5(r.map((i) => points[i])).y));
+    const bottom = rings.slice().sort((a, b) => mean5(a.map((i) => points2[i])).y - mean5(b.map((i) => points2[i])).y)[0];
+    const highest = Math.max(...rings.map((r) => mean5(r.map((i) => points2[i])).y));
     for (const ring of rings) {
       if ((tucked || tuckedTrousers) && name === "Shirt" && ring === bottom) continue;
-      const centre = mean5(ring.map((i) => points[i]));
+      const centre = mean5(ring.map((i) => points2[i]));
       if (jacket !== "none" && name === "Shirt" && ring !== bottom && centre.y < highest) continue;
       if (name === "Shirt" && tank && ring !== bottom || name === "Trousers" && (shorts || fittedSocks) && centre.y < highest) continue;
       let paint;
       if (name === "Shirt" && ring === bottom) {
-        front = paint = yield* hang(root, piece, points, ring, "hem", null, 0.18 * size, spent);
+        front = paint = yield* hang(root, piece, points2, ring, "hem", null, 0.18 * size, spent);
       } else if (centre.y < highest && name === "Shirt" && (top === "t-shirt" || top === "polo")) {
-        paint = yield* hang(root, piece, points, ring, "sleeve", "UpperArm", 0.083 * size, spent);
+        paint = yield* hang(root, piece, points2, ring, "sleeve", "UpperArm", 0.083 * size, spent);
         cuffs[Number(centre.x > 0)] = paint;
       } else if (centre.y < highest && name === "Trousers") {
-        paint = yield* hang(root, piece, points, ring, "trouser", "Foot", 0.14 * size, spent);
+        paint = yield* hang(root, piece, points2, ring, "trouser", "Foot", 0.14 * size, spent);
         swing[Number(centre.x > 0)] = paint;
       }
       if (name === "Shirt" && ring !== bottom && !(top === "t-shirt" || top === "long-sleeve" && centre.y === highest)) continue;
@@ -3853,7 +3853,7 @@ function* bindEdges(root, mesh, { top, sleeves, pattern: pattern2, jacket, heigh
       const dye = name === "Shirt" && pattern2 === "two-tone" && ring !== bottom && centre.y < highest ? secondYarn(piece.material.color) : piece.material.color;
       const ankle = name === "Trousers" && centre.y < highest && tucked && shoeStyle === "leather";
       const width = name === "SportsTop" || name === "Briefs" ? 6e-3 : ankle ? 0.011 * size : 0.011;
-      yield* bindRim(part, ties, piece, points, ring, { dye, detail, width, offset: ankle ? 1 : 0 }, paint && ((a, p) => thread.push([paint, a, p])), spent);
+      yield* bindRim(part, ties, piece, points2, ring, { dye, detail, width, offset: ankle ? 1 : 0 }, paint && ((a, p) => thread.push([paint, a, p])), spent);
     }
   }
   const pixels = new Uint8Array(8 * 32 * 4);
@@ -3946,8 +3946,8 @@ function dropHidden({ geometry }, compact = false) {
   const { hidden } = geometry.attributes, index = geometry.index.array, keep = [];
   if (!hidden) return;
   for (let i = 0; i < index.length; i += 3) {
-    const sides = [0, 1, 2].map((k) => hidden.getX(index[i + k]));
-    if (!sides.includes(5) && (sides.includes(0) || sides.includes(1) && sides.includes(2))) keep.push(...index.subarray(i, i + 3));
+    const sides2 = [0, 1, 2].map((k) => hidden.getX(index[i + k]));
+    if (!sides2.includes(5) && (sides2.includes(0) || sides2.includes(1) && sides2.includes(2))) keep.push(...index.subarray(i, i + 3));
   }
   geometry.setIndex(keep);
   geometry.deleteAttribute("hidden");
@@ -3972,12 +3972,12 @@ function* necking(skin, index, rim, mm, spent) {
     return neck < Infinity ? Math.min(34 * mm, Math.max(0, rim2 - neck - 3 * mm)) : 0;
   };
 }
-function* wearJacket(root, { jacket, bottom: lower, tails, jacketPattern, pocketSquare: square, lapelFlower: flower, top, detail }, mesh, { shirt, points, cut: cut3, arms, ties, coarse, leans, dye, pocketSquareDye, facing, vest, mm }, spent) {
+function* wearJacket(root, { jacket, bottom: lower, tails, jacketPattern, pocketSquare: square, lapelFlower: flower, top, detail }, mesh, { shirt, points: points2, cut: cut3, arms, ties, coarse, leans, dye, pocketSquareDye, facing, vest, mm }, spent) {
   const low = detail === "low", front = frontOf(jacket, cut3, mm), blazer = jacket !== "zip", part = new Cut(), { normal } = shirt.geometry.attributes;
-  const normals = points.map((_, i) => new Vector38().fromBufferAttribute(normal, i)), at = new Map(points.map((p, i) => [p, i]));
+  const normals = points2.map((_, i) => new Vector38().fromBufferAttribute(normal, i)), at = new Map(points2.map((p, i) => [p, i]));
   if (tails) front.seam = tails.waist;
   const overSkirt = jacket === "blazer" && (lower === "skirt" || lower === "dress");
-  const { shell, arms: rims2, bottom } = yield* jacketShell(part, { overSkirt, index: coarse ?? shirt.geometry.index.array, points, normals, front, sleeves: cut3.sleeves.map((ring) => ring.map((p) => at.get(p))), out: tails ? 16 : blazer ? 9 : 10, low, mm }, spent);
+  const { shell, arms: rims2, bottom } = yield* jacketShell(part, { overSkirt, index: coarse ?? shirt.geometry.index.array, points: points2, normals, front, sleeves: cut3.sleeves.map((ring) => ring.map((p) => at.get(p))), out: tails ? 16 : blazer ? 9 : 10, low, mm }, spent);
   const facings = blazer && facing ? new Cut() : part;
   if (blazer) yield* lapels(part, { shell, front, neck: cut3.neck, leans, low, mm, facing: facings }, spent);
   else if (top !== "hoodie") yield* ribs(part, { front, neck: cut3.neck, collared: !roundNecked(top), low, mm }, spent);
@@ -3997,7 +3997,7 @@ function* wearJacket(root, { jacket, bottom: lower, tails, jacketPattern, pocket
   }
   if (blazer && vest) {
     const panels = new Cut();
-    yield* waistcoat(panels, { index: shirt.geometry.index.array, points, front, dye: vest, low, mm }, spent);
+    yield* waistcoat(panels, { index: shirt.geometry.index.array, points: points2, front, dye: vest, low, mm }, spent);
     yield* mesh("Waistcoat", panels, { name: "suiting", ...jacketMaterial }, (i) => tie(panels.anchors[i]), 1);
   }
   if (blazer && square !== "none") {
@@ -4011,8 +4011,8 @@ function* wearJacket(root, { jacket, bottom: lower, tails, jacketPattern, pocket
     if (fl.points.length) yield* mesh("LapelFlower", fl, { name: "flower", side: DoubleSide5, roughness: 0.65 }, (i) => tie(fl.anchors[i]), 1);
   }
   const rim = cut3.neck;
-  const covered = (p) => !(front.open(p) < (p.y > front.close - (low ? 110 : 20) * mm || blazer ? 34 * mm : -1)) && !rim.some((q) => q.distanceToSquared(p) < (26 * mm) ** 2) && (p.z < front.centre.z ? 3 : p.x < 0 ? 1 : 2);
-  mark(shirt, points.map(covered));
+  const covered = (p) => !(front.open(p) < (p.y > front.close - (low ? 110 : 20) * mm || blazer ? 34 * mm : -1)) && !rim.some((q2) => q2.distanceToSquared(p) < (26 * mm) ** 2) && (p.z < front.centre.z ? 3 : p.x < 0 ? 1 : 2);
+  mark(shirt, points2.map(covered));
   const edges = root.getObjectByName("Bindings");
   mark(edges, vertices(edges).map((p) => p.y > front.low - 60 * mm && covered(p)));
   return (p) => blazer ? 0 : low && front.width(p.y) < 13 * mm ? 5 : p.y < front.close - 12 * mm ? 1 : 0;
@@ -4021,11 +4021,11 @@ var wristLine = { loose: -732, tight: -750 };
 function shortenWrists({ geometry }, index, rest) {
   const { hidden } = geometry.attributes;
   if (!hidden) return index;
-  const covered = (i) => Math.abs(rest[i][0]) > 140 && hidden.getX(i) === 3, hand = (i) => Math.abs(rest[i][0]) > 140 && !covered(i) && rest[i][1] < wristLine.loose;
+  const covered = (i) => Math.abs(rest[i][0]) > 140 && hidden.getX(i) === 3, hand2 = (i) => Math.abs(rest[i][0]) > 140 && !covered(i) && rest[i][1] < wristLine.loose;
   const fine2 = geometry.index.array, rows2 = [/* @__PURE__ */ new Set(), /* @__PURE__ */ new Set()], swap = /* @__PURE__ */ new Map(), place2 = (i) => new Vector38(...rest[i]);
   for (let t = 0; t < fine2.length; t += 3) {
     const face2 = [fine2[t], fine2[t + 1], fine2[t + 2]];
-    if (face2.some(hand)) {
+    if (face2.some(hand2)) {
       for (const i of face2) if (covered(i)) rows2[Number(rest[i][0] > 0)].add(i);
     }
   }
@@ -4040,7 +4040,7 @@ function shortenWrists({ geometry }, index, rest) {
   }
   const out = [], turn3 = ([a, b, c]) => place2(b).sub(place2(a)).cross(place2(c).sub(place2(a)));
   for (let t = 0; t < index.length; t += 3) {
-    const face2 = [index[t], index[t + 1], index[t + 2]], short2 = face2.some(hand) ? face2.map((i) => swap.get(i) ?? i) : face2;
+    const face2 = [index[t], index[t + 1], index[t + 2]], short2 = face2.some(hand2) ? face2.map((i) => swap.get(i) ?? i) : face2;
     if (short2.every((i, k) => i === face2[k]) || turn3(short2).dot(turn3(face2)) > 0) out.push(...short2);
   }
   return out;
@@ -4064,25 +4064,25 @@ function* dressHuman(root, { top, sleeves: length, jacket, pattern: pattern2, ..
   const shirt = root.getObjectByName("Shirt"), dye = shirt.material.color.clone(), mm = height / 1750;
   let sleeves, fit3;
   if (top !== "t-shirt" || jacketed || braced) {
-    const points = vertices(shirt), index = shirt.geometry.index.array, cut3 = openings(index, points);
+    const points2 = vertices(shirt), index = shirt.geometry.index.array, cut3 = openings(index, points2);
     const buttoned = top === "button-up", knitted = hooded || top === "roll-neck" || christmas;
-    const shirtTies = bindTo(shirt, points);
+    const shirtTies = bindTo(shirt, points2);
     const body = root.getObjectByName("Skin"), skin = vertices(body);
     const arms = (long || jacketed) && cut3.sleeves.map((ring, i) => armOf(ring, skin, places[i], mm));
     if (arms) mark(body, rest.map(([x, y]) => Math.abs(x) > 140 && y > wristLine[(knitted || jersey) && !jacketed ? "tight" : "loose"] && 3));
     const leans = jacketed && jacket !== "zip" ? yield* necking(skin, skinIndex ?? body.geometry.index.array, cut3.neck, mm, spent) : void 0;
-    const under2 = jacketed && (yield* wearJacket(root, { ...o, jacket, top }, mesh, { shirt, points, cut: cut3, arms, ties: shirtTies, coarse, leans, dye: jacketDye, pocketSquareDye, facing, vest, mm }, spent));
+    const under2 = jacketed && (yield* wearJacket(root, { ...o, jacket, top }, mesh, { shirt, points: points2, cut: cut3, arms, ties: shirtTies, coarse, leans, dye: jacketDye, pocketSquareDye, facing, vest, mm }, spent));
     if (knitted) {
       const part = Object.assign(new Cut(), { dye }), rim = new Set(cut3.neck), neckTies2 = bindTo(body, skin);
       if (hooded) {
-        const on = { index, points, low: detail === "low", mm };
+        const on = { index, points: points2, low: detail === "low", mm };
         yield* hood(part, cut3.neck, { ...on, skin, over: jacketed ? 14 : 0 }, spent);
         if (jacket !== "zip") {
           yield* frontPocket(part, { ...on, bottom: tuck ? tuck.waist + 25 * mm : Math.max(...cut3.hem.filter((p) => p.z > 0 && Math.abs(p.x) < 130 * mm).map((p) => p.y)) + 46 * mm }, spent);
           yield* drawstrings(part, cut3.neck, on, spent);
         }
         if (!tuck && !jacketed) {
-          const level = mean5(cut3.hem).y, skirt = Array.from({ length: index.length / 3 }, (_, t) => [0, 1, 2].map((k) => points[index[3 * t + k]])).filter((t) => t.some((p) => p.y < level + 75 * mm)).flat().flatMap((p) => p.toArray());
+          const level = mean5(cut3.hem).y, skirt = Array.from({ length: index.length / 3 }, (_, t) => [0, 1, 2].map((k) => points2[index[3 * t + k]])).filter((t) => t.some((p) => p.y < level + 75 * mm)).flat().flatMap((p) => p.toArray());
           yield* ribbedHem(part, cut3.hem, { ...on, wall: (from, way) => hit(skirt, from, way) }, spent);
         }
       } else if (christmas) {
@@ -4107,7 +4107,7 @@ function* dressHuman(root, { top, sleeves: length, jacket, pattern: pattern2, ..
     if (buttoned || top === "polo") {
       if (buttoned && o.tie !== "none") fit3 = { skin, index: skinIndex ?? body.geometry.index.array, length: o.neck, wing: o.collar === "wing", snug: jacket === "zip", flat: !!leans, anchors: /* @__PURE__ */ new Map() };
       const bind = (p) => fit3?.anchors.has(p) ? weightedTies(body, fit3.anchors.get(p)) : shirtTies(p);
-      yield* trim(mesh, "Tailoring", buttoned ? "poplin" : "rib knit", bind, (part) => tailoring(part, index, points, { ...cut3, sleeves: jacketed ? [] : cut3.sleeves, sleeveDye: pattern2 === "two-tone" ? secondYarn(dye) : dye }, dye, mm, buttoned, detail === "low", spent, tuck, jacket === "zip", fit3, buttoned && o.shirtButtons === "studs", leans), follow);
+      yield* trim(mesh, "Tailoring", buttoned ? "poplin" : "rib knit", bind, (part) => tailoring(part, index, points2, { ...cut3, sleeves: jacketed ? [] : cut3.sleeves, sleeveDye: pattern2 === "two-tone" ? secondYarn(dye) : dye }, dye, mm, buttoned, detail === "low", spent, tuck, jacket === "zip", fit3, buttoned && o.shirtButtons === "studs", leans), follow);
       if (under2) mark(root.getObjectByName("Tailoring"), vertices(root.getObjectByName("Tailoring")).map(under2));
       if (buttoned) {
         const indices = body.geometry.index.array, covered = rest.map(([x, y]) => Math.abs(x) > 140 && y < -365 && y > -580);
@@ -4125,11 +4125,11 @@ function* dressHuman(root, { top, sleeves: length, jacket, pattern: pattern2, ..
           sleeves = yield* trim(mesh, "Sleeves", "poplin", bind2, function* (part) {
             for (const edge2 of cut3.sleeves) yield* roll(part, edge2, skin, thread, mm, detail === "low", spent, up2);
           });
-          const points2 = vertices(sleeves);
+          const points3 = vertices(sleeves);
           for (const edge2 of rims(sleeves.geometry.index.array)) {
-            const centre = mean5(edge2.map((i) => points2[i]));
+            const centre = mean5(edge2.map((i) => points3[i]));
             if (centre.y < mean5(cut3.sleeves[Number(centre.x > 0)]).y - 100 * mm) {
-              yield* hang(root, sleeves, points2, edge2, "sleeve", "LowerArm", (95 - up2) * mm, spent, 31 * mm);
+              yield* hang(root, sleeves, points3, edge2, "sleeve", "LowerArm", (95 - up2) * mm, spent, 31 * mm);
             }
           }
         }
@@ -4203,10 +4203,10 @@ function* dressApron(root, mesh, hanging, o, spent) {
     return max4(front(x, y) + 6 * mm, mix4(depth(x), z2, t));
   };
   if (picture2) bib.uv = [];
-  bib.patch(picture2 ? 16777215 : dye, low ? 12 : 32, low ? 10 : 24, (u, v3) => {
-    const x = (2 * u - 1) * mix4(146, 130, v3) * mm, y = mix4(bottom, top, v3);
-    if (picture2) bib.uv.push(u, 1 - v3);
-    return point(x, y, surface2(x, y), u === 0 || u === 1 || v3 === 1 ? 0.78 : 1);
+  bib.patch(picture2 ? 16777215 : dye, low ? 12 : 32, low ? 10 : 24, (u, v4) => {
+    const x = (2 * u - 1) * mix4(146, 130, v4) * mm, y = mix4(bottom, top, v4);
+    if (picture2) bib.uv.push(u, 1 - v4);
+    return point(x, y, surface2(x, y), u === 0 || u === 1 || v4 === 1 ? 0.78 : 1);
   });
   yield* sew("Apron", bib, { ...cloth, ...picture2 && { map: print(picture2, dye) } });
   const straps2 = new Form(), studs = new Form(), loop = o.apronBack === "neck", leather = o.apronStraps === "leather";
@@ -4238,15 +4238,15 @@ function* dressApron(root, mesh, hanging, o, spent) {
       for (let i = steps - 2; i <= 2 * steps + 2; i++) for (const k of [1, 2])
         path[i][k] = (old[i - 1][k] + 2 * old[i][k] + old[i + 1][k]) / 4;
     }
-    straps2.patch(leather ? 7618344 : dye, low ? 3 : 6, path.length - 1, (u, v3) => {
-      const [x2, y, z2, dx, dy] = path[Math.round(v3 * (path.length - 1))], d = (2 * u - 1) * 11 * mm / Math.hypot(dx, dy);
+    straps2.patch(leather ? 7618344 : dye, low ? 3 : 6, path.length - 1, (u, v4) => {
+      const [x2, y, z2, dx, dy] = path[Math.round(v4 * (path.length - 1))], d = (2 * u - 1) * 11 * mm / Math.hypot(dx, dy);
       return point(x2 + d * dx, y + d * dy, z2, u === 0 || u === 1 ? 0.55 : 1);
     });
     for (const h of [7, 21]) {
       const y = start + h * mm, z2 = surface2(x, y) + 5 * mm;
-      studs.patch(15052892, low ? 8 : 16, low ? 2 : 4, (u, v3) => {
-        const angle = 2 * PI4 * u, r = (1 - v3) * 5 * mm;
-        return point(x + r * cos4(angle), y + r * sin4(angle), z2 + 3 * mm * sin4(v3 * PI4 / 2));
+      studs.patch(15052892, low ? 8 : 16, low ? 2 : 4, (u, v4) => {
+        const angle = 2 * PI4 * u, r = (1 - v4) * 5 * mm;
+        return point(x + r * cos4(angle), y + r * sin4(angle), z2 + 3 * mm * sin4(v4 * PI4 / 2));
       });
     }
     if (spent()) yield;
@@ -4254,19 +4254,19 @@ function* dressApron(root, mesh, hanging, o, spent) {
   yield* sew("ApronStraps", straps2, leather ? { name: "leather", roughness: 0.52, side: DoubleSide6 } : cloth);
   yield* sew("ApronRivets", studs, { name: "brass", metalness: 0.76, roughness: 0.35, side: DoubleSide6 });
   const ties = new Form(), z = belt(0)[2] - 8 * mm;
-  ties.patch(dye, low ? 36 : 80, 3, (u, v3) => {
+  ties.patch(dye, low ? 36 : 80, 3, (u, v4) => {
     const [x, y, z2] = belt(1 - u);
     const side = sin4(2 * PI4 * u);
-    return point(x + (2 + 3 * v3) * mm * side ** 7, y + (v3 - 0.54) * 30 * mm, z2 * 1.05, v3 === 0 || v3 === 1 ? 0.67 : 1);
+    return point(x + (2 + 3 * v4) * mm * side ** 7, y + (v4 - 0.54) * 30 * mm, z2 * 1.05, v4 === 0 || v4 === 1 ? 0.67 : 1);
   });
   for (const s of [-1, 1]) {
-    ties.patch(dye, low ? 10 : 24, 3, (u, v3) => {
+    ties.patch(dye, low ? 10 : 24, 3, (u, v4) => {
       const a = u * PI4;
-      return point(s * (6 + 80 * sin4(a)) * mm, waist + (10 * sin4(a) + 15 * sin4(2 * a) + (v3 - 0.5) * 20) * mm, z - (16 + 16 * cos4(a)) * mm, 0.9 + 0.1 * sin4(a));
+      return point(s * (6 + 80 * sin4(a)) * mm, waist + (10 * sin4(a) + 15 * sin4(2 * a) + (v4 - 0.5) * 20) * mm, z - (16 + 16 * cos4(a)) * mm, 0.9 + 0.1 * sin4(a));
     });
-    ties.patch(dye, low ? 5 : 12, 3, (u, v3) => point(s * (7 + 34 * u + 23 * v3 + 5 * sin4(u * 7)) * mm, waist - (142 * u + 8 * v3) * mm, z - (9 + 56 * u + 8 * sin4(PI4 * u)) * mm, v3 === 0 || v3 === 1 ? 0.75 : 1));
+    ties.patch(dye, low ? 5 : 12, 3, (u, v4) => point(s * (7 + 34 * u + 23 * v4 + 5 * sin4(u * 7)) * mm, waist - (142 * u + 8 * v4) * mm, z - (9 + 56 * u + 8 * sin4(PI4 * u)) * mm, v4 === 0 || v4 === 1 ? 0.75 : 1));
   }
-  ties.patch(dye, 12, 6, (u, v3) => point((16 - 12 * (2 * v3 - 1) ** 8) * mm * cos4(2 * PI4 * u), waist + (v3 - 0.5) * 34 * mm, z - (18 + (20 - 16 * (2 * v3 - 1) ** 8) * sin4(2 * PI4 * u)) * mm));
+  ties.patch(dye, 12, 6, (u, v4) => point((16 - 12 * (2 * v4 - 1) ** 8) * mm * cos4(2 * PI4 * u), waist + (v4 - 0.5) * 34 * mm, z - (18 + (20 - 16 * (2 * v4 - 1) ** 8) * sin4(2 * PI4 * u)) * mm));
   yield* sew("ApronTies", ties, cloth);
   return part.keep;
 }
@@ -4295,28 +4295,28 @@ function cut({ geometry }, field, both = false) {
   for (const way of both ? [1, -1] : [1]) for (let i = 0; i < old.length; i += 3) {
     const out = [];
     for (let k = 0; k < 3; k++) {
-      const a = old[i + k], b = old[i + (k + 1) % 3], u = way * field[a], v3 = way * field[b];
+      const a = old[i + k], b = old[i + (k + 1) % 3], u = way * field[a], v4 = way * field[b];
       if (u >= 0) out.push(corner(a));
-      if (u >= 0 !== v3 >= 0) out.push(corner(a, b, u / (u - v3)));
+      if (u >= 0 !== v4 >= 0) out.push(corner(a, b, u / (u - v4)));
     }
     for (let k = 2; k < out.length; k++) index.push(out[0], out[k - 1], out[k]);
   }
   rebuild(geometry, of, index);
 }
 function refine(piece, field, long) {
-  const old = piece.geometry.index.array, points = vertices(piece), index = [], { of, corner } = corners();
+  const old = piece.geometry.index.array, points2 = vertices(piece), index = [], { of, corner } = corners();
   for (let i = 0; i < old.length; i += 3) {
-    const v3 = [old[i], old[i + 1], old[i + 2]], half = v3.map((a2, k) => {
-      const b2 = v3[(k + 1) % 3], size = points[a2].distanceTo(points[b2]);
+    const v4 = [old[i], old[i + 1], old[i + 2]], half = v4.map((a2, k) => {
+      const b2 = v4[(k + 1) % 3], size = points2[a2].distanceTo(points2[b2]);
       return size > long && min5(abs5(field[a2]), abs5(field[b2])) < size ? corner(a2, b2, 0.5) : -1;
     });
-    const [a, b, c] = v3.map((i2) => corner(i2)), [ab, bc, ca] = half, split = half.filter((h) => h >= 0).length;
+    const [a, b, c] = v4.map((i2) => corner(i2)), [ab, bc, ca] = half, split = half.filter((h) => h >= 0).length;
     if (!split) index.push(a, b, c);
     else if (split === 3) index.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
     else {
-      const r = split === 1 ? half.findIndex((h) => h >= 0) : (half.findIndex((h) => h < 0) + 1) % 3, [p, q, s] = [0, 1, 2].map((k) => [a, b, c][(r + k) % 3]), m = half[r], n = half[(r + 1) % 3];
-      if (split === 1) index.push(p, m, s, m, q, s);
-      else index.push(m, q, n, p, m, n, p, n, s);
+      const r = split === 1 ? half.findIndex((h) => h >= 0) : (half.findIndex((h) => h < 0) + 1) % 3, [p, q2, s] = [0, 1, 2].map((k) => [a, b, c][(r + k) % 3]), m = half[r], n = half[(r + 1) % 3];
+      if (split === 1) index.push(p, m, s, m, q2, s);
+      else index.push(m, q2, n, p, m, n, p, n, s);
     }
   }
   rebuild(piece.geometry, of, index);
@@ -4343,7 +4343,7 @@ function rebuild(geometry, of, index) {
         const w = skinWeight.array[4 * i + k] * share2;
         if (w) sum.set(skinIndex.array[4 * i + k], (sum.get(skinIndex.array[4 * i + k]) ?? 0) + w);
       }
-      const most = [...sum].sort((p, q) => q[1] - p[1]).slice(0, 4), all = most.reduce((s, [, w]) => s + w, 0);
+      const most = [...sum].sort((p, q2) => q2[1] - p[1]).slice(0, 4), all = most.reduce((s, [, w]) => s + w, 0);
       let left = 255;
       for (const [k, [bone, w]] of most.entries()) {
         const weight = Math.round(255 * w / all);
@@ -4375,12 +4375,12 @@ function under({ geometry }, inside2) {
   geometry.setIndex(kept);
 }
 function* edge(root, mesh, piece, chosen, { dye, detail, follow, step: step2 = 4e-3 }, spent) {
-  const points = vertices(piece), part = { position: [], colours: [], uv: [], index: [] }, ties = [], marks = [];
-  for (const ring of rims(piece.geometry.index.array).filter((ring2) => chosen(ring2.map((i) => points[i])))) {
+  const points2 = vertices(piece), part = { position: [], colours: [], uv: [], index: [] }, ties = [], marks = [];
+  for (const ring of rims(piece.geometry.index.array).filter((ring2) => chosen(ring2.map((i) => points2[i])))) {
     if (spent()) yield;
-    const paint = follow && (yield* hang(root, piece, points, ring, ...follow, spent));
-    const even = ring.reduce((kept, i) => kept.length && points[i].distanceTo(points[kept.at(-1)]) < step2 ? kept : [...kept, i], []);
-    yield* bindRim(part, ties, piece, points, even, { dye, detail, width: 0.011 }, paint && ((a2, p) => marks.push([paint, a2, p])), spent);
+    const paint = follow && (yield* hang(root, piece, points2, ring, ...follow, spent));
+    const even = ring.reduce((kept, i) => kept.length && points2[i].distanceTo(points2[kept.at(-1)]) < step2 ? kept : [...kept, i], []);
+    yield* bindRim(part, ties, piece, points2, even, { dye, detail, width: 0.011 }, paint && ((a2, p) => marks.push([paint, a2, p])), spent);
   }
   const sewn = root.getObjectByName("Bindings"), added = yield* mesh("Edges", part, {}, (i) => ties[i], 1);
   for (const [paint, i, p] of marks) paint(added, i, p);
@@ -4396,20 +4396,20 @@ function* edge(root, mesh, piece, chosen, { dye, detail, follow, step: step2 = 4
   a.setIndex([...a.index.array, ...Array.from(b.index.array, (i) => i + n)]);
 }
 var mean6 = (ring, key) => ring.reduce((sum, p) => sum + p[key], 0) / ring.length;
-function armholes(index, points, mm, strap) {
-  const { neck, sleeves } = openings(index, points), half = max5(...neck.map((p) => abs5(p.x))), high = max5(...points.map((p) => p.y)) - 30 * mm, round9 = 34 * mm, field = points.map(() => 1);
+function armholes(index, points2, mm, strap) {
+  const { neck, sleeves } = openings(index, points2), half = max5(...neck.map((p) => abs5(p.x))), high = max5(...points2.map((p) => p.y)) - 30 * mm, round9 = 34 * mm, field = points2.map(() => 1);
   for (const ring of sleeves) {
-    const side = sign3(mean6(ring, "x")), { level, seen } = upSleeve(index, points, ring, mm);
-    const body = max5(...points.filter((p, i) => !seen.has(i) && p.y < level && p.y > level - 30 * mm).map((p) => p.x * side));
+    const side = sign3(mean6(ring, "x")), { level, seen } = upSleeve(index, points2, ring, mm);
+    const body = max5(...points2.filter((p, i) => !seen.has(i) && p.y < level && p.y > level - 30 * mm).map((p) => p.x * side));
     let fold2;
     for (let i = 0; i < index.length; i += 3) {
       const tri = [index[i], index[i + 1], index[i + 2]], out = tri.filter((i2) => !seen.has(i2));
       if (out.length && out.length < 3) {
-        for (const i2 of out) if (!fold2 || points[i2].x * side < fold2.x * side) fold2 = points[i2];
+        for (const i2 of out) if (!fold2 || points2[i2].x * side < fold2.x * side) fold2 = points2[i2];
       }
     }
     const chest = body - 12 * mm, inner = max5(0, chest - fold2.x * side + 8 * mm);
-    for (const [i, p] of points.entries()) if (p.x * side > 0) {
+    for (const [i, p] of points2.entries()) if (p.x * side > 0) {
       const s = ease4(p.y, level, high), a = p.x * side - (chest - inner * exp(-(((p.z - fold2.z) / (36 * mm)) ** 2))) * (1 - s) - (half + strap) * s, b = p.y - level + 16 * mm;
       field[i] = min5(seen.has(i) ? -12 * mm : 1, hypot4(max5(0, round9 - a), max5(0, round9 - b)) - round9);
     }
@@ -4451,16 +4451,16 @@ function* cropTrousers(root, mesh, { height, detail, knee }, spent) {
   for (const piece of [legs, seams]) if (piece) cut(piece, vertices(piece).map((p) => p.y - hem));
   if (spent()) yield;
   yield* edge(root, mesh, legs, (ring) => max5(...ring.map((p) => p.y)) < hem + 5 * mm, { dye: legs.material.color, detail, follow: ["trouser", "LowerLeg", 90 * mm] }, spent);
-  const skin = root.getObjectByName("Legs"), points = vertices(skin);
-  under(skin, (i) => points[i].y > hem + 110 * mm);
+  const skin = root.getObjectByName("Legs"), points2 = vertices(skin);
+  under(skin, (i) => points2[i].y > hem + 110 * mm);
 }
-function ankleKnit(leggings, foot, calf) {
+function ankleKnit(leggings, foot2, calf) {
   const { position } = leggings.geometry.attributes;
   const cuff = min5(...vertices(leggings).map((p) => p.y));
   for (const side of [-1, 1]) {
     const rim = vertices(leggings).filter((p) => p.x * side > 0 && p.y === cuff);
-    const middle = (axis) => (max5(...rim.map((p) => p[axis])) + min5(...rim.map((p) => p[axis]))) / 2;
-    const x = middle("x"), z = middle("z");
+    const middle2 = (axis) => (max5(...rim.map((p) => p[axis])) + min5(...rim.map((p) => p[axis]))) / 2;
+    const x = middle2("x"), z = middle2("z");
     for (let i = 0; i < position.count; i++) {
       if (position.getX(i) * side < 0 || position.getY(i) > cuff + calf) continue;
       const scale = 0.62 + 0.38 * ease4(position.getY(i) - cuff, 0, calf);
@@ -4471,15 +4471,15 @@ function ankleKnit(leggings, foot, calf) {
   leggings.geometry.computeVertexNormals();
   const sources = [], index = [], geometry = new BufferGeometry4();
   const ring = (piece, side) => {
-    const points = vertices(piece);
-    const loops = rims(piece.geometry.index.array).filter((r) => r.every((i) => points[i].x * side > 0));
-    const top = (r) => max5(...r.map((i) => points[i].y));
+    const points2 = vertices(piece);
+    const loops = rims(piece.geometry.index.array).filter((r) => r.every((i) => points2[i].x * side > 0));
+    const top = (r) => max5(...r.map((i) => points2[i].y));
     const ids = loops.sort((a, b) => top(b) - top(a))[0];
-    if (piece === foot) ids.reverse();
-    const front = max5(...ids.map((i) => points[i].z)), start = ids.findIndex((i) => points[i].z === front);
+    if (piece === foot2) ids.reverse();
+    const front = max5(...ids.map((i) => points2[i].z)), start = ids.findIndex((i) => points2[i].z === front);
     const row = [...ids.slice(start), ...ids.slice(0, start)].map((i) => ({
       id: sources.push([piece.geometry.attributes, i]) - 1,
-      p: points[i],
+      p: points2[i],
       normal: new Vector310().fromBufferAttribute(piece.geometry.attributes.normal, i)
     }));
     return [...row, row[0]];
@@ -4489,7 +4489,7 @@ function ankleKnit(leggings, foot, calf) {
       Triangle.getNormal(a.p, b.p, c.p, face2);
       return (1 - face2.dot(normal.copy(a.normal).add(b.normal).add(c.normal).normalize())) ** 2;
     };
-    const high = ring(leggings, side), low = ring(foot, side);
+    const high = ring(leggings, side), low = ring(foot2, side);
     const face2 = new Vector310(), normal = new Vector310();
     const best = high.map(() => []);
     for (const [i2, a] of high.entries()) for (const [j2, b] of low.entries()) {
@@ -4498,8 +4498,8 @@ function ankleKnit(leggings, foot, calf) {
         continue;
       }
       const up2 = i2 ? best[i2 - 1][j2].score + cost(high[i2 - 1], b, a) : Infinity;
-      const down = j2 ? best[i2][j2 - 1].score + cost(a, low[j2 - 1], b) : Infinity;
-      best[i2][j2] = { score: min5(up2, down), up: up2 < down };
+      const down2 = j2 ? best[i2][j2 - 1].score + cost(a, low[j2 - 1], b) : Infinity;
+      best[i2][j2] = { score: min5(up2, down2), up: up2 < down2 };
     }
     let i = high.length - 1, j = low.length - 1;
     while (i || j) {
@@ -4507,7 +4507,7 @@ function ankleKnit(leggings, foot, calf) {
       index.push(b, a, best[i][j].up ? high[--i].id : low[--j].id);
     }
   }
-  for (const [key, a] of Object.entries(foot.geometry.attributes)) {
+  for (const [key, a] of Object.entries(foot2.geometry.attributes)) {
     const data = new a.array.constructor(sources.length * a.itemSize);
     for (const [k, [attrs, i]] of sources.entries()) data.set(attrs[key].array.subarray(i * a.itemSize, (i + 1) * a.itemSize), k * a.itemSize);
     geometry.setAttribute(key, new BufferAttribute8(data, a.itemSize, a.normalized));
@@ -4539,27 +4539,27 @@ var ease5 = (x, a, b) => {
   return t * t * (3 - 2 * t);
 };
 var horn = [[6.5, 0.4, 1906451], [6.8, 2.6, 4010023], [5.6, 3.5, 4864558], [4.2, 2.8, 2760987], [0.5, 2.8, 2760987]];
-function pattern({ index, points, mm, skirted }) {
-  const cuts = openings(index, points), front = frontOf("zip", cuts, mm), { centre, throat, low } = front;
+function pattern({ index, points: points2, mm, skirted }) {
+  const cuts = openings(index, points2), front = frontOf("zip", cuts, mm), { centre, throat, low } = front;
   const close = mix5(throat, low, 0.39), side = max6(...cuts.neck.map((p) => p.x));
   const width = (y) => y > throat ? side : max6(0, side * 0.97 * (y - close) / (throat - close));
   const hem = (p) => {
-    const x = abs6(p.x) / mm, ahead2 = ease5(p.z, centre.z, centre.z + 50 * mm);
-    return low + (skirted ? 24 : 0) * mm + mix5(24, x < 46 ? 40 - 34 * ease5(x, 0, 46) : 6 + 18 * ease5(x, 46, 130), ahead2) * mm;
+    const x = abs6(p.x) / mm, ahead3 = ease5(p.z, centre.z, centre.z + 50 * mm);
+    return low + (skirted ? 24 : 0) * mm + mix5(24, x < 46 ? 40 - 34 * ease5(x, 0, 46) : 6 + 18 * ease5(x, 46, 130), ahead3) * mm;
   };
-  const span = new Vector311(), off = new Vector311(), neck = (p) => {
+  const span = new Vector311(), off2 = new Vector311(), neck = (p) => {
     let least2 = Infinity;
-    for (const [i, q] of cuts.neck.entries()) {
-      span.subVectors(cuts.neck[(i + 1) % cuts.neck.length], q);
-      least2 = min6(least2, off.subVectors(p, q).addScaledVector(span, -min6(1, max6(0, off.dot(span) / span.lengthSq()))).length());
+    for (const [i, q2] of cuts.neck.entries()) {
+      span.subVectors(cuts.neck[(i + 1) % cuts.neck.length], q2);
+      least2 = min6(least2, off2.subVectors(p, q2).addScaledVector(span, -min6(1, max6(0, off2.dot(span) / span.lengthSq()))).length());
     }
     return least2 - 5 * mm;
   };
   const vee = (p) => p.z > centre.z && p.y > close - 40 * mm ? p.y > close ? (abs6(p.x) - width(p.y)) * 0.9 : max6(close - p.y, abs6(p.x)) : 1;
   return { front: { ...front, close, width }, hem, opening: (p) => min6(neck(p), vee(p)), bottom: (p) => p.y - hem(p) };
 }
-function* details(panel2, metal, { shell, points, front, hem, low, mm }, spent) {
-  const z = reach2(shell, points, ["x", "y", "z"], front.centre.z), top = front.close - 4 * mm, end = hem(new Vector311(0, 0, 1)) + 2 * mm;
+function* details(panel2, metal, { shell, points: points2, front, hem, low, mm }, spent) {
+  const z = reach2(shell, points2, ["x", "y", "z"], front.centre.z), top = front.close - 4 * mm, end = hem(new Vector311(0, 0, 1)) + 2 * mm;
   const put = (to, x, y, lift2, tone) => {
     const at = z(x, y);
     return to.add(new Vector311(x, y, at + lift2 * mm), tone, new Vector311(x, y, at - 6 * mm));
@@ -4573,13 +4573,13 @@ function* details(panel2, metal, { shell, points, front, hem, low, mm }, spent) 
     if (last) panel2.join(last, row, false);
     last = row;
   }
-  const sides = low ? 6 : 14, count = 5;
+  const sides2 = low ? 6 : 14, count = 5;
   for (let j = 0; j < count; j++) {
     if (spent()) yield;
     const h2 = mix5(top - 14 * mm, end + 12 * mm, j / (count - 1));
     last = void 0;
     for (const [radius, lift2, tint] of low ? [horn[0], horn[2], horn[4]] : horn) {
-      const row = Array.from({ length: sides }, (_, i) => put(metal, radius * mm * sin5(i * tau5 / sides), h2 + radius * mm * cos5(i * tau5 / sides), lift2 + 2.4, new Color8(tint)));
+      const row = Array.from({ length: sides2 }, (_, i) => put(metal, radius * mm * sin5(i * tau5 / sides2), h2 + radius * mm * cos5(i * tau5 / sides2), lift2 + 2.4, new Color8(tint)));
       if (last) metal.join(row, last);
       last = row;
     }
@@ -4607,35 +4607,35 @@ function mend({ geometry }) {
   for (const [, ring] of holes) for (let k = 2; k < ring.length; k++) patch.push(...edges.has(ring[0] + "," + ring[1]) ? [ring[0], ring[k], ring[k - 1]] : [ring[0], ring[k - 1], ring[k]]);
   if (patch.length) geometry.setIndex([...index, ...patch]);
 }
-function straighten(panel2, ring, least2, smooth2) {
-  const { points } = panel2, left = [...ring], before = new Vector311(), after = new Vector311(), faces = /* @__PURE__ */ new Map();
+function straighten(panel2, ring, least2, smooth3) {
+  const { points: points2 } = panel2, left = [...ring], before = new Vector311(), after = new Vector311(), faces2 = /* @__PURE__ */ new Map();
   for (let i = 0; i < panel2.index.length; i += 3) {
     const t = panel2.index.slice(i, i + 3);
     for (const k of t) {
-      if (!faces.has(k)) faces.set(k, /* @__PURE__ */ new Set());
-      faces.get(k).add(t);
+      if (!faces2.has(k)) faces2.set(k, /* @__PURE__ */ new Set());
+      faces2.get(k).add(t);
     }
   }
-  const beside = (i) => new Set([...faces.get(i)].flat());
+  const beside2 = (i) => new Set([...faces2.get(i)].flat());
   const merge = (i, to) => {
-    const near2 = beside(to);
-    if ([...beside(i)].filter((k) => k !== i && k !== to && near2.has(k)).length !== 1) return false;
-    for (const t of faces.get(i)) {
+    const near2 = beside2(to);
+    if ([...beside2(i)].filter((k) => k !== i && k !== to && near2.has(k)).length !== 1) return false;
+    for (const t of faces2.get(i)) {
       if (t.includes(to)) for (const k of t) {
-        if (k !== i) faces.get(k).delete(t);
+        if (k !== i) faces2.get(k).delete(t);
       }
       else {
         t[t.indexOf(i)] = to;
-        faces.get(to).add(t);
+        faces2.get(to).add(t);
       }
     }
-    faces.delete(i);
+    faces2.delete(i);
     return true;
   };
   for (let k = 0, still = 0; still < left.length && left.length > 12; k = (k + 1) % left.length, still++) {
     const last = left.at(k - 1), i = left[k], next = left[(k + 1) % left.length];
-    before.subVectors(points[i], points[last]);
-    after.subVectors(points[next], points[i]);
+    before.subVectors(points2[i], points2[last]);
+    after.subVectors(points2[next], points2[i]);
     const back = before.length(), on = after.length();
     if (min6(back, on) > least2 && before.dot(after) > 0.2 * back * on) continue;
     if (!(back < on ? [last, next] : [next, last]).some((to) => merge(i, to))) continue;
@@ -4643,32 +4643,32 @@ function straighten(panel2, ring, least2, smooth2) {
     k = max6(-1, k - 3);
     still = -1;
   }
-  panel2.index = [...new Set([...faces.values()].flatMap((set) => [...set]))].flat();
-  for (let pass = 0; pass < smooth2; pass++) {
-    const moved = left.map((i, k) => points[i].clone().multiplyScalar(2).add(points[left.at(k - 1)]).add(points[left[(k + 1) % left.length]]).divideScalar(4));
-    for (const [k, i] of left.entries()) points[i].copy(moved[k]).toArray(panel2.position, 3 * i);
+  panel2.index = [...new Set([...faces2.values()].flatMap((set) => [...set]))].flat();
+  for (let pass = 0; pass < smooth3; pass++) {
+    const moved = left.map((i, k) => points2[i].clone().multiplyScalar(2).add(points2[left.at(k - 1)]).add(points2[left[(k + 1) % left.length]]).divideScalar(4));
+    for (const [k, i] of left.entries()) points2[i].copy(moved[k]).toArray(panel2.position, 3 * i);
   }
 }
 function tidy(cut3) {
-  const { points, anchors, colours, index } = cut3, clean = new Cut(), at = /* @__PURE__ */ new Map(), side = new Vector311(), other = new Vector311();
+  const { points: points2, anchors, colours, index } = cut3, clean = new Cut(), at = /* @__PURE__ */ new Map(), side = new Vector311(), other = new Vector311();
   for (let i = 0; i < index.length; i += 3) {
-    const t = index.slice(i, i + 3), [a, b, c] = t.map((k) => points[k]);
+    const t = index.slice(i, i + 3), [a, b, c] = t.map((k) => points2[k]);
     if (side.subVectors(b, a).cross(other.subVectors(c, a)).length() < 1e-12) continue;
     for (const k of t) {
-      if (!at.has(k)) at.set(k, clean.add(points[k], new Color8().fromArray(colours, 3 * k), anchors[k]));
+      if (!at.has(k)) at.set(k, clean.add(points2[k], new Color8().fromArray(colours, 3 * k), anchors[k]));
       clean.index.push(at.get(k));
     }
   }
   return Object.assign(cut3, clean);
 }
-function halves(whole, middle) {
+function halves(whole, middle2) {
   const geometry = new BufferGeometry5().setAttribute("position", new BufferAttribute9(Float32Array.from(whole.position), 3)).setIndex(whole.index);
   geometry.computeVertexNormals();
   const { array } = geometry.attributes.normal;
   return [1, -1].map((way) => {
     const part = Object.assign(new Cut(), { normal: [] }), at = /* @__PURE__ */ new Map();
     for (let i = 0; i < whole.index.length; i += 3) {
-      const t = whole.index.slice(i, i + 3), behind = t.every((k) => whole.anchors[k].z < middle + 1e-6);
+      const t = whole.index.slice(i, i + 3), behind = t.every((k) => whole.anchors[k].z < middle2 + 1e-6);
       if (behind !== way < 0) continue;
       for (const k of t) {
         if (!at.has(k)) {
@@ -4684,9 +4684,9 @@ function halves(whole, middle) {
 function* wearWaistcoat(root, mesh, { height, detail, bottom, waistcoatLapels, pocketSquare: square, lapelFlower: flower }, { dye, back, facing, squareDye, coarse }, spent) {
   const shirt = root.getObjectByName("Shirt"), mm = height / 1750, low = detail === "low", source = shirt.geometry, whole = vertices(shirt), ties = bindTo(shirt, whole);
   const skirted = bottom === "skirt" || bottom === "dress", lapel = waistcoatLapels === "yes", strap = 62 * mm;
-  const { front, hem, opening } = pattern({ index: source.index.array, points: whole, mm, skirted }), middle = front.centre.z, end = (p) => p.y - hem(p);
+  const { front, hem, opening } = pattern({ index: source.index.array, points: whole, mm, skirted }), middle2 = front.centre.z, end = (p) => p.y - hem(p);
   const arm = armholes(source.index.array, whole, mm, strap), deep = (low ? 34 : 24) * mm;
-  const hidden = whole.map((p, i) => min6(arm[i], opening(p), end(p)) < deep ? 0 : p.z < middle ? 3 : p.x < 0 ? 1 : 2);
+  const hidden = whole.map((p, i) => min6(arm[i], opening(p), end(p)) < deep ? 0 : p.z < middle2 ? 3 : p.x < 0 ? 1 : 2);
   if (spent()) yield;
   const piece = { geometry: new BufferGeometry5() };
   for (const name of ["position", "normal", "skinIndex", "skinWeight"]) if (source.attributes[name]) piece.geometry.setAttribute(name, source.attributes[name].clone());
@@ -4700,22 +4700,22 @@ function* wearWaistcoat(root, mesh, { height, detail, bottom, waistcoatLapels, p
   }
   largest(piece.geometry);
   mend(piece);
-  if (back) cut(piece, vertices(piece).map((p) => p.z - middle), true);
-  const turned = whole.map((p) => new Vector311(p.x, p.y, -p.z)), back0 = reach2(source.index.array, turned, ["x", "y", "z"], -middle), behind = (x, y) => -back0(x, y);
+  if (back) cut(piece, vertices(piece).map((p) => p.z - middle2), true);
+  const turned = whole.map((p) => new Vector311(p.x, p.y, -p.z)), back0 = reach2(source.index.array, turned, ["x", "y", "z"], -middle2), behind = (x, y) => -back0(x, y);
   const panel2 = new Cut(), { normal, skinIndex, skinWeight } = piece.geometry.attributes, at = vertices(piece);
   for (const i of new Set(piece.geometry.index.array)) {
     if (!(i & 63) && spent()) yield;
-    const p = at[i], closed = p.z > middle ? 1 - ease5(p.y, front.close - 20 * mm, front.close + 50 * mm) : 0;
-    const q = p.clone().addScaledVector(new Vector311().fromBufferAttribute(normal, i).normalize(), ((low ? 8 : 6) + 4.5 * closed * (1 - ease5(abs6(p.x), 14 * mm, 48 * mm))) * mm);
-    q.y = mix5(p.y, q.y, ease5(p.y, front.low + 50 * mm, front.low + 130 * mm));
-    if (p.z < middle && abs6(p.x) < 50 * mm && p.y < front.low + 150 * mm) q.set(p.x, p.y, min6(q.z, max6(behind(50 * mm, p.y), behind(-50 * mm, p.y)) - 6 * mm));
+    const p = at[i], closed = p.z > middle2 ? 1 - ease5(p.y, front.close - 20 * mm, front.close + 50 * mm) : 0;
+    const q2 = p.clone().addScaledVector(new Vector311().fromBufferAttribute(normal, i).normalize(), ((low ? 8 : 6) + 4.5 * closed * (1 - ease5(abs6(p.x), 14 * mm, 48 * mm))) * mm);
+    q2.y = mix5(p.y, q2.y, ease5(p.y, front.low + 50 * mm, front.low + 130 * mm));
+    if (p.z < middle2 && abs6(p.x) < 50 * mm && p.y < front.low + 150 * mm) q2.set(p.x, p.y, min6(q2.z, max6(behind(50 * mm, p.y), behind(-50 * mm, p.y)) - 6 * mm));
     if (skirted) {
-      const scale = 1 + 11 * mm * (1 - ease5(p.y, front.low + 60 * mm, front.low + 190 * mm)) / (hypot5(q.x, q.z) || 1);
-      q.x *= scale;
-      q.z *= scale;
+      const scale = 1 + 11 * mm * (1 - ease5(p.y, front.low + 60 * mm, front.low + 190 * mm)) / (hypot5(q2.x, q2.z) || 1);
+      q2.x *= scale;
+      q2.z *= scale;
     }
     if (skinIndex) p.tie = [skinIndex, skinWeight].map(({ array }) => [...array.subarray(4 * i, 4 * i + 4)]);
-    at[i] = panel2.add(q, 1, p);
+    at[i] = panel2.add(q2, 1, p);
   }
   for (let i = 0, { array } = piece.geometry.index; i < array.length; i += 3) {
     const t = [at[array[i]], at[array[i + 1]], at[array[i + 2]]];
@@ -4750,8 +4750,8 @@ function* wearWaistcoat(root, mesh, { height, detail, bottom, waistcoatLapels, p
   tidy(panel2);
   const sew = (name, part, material2) => mesh(name, part, { side: jacketMaterial.side, ...material2 }, (i) => part.anchors[i].tie ?? ties(part.anchors[i]), 1), cloth = { name: "suiting", color: dye, ...jacketMaterial };
   if (back) {
-    const [ahead2, behind2] = halves(panel2, middle);
-    yield* sew("Waistcoat", ahead2, cloth);
+    const [ahead3, behind2] = halves(panel2, middle2);
+    yield* sew("Waistcoat", ahead3, cloth);
     yield* sew("WaistcoatBack", behind2, { name: "satin", color: back, roughness: 0.42 });
   } else yield* sew("Waistcoat", panel2, cloth);
   yield* sew("WaistcoatButtons", buttons, { name: "horn", roughness: 0.5 });
@@ -4769,7 +4769,7 @@ function* wearWaistcoat(root, mesh, { height, detail, bottom, waistcoatLapels, p
   const mark2 = (piece2, covered) => piece2.geometry.setAttribute("hidden", new BufferAttribute9(Uint8Array.from(covered), 1));
   mark2(shirt, hidden);
   const sewn = root.getObjectByName("Tailoring");
-  if (sewn) mark2(sewn, vertices(sewn).map((p) => p.z > middle && abs6(p.x) < 150 * mm && p.y < front.close - 14 * mm && end(p) > 12 * mm ? 3 : 0));
+  if (sewn) mark2(sewn, vertices(sewn).map((p) => p.z > middle2 && abs6(p.x) < 150 * mm && p.y < front.close - 14 * mm && end(p) > 12 * mm ? 3 : 0));
 }
 
 // src/realism-foundry-3d/footwear.js
@@ -4781,46 +4781,46 @@ function readFeet(s) {
   for (let i = 0; i < s.count; i++) feet[Number(s.position[3 * i] < 0)].push(i);
   const middleOf = (of) => [0, 2].map((k) => 1e3 * of.reduce((sum, i) => sum + s.position[3 * i + k], 0) / of.length);
   const centres = feet.map(middleOf);
-  const shapes = feet.map((foot, f) => {
-    const floor3 = 1e3 * Math.min(...foot.map((i) => s.position[3 * i + 1])), middle = middleOf(foot);
+  const shapes = feet.map((foot2, f) => {
+    const floor3 = 1e3 * Math.min(...foot2.map((i) => s.position[3 * i + 1])), middle2 = middleOf(foot2);
     let xx = 0, xz = 0, zz = 0;
-    for (const i of foot) {
-      const x = s.position[3 * i] * 1e3 - middle[0], z = s.position[3 * i + 2] * 1e3 - middle[1];
+    for (const i of foot2) {
+      const x = s.position[3 * i] * 1e3 - middle2[0], z = s.position[3 * i + 2] * 1e3 - middle2[1];
       xx += x * x;
       xz += x * z;
       zz += z * z;
     }
     const turn3 = 0.5 * Math.atan2(2 * xz, zz - xx);
     let along3 = [Math.sin(turn3), Math.cos(turn3)];
-    const lengthOf = (i) => (s.position[3 * i] * 1e3 - middle[0]) * along3[0] + (s.position[3 * i + 2] * 1e3 - middle[1]) * along3[1];
-    const top = [...foot].sort((a, b) => s.position[3 * b + 1] - s.position[3 * a + 1]).slice(0, Math.ceil(foot.length / 10));
+    const lengthOf = (i) => (s.position[3 * i] * 1e3 - middle2[0]) * along3[0] + (s.position[3 * i + 2] * 1e3 - middle2[1]) * along3[1];
+    const top = [...foot2].sort((a, b) => s.position[3 * b + 1] - s.position[3 * a + 1]).slice(0, Math.ceil(foot2.length / 10));
     if (top.reduce((sum, i) => sum + lengthOf(i), 0) > 0) along3 = [-along3[0], -along3[1]];
     const across2 = [along3[1], -along3[0]];
-    const lengths = foot.map(lengthOf), heel = Math.min(...lengths), toe = Math.max(...lengths);
-    const points = foot.map((i, k) => [
+    const lengths = foot2.map(lengthOf), heel = Math.min(...lengths), toe = Math.max(...lengths);
+    const points2 = foot2.map((i, k) => [
       (lengths[k] - heel) / (toe - heel),
-      (s.position[3 * i] * 1e3 - middle[0]) * across2[0] + (s.position[3 * i + 2] * 1e3 - middle[1]) * across2[1],
+      (s.position[3 * i] * 1e3 - middle2[0]) * across2[0] + (s.position[3 * i + 2] * 1e3 - middle2[1]) * across2[1],
       s.position[3 * i + 1] * 1e3 - floor3
     ]);
     const { stretches, ankle } = FLAT;
     const under2 = new Array(stretches).fill(Infinity);
-    for (const [at, , up2] of points) {
+    for (const [at, , up2] of points2) {
       const k = Math.min(stretches - 1, Math.floor(at * stretches));
       under2[k] = Math.min(under2[k], up2);
     }
-    const off = under2.map((v3, k) => (under2[Math.max(0, k - 1)] + 2 * v3 + under2[Math.min(stretches - 1, k + 1)]) / 4);
-    foot.forEach((i, k) => {
-      const point2 = points[k], f2 = Math.min(stretches - 1, Math.max(0, point2[0] * stretches - 0.5)), n = Math.floor(f2), w = f2 - n;
+    const off2 = under2.map((v4, k) => (under2[Math.max(0, k - 1)] + 2 * v4 + under2[Math.min(stretches - 1, k + 1)]) / 4);
+    foot2.forEach((i, k) => {
+      const point2 = points2[k], f2 = Math.min(stretches - 1, Math.max(0, point2[0] * stretches - 0.5)), n = Math.floor(f2), w = f2 - n;
       const held = 1 - smoothstep2(point2[2], ankle[0], ankle[1]);
-      const down = (off[n] * (1 - w) + off[Math.min(stretches - 1, n + 1)] * w) * held;
-      const y = Math.max(0, point2[2] - down) + floor3 * (1 - held);
+      const down2 = (off2[n] * (1 - w) + off2[Math.min(stretches - 1, n + 1)] * w) * held;
+      const y = Math.max(0, point2[2] - down2) + floor3 * (1 - held);
       point2[2] = y;
       s.position[3 * i + 1] = y / 1e3;
     });
-    const other = centres.length > 1 ? centres[1 - f] : middle;
-    const inner = (other[0] - middle[0]) * across2[0] + (other[1] - middle[1]) * across2[1] >= 0 ? 1 : -1;
-    const ball2 = points.filter(([at]) => at > 0.6 && at < 0.85).map((p) => p[1]).sort((a, b) => a - b);
-    return { middle, along: along3, across: across2, heel, toe, wide: ball2[ball2.length - 1] - ball2[0], inner, points, ids: foot };
+    const other = centres.length > 1 ? centres[1 - f] : middle2;
+    const inner = (other[0] - middle2[0]) * across2[0] + (other[1] - middle2[1]) * across2[1] >= 0 ? 1 : -1;
+    const ball2 = points2.filter(([at]) => at > 0.6 && at < 0.85).map((p) => p[1]).sort((a, b) => a - b);
+    return { middle: middle2, along: along3, across: across2, heel, toe, wide: ball2[ball2.length - 1] - ball2[0], inner, points: points2, ids: foot2 };
   });
   return shapes;
 }
@@ -4899,27 +4899,27 @@ var CLASSIC = {
   plan: 2.7,
   nose: [[0.7, 1], [0.84, 0.93], [0.915, 0.86], [0.945, 0.8], [0.969, 0.7], [0.987, 0.58], [1, 0.42]]
 };
-function lastClassic(points, parts) {
+function lastClassic(points2, parts) {
   const upper = parts.find((p) => p.name === "shoes"), sole = parts.find((p) => p.name === "soles");
-  const { rings, welt } = CLASSIC, floor3 = Math.min(...Array.from({ length: sole.count }, (_, i) => points[3 * (sole.first + i) + 1]));
-  for (const foot of [0, 1]) {
-    const at = (part, round9, r, a) => 3 * (part.first + (foot * rings + r) * round9 + a);
+  const { rings, welt } = CLASSIC, floor3 = Math.min(...Array.from({ length: sole.count }, (_, i) => points2[3 * (sole.first + i) + 1]));
+  for (const foot2 of [0, 1]) {
+    const at = (part, round9, r, a) => 3 * (part.first + (foot2 * rings + r) * round9 + a);
     const frames2 = Array.from({ length: rings }, (_, r) => {
       const a = at(sole, CLASSIC.sole, r, 0), b = at(sole, CLASSIC.sole, r, 7);
-      const dx = points[a] - points[b], dz = points[a + 2] - points[b + 2], wide = Math.hypot(dx, dz);
-      return { x: (points[a] + points[b]) / 2, z: (points[a + 2] + points[b + 2]) / 2, ux: dx / wide, uz: dz / wide };
+      const dx = points2[a] - points2[b], dz = points2[a + 2] - points2[b + 2], wide = Math.hypot(dx, dz);
+      return { x: (points2[a] + points2[b]) / 2, z: (points2[a + 2] + points2[b + 2]) / 2, ux: dx / wide, uz: dz / wide };
     });
     const first = frames2[1], last = frames2[rings - 2], long = Math.hypot(last.x - first.x, last.z - first.z);
-    const ahead2 = [(last.x - first.x) / long, (last.z - first.z) / long];
+    const ahead3 = [(last.x - first.x) / long, (last.z - first.z) / long];
     for (const [r, by] of [[0, 3e-3], [rings - 1, -3e-3]]) {
-      frames2[r].x += by * ahead2[0];
-      frames2[r].z += by * ahead2[1];
+      frames2[r].x += by * ahead3[0];
+      frames2[r].z += by * ahead3[1];
     }
-    const heel = frames2[0], run2 = (f) => (f.x - heel.x) * ahead2[0] + (f.z - heel.z) * ahead2[1], length = run2(frames2[rings - 1]);
+    const heel = frames2[0], run2 = (f) => (f.x - heel.x) * ahead3[0] + (f.z - heel.z) * ahead3[1], length = run2(frames2[rings - 1]);
     const shapes = frames2.map((f, r) => {
       const local = Array.from({ length: CLASSIC.upper }, (_, a) => {
         const i = at(upper, CLASSIC.upper, r, a);
-        return [(points[i] - f.x) * f.ux + (points[i + 2] - f.z) * f.uz, points[i + 1] - floor3];
+        return [(points2[i] - f.x) * f.ux + (points2[i + 2] - f.z) * f.uz, points2[i + 1] - floor3];
       });
       return { local, s: run2(f) / length, half: Math.max(...local.map((p) => Math.abs(p[0]))), low: Math.min(...local.map((p) => p[1])), high: Math.max(...local.map((p) => p[1])) };
     });
@@ -4937,17 +4937,17 @@ function lastClassic(points, parts) {
           across2 = side ? Math.sign(x) * half : across2;
           up2 = side ? wall - (wall - y) * (wall - edge2 + 1e-3) / (wall - shape.low) : edge2 - 3e-3;
         }
-        points[i] = f.x + f.ux * across2;
-        points[i + 1] = floor3 + Math.max(up2, edge2 - 3e-3);
-        points[i + 2] = f.z + f.uz * across2;
+        points2[i] = f.x + f.ux * across2;
+        points2[i + 1] = floor3 + Math.max(up2, edge2 - 3e-3);
+        points2[i + 2] = f.z + f.uz * across2;
       });
       const out = half + welt, end = r === 0 ? -welt : r === rings - 1 ? welt : 0;
       const corners4 = [[out - 1e-3, edge2], [out, edge2 - 25e-4], [out, base + 2e-3], [0.93 * out, base]];
       for (let a = 0; a < CLASSIC.sole; a++) {
         const [x, y] = corners4[a < 4 ? a : 7 - a], across2 = a < 4 ? x : -x, i = at(sole, CLASSIC.sole, r, a);
-        points[i] = f.x + f.ux * across2 + ahead2[0] * end;
-        points[i + 1] = floor3 + Math.min(edge2, Math.max(y, base));
-        points[i + 2] = f.z + f.uz * across2 + ahead2[1] * end;
+        points2[i] = f.x + f.ux * across2 + ahead3[0] * end;
+        points2[i + 1] = floor3 + Math.min(edge2, Math.max(y, base));
+        points2[i + 2] = f.z + f.uz * across2 + ahead3[1] * end;
       }
     });
   }
@@ -5013,7 +5013,7 @@ function shoeOn(shape, wear, simple) {
   const heels = shape.points.filter(([at2, , up2]) => at2 < 0.2 && up2 < 45).map((p) => p[1]);
   const mid = (of) => (Math.min(...of) + Math.max(...of)) / 2;
   const front = mid(ball2), rear = heels.length ? mid(heels) : front;
-  const middle = (s) => rear + (front - rear) * smoothstep2(s, 0.12, 0.62);
+  const middle2 = (s) => rear + (front - rear) * smoothstep2(s, 0.12, 0.62);
   const runAt = (s) => back + s * length;
   const insole = (s) => {
     if (!raised2) return 0;
@@ -5033,7 +5033,7 @@ function shoeOn(shape, wear, simple) {
     const angle = Math.PI * turn3, power = 2 / read(last.round, s), low = soleTop(s) - 2, high = insole(s) + read(last.crest, s);
     const c = Math.cos(angle), n = Math.sin(angle), side = Math.sign(c) || 1;
     const out = side * Math.abs(c) ** power, up2 = Math.abs(n) ** power;
-    return at(s, middle(s) + out * (half(s, side) + lift2), low + Math.max(0, high - low) * up2 + lift2 * up2);
+    return at(s, middle2(s) + out * (half(s, side) + lift2), low + Math.max(0, high - low) * up2 + lift2 * up2);
   };
   const walls = simple ? [[1, 0, 0.8], [1.02, 0.55, 0.92], [0.94, 1, 1.02], [0.76, 0.86, 0.34]] : [[1, 0, 0.78], [1.03, 0.36, 0.9], [1.01, 0.72, 0.96], [0.94, 1, 1.04], [0.8, 0.95, 0.4], [0.7, 0.62, 0.26]];
   function layUpper(form, gloss2) {
@@ -5047,14 +5047,14 @@ function shoeOn(shape, wear, simple) {
       }
       const side = c <= n ? 1 : -1, k = c <= n ? c : cols - c;
       const base = insole(s), high = read(last.topline, s), low = soleTop(s) - 2 - base;
-      if (wear.kind === "boots") return [...at(s, middle(s) + side * half(s, side), low + (high - low) * k / 2), 0.78 + 0.1 * k];
+      if (wear.kind === "boots") return [...at(s, middle2(s) + side * half(s, side), low + (high - low) * k / 2), 0.78 + 0.1 * k];
       const lined = raised2 ? 0 : smoothstep2(s, last.open - 0.12, last.open - 0.05);
-      if (k === n) return [...at(raised2 ? Math.max(0.015, s) + leaning(s, deep * high) : s, middle(s), base + (deep + (1.08 - deep) * lined) * high), 0.24];
+      if (k === n) return [...at(raised2 ? Math.max(0.015, s) + leaning(s, deep * high) : s, middle2(s), base + (deep + (1.08 - deep) * lined) * high), 0.24];
       const [out, up2, shade] = walls[k];
       const height = low + (high - low) * (k > 2 && up2 < 1 ? up2 + (1.04 - up2) * lined : up2);
-      return [...at(s + leaning(s, height), middle(s) + side * out * half(s, side), base + height), shade];
+      return [...at(s + leaning(s, height), middle2(s) + side * out * half(s, side), base + height), shade];
     };
-    const panel2 = (a, b, from, to) => form.patch(wear.upper, b - a, to - from, (u, v3) => point2(from + Math.round(v3 * (to - from)), a + Math.round(u * (b - a))));
+    const panel2 = (a, b, from, to) => form.patch(wear.upper, b - a, to - from, (u, v4) => point2(from + Math.round(v4 * (to - from)), a + Math.round(u * (b - a))));
     if (wear.kind !== "boots") return panel2(0, cols, 0, rows2.length - 1);
     const throat = rows2.findIndex(closed), rim = [];
     panel2(0, 2, 0, throat);
@@ -5069,26 +5069,26 @@ function shoeOn(shape, wear, simple) {
     const n = rows2.length - 1, k = Math.round(u * 2 * n);
     return k <= n ? { s: rows2[k], side: 1 } : { s: rows2[2 * n - k], side: -1 };
   };
-  const edge2 = (u, off, up2) => {
+  const edge2 = (u, off2, up2) => {
     const { s, side } = round9(u), d = 4e-3;
     const a = Math.max(0, s - d), b = Math.min(1, s + d);
     const across2 = s <= 0 || s >= 1 ? 0 : 1, slope = (side * half(b, side) - side * half(a, side)) / ((b - a) * length);
     const size = Math.hypot(1, slope), nx = across2 ? side / size : 0, nz = across2 ? -side * slope / size : s <= 0 ? -1 : 1;
-    return at(s + nz * off / length, middle(s) + side * half(s, side) + nx * off, up2(s));
+    return at(s + nz * off2 / length, middle2(s) + side * half(s, side) + nx * off2, up2(s));
   };
   function laySole(form) {
     const n = 2 * (rows2.length - 1), { welt } = last.sole, trainer = wear.kind === "trainers";
-    const bands = raised2 ? [[-1.5, soleTop, 0.9], [welt, soleTop, 1], [welt - 0.6, soleUnder, 0.8]] : [[-3, soleTop, trainer ? 0.8 : 1.15], [welt, soleTop, 1], [welt + (trainer ? 1.5 : -0.5), soleUnder, trainer ? 0.82 : 0.62]];
-    form.patch(wear.sole, n, 2, (u, v3) => {
-      const [off, up2, shade] = bands[Math.round(2 * v3)];
-      return [...edge2(u, off, up2), shade];
+    const bands2 = raised2 ? [[-1.5, soleTop, 0.9], [welt, soleTop, 1], [welt - 0.6, soleUnder, 0.8]] : [[-3, soleTop, trainer ? 0.8 : 1.15], [welt, soleTop, 1], [welt + (trainer ? 1.5 : -0.5), soleUnder, trainer ? 0.82 : 0.62]];
+    form.patch(wear.sole, n, 2, (u, v4) => {
+      const [off2, up2, shade] = bands2[Math.round(2 * v4)];
+      return [...edge2(u, off2, up2), shade];
     });
-    if (sandal) form.patch(wear.sole, 1, rows2.length - 1, (u, v3) => [...edge2(u ? 1 - v3 / 2 : v3 / 2, bands[0][0], soleTop), 0.85]);
-    form.patch(wear.sole, 1, rows2.length - 1, (u, v3) => [...edge2(u ? v3 / 2 : 1 - v3 / 2, bands[2][0], soleUnder), 0.65]);
+    if (sandal) form.patch(wear.sole, 1, rows2.length - 1, (u, v4) => [...edge2(u ? 1 - v4 / 2 : v4 / 2, bands2[0][0], soleTop), 0.85]);
+    form.patch(wear.sole, 1, rows2.length - 1, (u, v4) => [...edge2(u ? v4 / 2 : 1 - v4 / 2, bands2[2][0], soleUnder), 0.65]);
   }
-  const strip2 = (form, tint, from, to, turns, lift2, columns2, shade = 1) => form.patch(tint, columns2, 1, (u, v3) => {
+  const strip2 = (form, tint, from, to, turns, lift2, columns2, shade = 1) => form.patch(tint, columns2, 1, (u, v4) => {
     const turn3 = turns[0] + (turns[1] - turns[0]) * u;
-    return [...arch(from(turn3) + (to(turn3) - from(turn3)) * v3, turn3, lift2), shade];
+    return [...arch(from(turn3) + (to(turn3) - from(turn3)) * v4, turn3, lift2), shade];
   });
   const mm = (millimetres) => millimetres / length;
   function layDetails(form) {
@@ -5113,25 +5113,25 @@ function shoeOn(shape, wear, simple) {
     if (kind === "trainers" && trim2 != null) {
       for (const turn3 of [0, 1]) {
         const way = (w) => turn3 ? 1 - w : w;
-        form.patch(trim2, 2, 1, (u, v3) => {
-          const w = 0.09 + 0.27 * u, s = 0.6 - 0.13 * u + mm(15) * (turn3 ? 0.5 - v3 : v3 - 0.5);
+        form.patch(trim2, 2, 1, (u, v4) => {
+          const w = 0.09 + 0.27 * u, s = 0.6 - 0.13 * u + mm(15) * (turn3 ? 0.5 - v4 : v4 - 0.5);
           return [...arch(Math.max(last.open + 5e-3, s), way(w), 1.6), 0.98];
         });
       }
     }
   }
   function layHeel(form) {
-    const sides = simple ? 5 : 8, drop = simple ? 2 : 4;
-    form.patch(wear.upper, sides, drop, (u, v3) => {
-      const w = v3, angle = -2 * Math.PI * u, seat = insole(0.09);
+    const sides2 = simple ? 5 : 8, drop = simple ? 2 : 4;
+    form.patch(wear.upper, sides2, drop, (u, v4) => {
+      const w = v4, angle = -2 * Math.PI * u, seat = insole(0.09);
       const slim = (1 - w) ** 2.2, wideHalf = 7 + (0.3 * wide - 7) * slim, deep = 7.5 + (0.1 * length - 7.5) * slim, centre = 0.075 + 0.03 * slim;
       const s = centre + deep * Math.cos(angle) / length;
       const up2 = w === 0 ? Math.max(2, insole(Math.max(0, s))) : seat * (1 - w);
-      return [...at(s, middle(0.08) + wideHalf * Math.sin(angle), up2), 0.95 - 0.15 * w];
+      return [...at(s, middle2(0.08) + wideHalf * Math.sin(angle), up2), 0.95 - 0.15 * w];
     });
-    form.patch(wear.sole, sides, 1, (u, v3) => {
+    form.patch(wear.sole, sides2, 1, (u, v4) => {
       const a = -2 * Math.PI * u;
-      return [...at(0.075 + v3 * 7.5 * Math.cos(a) / length, middle(0.08) + v3 * 7 * Math.sin(a), 0), 0.65];
+      return [...at(0.075 + v4 * 7.5 * Math.cos(a) / length, middle2(0.08) + v4 * 7 * Math.sin(a), 0), 0.65];
     });
   }
   function place2(position, i, k, run2, side, up2) {
@@ -5149,14 +5149,14 @@ function shoeOn(shape, wear, simple) {
         return;
       }
       const [share2, side, up2] = shape.points[k], base = insole(shareOf(share2)), over = up2 - base, s = Math.min(0.97, Math.max(0.03, shareOf(share2) - leaning(shareOf(share2), over)));
-      const from = side - middle(s), way = Math.sign(from) || 1;
+      const from = side - middle2(s), way = Math.sign(from) || 1;
       const reach3 = Math.max(4, half(s > WAIST && over < read(last.topline, s) - 8 ? WAIST : s, way) - clear);
       const vamp = smoothstep2(s, last.open - 0.12, last.open), held = Math.max(vamp, 1 - smoothstep2(over, read(last.topline, s) + 5, read(last.topline, s) + 28));
       const inside2 = way * Math.min(Math.abs(from), reach3), bow = Math.sqrt(Math.max(0, 1 - (inside2 / (reach3 + clear)) ** 2));
       const under2 = base + Math.max(3, read(last.crest, Math.max(last.open, s)) * bow - clear);
-      const to = middle(s) + from + (inside2 - from) * held, high = up2 + Math.min(0, under2 - up2) * vamp;
-      const ahead2 = Math.max(0, 0.04 - (shareOf(share2) - leaning(shareOf(share2), over))) * length * held;
-      const run2 = shape.heel + share2 * (shape.toe - shape.heel) + ahead2;
+      const to = middle2(s) + from + (inside2 - from) * held, high = up2 + Math.min(0, under2 - up2) * vamp;
+      const ahead3 = Math.max(0, 0.04 - (shareOf(share2) - leaning(shareOf(share2), over))) * length * held;
+      const run2 = shape.heel + share2 * (shape.toe - shape.heel) + ahead3;
       place2(position, i, k, run2, to, Math.max(high, soleTop(s) - 1));
     });
   }
@@ -5182,9 +5182,9 @@ function boot(ankle, knee, shin) {
   const centre = (k, h) => ankle[k] + h * (knee[k] - ankle[k]) / (knee[1] - ankle[1]);
   function draw(form, tint, rim, simple) {
     const profile = simple ? [shaft[0], shaft[3], shaft[5], shaft[7], shaft[9]] : shaft;
-    form.patch(tint, rim.length, profile.length, (u, v3) => {
-      if (!v3) return rim[Math.round(u * rim.length) % rim.length];
-      const [h, r, shade] = profile[Math.round(v3 * profile.length) - 1], a = -2 * Math.PI * u;
+    form.patch(tint, rim.length, profile.length, (u, v4) => {
+      if (!v4) return rim[Math.round(u * rim.length) % rim.length];
+      const [h, r, shade] = profile[Math.round(v4 * profile.length) - 1], a = -2 * Math.PI * u;
       return [centre(0, h) + r * Math.sin(a), ankle[1] + h, centre(2, h) - 1.06 * r * Math.cos(a), shade];
     });
   }
@@ -5203,17 +5203,17 @@ function boot(ankle, knee, shin) {
   }
   return { draw, tuck, shin, ankle };
 }
-function straps(form, tint, simple, shape, points, first, index, scale, ankle) {
+function straps(form, tint, simple, shape, points2, first, index, scale, ankle) {
   const local = (i) => {
-    const x = points[3 * i] * scale - shape.middle[0], z = points[3 * i + 2] * scale - shape.middle[1];
-    return [x * shape.across[0] + z * shape.across[1], points[3 * i + 1] * scale, x * shape.along[0] + z * shape.along[1]];
+    const x = points2[3 * i] * scale - shape.middle[0], z = points2[3 * i + 2] * scale - shape.middle[1];
+    return [x * shape.across[0] + z * shape.across[1], points2[3 * i + 1] * scale, x * shape.along[0] + z * shape.along[1]];
   };
-  const foot = [];
-  for (const i of shape.ids) foot[i] = local(i + first);
+  const foot2 = [];
+  for (const i of shape.ids) foot2[i] = local(i + first);
   function section2(axis, d) {
     const slice = [];
     for (let i = 0; i < index.length; i += 3) for (let j = 0; j < 3; j++) {
-      const a = foot[index[i + j] - first], b = foot[index[i + (j + 1) % 3] - first];
+      const a = foot2[index[i + j] - first], b = foot2[index[i + (j + 1) % 3] - first];
       if (!a || a[axis] > d || b[axis] <= d) continue;
       const t = (d - a[axis]) / (b[axis] - a[axis]);
       slice.push([a[0] + t * (b[0] - a[0]), a[3 - axis] + t * (b[3 - axis] - a[3 - axis])]);
@@ -5226,7 +5226,7 @@ function straps(form, tint, simple, shape, points, first, index, scale, ankle) {
       const d = centre + offset, slice = section2(around ? 1 : 2, d);
       const lines = Array.from({ length: n }, (_, j) => {
         const a = (around ? -j : j) * step2, x = Math.cos(a), y = Math.sin(a);
-        return [x, y, Math.max(...slice.map(([u, v3]) => x * u + y * v3))];
+        return [x, y, Math.max(...slice.map(([u, v4]) => x * u + y * v4))];
       });
       return (i, lift2) => {
         const [a, b, c] = lines[(i + n - 1) % n], [e, f, g] = lines[i % n];
@@ -5242,8 +5242,8 @@ function straps(form, tint, simple, shape, points, first, index, scale, ankle) {
       };
     });
     const profile = [[0, 2, 0.6], [0, 5.5, 1], [1, 5.5, 1], [1, 2, 0.6], [0, 2, 0.6]];
-    form.patch(tint, n, 4, (u, v3) => {
-      const [edge2, lift2, shade] = profile[4 * v3];
+    form.patch(tint, n, 4, (u, v4) => {
+      const [edge2, lift2, shade] = profile[4 * v4];
       return [...cut3[edge2](Math.round(u * n), lift2), shade];
     });
   }
@@ -5259,18 +5259,18 @@ var finishes = {
   sandals: { sole: 11111784, roughness: 0.48 }
 };
 var shoeStyles = ["classic", ...Object.keys(finishes)];
-function* fitShoes(o, upper, points, parts, scale, joints2, number, spent, lastScale = 1) {
+function* fitShoes(o, upper, points2, parts, scale, joints2, number, spent, lastScale = 1) {
   const mm = 1e3 / lastScale;
   scale /= lastScale;
   const { first, count, index } = parts.find((p) => p.name === "feet");
-  const s = { count, position: Float32Array.from(points.subarray(3 * first, 3 * (first + count)), (v3) => v3 * scale) };
+  const s = { count, position: Float32Array.from(points2.subarray(3 * first, 3 * (first + count)), (v4) => v4 * scale) };
   const shapes = readFeet(s);
-  const sides = ["left", "right"], ankles = sides.map((side) => joints2[number(side + "Foot")].map((v3) => v3 * mm));
+  const sides2 = ["left", "right"], ankles = sides2.map((side) => joints2[number(side + "Foot")].map((v4) => v4 * mm));
   const wear = { kind: o.shoeStyle, upper, lastScale, ...finishes[o.shoeStyle] }, simple = o.shoeDetail === "low";
   const sandals = wear.kind === "sandals";
-  const boots = wear.kind === "boots" && sides.map((side, f) => {
+  const boots = wear.kind === "boots" && sides2.map((side, f) => {
     const shin = number(side + "LowerLeg");
-    return boot(ankles[f], joints2[shin].map((v3) => v3 * mm), shin);
+    return boot(ankles[f], joints2[shin].map((v4) => v4 * mm), shin);
   });
   const rise2 = wear.kind === "heels" ? o.heelRise : 0;
   if (spent()) yield;
@@ -5281,7 +5281,7 @@ function* fitShoes(o, upper, points, parts, scale, joints2, number, spent, lastS
   const lift2 = (y) => y + rise2 * (1 - smoothstep2(y, 0.15 * scale, 0.42 * scale));
   if (rise2) {
     const legs2 = parts.find((p) => p.name === "legs" || p.name === "trousers");
-    for (let i = legs2.first; i < legs2.first + legs2.count; i++) points[3 * i + 1] = lift2(points[3 * i + 1] * scale) / scale;
+    for (let i = legs2.first; i < legs2.first + legs2.count; i++) points2[3 * i + 1] = lift2(points2[3 * i + 1] * scale) / scale;
   }
   for (const [f, shape] of shapes.entries()) {
     const shoe = shoeOn(shape, wear, simple);
@@ -5297,15 +5297,15 @@ function* fitShoes(o, upper, points, parts, scale, joints2, number, spent, lastS
     shoe.tuckFoot(s.position);
     shape.ids.forEach((i, k) => {
       if (!sandals && shoe.hides(shape.points[k])) hidden.add(i + first);
-      const j = 3 * (i + first), y = points[j + 1] * scale;
+      const j = 3 * (i + first), y = points2[j + 1] * scale;
       const keep = smoothstep2(y / scale, 0.065, 0.102);
       for (let a = 0; a < 3; a++) {
-        const above = a === 1 ? lift2(y) : points[j + a] * scale;
-        points[j + a] = ((1 - keep) * s.position[3 * i + a] + keep * above) / scale;
+        const above = a === 1 ? lift2(y) : points2[j + a] * scale;
+        points2[j + a] = ((1 - keep) * s.position[3 * i + a] + keep * above) / scale;
       }
     });
-    if (sandals) straps(shoes, upper, simple, shape, points, first, index, scale * 1e3, ankles[f]);
-    const side = sides[f], ankle = joints2[number(side + "Foot")], toes = joints2[number(side + "Toes")];
+    if (sandals) straps(shoes, upper, simple, shape, points2, first, index, scale * 1e3, ankles[f]);
+    const side = sides2[f], ankle = joints2[number(side + "Foot")], toes = joints2[number(side + "Toes")];
     ankle[1] += rise2;
     const ball2 = shape.raised?.ball ?? shape.heel + BALL * (shape.toe - shape.heel);
     const forward = ball2 - (ankles[f][0] - shape.middle[0]) * shape.along[0] - (ankles[f][2] - shape.middle[1]) * shape.along[1];
@@ -5315,7 +5315,7 @@ function* fitShoes(o, upper, points, parts, scale, joints2, number, spent, lastS
   const visible = [];
   for (let i = 0; i < index.length; i += 3) {
     const tri = [index[i], index[i + 1], index[i + 2]];
-    if (!tri.every((v3) => hidden.has(v3))) visible.push(...tri);
+    if (!tri.every((v4) => hidden.has(v4))) visible.push(...tri);
   }
   function weights(x, height, z) {
     const f = Number(x < 0), shape = shapes[f];
@@ -5324,23 +5324,23 @@ function* fitShoes(o, upper, points, parts, scale, joints2, number, spent, lastS
     if (sandals) {
       const shin = MathUtils2.clamp((height - 45) / 85, 0, 1);
       const w = Math.round(210 * shin * (1 - smoothstep2(along3, 0.48, 0.55)));
-      if (w) return [[number(sides[f] + "LowerLeg"), number(sides[f] + "Foot"), 0, 0], [w, 255 - w, 0, 0]];
+      if (w) return [[number(sides2[f] + "LowerLeg"), number(sides2[f] + "Foot"), 0, 0], [w, 255 - w, 0, 0]];
     }
     if (boots) {
       const { shin, ankle } = boots[f];
       const w = Math.round(255 * smoothstep2(height - ankle[1], 25, 82));
-      if (w) return [[shin, w === 255 ? 0 : number(sides[f] + "Foot"), 0, 0], [w, 255 - w, 0, 0]];
+      if (w) return [[shin, w === 255 ? 0 : number(sides2[f] + "Foot"), 0, 0], [w, 255 - w, 0, 0]];
     }
     const toe = Math.round(255 * smoothstep2(along3, 0.62, 0.82));
-    const foot = number(sides[f] + "Foot"), toes = number(sides[f] + "Toes");
-    return [[toe === 255 ? 0 : foot, toe ? toes : 0, 0, 0], [255 - toe, toe, 0, 0]];
+    const foot2 = number(sides2[f] + "Foot"), toes = number(sides2[f] + "Toes");
+    return [[toe === 255 ? 0 : foot2, toe ? toes : 0, 0, 0], [255 - toe, toe, 0, 0]];
   }
   const bind = (position, i, by) => weights(position[3 * i] * by, position[3 * i + 1] * by, position[3 * i + 2] * by);
   const legs = sandals && parts.find((p) => p.name === "legs");
   let join = 0.113;
-  if (legs) for (let i = legs.first; i < legs.first + legs.count; i++) join = Math.min(join, points[3 * i + 1] * scale);
+  if (legs) for (let i = legs.first; i < legs.first + legs.count; i++) join = Math.min(join, points2[3 * i + 1] * scale);
   function instep(i) {
-    if (sandals && points[3 * i + 1] * scale < join) return bind(points, i, scale * 1e3);
+    if (sandals && points2[3 * i + 1] * scale < join) return bind(points2, i, scale * 1e3);
   }
   function* draw(mesh) {
     for (const [name, form, material2, roughness] of [["Shoes", shoes, wear.kind, wear.roughness], ["Soles", soles, "rubber", 0.8]]) {
@@ -5419,10 +5419,20 @@ function poser(bones) {
   };
   return { bones, rest, place: place2, facing, face: face2, turn: turn3, bend: bend2, aim, move, reach: reach3 };
 }
+function neutral(bones) {
+  const copy = /* @__PURE__ */ new Map();
+  for (const bone of bones) {
+    const joint = bone.clone(false);
+    joint.quaternion.identity();
+    copy.set(joint.name, joint);
+    if (bone.parent.isBone) copy.get(bone.parent.name).add(joint);
+  }
+  return poser(copy);
+}
 function placeFoot(p, side, ankle, { heading, pitch = 0, knee }) {
-  const ahead2 = v2(Math.sin(heading), 0, Math.cos(heading));
-  p.reach(side + "UpperLeg", side + "LowerLeg", side + "Foot", ankle, knee ?? ahead2);
-  p.face(side + "Foot", new Quaternion3().setFromAxisAngle(v2(ahead2.z, 0, -ahead2.x), -pitch));
+  const ahead3 = v2(Math.sin(heading), 0, Math.cos(heading));
+  p.reach(side + "UpperLeg", side + "LowerLeg", side + "Foot", ankle, knee ?? ahead3);
+  p.face(side + "Foot", new Quaternion3().setFromAxisAngle(v2(ahead3.z, 0, -ahead3.x), -pitch));
 }
 var headingOf = ({ rest }, side) => {
   const d = rest.get(side + "Toes").clone().sub(rest.get(side + "Foot"));
@@ -5438,19 +5448,19 @@ var basis = (along3, across2) => new Matrix43().makeBasis(along3, across2, along
 function layHand(p, side, along3, across2) {
   const own = handFrame(p, side), to = across2.clone().addScaledVector(along3, -across2.dot(along3)).normalize();
   const wanted = new Quaternion3().setFromRotationMatrix(basis(along3.clone().normalize(), to).multiply(basis(own.along, own.across).transpose()));
-  const arm = side + "LowerArm", hand = side + "Hand", way = p.place(hand).sub(p.place(arm)).normalize();
+  const arm = side + "LowerArm", hand2 = side + "Hand", way = p.place(hand2).sub(p.place(arm)).normalize();
   const twist = wanted.clone().multiply(p.facing(arm).invert());
   if (twist.w < 0) twist.set(-twist.x, -twist.y, -twist.z, -twist.w);
   p.turn(arm, new Quaternion3().setFromAxisAngle(way, Math.atan2(v2(twist.x, twist.y, twist.z).dot(way), twist.w)));
-  p.face(hand, wanted);
+  p.face(hand2, wanted);
 }
 function* closeHandSteps(p, side, radius, size, skin, spent = never) {
   const own = handFrame(p, side), turned = p.facing(side + "Hand"), [along3, axis, palm] = [own.along, own.across, own.palm].map((d) => d.clone().applyQuaternion(turned));
-  const knuckle = p.place(side + "MiddleProximal"), thumb2 = ["Metacarpal", "Proximal", "Distal"].map((part) => side + "Thumb" + part);
-  const fingers2 = digits.map((digit) => limb.map((part) => side + digit + part)), rooms = new Map([...fingers2, thumb2].map((names) => [names, 8e-3 * size]));
-  let deep = 0.012 * size, middle;
-  const flat = (q) => {
-    const d = q.clone().sub(middle);
+  const knuckle = p.place(side + "MiddleProximal"), thumb3 = ["Metacarpal", "Proximal", "Distal"].map((part) => side + "Thumb" + part);
+  const fingers3 = digits.map((digit) => limb.map((part) => side + digit + part)), rooms = new Map([...fingers3, thumb3].map((names) => [names, 8e-3 * size]));
+  let deep = 0.012 * size, middle2;
+  const flat = (q2) => {
+    const d = q2.clone().sub(middle2);
     return [d.dot(along3), d.dot(palm), d.dot(axis)];
   };
   const wrap = (names, way, level) => {
@@ -5474,31 +5484,31 @@ function* closeHandSteps(p, side, radius, size, skin, spent = never) {
   let lo = 0, hi = 0.03 * size;
   for (let pass = 0; pass < 13; pass++) {
     if (spent()) yield;
-    middle = knuckle.clone().addScaledVector(palm, radius + deep).addScaledVector(along3, -Math.min(0.012 * size, radius * 0.6));
-    if (pass <= 5) for (const names of fingers2) wrap(names, -1, (z) => z);
+    middle2 = knuckle.clone().addScaledVector(palm, radius + deep).addScaledVector(along3, -Math.min(0.012 * size, radius * 0.6));
+    if (pass <= 5) for (const names of fingers3) wrap(names, -1, (z) => z);
     const index = flat(p.place(side + "IndexProximal"))[2];
-    wrap(thumb2, 1, () => index * 0.9);
+    wrap(thumb3, 1, () => index * 0.9);
     if (pass === 12) break;
-    const gaps = new Map(skin().map(([name, points]) => [name, Math.min(...points.map((q) => {
-      const [x, y, z] = flat(v2(...q));
+    const gaps = new Map(skin().map(([name, points2]) => [name, Math.min(...points2.map((q2) => {
+      const [x, y, z] = flat(v2(...q2));
       return Math.abs(z) < 0.08 * size ? Math.hypot(x, y) - radius : Infinity;
     })) + 5e-4]));
     const least2 = (names) => Math.min(...names.map((name) => gaps.get(name) ?? Infinity));
-    const room2 = rooms.get(thumb2), gap = least2(thumb2.slice(1));
+    const room2 = rooms.get(thumb3), gap = least2(thumb3.slice(1));
     if (pass >= 5) {
       if (Math.abs(gap) < 25e-5) break;
       if (gap < 0) lo = room2;
       else hi = room2;
-      rooms.set(thumb2, (lo + hi) / 2);
+      rooms.set(thumb3, (lo + hi) / 2);
     } else {
-      for (const names of fingers2) rooms.set(names, clamp4(rooms.get(names) - 0.8 * least2(names), 1e-3, 0.03 * size));
-      deep = clamp4(deep - 0.8 * least2([side + "Hand", thumb2[0]]), 2e-3, 0.04 * size);
+      for (const names of fingers3) rooms.set(names, clamp4(rooms.get(names) - 0.8 * least2(names), 1e-3, 0.03 * size));
+      deep = clamp4(deep - 0.8 * least2([side + "Hand", thumb3[0]]), 2e-3, 0.04 * size);
     }
   }
   const grip = new Object3D();
   grip.name = side + "Grip";
   grip.quaternion.setFromUnitVectors(v2(0, 1, 0), axis);
-  grip.position.copy(middle);
+  grip.position.copy(middle2);
   return grip;
 }
 function liftHand(p, side, size, separation = 0) {
@@ -5539,10 +5549,10 @@ function layLeg(p, side, thigh, shin) {
 }
 function* crossLeg(p, size, side, where, between, spread2) {
   const s = side === "left" ? 1 : -1, under2 = s > 0 ? "right" : "left", length = (a, b) => p.rest.get(side + a).distanceTo(p.rest.get(side + b));
-  const thigh = length("UpperLeg", "LowerLeg"), hip = p.place(side + "UpperLeg"), knee = p.place(under2 + "LowerLeg"), foot = p.place(under2 + "Foot");
+  const thigh = length("UpperLeg", "LowerLeg"), hip = p.place(side + "UpperLeg"), knee = p.place(under2 + "LowerLeg"), foot2 = p.place(under2 + "Foot");
   if (where === "ankle") {
-    const step2 = yield* least(0.05 * size, 0.4 * size, function* (ahead2) {
-      const at = v2(foot.x - s * 0.12 * size, foot.y, foot.z + ahead2);
+    const step2 = yield* least(0.05 * size, 0.4 * size, function* (ahead3) {
+      const at = v2(foot2.x - s * 0.12 * size, foot2.y, foot2.z + ahead3);
       placeFoot(p, side, at, { heading: -s * 0.1, knee: v2(s * (spread2 + (between.skirted ? 0.05 : 0.25)), 1, 1) });
       return p.place(side + "Foot").distanceTo(at) < 2e-3 && (yield* between.gap(1.1)) > 15e-4 - between.slack && (yield* between.gap(0.35)) > -0.012 - between.slack && between.feet() > 1e-3;
     }, 2, 7);
@@ -5565,7 +5575,7 @@ function* crossLeg(p, size, side, where, between, spread2) {
   })) !== null) return "";
   return "The upper leg does not hang clear of the other here. Raise the seat";
 }
-function* layPalm(p, side, size, { height, gap: measure, place: place2, thumb: thumb2, flat, fresh = flat, roll: roll3 = 0, inner = v2(side === "left" ? -1 : 1, 0, 0) }, spent) {
+function* layPalm(p, side, size, { height, gap: measure, place: place2, thumb: thumb3, flat, fresh = flat, roll: roll3 = 0, inner = v2(side === "left" ? -1 : 1, 0, 0) }, spent) {
   const s = side === "left" ? 1 : -1;
   const bends = new Map(digits.flatMap((digit) => limb.map((part, i) => [side + digit + part, (flat ? [0.4, 0.36, 0.2] : [0.12, 0.3, 0.16])[i]])));
   let lift2 = 0, ball2 = 0;
@@ -5576,7 +5586,7 @@ function* layPalm(p, side, size, { height, gap: measure, place: place2, thumb: t
     const across2 = handFrame(p, side).across.applyQuaternion(p.facing(side + "Hand")).toArray();
     for (const [name, by] of bends) p.bend(name, across2, s * by);
     if (fresh) p.bend(side + "ThumbMetacarpal", along3.toArray(), -s * ball2);
-    if (thumb2) p.bend(side + "ThumbProximal", along3.toArray(), -s * lift2);
+    if (thumb3) p.bend(side + "ThumbProximal", along3.toArray(), -s * lift2);
   };
   const depth = (gap) => -Math.min(0, ...gap.values());
   let best;
@@ -5589,10 +5599,10 @@ function* layPalm(p, side, size, { height, gap: measure, place: place2, thumb: t
     const palm = Math.min(gap.get(side + "Hand"), fresh ? Infinity : gap.get(side + "ThumbMetacarpal"));
     height -= 0.7 * palm;
     if (fresh) ball2 = clamp4(ball2 - 0.25 * (Math.min(gap.get(side + "ThumbMetacarpal"), flat ? Infinity : gap.get(side + "ThumbProximal")) - 1e-3) / (0.05 * size), 0, 0.8);
-    if (thumb2) lift2 = clamp4(lift2 - (fresh ? 0.2 : 0.5) * (gap.get(side + "ThumbDistal") - 1e-3) / (0.05 * size), fresh ? -0.6 : 0, 0.9);
+    if (thumb3) lift2 = clamp4(lift2 - (fresh ? 0.2 : 0.5) * (gap.get(side + "ThumbDistal") - 1e-3) / (0.05 * size), fresh ? -0.6 : 0, 0.9);
     for (const digit of digits) (flat ? limb.slice(0, 1) : limb).forEach((part, i) => {
-      const name = side + digit + part, ahead2 = Math.min(...limb.slice(i).map((part2) => gap.get(side + digit + part2)));
-      bends.set(name, clamp4(bends.get(name) - 0.5 * clamp4((ahead2 < 0 || flat ? ahead2 : gap.get(name) - 1e-3) / (0.045 * size), -0.5, 0.4), fresh && !flat ? -0.3 : -0.15, flat ? 1.1 : 0.8));
+      const name = side + digit + part, ahead3 = Math.min(...limb.slice(i).map((part2) => gap.get(side + digit + part2)));
+      bends.set(name, clamp4(bends.get(name) - 0.5 * clamp4((ahead3 < 0 || flat ? ahead3 : gap.get(name) - 1e-3) / (0.045 * size), -0.5, 0.4), fresh && !flat ? -0.3 : -0.15, flat ? 1.1 : 0.8));
     });
   }
   const left = depth(yield* measure());
@@ -5616,14 +5626,14 @@ function wristOn(p, side, size, { top, edge: edge2, turn: turn3, straight = 0.94
     const far = shoulder2.z + Math.sqrt(Math.max(0, level - (x - shoulder2.x) ** 2));
     return { shoulder: shoulder2, wrist: v2(x, 0, Math.max(near2, Math.min(far, shoulder2.z + 0.2 * size))), fits: far >= near2 };
   }
-  const ahead2 = v2(Math.sin(turn3), 0, Math.cos(turn3)), wrist = v2(x, 0, shoulder2.z + 0.2 * size), over = near2 - wrist.dot(ahead2);
-  if (over > 0) wrist.addScaledVector(ahead2, over);
-  const off = wrist.clone().sub(shoulder2).setY(0), beside = off.clone().addScaledVector(ahead2, -off.dot(ahead2)), room2 = Math.sqrt(Math.max(0, level - off.dot(ahead2) ** 2));
-  if (beside.length() > 0.6 * room2) wrist.addScaledVector(beside, 0.6 * room2 / beside.length() - 1);
-  return { shoulder: shoulder2, wrist, fits: level > off.dot(ahead2) ** 2 };
+  const ahead3 = v2(Math.sin(turn3), 0, Math.cos(turn3)), wrist = v2(x, 0, shoulder2.z + 0.2 * size), over = near2 - wrist.dot(ahead3);
+  if (over > 0) wrist.addScaledVector(ahead3, over);
+  const off2 = wrist.clone().sub(shoulder2).setY(0), beside2 = off2.clone().addScaledVector(ahead3, -off2.dot(ahead3)), room2 = Math.sqrt(Math.max(0, level - off2.dot(ahead3) ** 2));
+  if (beside2.length() > 0.6 * room2) wrist.addScaledVector(beside2, 0.6 * room2 / beside2.length() - 1);
+  return { shoulder: shoulder2, wrist, fits: level > off2.dot(ahead3) ** 2 };
 }
-function leanTo(p, sides, size, board) {
-  const across2 = [Math.cos(board.turn), 0, -Math.sin(board.turn)], fits = () => sides.every((side) => wristOn(p, side, size, board).fits);
+function leanTo(p, sides2, size, board) {
+  const across2 = [Math.cos(board.turn), 0, -Math.sin(board.turn)], fits = () => sides2.every((side) => wristOn(p, side, size, board).fits);
   if (!fits()) board.straight = 0.985;
   for (let lean = 0; lean < 0.52 && !fits(); lean += 0.02) {
     for (const [name, by] of [["spine", 0.15], ["chest", 0.45], ["upperChest", 0.4], ["neck", -0.25], ["head", -0.45]]) p.bend(name, across2, 0.02 * by);
@@ -5654,7 +5664,7 @@ function* restHand(p, side, size, board, gap, spent) {
   yield* layPalm(p, side, size, { height, gap, place: place2, thumb: true, flat: true, inner }, spent);
 }
 function* sitSteps(p, seat, size, { under: under2, over, gaps, hands, knees, rested, plan: plan2 = {} }, spent = never) {
-  const sides = ["left", "right"], ankle = p.rest.get("leftFoot").y, start = p.place("hips");
+  const sides2 = ["left", "right"], ankle = p.rest.get("leftFoot").y, start = p.place("hips");
   const { crossing, between, ring, board, rest = [] } = plan2, raise = { left: 0, right: 0 };
   p.bend("hips", [1, 0, 0], -0.16);
   for (const [name, by] of [["spine", 0.05], ["chest", 0.06], ["upperChest", 0.05], ["neck", 0.02]]) p.bend(name, [1, 0, 0], by);
@@ -5662,28 +5672,28 @@ function* sitSteps(p, seat, size, { under: under2, over, gaps, hands, knees, res
     const s = side === "left" ? 1 : -1, hip = p.place(side + "UpperLeg"), at = (name) => p.rest.get(side + name);
     const thigh = at("UpperLeg").distanceTo(at("LowerLeg")), shin = at("LowerLeg").distanceTo(at("Foot")), low = where === "ankle";
     const rise2 = clamp4(ankle + shin * 0.995 - hip.y, -0.12 * thigh, 0.6 * thigh), out = Math.sqrt(thigh * thigh - rise2 * rise2);
-    const foot = v2(s * (low ? -0.02 : 0.05) * size, Math.max(ankle, hip.y + rise2 - shin * 0.999 - (low ? 0.025 * size : 0)), Math.max(hip.z + out + (low ? -0.16 : -0.05) * size, plan2.front + (0.055 + tuck) * size));
-    placeFoot(p, side, foot, { heading: s * (low ? -0.08 : 0.1), knee: v2(s * (low ? spread2 : -0.2), 1, 1) });
+    const foot2 = v2(s * (low ? -0.02 : 0.05) * size, Math.max(ankle, hip.y + rise2 - shin * 0.999 - (low ? 0.025 * size : 0)), Math.max(hip.z + out + (low ? -0.16 : -0.05) * size, plan2.front + (0.055 + tuck) * size));
+    placeFoot(p, side, foot2, { heading: s * (low ? -0.08 : 0.1), knee: v2(s * (low ? spread2 : -0.2), 1, 1) });
   };
   let tip = 0, tuck = 0;
   const hook = (side, spread2) => {
     const s = side === "left" ? 1 : -1, at = (name) => p.rest.get(side + name), hip = p.place(side + "UpperLeg");
     const thigh = at("UpperLeg").distanceTo(at("LowerLeg")), shin = at("LowerLeg").distanceTo(at("Foot")), heading = s * 0.1;
-    const on = (0.3 + (tip && 0.55)) * Math.hypot(at("Toes").x - at("Foot").x, at("Toes").z - at("Foot").z), ahead2 = on * Math.cos(tip) - ankle * Math.sin(tip), x = s * 0.55 * ring.radius, z = ring.z + ring.radius * Math.sqrt(1 - 0.55 ** 2);
-    const knee = v2(crossing ? -s * 0.2 : (knees === void 0 ? s * 0.1 : s * Math.max(knees, 0.06 * size) - hip.x) + s * spread2, 1, 1), foot = v2(x - ahead2 * Math.sin(heading), ring.y + ring.tube + ankle * Math.cos(tip) + on * Math.sin(tip) + raise[side], z - ahead2 * Math.cos(heading));
-    placeFoot(p, side, foot, { heading, pitch: -tip, knee });
+    const on = (0.3 + (tip && 0.55)) * Math.hypot(at("Toes").x - at("Foot").x, at("Toes").z - at("Foot").z), ahead3 = on * Math.cos(tip) - ankle * Math.sin(tip), x = s * 0.55 * ring.radius, z = ring.z + ring.radius * Math.sqrt(1 - 0.55 ** 2);
+    const knee = v2(crossing ? -s * 0.2 : (knees === void 0 ? s * 0.1 : s * Math.max(knees, 0.06 * size) - hip.x) + s * spread2, 1, 1), foot2 = v2(x - ahead3 * Math.sin(heading), ring.y + ring.tube + ankle * Math.cos(tip) + on * Math.sin(tip) + raise[side], z - ahead3 * Math.cos(heading));
+    placeFoot(p, side, foot2, { heading, pitch: -tip, knee });
     const rise2 = (p.place(side + "LowerLeg").y - hip.y) / thigh;
-    if (foot.distanceTo(hip) > 0.999 * (thigh + shin) || rise2 < -0.65) return short(ring, seat);
+    if (foot2.distanceTo(hip) > 0.999 * (thigh + shin) || rise2 < -0.65) return short(ring, seat);
     if (rise2 > 0.5) return `A ring at ${ring.y} m lifts the knees too high over a seat at ${seat} m. Lower the ring or raise the seat`;
     const lift2 = ring.lift(side);
     raise[side] += lift2;
-    foot.y += lift2;
-    placeFoot(p, side, foot, { heading, pitch: -tip, knee });
+    foot2.y += lift2;
+    placeFoot(p, side, foot2, { heading, pitch: -tip, knee });
   };
   const legs = function* (planned) {
     if (spent()) yield;
     if (planned) {
-      const planted = crossing ? sides.filter((side) => side !== crossing[0]) : sides;
+      const planted = crossing ? sides2.filter((side) => side !== crossing[0]) : sides2;
       const spreads = !crossing ? [0, 0.15, 0.3, 0.5, 0.8, 1.2] : crossing[1] !== "ankle" ? [0] : knees === void 0 ? [0.35, 0.6, 0.9, 1.3, 1.8] : [0, 0.1, 0.2, 0.35, 0.6, 0.9, 1.3, 1.8], last = spreads.at(-1);
       for (const spread2 of spreads) {
         if (spent()) yield;
@@ -5692,13 +5702,13 @@ function* sitSteps(p, seat, size, { under: under2, over, gaps, hands, knees, res
         if (!wrong || spread2 === last) return wrong;
       }
     }
-    for (const side of sides) {
+    for (const side of sides2) {
       const s = side === "left" ? 1 : -1, hip = p.place(side + "UpperLeg"), at = (name) => p.rest.get(side + name);
       const thigh = at("UpperLeg").distanceTo(at("LowerLeg")), shin = at("LowerLeg").distanceTo(at("Foot"));
       const rise2 = clamp4(ankle + shin * 0.995 - hip.y, -0.12 * thigh, 0.6 * thigh), out = Math.sqrt(thigh * thigh - rise2 * rise2), x = hip.x + s * 0.03 * size;
       const skirted = knees !== void 0, stance = skirted ? s * Math.max(knees, 0.055 * size) : x + s * 0.01 * size;
-      const foot = v2(stance, Math.max(ankle, hip.y + rise2 - shin * 0.999), hip.z + out + 0.015 * size);
-      placeFoot(p, side, foot, { heading: s * (skirted ? 0.05 : 0.12), knee: skirted ? v2(s * knees - hip.x, rise2, out) : v2(s * 0.1, 1, 1) });
+      const foot2 = v2(stance, Math.max(ankle, hip.y + rise2 - shin * 0.999), hip.z + out + 0.015 * size);
+      placeFoot(p, side, foot2, { heading: s * (skirted ? 0.05 : 0.12), knee: skirted ? v2(s * knees - hip.x, rise2, out) : v2(s * 0.1, 1, 1) });
     }
   };
   yield* legs();
@@ -5710,10 +5720,10 @@ function* sitSteps(p, seat, size, { under: under2, over, gaps, hands, knees, res
   if (crossing || ring) {
     const at = p.place("hips");
     let wrong;
-    for (const [down, ahead2, out = 0] of ring ? [[0, 0], [0.3, 0], [0.6, 0], [0.6, 0.04], [0.75, 0.08], [0.75, 0.12], [0.75, 0.14]] : [[0, 0], [0, 0, 0.03], [0, 0.04, 0.03], [0, 0.08, 0.03], [0, 0.04, 0.06], [0, 0.08, 0.06]]) {
-      tip = down;
+    for (const [down2, ahead3, out = 0] of ring ? [[0, 0], [0.3, 0], [0.6, 0], [0.6, 0.04], [0.75, 0.08], [0.75, 0.12], [0.75, 0.14]] : [[0, 0], [0, 0, 0.03], [0, 0.04, 0.03], [0, 0.08, 0.03], [0, 0.04, 0.06], [0, 0.08, 0.06]]) {
+      tip = down2;
       tuck = out;
-      p.move(0, at.y - p.place("hips").y, at.z + ahead2 - p.place("hips").z);
+      p.move(0, at.y - p.place("hips").y, at.z + ahead3 - p.place("hips").z);
       raise.left = raise.right = 0;
       wrong = yield* legs(true);
       for (let i = 0; i < 3; i++) {
@@ -5739,8 +5749,8 @@ function* sitSteps(p, seat, size, { under: under2, over, gaps, hands, knees, res
       const way = knee.clone().sub(hip).normalize(), along3 = v2(way.x - s * (knees === void 0 ? 0.22 : 0.1), 0, way.z).normalize(), wrist = on.clone();
       if (turn3) along3.lerp(v2(-s, 0, 0.3), turn3).normalize();
       const top = (t) => {
-        const q = on.clone().addScaledVector(along3, t);
-        return over(q.x, q.z);
+        const q2 = on.clone().addScaledVector(along3, t);
+        return over(q2.x, q2.z);
       };
       if (knees !== void 0) {
         on.x += s * 0.018 * size;
@@ -5748,17 +5758,17 @@ function* sitSteps(p, seat, size, { under: under2, over, gaps, hands, knees, res
       }
       const elbow = v2(s * 0.7, -0.6, -1);
       const settle = function* (lay2) {
-        const own = elbow.clone(), tries = [0, 0.5, 1].flatMap((out) => [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4].map((by) => [by, out])), free = [];
+        const own = elbow.clone(), tries2 = [0, 0.5, 1].flatMap((out) => [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4].map((by) => [by, out])), free = [];
         const place2 = ([by, out]) => {
           elbow.copy(own).add(v2(0, 0.5 * out, 0.8 * out));
           lay2(by);
         };
-        for (const at of tries) {
+        for (const at of tries2) {
           place2(at);
           free.push(yield* between.arm(side));
           if (free.at(-1) >= 4e-3) return;
         }
-        place2(tries[free.indexOf(Math.max(...free))]);
+        place2(tries2[free.indexOf(Math.max(...free))]);
       };
       const folded = crossing?.[1] === "knee";
       if (folded) {
@@ -5792,11 +5802,11 @@ function* sitSteps(p, seat, size, { under: under2, over, gaps, hands, knees, res
       const far = top(0.13 * size), slope = clamp4((far - near2) / (0.1 * size), -0.5, 0.5);
       along3.y = slope;
       along3.normalize();
-      const beside = (by) => {
-        const q = on.clone().addScaledVector(along3, 0.09 * size);
-        return over(q.x + s * by * along3.z, q.z - s * by * along3.x);
+      const beside2 = (by) => {
+        const q2 = on.clone().addScaledVector(along3, 0.09 * size);
+        return over(q2.x + s * by * along3.z, q2.z - s * by * along3.x);
       };
-      const roll3 = between ? clamp4((beside(-0.035 * size) - beside(0.035 * size)) / (0.07 * size), -0.7, 0.7) : 0;
+      const roll3 = between ? clamp4((beside2(-0.035 * size) - beside2(0.035 * size)) / (0.07 * size), -0.7, 0.7) : 0;
       let height = near2 - 0.03 * size * slope + 0.026 * size;
       yield* layPalm(p, side, size, { height, gap: (every) => gaps(side, void 0, every), thumb: knees !== void 0 || !!between, fresh: !!between, roll: roll3, place: (height2) => {
         p.reach(side + "UpperArm", side + "LowerArm", side + "Hand", wrist.setY(height2), elbow);
@@ -5841,10 +5851,10 @@ function seatProp(height, ring) {
   ]).translate(0, 0, SEAT.z));
 }
 function surfaceProp({ top, edge: edge2, turn: turn3 }) {
-  const { thick, deep, wide } = BOARD, middle = edge2 + deep / 2;
+  const { thick, deep, wide } = BOARD, middle2 = edge2 + deep / 2;
   return prop("Surface", mergeGeometries([
-    new BoxGeometry(wide, thick, deep).translate(0, top - thick / 2, middle),
-    ...[-1, 1].map((s) => new BoxGeometry(0.03, top - thick, deep - 0.1).translate(s * (wide / 2 - 0.015), (top - thick) / 2, middle))
+    new BoxGeometry(wide, thick, deep).translate(0, top - thick / 2, middle2),
+    ...[-1, 1].map((s) => new BoxGeometry(0.03, top - thick, deep - 0.1).translate(s * (wide / 2 - 0.015), (top - thick) / 2, middle2))
   ]).rotateY(turn3));
 }
 function restPlan({ seat, rest, surface: surface2, surfaceEdge, surfaceTurn, legs, feet, ringHeight: ring, ringRadius }, held, below = 0.06) {
@@ -5885,15 +5895,15 @@ function onRing({ y, radius, tube, z }, parts) {
     if (Math.min(...out) > 0.03 || Math.max(...out) < -0.03) continue;
     const long = Math.max(...[[a, b], [b, c], [c, a]].map(([m, n]) => Math.hypot(at[m] - at[n], at[m + 1] - at[n + 1], at[m + 2] - at[n + 2]))), steps = Math.min(30, Math.ceil(long / 3e-3));
     for (let u = 0; u <= steps; u++) for (let w = 0; w <= steps - u; w++) {
-      const [px, py, pz] = [0, 1, 2].map((k) => at[a + k] + ((at[b + k] - at[a + k]) * u + (at[c + k] - at[a + k]) * w) / steps), off = Math.hypot(px, pz - z) - radius;
-      if (Math.abs(off) < tube) lift2 = Math.max(lift2, y + Math.sqrt(tube * tube - off * off) - py);
+      const [px, py, pz] = [0, 1, 2].map((k) => at[a + k] + ((at[b + k] - at[a + k]) * u + (at[c + k] - at[a + k]) * w) / steps), off2 = Math.hypot(px, pz - z) - radius;
+      if (Math.abs(off2) < tube) lift2 = Math.max(lift2, y + Math.sqrt(tube * tube - off2 * off2) - py);
     }
   }
   return lift2 === -Infinity ? 0 : lift2;
 }
 var corners2 = ({ position: at, index }) => Array.from({ length: index.length / 3 }, (_, f) => [0, 1, 2].map((k) => ({ at: [...at.subarray(3 * index[3 * f + k], 3 * index[3 * f + k] + 3)] })));
-function fine(faces, long = 0.03) {
-  const out = [], left = [...faces];
+function fine(faces2, long = 0.03) {
+  const out = [], left = [...faces2];
   while (left.length) {
     const f = left.pop(), far = f.map(({ at: a2 }, k2) => {
       const b2 = f[(k2 + 1) % 3].at;
@@ -5903,42 +5913,42 @@ function fine(faces, long = 0.03) {
       out.push(f);
       continue;
     }
-    const [a, b, c] = [f[k], f[(k + 1) % 3], f[(k + 2) % 3]], half = (x, y) => x.map((v3, i) => (v3 + y[i]) / 2), middle = { at: half(a.at, b.at), ...a.up && { up: half(a.up, b.up), share: (a.share + b.share) / 2 } };
-    left.push([a, middle, c], [middle, b, c]);
+    const [a, b, c] = [f[k], f[(k + 1) % 3], f[(k + 2) % 3]], half = (x, y) => x.map((v4, i) => (v4 + y[i]) / 2), middle2 = { at: half(a.at, b.at), ...a.up && { up: half(a.up, b.up), share: (a.share + b.share) / 2 } };
+    left.push([a, middle2, c], [middle2, b, c]);
   }
   return out;
 }
 function* signedDistance(coarse, spent, loose = false) {
-  const faces = fine(coarse);
+  const faces2 = fine(coarse);
   if (spent()) yield;
-  const points = /* @__PURE__ */ new Map(), sides = /* @__PURE__ */ new Map(), face2 = new Triangle2(), c = new Vector313(), share2 = new Vector313(), key = (at) => at.map((x) => Math.round(x * 1e5)).join(), [u, v3] = [0, 1].map(() => new Vector313());
-  for (const [n, f] of faces.entries()) {
+  const points2 = /* @__PURE__ */ new Map(), sides2 = /* @__PURE__ */ new Map(), face2 = new Triangle2(), c = new Vector313(), share2 = new Vector313(), key = (at) => at.map((x) => Math.round(x * 1e5)).join(), [u, v4] = [0, 1].map(() => new Vector313());
+  for (const [n, f] of faces2.entries()) {
     if (!(n & 63) && spent()) yield;
     const keys = f.map(({ at }) => key(at));
-    const turn3 = u.fromArray(f[1].at).sub(c.fromArray(f[0].at)).cross(v3.fromArray(f[2].at).sub(c)).clone();
+    const turn3 = u.fromArray(f[1].at).sub(c.fromArray(f[0].at)).cross(v4.fromArray(f[2].at).sub(c)).clone();
     f.forEach(({ at }, k) => {
-      if (!points.has(keys[k])) points.set(keys[k], { at, round: [], normal: new Vector313() });
-      points.get(keys[k]).round.push(f);
-      points.get(keys[k]).normal.add(turn3);
+      if (!points2.has(keys[k])) points2.set(keys[k], { at, round: [], normal: new Vector313() });
+      points2.get(keys[k]).round.push(f);
+      points2.get(keys[k]).normal.add(turn3);
     });
     f.keys = keys;
     for (let k = 0; k < 3; k++) {
       const side = [keys[k], keys[(k + 1) % 3]].sort().join("/");
-      sides.set(side, (sides.get(side) ?? 0) + 1);
+      sides2.set(side, (sides2.get(side) ?? 0) + 1);
     }
   }
   if (spent()) yield;
-  const list = [...points.values()], rim = new Set([...sides].flatMap(([side, n]) => n === 1 ? side.split("/") : []));
+  const list = [...points2.values()], rim = new Set([...sides2].flatMap(([side, n]) => n === 1 ? side.split("/") : []));
   if (spent()) yield;
-  for (const f of faces) {
+  for (const f of faces2) {
     f.rim = f.keys.some((key2) => rim.has(key2));
-    f.normals = f.keys.map((key2) => points.get(key2).normal.normalize());
+    f.normals = f.keys.map((key2) => points2.get(key2).normal.normalize());
   }
   const flat = Float64Array.from(coarse.flatMap((f) => f.flatMap(({ at }) => at)));
-  const covered = (q) => {
+  const covered = (q2) => {
     let sum = 0;
     for (let i = 0; i < flat.length; i += 9) {
-      const ax = flat[i] - q.x, ay = flat[i + 1] - q.y, az = flat[i + 2] - q.z, bx = flat[i + 3] - q.x, by = flat[i + 4] - q.y, bz = flat[i + 5] - q.z, cx = flat[i + 6] - q.x, cy = flat[i + 7] - q.y, cz = flat[i + 8] - q.z;
+      const ax = flat[i] - q2.x, ay = flat[i + 1] - q2.y, az = flat[i + 2] - q2.z, bx = flat[i + 3] - q2.x, by = flat[i + 4] - q2.y, bz = flat[i + 5] - q2.z, cx = flat[i + 6] - q2.x, cy = flat[i + 7] - q2.y, cz = flat[i + 8] - q2.z;
       const a = Math.sqrt(ax * ax + ay * ay + az * az), b = Math.sqrt(bx * bx + by * by + bz * bz), c2 = Math.sqrt(cx * cx + cy * cy + cz * cz);
       sum += Math.atan2(ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx), a * b * c2 + (ax * bx + ay * by + az * bz) * c2 + (bx * cx + by * cy + bz * cz) * a + (cx * ax + cy * ay + cz * az) * b);
     }
@@ -5966,17 +5976,17 @@ function* signedDistance(coarse, spent, loose = false) {
   };
   const box2 = new Box32().setFromPoints(list.map(({ at }) => new Vector313(...at)));
   if (spent()) yield;
-  return (q, reach3 = Infinity) => {
-    if (reach3 < Infinity && box2.distanceToPoint(q) > reach3) return { far: Infinity };
+  return (q2, reach3 = Infinity) => {
+    if (reach3 < Infinity && box2.distanceToPoint(q2) > reach3) return { far: Infinity };
     const nearest = [], look = (corner) => {
-      const at = corner.at, d = (at[0] - q.x) ** 2 + (at[1] - q.y) ** 2 + (at[2] - q.z) ** 2;
+      const at = corner.at, d = (at[0] - q2.x) ** 2 + (at[1] - q2.y) ** 2 + (at[2] - q2.z) ** 2;
       if (nearest.length === 5 && d >= nearest[4].d) return;
       let n = nearest.length;
       while (n && nearest[n - 1].d > d) n--;
       nearest.splice(n, 0, { d, corner });
       if (nearest.length > 5) nearest.pop();
     };
-    const [i, j, k] = [q.x, q.y, q.z].map((x) => Math.floor(x / cell));
+    const [i, j, k] = [q2.x, q2.y, q2.z].map((x) => Math.floor(x / cell));
     let ring = 0;
     for (; ring < Math.min(6, reach3 / cell + 2) && !(nearest.length === 5 && nearest[4].d <= ((ring - 1) * cell) ** 2 && ring); ring++) for (const corner of shell(i, j, k, ring)) look(corner);
     if (reach3 < Infinity ? !nearest.length : nearest.length < 5 || nearest[4].d > ((ring - 1) * cell) ** 2) {
@@ -5989,21 +5999,21 @@ function* signedDistance(coarse, spent, loose = false) {
       face2.a.fromArray(f[0].at);
       face2.b.fromArray(f[1].at);
       face2.c.fromArray(f[2].at);
-      face2.closestPointToPoint(q, c);
-      const d = c.distanceToSquared(q);
+      face2.closestPointToPoint(q2, c);
+      const d = c.distanceToSquared(q2);
       if (d >= best || !face2.getBarycoord(c, share2)) continue;
       best = d;
       on = c.clone();
       open = f.rim;
       out = f.normals[0].clone().multiplyScalar(share2.x).addScaledVector(f.normals[1], share2.y).addScaledVector(f.normals[2], share2.z).normalize();
     }
-    const to = q.clone().sub(on), far = Math.sqrt(best), beyond = to.dot(out) >= 0, sign7 = (far > 2e-3 && (open || far > 4e-3 && (!beyond || loose && box2.containsPoint(q))) ? !covered(q) : beyond) ? 1 : -1;
+    const to = q2.clone().sub(on), far = Math.sqrt(best), beyond = to.dot(out) >= 0, sign7 = (far > 2e-3 && (open || far > 4e-3 && (!beyond || loose && box2.containsPoint(q2))) ? !covered(q2) : beyond) ? 1 : -1;
     return { far: sign7 * far, way: far > 2e-3 ? to.multiplyScalar(sign7 / far) : out, open };
   };
 }
 function* distances(solids, spent, loose) {
   const out = [];
-  for (const faces of solids) out.push(yield* signedDistance(faces, spent, loose));
+  for (const faces2 of solids) out.push(yield* signedDistance(faces2, spent, loose));
   return out;
 }
 function contacts(root, skeleton) {
@@ -6013,7 +6023,7 @@ function contacts(root, skeleton) {
     const { position, normal, skinIndex, skinWeight } = mesh.geometry.attributes;
     return carry(position.array, normal.array, skinIndex.array, skinWeight.array, moves());
   };
-  const skin = figurePart(root, "Skin").geometry.attributes, feel = {}, hand = (side) => {
+  const skin = figurePart(root, "Skin").geometry.attributes, feel = {}, hand2 = (side) => {
     const own = new Map(all.flatMap(({ name }, i) => name.startsWith(side) && /Hand|Thumb|Index|Middle|Ring|Little/.test(name) ? [[i, [name, []]]] : [])), ids = [];
     for (let i = 0; i < skin.position.count; i++) if (own.has(skin.skinIndex.array[4 * i])) ids.push(i);
     const pick = ({ array, itemSize }) => new array.constructor(ids.flatMap((i) => [...array.subarray(itemSize * i, itemSize * (i + 1))]));
@@ -6025,22 +6035,22 @@ function contacts(root, skeleton) {
         some.set(key, every.map((array, k) => names ? new array.constructor(keep.flatMap((i) => [...array.subarray((k ? 4 : 3) * i, (k ? 4 : 3) * (i + 1))])) : array));
       }
       const [position, index, weight] = some.get(key);
-      for (const [, points] of own.values()) points.length = 0;
+      for (const [, points2] of own.values()) points2.length = 0;
       const { position: now } = carry(position, null, index, weight, moves());
       for (let i = 0; i < position.length / 3; i++) own.get(index[4 * i])[1].push(now.subarray(3 * i, 3 * i + 3));
-      return [...own.values()].filter(([, points]) => points.length);
+      return [...own.values()].filter(([, points2]) => points2.length);
     };
   };
   const each = (position) => Array.from({ length: position.length / 3 }, (_, i) => [...position.subarray(3 * i, 3 * i + 3)]);
   const spread2 = (mesh) => {
     const { position, normal } = posed(mesh), index = mesh.geometry.index.array, at = [...position], up2 = [...normal];
     for (let i = 0; i < index.length; i += 3) {
-      const [a, b, c] = [0, 1, 2].map((k) => position.subarray(3 * index[i + k], 3 * index[i + k] + 3)), side = [0, 1, 2].map((k) => b[k] - a[k]), down = [0, 1, 2].map((k) => c[k] - a[k]);
-      const steps = Math.min(5, Math.floor(Math.max(Math.hypot(...side), Math.hypot(...down)) / 0.016));
+      const [a, b, c] = [0, 1, 2].map((k) => position.subarray(3 * index[i + k], 3 * index[i + k] + 3)), side = [0, 1, 2].map((k) => b[k] - a[k]), down2 = [0, 1, 2].map((k) => c[k] - a[k]);
+      const steps = Math.min(5, Math.floor(Math.max(Math.hypot(...side), Math.hypot(...down2)) / 0.016));
       if (steps < 2) continue;
-      const face2 = unit(cross(side, down));
+      const face2 = unit(cross(side, down2));
       for (let u = 0; u <= steps; u++) for (let w = 0; w <= steps - u; w++) {
-        at.push(...a.map((v3, k) => v3 + (side[k] * u + down[k] * w) / steps));
+        at.push(...a.map((v4, k) => v4 + (side[k] * u + down2[k] * w) / steps));
         up2.push(...face2);
       }
     }
@@ -6056,7 +6066,7 @@ function contacts(root, skeleton) {
     }
     return knee.x - room2;
   }
-  function limb2(meshes, on, keep = () => true) {
+  function limb3(meshes, on, keep = () => true) {
     const named = new Set(all.flatMap(({ name }, i) => on.test(name) ? [i] : []));
     const cut3 = meshes.map((mesh) => {
       const { position, normal, skinIndex, skinWeight } = mesh.geometry.attributes, ids = [], place2 = /* @__PURE__ */ new Map();
@@ -6070,7 +6080,7 @@ function contacts(root, skeleton) {
     });
     return () => cut3.map(({ mesh, ids, index, own }) => ({ mesh, ids, index, ...carry(...own, moves()) }));
   }
-  const worn2 = () => skeleton && (figurePart(root, "Skin").parent?.children ?? root.children).filter((m) => m.isSkinnedMesh);
+  const worn3 = () => skeleton && (figurePart(root, "Skin").parent?.children ?? root.children).filter((m) => m.isSkinnedMesh);
   function clearance(board, parts) {
     let least2 = Infinity;
     for (const { position: at, index } of parts) {
@@ -6084,22 +6094,22 @@ function contacts(root, skeleton) {
     return least2;
   }
   function crossed(p, [top, where], surfaces, seat, open, spent) {
-    const low = top === "left" ? "right" : "left", legs = [top, low].map((side) => limb2(surfaces, RegExp("^" + side + "(Upper|Lower)Leg|^" + side + "(Foot|Toes)")));
+    const low = top === "left" ? "right" : "left", legs = [top, low].map((side) => limb3(surfaces, RegExp("^" + side + "(Upper|Lower)Leg|^" + side + "(Foot|Toes)")));
     const hip = p.rest.get(top + "UpperLeg").y, knee = p.rest.get(top + "LowerLeg").y, shares2 = legs[0]().map(({ mesh, ids }) => ids.map((i) => (hip - mesh.geometry.attributes.position.getY(i)) / (hip - knee)));
     const upShares = legs[1]().map(({ mesh, ids }) => ids.map((i) => (hip - mesh.geometry.attributes.position.getY(i)) / (hip - knee)));
-    const [shoes, others] = [top, low].map((side) => limb2(worn2(), RegExp("^" + side + "(Foot|Toes)")));
+    const [shoes, others] = [top, low].map((side) => limb3(worn3(), RegExp("^" + side + "(Foot|Toes)")));
     const solid = (parts) => signedDistance(parts.flatMap(corners2), spent, slack > 0);
     const size = p.rest.get(top + "UpperLeg").distanceTo(p.rest.get(top + "LowerLeg")) / 0.415, round9 = legs[0]().at(-1), across2 = round9.ids.filter((_, i) => Math.abs(shares2.at(-1)[i] - 0.75) < 0.05).map((i) => round9.mesh.geometry.attributes.position.getX(i) * (top === "left" ? 1 : -1));
-    const soft = Math.min(0.03, Math.max(0, 1.5 * (Math.max(...across2) - Math.min(...across2)) / size - 0.27));
+    const soft2 = Math.min(0.03, Math.max(0, 1.5 * (Math.max(...across2) - Math.min(...across2)) / size - 0.27));
     const shin = p.rest.get(top + "LowerLeg").y, sole = p.rest.get(top + "Foot").y, below = round9.ids.map((i) => [0, 1].map((k) => round9.mesh.geometry.attributes.position.array[3 * i + k])).filter(([, y]) => y < shin - 0.25 * (shin - sole)).map(([x]) => x);
     const hang2 = figurePart(root, "Trousers") && below.length ? (Math.max(...below) - Math.min(...below)) / size : 0, slack = hang2 > 0.2 ? hang2 - 0.155 : 0;
     let torso, other = {};
     const forearms = {};
     const between = {
       // How much of the calves may lie into each other before they flatten: cloth gives more than skin.
-      give: (figurePart(root, "Trousers") ? 0.035 : 0.02) + soft + slack,
+      give: (figurePart(root, "Trousers") ? 0.035 : 0.02) + soft2 + slack,
       slack: slack * size,
-      soft,
+      soft: soft2,
       skirted: !!(figurePart(root, "Coattails") ?? figurePart(root, "ApronSkirt") ?? figurePart(root, "Skirt")),
       *gap(from) {
         const yours = legs[1](), now = [yours[0].position[0], yours[0].position.at(-1), yours[0].position.at(-2)].join();
@@ -6114,32 +6124,32 @@ function contacts(root, skeleton) {
       },
       // Seen from above, the widest gap that a straight line between the feet can have.
       feet() {
-        const [mine, yours] = [shoes, others].map((foot) => foot().flatMap(({ position }) => each(position)));
+        const [mine, yours] = [shoes, others].map((foot2) => foot2().flatMap(({ position }) => each(position)));
         return Math.max(...Array.from({ length: 36 }, (_, i) => {
-          const along3 = (q) => q[0] * Math.cos(i * Math.PI / 18) + q[2] * Math.sin(i * Math.PI / 18);
+          const along3 = (q2) => q2[0] * Math.cos(i * Math.PI / 18) + q2[2] * Math.sin(i * Math.PI / 18);
           return Math.min(...mine.map(along3)) - Math.max(...yours.map(along3));
         }));
       },
       // How far a forearm and its hand keep from the body.
       *arm(side) {
         if (spent()) yield;
-        torso ??= yield* solid(limb2([figurePart(root, "Jacket") ?? figurePart(root, "Shirt") ?? figurePart(root, "Skin")], /^(hips|spine|chest|upperChest)$/i)());
+        torso ??= yield* solid(limb3([figurePart(root, "Jacket") ?? figurePart(root, "Shirt") ?? figurePart(root, "Skin")], /^(hips|spine|chest|upperChest)$/i)());
         if (spent()) yield;
-        const points = (forearms[side] ??= limb2(worn2(), RegExp("^" + side + "(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)")))().flatMap(({ position }) => each(position)).map((q) => new Vector313(...q));
+        const points2 = (forearms[side] ??= limb3(worn3(), RegExp("^" + side + "(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)")))().flatMap(({ position }) => each(position)).map((q2) => new Vector313(...q2));
         let least2 = Infinity;
-        for (const [i, q] of points.entries()) {
+        for (const [i, q2] of points2.entries()) {
           if (!(i & 15) && spent()) yield;
-          least2 = Math.min(least2, torso(q, 0.05).far);
+          least2 = Math.min(least2, torso(q2, 0.05).far);
         }
         return least2;
       },
       *stack() {
-        const [mine, yours] = [[legs[0], shares2, (share2) => share2 > 0.5 && share2 < 1], [legs[1], upShares, (share2) => share2 > 0.65 && share2 < 1.05]].map(([leg, shares3, near2]) => {
-          const faces = leg().flatMap(({ position, normal, index }, m) => corners2({ position, index }).map((face2, f) => face2.map(({ at }, k) => {
+        const [mine, yours] = [[legs[0], shares2, (share2) => share2 > 0.5 && share2 < 1], [legs[1], upShares, (share2) => share2 > 0.65 && share2 < 1.05]].map(([leg2, shares3, near2]) => {
+          const faces2 = leg2().flatMap(({ position, normal, index }, m) => corners2({ position, index }).map((face2, f) => face2.map(({ at }, k) => {
             const i = index[3 * f + k];
             return { at, up: [...normal.subarray(3 * i, 3 * i + 3)], share: shares3[m][i] };
           })).filter((face2) => face2.some(({ share: share2 }) => near2(share2))));
-          return [...new Map(fine(faces).flat().filter(({ share: share2 }) => near2(share2)).map((point2) => [point2.at.join(), point2])).values()];
+          return [...new Map(fine(faces2).flat().filter(({ share: share2 }) => near2(share2)).map((point2) => [point2.at.join(), point2])).values()];
         });
         let deep = -Infinity;
         const under2 = mine.filter(({ up: up2 }) => up2[1] < -0.3);
@@ -6152,30 +6162,30 @@ function contacts(root, skeleton) {
       },
       // How far the calves and the feet keep from the seat, which is only a pad when it has a ring.
       pad() {
-        const calf = (leg, shares3) => fine(leg().flatMap((part, m) => corners2(part).filter((_, f) => [0, 1, 2].every((k) => shares3[m][part.index[3 * f + k]] > 1)))).flat().map(({ at: at2 }) => at2);
-        const at = [calf(legs[0], shares2), calf(legs[1], upShares), ...[shoes, others].map((foot) => foot().flatMap(({ position }) => each(position)))].flat();
+        const calf = (leg2, shares3) => fine(leg2().flatMap((part, m) => corners2(part).filter((_, f) => [0, 1, 2].every((k) => shares3[m][part.index[3 * f + k]] > 1)))).flat().map(({ at: at2 }) => at2);
+        const at = [calf(legs[0], shares2), calf(legs[1], upShares), ...[shoes, others].map((foot2) => foot2().flatMap(({ position }) => each(position)))].flat();
         return Math.min(...at.map(([x, y, z]) => Math.max(Math.hypot(x, z - SEAT.z) - SEAT.radius, y - seat, open ? seat - PAD - y : -Infinity)));
       },
       floor: () => Math.min(...shoes().flatMap(({ position }) => position.filter((_, i) => i % 3 === 1).length ? [position.reduce((least2, y, i) => i % 3 === 1 ? Math.min(least2, y) : least2, Infinity)] : []))
     };
     return { between, press: where === "knee" || slack ? () => press(p, [top, low], where, slack * size, [...["Seams", "Bindings"].map((name) => figurePart(root, name)).filter(Boolean), ...surfaces], spent) : void 0 };
   }
-  function* press(p, sides, where, loose, surfaces, spent) {
-    const size = p.rest.get("leftUpperLeg").distanceTo(p.rest.get("leftLowerLeg")) / 0.415, room2 = 6e-4 * size, now = moves(), blend = new Matrix44(), q = new Vector313();
-    const own = sides.map((side) => new Set(all.flatMap(({ name }, i) => RegExp("^" + side + "(Upper|Lower)Leg").test(name) ? [i] : []))), legs = [[], []], faces = [[], []];
+  function* press(p, sides2, where, loose, surfaces, spent) {
+    const size = p.rest.get("leftUpperLeg").distanceTo(p.rest.get("leftLowerLeg")) / 0.415, room2 = 6e-4 * size, now = moves(), blend = new Matrix44(), q2 = new Vector313();
+    const own = sides2.map((side) => new Set(all.flatMap(({ name }, i) => RegExp("^" + side + "(Upper|Lower)Leg").test(name) ? [i] : []))), legs = [[], []], faces2 = [[], []];
     const cloths = yield* mapped(surfaces, (mesh) => {
-      const { position, normal } = posed(mesh), { skinIndex, skinWeight } = mesh.geometry.attributes, index = mesh.geometry.index.array, points = [];
+      const { position, normal } = posed(mesh), { skinIndex, skinWeight } = mesh.geometry.attributes, index = mesh.geometry.index.array, points2 = [];
       for (let i = 0; i < position.length / 3; i++) {
         const share3 = own.map((bones) => [0, 1, 2, 3].reduce((sum, k) => sum + (bones.has(skinIndex.array[4 * i + k]) ? skinWeight.array[4 * i + k] / 255 : 0), 0)), n = share3[0] >= share3[1] ? 0 : 1;
         const shin = [0, 1, 2, 3].reduce((sum, k) => sum + (/LowerLeg/.test(all[skinIndex.array[4 * i + k]].name) ? skinWeight.array[4 * i + k] : 0), 0) > 127;
-        points.push({ i, n, shin, share: share3[n], at: [...position.subarray(3 * i, 3 * i + 3)] });
+        points2.push({ i, n, shin, share: share3[n], at: [...position.subarray(3 * i, 3 * i + 3)] });
       }
       if (mesh === surfaces.at(-1)) for (let i = 0; i < index.length; i += 3) {
-        const face2 = [0, 1, 2].map((k) => points[index[i + k]]), n = face2[0].n;
-        if (face2.every((point2) => point2.n === n && point2.share > (loose ? 0.3 : 0.5))) faces[n].push(face2);
+        const face2 = [0, 1, 2].map((k) => points2[index[i + k]]), n = face2[0].n;
+        if (face2.every((point2) => point2.n === n && point2.share > (loose ? 0.3 : 0.5))) faces2[n].push(face2);
       }
-      const cloth = { mesh, points, before: position, at: position.slice(), normal, moved: /* @__PURE__ */ new Set() };
-      for (const point2 of points) if (point2.share) {
+      const cloth = { mesh, points: points2, before: position, at: position.slice(), normal, moved: /* @__PURE__ */ new Set() };
+      for (const point2 of points2) if (point2.share) {
         legs[point2.n].push(point2);
         point2.cloth = cloth;
       }
@@ -6184,34 +6194,34 @@ function contacts(root, skeleton) {
     const ramp = (t) => {
       const x = Math.min(1, Math.max(0, t));
       return x * x * (3 - 2 * x);
-    }, hips = sides.map((side) => p.place(side + "UpperLeg")), ways2 = sides.map((side, n) => p.place(side + "LowerLeg").sub(hips[n]));
-    for (const n of [0, 1]) legs[n] = legs[n].filter((point2) => point2.give = ramp((point2.share - 0.15) / 0.6) * ramp((q.fromArray(point2.at).sub(hips[1 - n]).dot(ways2[1 - n]) / ways2[1 - n].lengthSq() - 0.03) / 0.15));
-    const worn3 = cloths.at(-1), beside = loose && worn3.points.map(() => /* @__PURE__ */ new Set()), trims = [];
+    }, hips = sides2.map((side) => p.place(side + "UpperLeg")), ways2 = sides2.map((side, n) => p.place(side + "LowerLeg").sub(hips[n]));
+    for (const n of [0, 1]) legs[n] = legs[n].filter((point2) => point2.give = ramp((point2.share - 0.15) / 0.6) * ramp((q2.fromArray(point2.at).sub(hips[1 - n]).dot(ways2[1 - n]) / ways2[1 - n].lengthSq() - 0.03) / 0.15));
+    const worn4 = cloths.at(-1), beside2 = loose && worn4.points.map(() => /* @__PURE__ */ new Set()), trims = [];
     if (loose) {
-      for (let i = 0, t = worn3.mesh.geometry.index.array; i < t.length; i++) {
+      for (let i = 0, t = worn4.mesh.geometry.index.array; i < t.length; i++) {
         const a = t[i], b = t[i % 3 === 2 ? i - 2 : i + 1];
-        beside[a].add(b);
-        beside[b].add(a);
+        beside2[a].add(b);
+        beside2[b].add(a);
       }
       for (const n of [0, 1]) {
-        trims.push(...legs[n].filter(({ cloth }) => cloth !== worn3));
-        legs[n] = legs[n].filter(({ cloth }) => cloth === worn3);
+        trims.push(...legs[n].filter(({ cloth }) => cloth !== worn4));
+        legs[n] = legs[n].filter(({ cloth }) => cloth === worn4);
       }
     }
-    const moved = (i) => [0, 1, 2].map((k) => worn3.points[i].at[k] - worn3.before[3 * i + k]);
+    const moved = (i) => [0, 1, 2].map((k) => worn4.points[i].at[k] - worn4.before[3 * i + k]);
     const share2 = (passes) => {
-      let by = worn3.points.map((_, i) => moved(i));
+      let by = worn4.points.map((_, i) => moved(i));
       for (let pass = 0; pass < passes; pass++) by = by.map((own2, i) => own2.map((x, k) => {
         let sum = 2 * x;
-        for (const j of beside[i]) sum += by[j][k];
-        return sum / (beside[i].size + 2);
+        for (const j of beside2[i]) sum += by[j][k];
+        return sum / (beside2[i].size + 2);
       }));
-      for (const [i, point2] of worn3.points.entries()) if (Math.hypot(...by[i]) > 1e-5) {
-        point2.at = by[i].map((x, k) => worn3.before[3 * i + k] + x);
-        worn3.moved.add(i);
+      for (const [i, point2] of worn4.points.entries()) if (Math.hypot(...by[i]) > 1e-5) {
+        point2.at = by[i].map((x, k) => worn4.before[3 * i + k] + x);
+        worn4.moved.add(i);
       }
     };
-    const low = where === "ankle", [lower, upper] = [1, 0].map((n) => low ? p.place(sides[n] + "Foot").sub(p.place(sides[n] + "LowerLeg")) : ways2[n]);
+    const low = where === "ankle", [lower, upper] = [1, 0].map((n) => low ? p.place(sides2[n] + "Foot").sub(p.place(sides2[n] + "LowerLeg")) : ways2[n]);
     const apart = lower.cross(upper.clone()).normalize();
     if ((low ? apart.z : apart.y) < 0) apart.negate();
     const clear = (way, n, { shin }) => {
@@ -6220,41 +6230,41 @@ function contacts(root, skeleton) {
       return by < 0.45 ? way.addScaledVector(apart, (n ? -1 : 1) * (0.45 - by)).normalize() : way;
     };
     if (loose) {
-      const lines = sides.map((side) => ["UpperLeg", "LowerLeg", "Foot"].map((name) => p.place(side + name))).map(([hip, knee, foot]) => [new Line3(hip, knee), new Line3(knee, foot)]), on = new Vector313();
-      const from = (n, q2) => {
+      const lines = sides2.map((side) => ["UpperLeg", "LowerLeg", "Foot"].map((name) => p.place(side + name))).map(([hip, knee, foot2]) => [new Line3(hip, knee), new Line3(knee, foot2)]), on = new Vector313();
+      const from = (n, q3) => {
         let best;
         for (const line of lines[n]) {
-          const at = line.closestPointToPoint(q2, true, on), far = at.distanceTo(q2);
+          const at = line.closestPointToPoint(q3, true, on), far = at.distanceTo(q3);
           if (!best || far < best.far) best = { far, at: at.clone() };
         }
         return best;
       };
       for (const n of [0, 1]) for (const point2 of legs[n]) {
         if (spent()) yield;
-        q.fromArray(point2.at);
-        const mine = from(n, q), down = point2.shin ? 1 : ramp((lines[n][0].closestPointToPointParameter(q, true) - 0.35) / 0.35), by = down * Math.min(0.5 * loose, Math.max(0, mine.far - 0.05 * size)) * (1 - ramp((from(1 - n, q).far / size - 0.1) / 0.12)) * point2.give;
+        q2.fromArray(point2.at);
+        const mine = from(n, q2), down2 = point2.shin ? 1 : ramp((lines[n][0].closestPointToPointParameter(q2, true) - 0.35) / 0.35), by = down2 * Math.min(0.5 * loose, Math.max(0, mine.far - 0.05 * size)) * (1 - ramp((from(1 - n, q2).far / size - 0.1) / 0.12)) * point2.give;
         if (by > 0) {
-          q.addScaledVector(mine.at.sub(q).normalize(), by).toArray(point2.at);
-          worn3.moved.add(point2.i);
+          q2.addScaledVector(mine.at.sub(q2).normalize(), by).toArray(point2.at);
+          worn4.moved.add(point2.i);
         }
       }
     }
-    let near2 = yield* distances(faces, spent, loose);
+    let near2 = yield* distances(faces2, spent, loose);
     for (const n of [0, 1]) for (const [i, point2] of legs[n].entries()) {
       if (!(i & 7) && spent()) yield;
-      q.fromArray(point2.at);
-      if (near2[1 - n](q).far >= room2) continue;
+      q2.fromArray(point2.at);
+      if (near2[1 - n](q2).far >= room2) continue;
       for (let pass = 0; pass < 24; pass++) {
-        const mine = near2[n](q), yours = near2[1 - n](q), miss = yours.far - mine.far - 2 * room2;
+        const mine = near2[n](q2), yours = near2[1 - n](q2), miss = yours.far - mine.far - 2 * room2;
         if (Math.abs(miss) < 1e-4) break;
         const way = clear(yours.way, n, point2).sub(mine.way), steep = Math.max(0.6, way.lengthSq());
-        q.addScaledVector(way, -Math.max(-0.04 * size, Math.min(0.04 * size, miss)) / steep);
+        q2.addScaledVector(way, -Math.max(-0.04 * size, Math.min(0.04 * size, miss)) / steep);
       }
-      if (loose && q.distanceTo(new Vector313(...point2.at)) > 0.07 * size) {
+      if (loose && q2.distanceTo(new Vector313(...point2.at)) > 0.07 * size) {
         point2.to = new Vector313(...point2.at);
         continue;
       }
-      point2.to = q.clone().sub(new Vector313(...point2.at)).multiplyScalar(point2.give).add(new Vector313(...point2.at));
+      point2.to = q2.clone().sub(new Vector313(...point2.at)).multiplyScalar(point2.give).add(new Vector313(...point2.at));
     }
     for (let round9 = 0; round9 < (loose ? 7 : 5); round9++) {
       for (const point2 of legs.flat()) if (point2.to) {
@@ -6263,17 +6273,17 @@ function contacts(root, skeleton) {
         point2.to = null;
       }
       if (loose && round9 === 2) share2(2);
-      near2 = yield* distances(faces, spent, loose);
+      near2 = yield* distances(faces2, spent, loose);
       for (const n of [0, 1]) for (const [i, point2] of legs[n].entries()) {
         if (!(i & 15) && spent()) yield;
-        const { far, way } = near2[1 - n](q.fromArray(point2.at));
-        if (far < room2) point2.to = q.addScaledVector(clear(way, n, point2), Math.min(0.02 * size, 0.6 * (room2 - far)) * point2.give).clone();
+        const { far, way } = near2[1 - n](q2.fromArray(point2.at));
+        if (far < room2) point2.to = q2.addScaledVector(clear(way, n, point2), Math.min(0.02 * size, 0.6 * (room2 - far)) * point2.give).clone();
       }
     }
     for (const point2 of trims) {
       if (spent()) yield;
       const round9 = [];
-      for (let i = 0; i < worn3.points.length; i++) round9.push([Math.hypot(...point2.at.map((x, k) => x - worn3.before[3 * i + k])), i]);
+      for (let i = 0; i < worn4.points.length; i++) round9.push([Math.hypot(...point2.at.map((x, k) => x - worn4.before[3 * i + k])), i]);
       const close = round9.sort((a, b) => a[0] - b[0]).slice(0, 4), sum = close.reduce((sum2, [d]) => sum2 + 1 / (d + 1e-4), 0);
       if (close[0][0] > 0.04 * size) continue;
       point2.at = point2.at.map((x, k) => x + close.reduce((by, [d, i]) => by + moved(i)[k] / (d + 1e-4) / sum, 0));
@@ -6284,14 +6294,14 @@ function contacts(root, skeleton) {
       const mesh = figurePart(root, "Jacket") ?? figurePart(root, "Shirt"), shirt = yield* signedDistance(corners2({ ...posed(mesh), index: mesh.geometry.index.array }), spent);
       for (const [i, point2] of legs[0].entries()) {
         if (!(i & 15) && spent()) yield;
-        if (q.fromArray(point2.at).z > hips[0].z + 0.06 * size) continue;
-        const { far, way, open } = shirt(q);
+        if (q2.fromArray(point2.at).z > hips[0].z + 0.06 * size) continue;
+        const { far, way, open } = shirt(q2);
         if (open || far > 0.025 * size || far < -3e-3 * size) continue;
-        q.addScaledVector(way, -(far + 3e-3 * size)).toArray(point2.at);
+        q2.addScaledVector(way, -(far + 3e-3 * size)).toArray(point2.at);
         point2.cloth.moved.add(point2.i);
       }
     }
-    for (const { cloth, at, i } of loose ? [...worn3.points.map((point2) => ({ ...point2, cloth: worn3 })), ...trims] : legs.flat()) if (cloth.moved.has(i)) cloth.at.set(at, 3 * i);
+    for (const { cloth, at, i } of loose ? [...worn4.points.map((point2) => ({ ...point2, cloth: worn4 })), ...trims] : legs.flat()) if (cloth.moved.has(i)) cloth.at.set(at, 3 * i);
     for (const { mesh, before, at, normal: turn3, moved: moved2 } of cloths) {
       if (spent()) yield;
       const { position, normal, skinIndex, skinWeight } = mesh.geometry.attributes, index = mesh.geometry.index.array, key = (i) => [0, 1, 2].map((k) => Math.round(before[3 * i + k] * 1e5)).join();
@@ -6301,7 +6311,7 @@ function contacts(root, skeleton) {
           const [a, b, c] = [0, 1, 2].map((k) => at2.subarray(3 * index[i + k], 3 * index[i + k] + 3)), face2 = cross([0, 1, 2].map((k) => b[k] - a[k]), [0, 1, 2].map((k) => c[k] - a[k]));
           for (let k = 0; k < 3; k++) {
             const of = key(index[i + k]), sum = sums.get(of) ?? [0, 0, 0];
-            sums.set(of, sum.map((v3, k2) => v3 + face2[k2]));
+            sums.set(of, sum.map((v4, k2) => v4 + face2[k2]));
           }
         }
         return (i) => unit(sums.get(key(i)));
@@ -6309,12 +6319,12 @@ function contacts(root, skeleton) {
       for (let i = 0; i < position.count; i++) {
         if (!(i & 63) && spent()) yield;
         const a = flat(i), b = bent(i);
-        if (!moved2.has(i) && a.every((v3, k) => Math.abs(v3 - b[k]) < 1e-4)) continue;
+        if (!moved2.has(i) && a.every((v4, k) => Math.abs(v4 - b[k]) < 1e-4)) continue;
         const e = blend.elements.fill(0);
         for (let k = 0; k < 4; k++) for (let j = 0; j < 16; j++) e[j] += skinWeight.array[4 * i + k] / 255 * now[skinIndex.array[4 * i + k]][j];
         blend.invert();
-        position.setXYZ(i, ...q.fromArray(at, 3 * i).applyMatrix4(blend));
-        normal.setXYZ(i, ...q.set(...[0, 1, 2].map((k) => turn3[3 * i + k] + b[k] - a[k])).transformDirection(blend));
+        position.setXYZ(i, ...q2.fromArray(at, 3 * i).applyMatrix4(blend));
+        normal.setXYZ(i, ...q2.set(...[0, 1, 2].map((k) => turn3[3 * i + k] + b[k] - a[k])).transformDirection(blend));
       }
     }
   }
@@ -6322,17 +6332,17 @@ function contacts(root, skeleton) {
   function* settleSteps(p, seat, size, held, plan2, spent = never) {
     const surfaces = (!figurePart(root, "Trousers") ? ["Briefs", "Legs"] : figurePart(root, "Legs") ? ["Trousers", "Legs"] : ["Trousers"]).map((name) => figurePart(root, name));
     const shins = new Set(all.flatMap((b, i) => /LowerLeg|Foot|Toes/.test(b.name) ? [i] : []));
-    const lap = surfaces.map(({ geometry }) => {
+    const lap2 = surfaces.map(({ geometry }) => {
       const { skinIndex, skinWeight } = geometry.attributes;
       return Array.from({ length: skinIndex.count }, (_, i) => i).filter((i) => !shins.has(skinIndex.array[4 * i]) || skinWeight.array[4 * i] < 100);
     });
-    const points = () => surfaces.flatMap((mesh, n) => {
+    const points2 = () => surfaces.flatMap((mesh, n) => {
       const { position } = posed(mesh);
-      return lap[n].map((i) => [...position.subarray(3 * i, 3 * i + 3)]);
+      return lap2[n].map((i) => [...position.subarray(3 * i, 3 * i + 3)]);
     });
-    const lowest = (over) => Math.min(...points().filter((q) => !over || Math.hypot(q[0], q[2] - SEAT.z) < SEAT.radius).map((q) => q[1]));
+    const lowest = (over) => Math.min(...points2().filter((q2) => !over || Math.hypot(q2[0], q2[2] - SEAT.z) < SEAT.radius).map((q2) => q2[1]));
     const coat = figurePart(root, "Coattails"), skirt = coat ?? figurePart(root, "ApronSkirt") ?? figurePart(root, "Skirt"), hands = ["left", "right"].filter((side) => !held.includes(side)), { crossing, board, ring } = plan2 ?? {};
-    const arms = {}, shoes = ring && Object.fromEntries(["left", "right"].map((side) => [side, limb2(worn2(), RegExp("^" + side + "(Foot|Toes)"))]));
+    const arms = {}, shoes = ring && Object.fromEntries(["left", "right"].map((side) => [side, limb3(worn3(), RegExp("^" + side + "(Foot|Toes)"))]));
     let top, cloth, solids, panelHeight;
     const known = /* @__PURE__ */ new Map();
     function* rested() {
@@ -6348,7 +6358,7 @@ function contacts(root, skeleton) {
       if (spent()) yield;
       cloth = skirt ? [over, posed(figurePart(root, "Trousers") ?? figurePart(root, "Legs"))] : surfaces.map(posed);
       if (spent()) yield;
-      top = [...points(), ...skirt ? each(over.position) : []];
+      top = [...points2(), ...skirt ? each(over.position) : []];
       if (coat && !plan2) {
         const { position } = posed(coat);
         panelHeight = reach2(coat.geometry.index.array, each(position).map((p2) => new Vector313(...p2)), ["x", "z", "y"]);
@@ -6356,23 +6366,23 @@ function contacts(root, skeleton) {
       if (plan2) solids = yield* distances((skirt ? [skirt, figurePart(root, "Legs") ?? figurePart(root, "Trousers")] : surfaces).map((mesh) => corners2({ ...posed(mesh), index: mesh.geometry.index.array })), spent);
     }
     function* gaps(side, level, every) {
-      feel[side] ??= hand(side);
+      feel[side] ??= hand2(side);
       const found = /* @__PURE__ */ new Map();
-      for (const [name, points2] of feel[side]()) {
+      for (const [name, points3] of feel[side]()) {
         let least2 = Infinity;
-        if (level !== void 0) least2 = Math.min(...points2.map((p2) => p2[1])) - level;
+        if (level !== void 0) least2 = Math.min(...points3.map((p2) => p2[1])) - level;
         else if (solids) {
           const key = side + name, last = known.get(key), fresh = every || last?.solids !== solids.length;
-          const low = points2.map((p2, i) => fresh ? -Infinity : last.low[i] - 1.02 * Math.hypot(p2[0] - last.at[i][0], p2[1] - last.at[i][1], p2[2] - last.at[i][2]));
+          const low = points3.map((p2, i) => fresh ? -Infinity : last.low[i] - 1.02 * Math.hypot(p2[0] - last.at[i][0], p2[1] - last.at[i][1], p2[2] - last.at[i][2]));
           for (const i of [...low.keys()].sort((a, b) => low[a] - low[b])) {
             if (low[i] >= least2) break;
             if (spent()) yield;
             low[i] = 0.05;
-            for (const far of solids) low[i] = Math.min(low[i], far(new Vector313(...points2[i]), 0.05).far);
+            for (const far of solids) low[i] = Math.min(low[i], far(new Vector313(...points3[i]), 0.05).far);
             least2 = Math.min(least2, low[i]);
           }
-          known.set(key, { solids: solids.length, low, at: [...points2] });
-        } else for (const p2 of points2) {
+          known.set(key, { solids: solids.length, low, at: [...points3] });
+        } else for (const p2 of points3) {
           if (spent()) yield;
           const [x, y, z] = p2;
           let best = Infinity, at = 0, nearest;
@@ -6389,7 +6399,7 @@ function contacts(root, skeleton) {
           }
           least2 = Math.min(least2, [0, 1, 2].reduce((sum, k) => sum + (p2[k] - nearest.position[at + k]) * nearest.normal[at + k], 0));
         }
-        if (panelHeight && level === void 0) for (const [x, y, z] of points2) least2 = Math.min(least2, y - Math.max(panelHeight(x, z), panelHeight(x + Math.sign(x) * 4e-3 * size, z)) - 8e-3 * size);
+        if (panelHeight && level === void 0) for (const [x, y, z] of points3) least2 = Math.min(least2, y - Math.max(panelHeight(x, z), panelHeight(x + Math.sign(x) * 4e-3 * size, z)) - 8e-3 * size);
         found.set(name, least2);
       }
       return found;
@@ -6400,36 +6410,36 @@ function contacts(root, skeleton) {
       rested,
       under: lowest,
       gaps,
-      over: (x, z) => Math.max(...top.filter((q) => Math.hypot(q[0] - x, q[2] - z) < 0.035 * size).map((q) => q[1])),
+      over: (x, z) => Math.max(...top.filter((q2) => Math.hypot(q2[0] - x, q2[2] - z) < 0.035 * size).map((q2) => q2[1])),
       plan: plan2 && {
         ...plan2,
         front: SEAT.z + SEAT.radius,
         ...crossed(p, crossing ?? ["left"], surfaces, seat, !!ring, spent),
         // The next hand may come to lie on this one.
         *laid(side) {
-          for (const part of limb2(worn2(), RegExp("^" + side + "(Hand|Thumb|Index|Middle|Ring|Little)"))()) if (part.index.length) {
+          for (const part of limb3(worn3(), RegExp("^" + side + "(Hand|Thumb|Index|Middle|Ring|Little)"))()) if (part.index.length) {
             top.push(...each(part.position));
             solids.push(yield* signedDistance(corners2(part), spent));
           }
         },
         ring: ring && { ...ring, lift: (side) => onRing(ring, shoes[side]()) },
-        board: board && { ...board, arm: (side) => clearance(board, (arms[side] ??= limb2(worn2(), RegExp("^" + side + "(Upper|Lower)Arm")))()), free: (side) => clearance(board, limb2(worn2(), RegExp("^" + side + ".*(Arm|Hand|Thumb|Index|Middle|Ring|Little)"))()) }
+        board: board && { ...board, arm: (side) => clearance(board, (arms[side] ??= limb3(worn3(), RegExp("^" + side + "(Upper|Lower)Arm")))()), free: (side) => clearance(board, limb3(worn3(), RegExp("^" + side + ".*(Arm|Hand|Thumb|Index|Middle|Ring|Little)"))()) }
       }
     }, spent);
     const clear = (level) => {
       if (held.length) p.above = level + Math.max(0.06 * size, plan2.below) + 0.03 * size;
     };
-    if (crossing?.[1] === "knee") clear(Math.max(...points().map((q) => q[1])));
+    if (crossing?.[1] === "knee") clear(Math.max(...points2().map((q2) => q2[1])));
     if (!board) return;
     if (spent()) yield;
-    const cuts = (on) => clearance(board, limb2(worn2(), on)()) < -5e-4;
+    const cuts = (on) => clearance(board, limb3(worn3(), on)()) < -5e-4;
     if (cuts(/Leg|Foot|Toes/) || skirt && clearance(board, [{ position: spread2(skirt).position, index: [] }]) < -5e-4) throw RangeError(`A surface at ${board.top} m cuts the legs under it. Raise it${crossing?.[1] === "knee" ? ", cross the ankles instead" : ""} or lower the seat`);
     if (spent()) yield;
     if (cuts(/^(hips|spine|chest|upperChest)$/i)) throw RangeError(`The body reaches past the edge of the surface, ${board.edge} m ahead. Move the edge further away`);
     for (const side of ["left", "right"]) if (!plan2.rest.includes(side) && !held.includes(side) && cuts(RegExp("^" + side + ".*(Arm|Hand|Thumb|Index|Middle|Ring|Little)"))) throw RangeError(`The ${side} hand on the thigh has no room under a surface at ${board.top} m. Raise it, lower the seat or rest both hands`);
     clear(board.top);
   }
-  return { posed, hand, settle, settleSteps };
+  return { posed, hand: hand2, settle, settleSteps };
 }
 
 // src/realism-foundry-3d/walk.js
@@ -6453,13 +6463,13 @@ function roll2(sole, ankle) {
     return new Vector314(ankle.x, height(pitch) + lift2, ankle.z + travel + dz);
   };
 }
-function step(q, stride, size, foot, run2) {
-  const duty = run2 ? 0.35 : 0.6, swing = Math.max(0, (q - duty) / (1 - duty));
+function step(q2, stride, size, foot2, run2) {
+  const duty = run2 ? 0.35 : 0.6, swing = Math.max(0, (q2 - duty) / (1 - duty));
   const heel = run2 ? 0.09 : 0.18, toe = run2 ? 0.52 : 0.36;
-  const pitch = heel * (1 - smoothstep3(q, 0, run2 ? 0.07 : 0.12)) - toe * smoothstep3(q, run2 ? 0.2 : 0.36, duty) + (toe + heel) * smoothstep3(swing, run2 ? 0.24 : 0.06, 0.86);
+  const pitch = heel * (1 - smoothstep3(q2, 0, run2 ? 0.07 : 0.12)) - toe * smoothstep3(q2, run2 ? 0.2 : 0.36, duty) + (toe + heel) * smoothstep3(swing, run2 ? 0.24 : 0.06, 0.86);
   const lift2 = run2 ? 0.26 * size * Math.sin(Math.PI * swing) ** 2 * (1 + 0.38 * Math.sin(2 * Math.PI * swing)) : 0.078 * size * Math.sin(Math.PI * swing) ** 2;
-  const travel = stride * (duty / 2 - q + smoothstep3(swing, 0, 1));
-  return { ankle: foot(travel, lift2, pitch), pitch };
+  const travel = stride * (duty / 2 - q2 + smoothstep3(swing, 0, 1));
+  return { ankle: foot2(travel, lift2, pitch), pitch };
 }
 function* walk(root, p, size, held, spent) {
   const { clip, stride } = yield* gaitSteps(root, p, size, held, walking, spent);
@@ -6491,7 +6501,7 @@ function* gaitSteps(root, p, size, held, pattern2, spent = never) {
     if (spent()) yield;
     restore();
     const phase = i % samples / samples, a = 2 * Math.PI * phase, spread2 = Math.cos(a - 0.25);
-    const feet = legs.map(({ foot }, k) => step((phase + 0.5 * k) % 1, stride, size, foot, run2));
+    const feet = legs.map(({ foot: foot2 }, k) => step((phase + 0.5 * k) % 1, stride, size, foot2, run2));
     const yaw = (name, turn3) => {
       p.bones.get(name).rotation.y = turn3;
     };
@@ -6505,15 +6515,15 @@ function* gaitSteps(root, p, size, held, pattern2, spent = never) {
       p.bones.get("neck").rotation.x = -0.13;
     }
     p.move((run2 ? 0.014 : 0.026) * size * Math.sin(a - 0.24), 0, 0);
-    const soft = 6e-3 * size;
+    const soft2 = 6e-3 * size;
     const dip = run2 ? size * (0.056 + 0.042 * Math.cos(2 * (a - 0.35 * Math.PI))) : 0.044 * size * spread2 ** 2;
-    let need = Math.exp(dip / soft);
+    let need = Math.exp(dip / soft2);
     legs.forEach(({ side, reach: reach3 }, k) => {
       const hip = p.place(side + "UpperLeg"), { ankle } = feet[k];
       const rise2 = Math.sqrt(reach3 ** 2 - (ankle.x - hip.x) ** 2 - (ankle.z - hip.z) ** 2);
-      need += Math.exp((hip.y - ankle.y - rise2) / soft);
+      need += Math.exp((hip.y - ankle.y - rise2) / soft2);
     });
-    p.move(0, -soft * Math.log(need), 0);
+    p.move(0, -soft2 * Math.log(need), 0);
     legs.forEach(({ side, sign: sign7 }, k) => {
       const { ankle, pitch } = feet[k];
       placeFoot(p, side, ankle, { heading: 0, pitch, knee: new Vector314(0.1 * sign7, 0, 1) });
@@ -6573,15 +6583,15 @@ function grid(rows2, columns2, vertex, closed = false) {
   return result;
 }
 var HALF = Math.PI / 2;
-function through(points) {
-  const n = points.length - 1, at = [0];
-  for (let i = 1; i <= n; i++) at.push(at[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+function through(points2) {
+  const n = points2.length - 1, at = [0];
+  for (let i = 1; i <= n; i++) at.push(at[i - 1] + Math.hypot(points2[i][0] - points2[i - 1][0], points2[i][1] - points2[i - 1][1]));
   const bend2 = [0, 1].map((k) => {
     const right = [0], ratio = [0], m = Array(n + 1).fill(0), step2 = (i) => at[i] - at[i - 1];
     for (let i = 1; i < n; i++) {
       const p = 2 * (at[i + 1] - at[i - 1]) - step2(i) * ratio[i - 1];
       ratio.push(step2(i + 1) / p);
-      right.push((6 * ((points[i + 1][k] - points[i][k]) / step2(i + 1) - (points[i][k] - points[i - 1][k]) / step2(i)) - step2(i) * right[i - 1]) / p);
+      right.push((6 * ((points2[i + 1][k] - points2[i][k]) / step2(i + 1) - (points2[i][k] - points2[i - 1][k]) / step2(i)) - step2(i) * right[i - 1]) / p);
     }
     for (let i = n - 1; i > 0; i--) m[i] = right[i] - ratio[i] * m[i + 1];
     return m;
@@ -6592,8 +6602,8 @@ function through(points) {
     while (i < n && s > at[i]) i++;
     const h = at[i] - at[i - 1], a = (at[i] - s) / h, b = 1 - a;
     const [[x, dx], [y, dy]] = [0, 1].map((k) => {
-      const p = points[i - 1][k], q = points[i][k], u = bend2[k][i - 1], v3 = bend2[k][i];
-      return [a * p + b * q + ((a ** 3 - a) * u + (b ** 3 - b) * v3) * h * h / 6, (q - p) / h + ((1 - 3 * a * a) * u + (3 * b * b - 1) * v3) * h / 6];
+      const p = points2[i - 1][k], q2 = points2[i][k], u = bend2[k][i - 1], v4 = bend2[k][i];
+      return [a * p + b * q2 + ((a ** 3 - a) * u + (b ** 3 - b) * v4) * h * h / 6, (q2 - p) / h + ((1 - 3 * a * a) * u + (3 * b * b - 1) * v4) * h / 6];
     });
     return { x, y, radius: 0, angle: Math.atan2(-dx, dy) };
   };
@@ -6624,9 +6634,9 @@ function handleGeometry({ body, tube, fillet, depth, path, tilt, around = 24, be
       if (n) at = (across2(body.at(h), z, h) + at * slope * rise2) / (1 + slope * rise2);
     }
     const outer = body.at(h);
-    const off = part.hidden ? -depth : part.turn === void 0 ? ((tip - at) / Math.cos(lean) + fillet) / 2 : fillet * (1 - Math.sin(phi));
-    const k = Math.sin(phi) / Math.hypot(1, slope), q = Math.cos(phi);
-    return [[at + off * Math.cos(lean), h - way * off * side, z], [k * at / outer - q * c * side, q * c * y - k * slope, q * s + k * z / outer], uv];
+    const off2 = part.hidden ? -depth : part.turn === void 0 ? ((tip - at) / Math.cos(lean) + fillet) / 2 : fillet * (1 - Math.sin(phi));
+    const k = Math.sin(phi) / Math.hypot(1, slope), q2 = Math.cos(phi);
+    return [[at + off2 * Math.cos(lean), h - way * off2 * side, z], [k * at / outer - q2 * c * side, q2 * c * y - k * slope, q2 * s + k * z / outer], uv];
   });
 }
 
@@ -6727,19 +6737,19 @@ function silhouette({ radius, height, taper, bowl }, lip) {
   for (let i = 0; i < 30; i++) slope = (radius - lip + lip * Math.hypot(1, slope) - base) / (height - lip);
   if (!bowl) return { at: (y) => base + slope * y, slope: () => slope, lean: Math.atan(slope), foot: 0 };
   const from = 1.44, to = 0.38, small = 0.54 * base;
-  let cone, wide, tall, middle, lean = Math.atan(slope);
+  let cone, wide, tall, middle2, lean = Math.atan(slope);
   for (let i = 0; i < 30; i++) {
     const r = radius - lip + lip * Math.cos(lean), y = height - lip - lip * Math.sin(lean);
     cone = (r - base) / y;
     wide = (r - small) / (Math.cos(to) - Math.cos(from));
     tall = (y - FOOT) / (Math.sin(from) - Math.sin(to));
-    middle = y + tall * Math.sin(to);
+    middle2 = y + tall * Math.sin(to);
     lean = Math.atan((1 - bowl) * cone + bowl * wide / tall * Math.tan(to));
   }
   const start = wide / tall * Math.tan(from);
   function belly(y) {
     if (y < FOOT) return [small + start * (y - FOOT), start];
-    const sin13 = (middle - y) / tall, cos13 = Math.sqrt(1 - sin13 * sin13);
+    const sin13 = (middle2 - y) / tall, cos13 = Math.sqrt(1 - sin13 * sin13);
     return [small + wide * (cos13 - Math.cos(from)), wide / tall * sin13 / cos13];
   }
   function round9(y) {
@@ -6785,15 +6795,15 @@ function plan(options) {
   const lip = wall / 2, edge2 = Math.min(15e-4, floor3 * 0.4), body = silhouette({ radius, height, taper, bowl }, lip);
   const outer = body.at, stretch = (y) => Math.hypot(1, body.slope(y));
   const top = attachment + handle, bottom = attachment - handle, centre = radius + OFFSET;
-  const fillet = Math.min(tube * 0.4, 0.85 * (centre - outer(top + tube))), foot = tube + fillet;
+  const fillet = Math.min(tube * 0.4, 0.85 * (centre - outer(top + tube))), foot2 = tube + fillet;
   if (tube > handle * 0.5) throw RangeError("The handle opening is too small. Use a thinner tube or a larger handle.");
-  if (top + foot > height - lip) throw RangeError("The handle passes the rim. Lower the attachment, or use a smaller handle or a taller mug.");
+  if (top + foot2 > height - lip) throw RangeError("The handle passes the rim. Lower the attachment, or use a smaller handle or a taller mug.");
   let bend2 = 0;
   for (let step2 = bowl * Math.atan(body.slope(Math.max(0, bottom))), i = 0; i < 20; i++, step2 /= 2) {
     const next = bend2 + step2;
     if (centre - handle * Math.sin(next) - outer(attachment - handle * Math.cos(next)) >= 1.5 * fillet) bend2 = next;
   }
-  if (bottom - foot < Math.max(edge2, body.foot)) throw RangeError("The handle passes the base. Raise the attachment or use a smaller handle.");
+  if (bottom - foot2 < Math.max(edge2, body.foot)) throw RangeError("The handle passes the base. Raise the attachment or use a smaller handle.");
   const rim = [radius - lip, height - lip, lip], { lean } = body;
   const inner = (y) => outer(y) - wall * stretch(y);
   const outside = [], inside2 = arc(...rim, HALF2, Math.PI - lean, 10);
@@ -6929,10 +6939,10 @@ function* holdMug(p, side, size, skin, spent) {
       p.aim(name, end, aim);
     });
   }
-  function points(digit) {
+  function points2(digit) {
     return skin().filter(([name]) => name.startsWith(side + digit)).flatMap(([, pts]) => pts.map((point2) => {
-      const v3 = new Vector317(...point2).sub(base);
-      return [v3.dot(palm), v3.y, v3.dot(along3)];
+      const v4 = new Vector317(...point2).sub(base);
+      return [v4.dot(palm), v4.y, v4.dot(along3)];
     }));
   }
   const radius = 0.04, handle = 0.029, tube = 4e-3, attachment = 0.0495;
@@ -6944,7 +6954,7 @@ function* holdMug(p, side, size, skin, spent) {
   if (spent()) yield;
   curl("Index", [0.31, 1.48, 2.5]);
   if (spent()) yield;
-  const index = points("Index"), centre = p.place(side + "IndexIntermediate").lerp(p.place(side + "IndexDistal"), 0.5).sub(base);
+  const index = points2("Index"), centre = p.place(side + "IndexIntermediate").lerp(p.place(side + "IndexDistal"), 0.5).sub(base);
   const y = centre.y;
   let best = -Infinity, x, z;
   for (let i = -10; i <= 10; i++) {
@@ -6976,7 +6986,7 @@ function* holdMug(p, side, size, skin, spent) {
       if (spent()) yield;
       const mid = (low + high) / 2;
       pose(mid);
-      const gap = Math.min(...points(digit).map(([a, b, c]) => Math.hypot(a - x, Math.hypot(b - y, handle + z - c) - handle) - tube));
+      const gap = Math.min(...points2(digit).map(([a, b, c]) => Math.hypot(a - x, Math.hypot(b - y, handle + z - c) - handle) - tube));
       if (gap < 15e-5) low = mid;
       else high = mid;
     }
@@ -6984,9 +6994,9 @@ function* holdMug(p, side, size, skin, spent) {
   yield* fit3("Middle", (angle) => curl("Middle", [angle, angle + 1.23, angle + 2.16]), 0.86, 1.56);
   curl("Ring", [0.95, 2.25, 3.2]);
   curl("Little", [0.95, 2.24, 3.2]);
-  const meta = side + "ThumbMetacarpal", thumb2 = side + "ThumbProximal", tip = side + "ThumbDistal";
-  p.aim(meta, p.place(thumb2), spot(0.017 * size, 0.024 * size, -0.045 * size));
-  yield* fit3("Thumb", (h) => p.aim(thumb2, p.place(tip), spot(x, h * size, 2e-3 * size)), 0.022, 0.059);
+  const meta = side + "ThumbMetacarpal", thumb3 = side + "ThumbProximal", tip = side + "ThumbDistal";
+  p.aim(meta, p.place(thumb3), spot(0.017 * size, 0.024 * size, -0.045 * size));
+  yield* fit3("Thumb", (h) => p.aim(thumb3, p.place(tip), spot(x, h * size, 2e-3 * size)), 0.022, 0.059);
   const grip = new Object3D2();
   grip.name = side + "Grip";
   grip.position.copy(spot(x, y, z));
@@ -7041,15 +7051,15 @@ function vessel({ radius, radiusAt, thumbAngle, from = 0, to, at, handle }) {
   let bar = null;
   if (handle) {
     if (!(handle.tube > 0) || !(handle.path?.length > 2)) throw RangeError("Expected a handle as { path, tube }, in metres");
-    const points = new CatmullRomCurve3(handle.path.map(([x, y]) => new Vector318(x, y, 0)), false, "centripetal").getPoints(80).map(({ x, y }) => [x, y]);
-    const ends = [points[0], points.at(-1)].map(([x, y]) => {
+    const points2 = new CatmullRomCurve3(handle.path.map(([x, y]) => new Vector318(x, y, 0)), false, "centripetal").getPoints(80).map(({ x, y }) => [x, y]);
+    const ends = [points2[0], points2.at(-1)].map(([x, y]) => {
       const wide = radius(Math.min(to, Math.max(from, y))), run2 = [];
       for (let d = x - 1e-3; d > wide; d -= 1e-3) run2.push([d, y]);
       return run2;
     });
-    points.unshift(...ends[0].reverse());
-    points.push(...ends[1]);
-    bar = { tube: handle.tube, points, out: Math.max(...points.map((p) => p[0])) };
+    points2.unshift(...ends[0].reverse());
+    points2.push(...ends[1]);
+    bar = { tube: handle.tube, points: points2, out: Math.max(...points2.map((p) => p[0])) };
   }
   const ring = (x, y, z) => {
     let best = Infinity;
@@ -7074,32 +7084,32 @@ function* holdVesselSteps(p, side, held, size, skin, separation = 0, spent = nev
   p.turn(wrist, lean);
   const [along3, across2, palm] = [own.along, own.across, own.palm].map((d) => d.clone().applyQuaternion(p.facing(wrist)));
   const axis = across2.clone().multiplyScalar(Math.cos(way.lean)).addScaledVector(along3, Math.sin(way.lean)).normalize();
-  const middle = new Vector318();
-  for (const [first] of chains) middle.addScaledVector(p.place(first), 0.25);
+  const middle2 = new Vector318();
+  for (const [first] of chains) middle2.addScaledVector(p.place(first), 0.25);
   const forward = palm.clone().cross(axis).multiplyScalar(palm.clone().cross(axis).dot(along3) < 0 ? -1 : 1);
   const thick = bar ? bar.tube : held.radius(at);
   let lower = 0;
-  const base = new Vector318(), out = palm.clone(), beside = new Vector318();
+  const base = new Vector318(), out = palm.clone(), beside2 = new Vector318();
   const place2 = (depth2) => {
-    base.copy(middle).addScaledVector(along3, -way.back * size).addScaledVector(palm, depth2);
+    base.copy(middle2).addScaledVector(along3, -way.back * size).addScaledVector(palm, depth2);
     base.addScaledVector(axis, lower);
     if (bar) base.addScaledVector(out, bar.out);
   };
-  const local = (q2) => {
-    const d = beside.copy(q2).sub(base);
+  const local = (q3) => {
+    const d = beside2.copy(q3).sub(base);
     return [-d.dot(out), at + d.dot(axis), d.dot(side3)];
   };
   const side3 = axis.clone().cross(out);
-  const solid = bar ? held.ring : held.depth, bones = [], q = new Vector318();
+  const solid = bar ? held.ring : held.depth, bones = [], q2 = new Vector318();
   const deepest = (names, pick, within2 = solid) => {
     let most = -Infinity;
-    for (const [, points] of skin(names)) for (const [x, y, z] of points) {
-      q.set(x, y, z);
-      if (pick && !pick(q)) continue;
-      most = Math.max(most, within2(...local(q)));
+    for (const [, points2] of skin(names)) for (const [x, y, z] of points2) {
+      q2.set(x, y, z);
+      if (pick && !pick(q2)) continue;
+      most = Math.max(most, within2(...local(q2)));
       for (const [a, b, room2] of bones) {
-        const d = beside.copy(b).sub(a), t = Math.min(1, Math.max(0, ((x - a.x) * d.x + (y - a.y) * d.y + (z - a.z) * d.z) / d.lengthSq()));
-        most = Math.max(most, room2 - d.multiplyScalar(t).add(a).distanceTo(q));
+        const d = beside2.copy(b).sub(a), t = Math.min(1, Math.max(0, ((x - a.x) * d.x + (y - a.y) * d.y + (z - a.z) * d.z) / d.lengthSq()));
+        most = Math.max(most, room2 - d.multiplyScalar(t).add(a).distanceTo(q2));
       }
     }
     return most;
@@ -7142,8 +7152,8 @@ function* holdVesselSteps(p, side, held, size, skin, separation = 0, spent = nev
     const splay = Math.atan2(flat.clone().cross(along3).dot(palm), flat.dot(along3));
     p.turn(chain[0], new Quaternion4().setFromAxisAngle(palm, splay * (1 - way.spread)));
     chain.forEach((n, i) => {
-      const at2 = p.place(n), ahead2 = tip(chain, i).sub(at2);
-      p.aim(n, at2.clone().add(ahead2), at2.clone().add(ahead2.clone().addScaledVector(palm, -ahead2.dot(palm))));
+      const at2 = p.place(n), ahead3 = tip(chain, i).sub(at2);
+      p.aim(n, at2.clone().add(ahead3), at2.clone().add(ahead3.clone().addScaledVector(palm, -ahead3.dot(palm))));
     });
   }
   const heel = [wrist], hinge = along3.clone().cross(palm).normalize();
@@ -7170,7 +7180,7 @@ function* holdVesselSteps(p, side, held, size, skin, separation = 0, spent = nev
     return best.deep;
   };
   const fold2 = function* () {
-    for (const [n, q2] of rested) p.bones.get(n).quaternion.copy(q2);
+    for (const [n, q3] of rested) p.bones.get(n).quaternion.copy(q3);
     p.bones.get(wrist).updateMatrixWorld(true);
     bones.length = 0;
     for (const chain of chains) yield* finger(chain);
@@ -7182,8 +7192,8 @@ function* holdVesselSteps(p, side, held, size, skin, separation = 0, spent = nev
       out.copy(palm).multiplyScalar(Math.cos(turn3)).addScaledVector(forward, Math.sin(turn3)).normalize();
       side3.copy(axis).cross(out);
       place2(depth);
-      const room2 = -Math.max(...skin().filter(([n]) => n === wrist || /Proximal$/.test(n) && !n.includes("Thumb")).flatMap(([, points]) => points.map((q2) => {
-        const l = local(new Vector318(...q2));
+      const room2 = -Math.max(...skin().filter(([n]) => n === wrist || /Proximal$/.test(n) && !n.includes("Thumb")).flatMap(([, points2]) => points2.map((q3) => {
+        const l = local(new Vector318(...q3));
         return held.wall(...l);
       })));
       if (!best || room2 > best.room + 5e-4) best = { turn: turn3, room: room2 };
@@ -7203,7 +7213,7 @@ function* holdVesselSteps(p, side, held, size, skin, separation = 0, spent = nev
   }
   yield* fold2();
   if (way === WAYS.low) {
-    const lowest = Math.min(...skin().flatMap(([, points]) => points.map((q2) => local(new Vector318(...q2))[1])));
+    const lowest = Math.min(...skin().flatMap(([, points2]) => points2.map((q3) => local(new Vector318(...q3))[1])));
     lower = -Math.max(0, Math.min(from + CLEAR - lowest, to - at - INDEX * size));
     if (lower) {
       place2(depth);
@@ -7253,8 +7263,8 @@ var Cloth = class extends Form {
   anchors = [];
   /** at(u, v) gives [x, y, z, shade], [u, v] on the cloth in mm, and the anchor. */
   lay(cols, rows2, at) {
-    this.patch(16777215, cols, rows2, (u, v3) => {
-      const [point2, uv, anchor] = at(u, v3);
+    this.patch(16777215, cols, rows2, (u, v4) => {
+      const [point2, uv, anchor] = at(u, v4);
       this.uv.push(...uv);
       this.anchors.push(anchor);
       return point2;
@@ -7267,7 +7277,7 @@ function woven(name, dye, period, shade, accent) {
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const [share2, tone] = shade((x + 0.5) / size, (y + 0.5) / size);
     c.copy(dye).lerp(alt, share2).multiplyScalar(tone).convertLinearToSRGB();
-    data.set([c.r, c.g, c.b, 1].map((v3) => min7(255, round6(255 * v3))), 4 * (y * size + x));
+    data.set([c.r, c.g, c.b, 1].map((v4) => min7(255, round6(255 * v4))), 4 * (y * size + x));
   }
   return { period, map: Object.assign(new DataTexture8(data, size, size), {
     name,
@@ -7283,16 +7293,16 @@ function woven(name, dye, period, shade, accent) {
 }
 var silk = {
   plain: () => 0,
-  stripes: (u, v3) => {
-    const t = (u + v3) % 1;
+  stripes: (u, v4) => {
+    const t = (u + v4) % 1;
     return t < 0.3 ? 1 : 0;
   },
-  dots: (u, v3) => max7(...[[0.25, 0.25], [0.75, 0.75]].map(([a, b]) => clamp5(5.5 - 64 * hypot6(u - a, v3 - b))))
+  dots: (u, v4) => max7(...[[0.25, 0.25], [0.75, 0.75]].map(([a, b]) => clamp5(5.5 - 64 * hypot6(u - a, v4 - b))))
 };
 var wool = {
   plain: () => 0,
-  stripes: (u, v3) => v3 < 0.34 ? 1 : 0,
-  checks: (u, v3) => (u < 0.4 ? 0.42 : 0) + (v3 < 0.4 ? 0.42 : 0)
+  stripes: (u, v4) => v4 < 0.34 ? 1 : 0,
+  checks: (u, v4) => (u < 0.4 ? 0.42 : 0) + (v4 < 0.4 ? 0.42 : 0)
 };
 function fall(start, under2) {
   const deepest = max7(start[1], ...under2.map((p) => p[1])), end = under2.at(-1)[0];
@@ -7310,11 +7320,11 @@ function* longTie({ throat, front, low, stopAt, tucked }, cloth, spent) {
   const { y: top, z: at } = throat, knot = low ? 3 : 8, round9 = low ? 8 : 20;
   const seat = max7(front(0, top - 14), front(6, top - 14), front(-6, top - 14));
   const rows2 = [[10, 1, 0], [18, 6, 1], [20, 8.5, 7], [19, 10, 16], [16, 9.5, 27], [12.5, 8, 37], [11.5, 6, 39], [8, 3, 39.5]].filter((_, i) => !low || [1, 2, 4, 6].includes(i));
-  cloth.lay(round9, rows2.length - 1, (u, v3) => {
-    const [wide, deep, down] = rows2[Math.round(v3 * (rows2.length - 1))], a = -tau6 * u, y = top + 21 - down;
-    const z = mix6(at + 10, seat + 9, clamp5((down - 4) / 30)), c = sin6(a), s = cos6(a);
-    const fold2 = s > 0 && !low ? 1.1 * exp2(-(((down - 12 + 0.5 * wide * c) / 2.2) ** 2)) : 0;
-    return [[wide * c, y, z + deep * sign4(s) * abs7(s) ** 0.8 - fold2, 0.84 + 0.16 * max7(0, s) - 0.16 * fold2], [wide * c + 9, down], V(0, min7(y, top - 4), at)];
+  cloth.lay(round9, rows2.length - 1, (u, v4) => {
+    const [wide, deep, down2] = rows2[Math.round(v4 * (rows2.length - 1))], a = -tau6 * u, y = top + 21 - down2;
+    const z = mix6(at + 10, seat + 9, clamp5((down2 - 4) / 30)), c = sin6(a), s = cos6(a);
+    const fold2 = s > 0 && !low ? 1.1 * exp2(-(((down2 - 12 + 0.5 * wide * c) / 2.2) ** 2)) : 0;
+    return [[wide * c, y, z + deep * sign4(s) * abs7(s) ** 0.8 - fold2, 0.84 + 0.16 * max7(0, s) - 0.16 * fold2], [wide * c + 9, down2], V(0, min7(y, top - 4), at)];
   });
   if (spent()) yield;
   const start = top - 12, long = stopAt !== void 0 ? clamp5(start - stopAt, 48, 432) : 432, point2 = min7(36, long * 0.3), half = (d) => mix6(10.5, 37, clamp5((d - 4) / (432 - 60)) ** 0.85);
@@ -7324,8 +7334,8 @@ function* longTie({ throat, front, low, stopAt, tucked }, cloth, spent) {
   }, spent);
   const line = fall([0, seat + 5], under2.filter((p) => p[1] > -8e3)), least2 = 1.6;
   const cols = low ? 2 : 8, steps = (tucked && low ? Array.from({ length: 7 }, (_, i) => i * (long - point2) / 7) : low ? [0, 40, 90, 150, 215, 290, 350] : Array.from({ length: 27 }, (_, i) => i * (long - point2) / 26)).concat(low ? [long - point2, long] : [long - point2 + 0.5, long - 24, long - 12, long]), lift2 = least2 + cut2(line, steps);
-  const blade = (length, less, back, face2) => cloth.lay(cols, steps.length - 1, (u, v3) => {
-    const d = steps[Math.round(v3 * (steps.length - 1))] * length / long, x = 2 * u - 1;
+  const blade = (length, less, back, face2) => cloth.lay(cols, steps.length - 1, (u, v4) => {
+    const d = steps[Math.round(v4 * (steps.length - 1))] * length / long, x = 2 * u - 1;
     const w = (half(d) - less) * clamp5((length - d) / point2), dimple = 2.6 * exp2(-((x * w / 4.5) ** 2)) * exp2(-d / 30);
     const y = start - d, bulge = 1.5 * sqrt(max7(0, 1 - x * x));
     return [[face2 * x * w, y, line(d) + lift2 + back + (face2 > 0 ? bulge + 0.6 - dimple : 0), 0.9 + 0.1 * bulge / 1.5 - 0.05 * dimple], [face2 * x * w, d], V(0, y, front(0, y, line(d)))];
@@ -7347,8 +7357,8 @@ function* bowTie({ throat, front, low, knot }, cloth, spent) {
   const bows = max7(rest(0), 0.5 * (rest(24) + rest(-24)));
   for (const [reach3, tall, back, drop, turn3] of [[54, 21, 0, 3, 0.03], [58, 23, 5, 0, -0.03]]) for (const side of [1, -1]) {
     if (spent()) yield;
-    cloth.lay(ring, wings, (u, v3) => {
-      const a = -side * tau6 * u, t = v3, x = 4 + (reach3 - 4) * t, c = cos6(a), s = sin6(a);
+    cloth.lay(ring, wings, (u, v4) => {
+      const a = -side * tau6 * u, t = v4, x = 4 + (reach3 - 4) * t, c = cos6(a), s = sin6(a);
       const h = mix6(8, tall, ease6(t, 0, 0.8)) * (1 - 0.06 * ease6(t, 0.8, 1)), deep = mix6(4.5, 3.4, t) * (t > 0.97 ? 0.55 : 1);
       const pleat = 1.7 * cos6(3 * PI6 * c) * exp2(-3.2 * t);
       const z = max7(bows * (1 - ease6(t, 0.1, 0.8)) + rest(side * x) * ease6(t, 0.1, 0.8), rest(side * x)) + 5 - back + 5 * sin6(PI6 * min7(1, t * 1.1));
@@ -7356,9 +7366,9 @@ function* bowTie({ throat, front, low, knot }, cloth, spent) {
       return [[side * x, y, z + deep * s * (s > 0 ? 1 : 0.6) + (s > 0 ? pleat : 0), 0.82 + 0.18 * max7(0, s) + 0.05 * pleat * (s > 0 ? 1 : 0)], [x, h * c], V(0, top - 4, at)];
     });
   }
-  if (spent()) (yield)(knot ?? cloth).lay(ring, low ? 3 : 6, (u, v3) => {
-    const a = -tau6 * u, q = PI6 * (v3 - 0.5), w = 8 * abs7(cos6(q)) ** 0.35, y = 10.5 * sin6(q);
-    return [[w * sin6(a), y0 - y, bows + 6 + 8.5 * abs7(cos6(q)) ** 0.4 * cos6(a), 0.86 + 0.14 * max7(0, cos6(a))], [w * sin6(a) + 5, y], V(0, top - 4, at)];
+  if (spent()) (yield)(knot ?? cloth).lay(ring, low ? 3 : 6, (u, v4) => {
+    const a = -tau6 * u, q2 = PI6 * (v4 - 0.5), w = 8 * abs7(cos6(q2)) ** 0.35, y = 10.5 * sin6(q2);
+    return [[w * sin6(a), y0 - y, bows + 6 + 8.5 * abs7(cos6(q2)) ** 0.4 * cos6(a), 0.86 + 0.14 * max7(0, cos6(a))], [w * sin6(a) + 5, y], V(0, top - 4, at)];
   });
 }
 function* loopedScarf({ neck, front, wall, low }, cloth, spent) {
@@ -7367,40 +7377,40 @@ function* loopedScarf({ neck, front, wall, low }, cloth, spent) {
     const d = abs7(sin6((atan23(p.x, p.z - axis.z) - a) / 2));
     return d < best[0] ? [d, p] : best;
   }, [9])[1];
-  const down = V(0, -1, 0);
+  const down2 = V(0, -1, 0);
   let path = yield* mapped(Array.from({ length: many }, (_, i) => tau6 * i / many), (a) => {
     const way = V(sin6(a), 0, cos6(a)), inward = way.clone().negate(), base = ringAt(a);
     let y = base.y + 24, r = 0;
     for (let pass = 0; pass < 3; pass++) {
       const near2 = [0, 0.35].map((k) => 170 - min7(170, hit(wall, axis.clone().addScaledVector(way, 170).setY(y + k * tall), inward)));
       r = max7(...near2) + deep * 0.8;
-      const floor3 = max7(...[-0.4, 0.5].map((k) => y + 60 - min7(200, hit(wall, axis.clone().addScaledVector(way, r + k * deep).setY(y + 60), down))));
+      const floor3 = max7(...[-0.4, 0.5].map((k) => y + 60 - min7(200, hit(wall, axis.clone().addScaledVector(way, r + k * deep).setY(y + 60), down2))));
       y = mix6(y, clamp5(floor3 + tall * (0.45 - 0.15 * max7(0, cos6(a))), base.y - 26, base.y + 40), 0.8);
     }
     return [r, y];
   }, spent);
-  for (let pass = 0; pass < (low ? 1 : 5); pass++) path = path.map((p, i) => p.map((v3, k) => (path[(i + many - 1) % many][k] + 2 * v3 + path[(i + 1) % many][k]) / 4));
+  for (let pass = 0; pass < (low ? 1 : 5); pass++) path = path.map((p, i) => p.map((v4, k) => (path[(i + many - 1) % many][k] + 2 * v4 + path[(i + 1) % many][k]) / 4));
   const at = (a) => {
     const t = (a / tau6 % 1 + 1) % 1 * many, i = Math.floor(t) % many, j = (i + 1) % many;
     return [0, 1].map((k) => mix6(path[i][k], path[j][k], t - Math.floor(t)));
   };
   const ring = low ? 10 : 30;
-  const section2 = (a, q) => {
-    const [r, y] = at(a), wave = 1.7 * abs7(sin6(1.5 * q + a + 0.4)) ** 0.7 - 1.05 + 0.3 * sin6(3 * q - 2 * a), grow = 1 + (low ? 0.1 : 0.15) * wave;
-    const c = cos6(q), s = sin6(q), d = r + deep * sign4(c) * abs7(c) ** 0.8 * grow - 7 * s, h = y + tall * s * (s < 0 ? 1 + 0.4 * (grow - 1) : grow);
+  const section2 = (a, q2) => {
+    const [r, y] = at(a), wave = 1.7 * abs7(sin6(1.5 * q2 + a + 0.4)) ** 0.7 - 1.05 + 0.3 * sin6(3 * q2 - 2 * a), grow = 1 + (low ? 0.1 : 0.15) * wave;
+    const c = cos6(q2), s = sin6(q2), d = r + deep * sign4(c) * abs7(c) ** 0.8 * grow - 7 * s, h = y + tall * s * (s < 0 ? 1 + 0.4 * (grow - 1) : grow);
     return [[d * sin6(a), h, axis.z + d * cos6(a), 0.86 + 0.13 * wave * max7(0.3, c)], null, V(sin6(a) * (r + 4), y - tall, axis.z + cos6(a) * (r + 4))];
   };
-  cloth.lay(ring, many, (u, v3) => {
-    const out = section2(-tau6 * (round6(v3 * many) % many) / many, tau6 * (round6(u * ring) % ring) / ring);
-    return [out[0], [u * 216, -v3 * 576], out[2]];
+  cloth.lay(ring, many, (u, v4) => {
+    const out = section2(-tau6 * (round6(v4 * many) % many) / many, tau6 * (round6(u * ring) % ring) / ring);
+    return [out[0], [u * 216, -v4 * 576], out[2]];
   });
   if (spent()) yield;
   const [r0, y0] = at(0), cols = low ? 4 : 14, rows2 = low ? 7 : 26, ends = [];
   for (const [side, long] of [[1, 330], [-1, 268]]) {
-    const middle = (d) => side * mix6(27, 60, ease6(d, 0, long * 0.8)), half = (d) => mix6(27, 56, ease6(d, 0, long * 0.7));
+    const middle2 = (d) => side * mix6(27, 60, ease6(d, 0, long * 0.8)), half = (d) => mix6(27, 56, ease6(d, 0, long * 0.7));
     const lines = [], across2 = low ? 6 : 12, along3 = low ? 15 : 30;
     for (let i = 0; i <= across2; i++) {
-      const x = 2 * i / across2 - 1, under2 = yield* mapped(Array.from({ length: along3 + 1 }, (_, k) => 8 + k * (long + 18) / along3), (d) => [d, front(middle(d) + x * half(d), y0 - d)], spent);
+      const x = 2 * i / across2 - 1, under2 = yield* mapped(Array.from({ length: along3 + 1 }, (_, k) => 8 + k * (long + 18) / along3), (d) => [d, front(middle2(d) + x * half(d), y0 - d)], spent);
       lines.push(fall([0, axis.z + r0 - 23], under2.filter((p) => Number.isFinite(p[1]))));
     }
     const lie = (x, d) => {
@@ -7408,22 +7418,22 @@ function* loopedScarf({ neck, front, wall, low }, cloth, spent) {
       return mix6(lines[i](d), lines[i + 1](d), t - i);
     };
     const spare = max7(...lines.map((line) => cut2(line, Array.from({ length: rows2 + 1 }, (_, i) => long * i / rows2).slice(1))));
-    const thick = low ? 5 : 6, sheet = (face2, rows3) => (u, v3) => {
-      const d = long * v3, x = face2 * (2 * u - 1), w = half(d), fold2 = 4.4 * (1 - 0.55 * v3) * sin6(4.2 * PI6 * x * 0.5 + side * 1.2 + 1.1 * v3) + 1.2 * sin6(9 * v3 + 2 * x);
-      const px = middle(d) + x * w, edge2 = sqrt(max7(0, 1 - x * x)) ** 0.5;
-      return [[px, y0 - d, lie(x, d) + spare * min7(1, 4 * v3) + (face2 > 0 ? 4.2 + thick * edge2 + max7(-3, fold2) * edge2 : 2.6), (face2 > 0 ? 0.9 + 0.022 * fold2 : 0.6) * (v3 < 0.12 ? mix6(0.6, 1, v3 / 0.12) : 1)], [x * 62, d], V(px, y0 - d, front(px, y0 - d, lie(x, d)))];
+    const thick = low ? 5 : 6, sheet = (face2, rows3) => (u, v4) => {
+      const d = long * v4, x = face2 * (2 * u - 1), w = half(d), fold2 = 4.4 * (1 - 0.55 * v4) * sin6(4.2 * PI6 * x * 0.5 + side * 1.2 + 1.1 * v4) + 1.2 * sin6(9 * v4 + 2 * x);
+      const px = middle2(d) + x * w, edge2 = sqrt(max7(0, 1 - x * x)) ** 0.5;
+      return [[px, y0 - d, lie(x, d) + spare * min7(1, 4 * v4) + (face2 > 0 ? 4.2 + thick * edge2 + max7(-3, fold2) * edge2 : 2.6), (face2 > 0 ? 0.9 + 0.022 * fold2 : 0.6) * (v4 < 0.12 ? mix6(0.6, 1, v4 / 0.12) : 1)], [x * 62, d], V(px, y0 - d, front(px, y0 - d, lie(x, d)))];
     };
     cloth.lay(cols, rows2, sheet(1));
     if (spent()) yield;
     cloth.lay(cols, rows2, sheet(-1));
-    ends.push({ side, long, middle, half, lie, thick, y0 });
+    ends.push({ side, long, middle: middle2, half, lie, thick, y0 });
   }
-  for (const { long, middle, half, lie } of low ? [] : ends) for (let k = 0; k < 15; k++) {
+  for (const { long, middle: middle2, half, lie } of low ? [] : ends) for (let k = 0; k < 15; k++) {
     if (spent()) yield;
-    const x = (k + 0.5) / 7.5 - 1, px = middle(long) + x * half(long), z = lie(x, long) + 5, lean = 2.4 * sin6(k * 2.7), length = 24 + 3 * sin6(k * 4.1);
-    cloth.lay(5, 3, (u, v3) => {
-      const a = -tau6 * u, w = [1.6, 2.7, 2.3, 0.5][round6(v3 * 3)];
-      return [[px + lean * v3 + w * sin6(a), y0 - long + 2 - length * v3, z + w * cos6(a), 0.8 + 0.15 * cos6(a)], [x * 62 + w * sin6(a), long + length * v3], V(px, y0 - long, front(px, y0 - long, z))];
+    const x = (k + 0.5) / 7.5 - 1, px = middle2(long) + x * half(long), z = lie(x, long) + 5, lean = 2.4 * sin6(k * 2.7), length = 24 + 3 * sin6(k * 4.1);
+    cloth.lay(5, 3, (u, v4) => {
+      const a = -tau6 * u, w = [1.6, 2.7, 2.3, 0.5][round6(v4 * 3)];
+      return [[px + lean * v4 + w * sin6(a), y0 - long + 2 - length * v4, z + w * cos6(a), 0.8 + 0.15 * cos6(a)], [x * 62 + w * sin6(a), long + length * v4], V(px, y0 - long, front(px, y0 - long, z))];
     });
   }
   return { axis, at, deep, tall };
@@ -7462,15 +7472,15 @@ var lying = (front) => (x, y, otherwise = -Infinity) => {
 };
 function* dressNeck(root, mesh, o, dyes, follow, spent, tail, button) {
   const mm = o.height / 1750, low = o.detail === "low", shirt = root.getObjectByName("Shirt"), collar2 = root.getObjectByName("Tailoring");
-  const scaled = (piece) => vertices(piece).map((p) => p.divideScalar(mm)), points = scaled(shirt), index = [...shirt.geometry.index.array];
-  const neck = neckOf(index, points), throat = neck.filter((p) => p.z > 0).reduce((a, b) => abs7(b.x) < abs7(a.x) ? b : a);
+  const scaled = (piece) => vertices(piece).map((p) => p.divideScalar(mm)), points2 = scaled(shirt), index = [...shirt.geometry.index.array];
+  const neck = neckOf(index, points2), throat = neck.filter((p) => p.z > 0).reduce((a, b) => abs7(b.x) < abs7(a.x) ? b : a);
   if (spent()) yield;
-  const worn2 = points.slice(), drawn2 = index.slice();
+  const worn3 = points2.slice(), drawn2 = index.slice();
   if (collar2) {
-    for (const i of collar2.geometry.index.array) drawn2.push(i + worn2.length);
-    worn2.push(...scaled(collar2));
+    for (const i of collar2.geometry.index.array) drawn2.push(i + worn3.length);
+    worn3.push(...scaled(collar2));
   }
-  const ties = bindTo(shirt, points);
+  const ties = bindTo(shirt, points2);
   const put = function* (name, cloth, tile, material2) {
     const held = /* @__PURE__ */ new Map(), key = (p) => p.toArray().map(round6).join();
     if (shirt.geometry.attributes.skinIndex) {
@@ -7479,40 +7489,40 @@ function* dressNeck(root, mesh, o, dyes, follow, spent, tail, button) {
         held.set(key(p), ties(p));
       }
     }
-    cloth.uv = cloth.uv.map((v3) => v3 / tile.period);
+    cloth.uv = cloth.uv.map((v4) => v4 / tile.period);
     const piece = yield* mesh(name, cloth, { map: tile.map, side: DoubleSide8, ...material2 }, (i) => held.get(key(cloth.anchors[i])), 1e3 * mm);
     if (name === "Tie") follow?.(piece, cloth.anchors.map((p) => p.clone().multiplyScalar(mm)));
   };
   if (o.tie !== "none") {
-    const cloth = new Cloth(), knot = o.tie === "bow" && dyes.knot ? new Cloth() : void 0, front = lying(frontAt(drawn2, worn2, o.tie === "bow" ? 70 : 40)), twill = (u, v3) => 0.95 + 0.05 * sin6(tau6 * 16 * (u - v3));
-    const lowY = min7(...points.map((p) => p.y));
+    const cloth = new Cloth(), knot = o.tie === "bow" && dyes.knot ? new Cloth() : void 0, front = lying(frontAt(drawn2, worn3, o.tie === "bow" ? 70 : 40)), twill = (u, v4) => 0.95 + 0.05 * sin6(tau6 * 16 * (u - v4));
+    const lowY = min7(...points2.map((p) => p.y));
     const tucked = !!root.getObjectByName("Waistcoat");
     const stopAt = o.jacket === "zip" ? mix6(throat.y, lowY, 0.16) - 10 : tucked ? mix6(throat.y, lowY, 0.39) - 16 : void 0;
     const seat = button ? button.clone().divideScalar(mm) : throat;
     if (button) seat.y -= 21;
     yield* (o.tie === "bow" ? bowTie : longTie)({ throat: seat, front, low, stopAt, tucked, knot }, cloth, spent);
     if (spent()) yield;
-    yield* put("Tie", cloth, woven("silk " + o.tiePattern, dyes.tie, 24, (u, v3) => [silk[o.tiePattern](u, v3), twill(u, v3)], dyes.accent), { name: "silk", roughness: 0.5 });
-    if (knot) yield* put("Knot", knot, woven("silk knot", dyes.knot, 24, (u, v3) => [0, twill(u, v3)]), { name: "silk", roughness: 0.5 });
+    yield* put("Tie", cloth, woven("silk " + o.tiePattern, dyes.tie, 24, (u, v4) => [silk[o.tiePattern](u, v4), twill(u, v4)], dyes.accent), { name: "silk", roughness: 0.5 });
+    if (knot) yield* put("Knot", knot, woven("silk knot", dyes.knot, 24, (u, v4) => [0, twill(u, v4)]), { name: "silk", roughness: 0.5 });
     for (const piece of knot ? [cloth, knot] : [cloth]) {
-      for (const i of piece.index) drawn2.push(i + worn2.length);
-      for (let i = 0; i < piece.position.length; i += 3) worn2.push(new Vector319().fromArray(piece.position, i).multiplyScalar(1e3));
+      for (const i of piece.index) drawn2.push(i + worn3.length);
+      for (let i = 0; i < piece.position.length; i += 3) worn3.push(new Vector319().fromArray(piece.position, i).multiplyScalar(1e3));
     }
   }
   if (o.scarf !== "none") {
     const jacket = root.getObjectByName("Jacket");
     if (jacket) {
-      for (const i of jacket.geometry.index.array) drawn2.push(i + worn2.length);
-      worn2.push(...scaled(jacket));
+      for (const i of jacket.geometry.index.array) drawn2.push(i + worn3.length);
+      worn3.push(...scaled(jacket));
     }
     const cloth = new Cloth(), skin = root.getObjectByName("Skin"), body = scaled(skin), wall = [], near2 = (p) => abs7(p.x) < 175 && p.y > throat.y - 160 && p.y < throat.y + 120;
-    for (const [list, faces] of [[worn2, drawn2], [body, skin.geometry.index.array]]) for (let i = 0; i < faces.length; i += 3) {
+    for (const [list, faces2] of [[worn3, drawn2], [body, skin.geometry.index.array]]) for (let i = 0; i < faces2.length; i += 3) {
       if (!(i % 768) && spent()) yield;
-      const t = [0, 1, 2].map((k) => list[faces[i + k]]);
+      const t = [0, 1, 2].map((k) => list[faces2[i + k]]);
       if (t.some(near2)) for (const p of t) wall.push(p.x, p.y, p.z);
     }
-    const loop = yield* loopedScarf({ neck, front: lying(frontAt(drawn2, worn2, 125)), wall, low }, cloth, spent), hair = root.getObjectByName("Hair");
-    yield* put("Scarf", cloth, woven("wool " + o.scarfPattern, dyes.scarf, 72, (u, v3) => [wool[o.scarfPattern](u, v3), 0.84 + 0.16 * abs7(sin6(PI6 * 12 * u)) - 0.05 * cos6(tau6 * 18 * v3)]), { name: "wool", roughness: 0.95 });
+    const loop = yield* loopedScarf({ neck, front: lying(frontAt(drawn2, worn3, 125)), wall, low }, cloth, spent), hair = root.getObjectByName("Hair");
+    yield* put("Scarf", cloth, woven("wool " + o.scarfPattern, dyes.scarf, 72, (u, v4) => [wool[o.scarfPattern](u, v4), 0.84 + 0.16 * abs7(sin6(PI6 * 12 * u)) - 0.05 * cos6(tau6 * 18 * v4)]), { name: "wool", roughness: 0.95 });
     if (hair) yield* overScarf(hair, mm, loop, spent, tail);
   }
 }
@@ -7534,15 +7544,15 @@ var ease7 = (x, a, b) => {
   return t * t * (3 - 2 * t);
 };
 var bump = (x, r) => exp3(-(x * x) / (r * r));
-var add = (a, b, s = 1) => a.map((v3, i) => v3 + b[i] * s);
+var add = (a, b, s = 1) => a.map((v4, i) => v4 + b[i] * s);
 var sub2 = (a, b) => add(a, b, -1);
 var dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 var cross2 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 var unit2 = (a) => {
   const l = hypot7(...a) || 1;
-  return a.map((v3) => v3 / l);
+  return a.map((v4) => v4 / l);
 };
-var lerp2 = (a, b, t) => a.map((v3, i) => mix7(v3, b[i], t));
+var lerp2 = (a, b, t) => a.map((v4, i) => mix7(v4, b[i], t));
 var hash = (x, y, z) => {
   let h = Math.imul(x, 668265261) ^ Math.imul(y, 374761393) ^ Math.imul(z, 461845907);
   h = Math.imul(h ^ h >>> 15, 2246822507);
@@ -7550,12 +7560,12 @@ var hash = (x, y, z) => {
   return ((h ^ h >>> 16) >>> 0) / 2147483648 - 1;
 };
 function noise2(x, y, z) {
-  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), p = x - i, q = y - j, r = z - k;
-  const u = p * p * p * (p * (p * 6 - 15) + 10), v3 = q * q * q * (q * (q * 6 - 15) + 10), w = r * r * r * (r * (r * 6 - 15) + 10);
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), p = x - i, q2 = y - j, r = z - k;
+  const u = p * p * p * (p * (p * 6 - 15) + 10), v4 = q2 * q2 * q2 * (q2 * (q2 * 6 - 15) + 10), w = r * r * r * (r * (r * 6 - 15) + 10);
   const a = hash(i, j, k), b = hash(i, j + 1, k), c = hash(i, j, k + 1), d = hash(i, j + 1, k + 1);
   const e = a + (hash(i + 1, j, k) - a) * u, f = b + (hash(i + 1, j + 1, k) - b) * u, g = c + (hash(i + 1, j, k + 1) - c) * u, h = d + (hash(i + 1, j + 1, k + 1) - d) * u;
-  const m = e + (f - e) * v3;
-  return m + (g + (h - g) * v3 - m) * w;
+  const m = e + (f - e) * v4;
+  return m + (g + (h - g) * v4 - m) * w;
 }
 var hairStyles = {
   none: null,
@@ -7593,8 +7603,8 @@ function strandTexture() {
   for (let x = 0, i = 0; x < size; i++) {
     const wide = min8(size - x, 2 + Math.floor(3.4 * jitter(i, 1))), tone = 0.74 + 0.26 * jitter(i, 2), end = 0.98 - 0.13 * jitter(i, 3) ** 2;
     for (let k = 0; k < wide; k++, x++) for (let y = 0; y < size; y++) {
-      const v3 = (y + 0.5) / size, across2 = (k + 0.5) / wide * 2 - 1, left = 1 - ease7(v3, end - 0.24, end);
-      set(x, y, tone * (1 - 0.14 * across2 * across2) * (0.95 + 0.05 * sin7(v3 * 9 + x * 0.31)), v3 > end ? 0 : 1.5 * (left * 1.15 - abs8(across2)) + 0.5);
+      const v4 = (y + 0.5) / size, across2 = (k + 0.5) / wide * 2 - 1, left = 1 - ease7(v4, end - 0.24, end);
+      set(x, y, tone * (1 - 0.14 * across2 * across2) * (0.95 + 0.05 * sin7(v4 * 9 + x * 0.31)), v4 > end ? 0 : 1.5 * (left * 1.15 - abs8(across2)) + 0.5);
     }
   }
   strands = Object.assign(new DataTexture9(data, size, size), {
@@ -7617,11 +7627,11 @@ function strandFinish() {
   for (let x = 0, i = 0; x < size; i++) {
     const wide = min8(size - x, 2 + Math.floor(3.4 * jitter(i, 1))), own = jitter(i, 21), phase = 9 * jitter(i, 22);
     for (let k = 0; k < wide; k++, x++) for (let y = 0; y < size; y++) {
-      const v3 = (y + 0.5) / size, patchy = noise2(v3 * 9 + phase, i * 0.35, 2.5) + 0.5 * noise2(v3 * 31, i * 0.9, 7.5);
+      const v4 = (y + 0.5) / size, patchy = noise2(v4 * 9 + phase, i * 0.35, 2.5) + 0.5 * noise2(v4 * 31, i * 0.9, 7.5);
       const at = 4 * (y * size + x);
       data[at] = data[at + 3] = 255;
-      data[at + 1] = Math.round(255 * (v3 < DEEP ? 0.95 : clamp6(0.6 + 0.32 * (own - 0.5) + 0.36 * patchy, 0.3, 0.95)));
-      data[at + 2] = v3 < DEEP ? 255 : 0;
+      data[at + 1] = Math.round(255 * (v4 < DEEP ? 0.95 : clamp6(0.6 + 0.32 * (own - 0.5) + 0.36 * patchy, 0.3, 0.95)));
+      data[at + 2] = v4 < DEEP ? 255 : 0;
     }
   }
   gloss = Object.assign(new DataTexture9(data, size, size), {
@@ -7643,15 +7653,15 @@ function* radii(triangles2, centre, far, spent, cols = 128, rows2 = 64) {
   };
   for (const corners4 of triangles2) {
     if (spent()) yield;
-    const [a, b, c] = corners4.map((p) => sub2(p, centre)), middle = unit2(a.map((v4, k) => v4 + b[k] + c[k]));
-    const spread2 = max8(...[a, b, c].map((p) => Math.acos(clamp6(dot(unit2(p), middle), -1, 1)))) + 1e-3;
-    const polar = Math.acos(clamp6(middle[1], -1, 1)), wide = sin7(polar) > spread2 * 1.2 ? min8(PI7, spread2 / max8(0.02, sin7(polar) - spread2 * 0.6)) : PI7, turn3 = atan24(middle[0], middle[2]);
-    const u = sub2(b, a), v3 = sub2(c, a), n = cross2(u, v3), top = dot(n, a);
+    const [a, b, c] = corners4.map((p) => sub2(p, centre)), middle2 = unit2(a.map((v5, k) => v5 + b[k] + c[k]));
+    const spread2 = max8(...[a, b, c].map((p) => Math.acos(clamp6(dot(unit2(p), middle2), -1, 1)))) + 1e-3;
+    const polar = Math.acos(clamp6(middle2[1], -1, 1)), wide = sin7(polar) > spread2 * 1.2 ? min8(PI7, spread2 / max8(0.02, sin7(polar) - spread2 * 0.6)) : PI7, turn3 = atan24(middle2[0], middle2[2]);
+    const u = sub2(b, a), v4 = sub2(c, a), n = cross2(u, v4), top = dot(n, a);
     for (let j = max8(0, Math.floor((polar - spread2) / PI7 * rows2)); j < min8(rows2, Math.ceil((polar + spread2) / PI7 * rows2)); j++) {
       for (let i = Math.floor((turn3 - wide + PI7) / TAU * cols); i <= Math.ceil((turn3 + wide + PI7) / TAU * cols); i++) {
         const k = (i % cols + cols) % cols, d = way(k, j), under2 = dot(n, d), r = top / under2;
         if (!(r > 0) || (far ? r <= grid2[j * cols + k] : r >= grid2[j * cols + k])) continue;
-        const p = sub2(d.map((q) => q * r), a), uu = dot(u, u), uv = dot(u, v3), vv = dot(v3, v3), pu = dot(p, u), pv = dot(p, v3), det = uu * vv - uv * uv;
+        const p = sub2(d.map((q2) => q2 * r), a), uu = dot(u, u), uv = dot(u, v4), vv = dot(v4, v4), pu = dot(p, u), pv = dot(p, v4), det = uu * vv - uv * uv;
         const s = (vv * pu - uv * pv) / det, t = (uu * pv - uv * pu) / det;
         if (s >= -1e-3 && t >= -1e-3 && s + t <= 1.001) grid2[j * cols + k] = r;
       }
@@ -7707,9 +7717,9 @@ var Sheet = class {
       const centre = key(cell(x), cell(y), cell(z));
       let nearest = radius ** 2;
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
-        const points = cells.get(centre + key(a, b, c));
-        if (points) for (let i = 0; i < points.length; i += 3) {
-          nearest = min8(nearest, (points[i] - x) ** 2 + (points[i + 1] - y) ** 2 + (points[i + 2] - z) ** 2);
+        const points2 = cells.get(centre + key(a, b, c));
+        if (points2) for (let i = 0; i < points2.length; i += 3) {
+          nearest = min8(nearest, (points2[i] - x) ** 2 + (points2[i + 1] - y) ** 2 + (points2[i + 2] - z) ** 2);
         }
       }
       return 1 - 0.38 * (1 - nearest / radius ** 2) ** 2 * ease7(y, -180, -145);
@@ -7720,8 +7730,8 @@ var Sheet = class {
     const first = this.tones.length;
     for (let j = 0; j <= rows2; j++) for (let i = 0; i <= cols; i++) {
       if (!(i & 7) && this.#spent()) yield;
-      const u = i / cols, v3 = j / rows2, [x, y, z, tone = 1, scalp = 0] = at(u, v3);
-      const [s, t] = map(u, v3);
+      const u = i / cols, v4 = j / rows2, [x, y, z, tone = 1, scalp = 0] = at(u, v4);
+      const [s, t] = map(u, v4);
       this.position.push(x, y, z);
       this.uv.push(s, t);
       this.tones.push(tone);
@@ -7736,10 +7746,10 @@ var Sheet = class {
 };
 var onSkull = ([a, arc2]) => [sin7(a) * sin7(arc2), cos7(arc2), cos7(a) * sin7(arc2)];
 var arched = (from, over, to, lowest) => {
-  const [p, q, r] = [from, over, to].map(onSkull);
-  return (v3) => {
-    const d = unit2(p.map((x, k) => x * (1 - v3) ** 2 + q[k] * 2 * v3 * (1 - v3) + r[k] * v3 * v3)), a = atan24(d[0], d[2]);
-    return [a, min8(Math.acos(clamp6(d[1], -1, 1)), lowest(a, v3))];
+  const [p, q2, r] = [from, over, to].map(onSkull);
+  return (v4) => {
+    const d = unit2(p.map((x, k) => x * (1 - v4) ** 2 + q2[k] * 2 * v4 * (1 - v4) + r[k] * v4 * v4)), a = atan24(d[0], d[2]);
+    return [a, min8(Math.acos(clamp6(d[1], -1, 1)), lowest(a, v4))];
   };
 };
 function combed({ part, fall: fall2, knot, line, back, bare, fringe }, i, count, edge2) {
@@ -7747,12 +7757,12 @@ function combed({ part, fall: fall2, knot, line, back, bare, fringe }, i, count,
   const spread2 = (i + 0.5 + 0.5 * (jitter(i) - 0.5)) / count;
   if (bare) {
     const a2 = bare.from + 0.06 + spread2 * (TAU - 2 * bare.from - 0.12), top = bareTo(bare, a2, edge2(a2));
-    return (v3) => [a2, mix7(top, edge2(a2) + 0.02, v3)];
+    return (v4) => [a2, mix7(top, edge2(a2) + 0.02, v4)];
   }
   const tied = line === "tied" || knot, a = tied || back ? TAU * (spread2 - 0.5) : part === void 0 ? TAU * (spread2 - 0.5) : 5.2 * (spread2 - 0.5), end = edge2(a);
   if (back) {
     const side = abs8(a), to = max8(side, PI7 - 0.9 * side), where = Math.sign(a || 1) * to;
-    return rooted(arched([a, end + (side < 0.7 ? 0.01 : -0.06)], [a * 1.15, mix7(0.25, end * 0.8, ease7(side, 0, 1.4))], [where, edge2(where)], (at, v3) => edge2(at) + mix7(0.03, -0.03, ease7(v3, 0, 0.2))));
+    return rooted(arched([a, end + (side < 0.7 ? 0.01 : -0.06)], [a * 1.15, mix7(0.25, end * 0.8, ease7(side, 0, 1.4))], [where, edge2(where)], (at, v4) => edge2(at) + mix7(0.03, -0.03, ease7(v4, 0, 0.2))));
   }
   if (!tied && part !== void 0 && i % 4 === 1) {
     const at = 1.9 * ((i + 0.5) / count - 0.5) + 0.05 * (jitter(i, 21) - 0.5), way = Math.sign(at - part) || 1, rise2 = 0.16 + 0.16 * jitter(i, 22), to = at + way * (0.62 + 0.3 * jitter(i, 23));
@@ -7760,41 +7770,41 @@ function combed({ part, fall: fall2, knot, line, back, bare, fringe }, i, count,
   }
   if (part === void 0 && !tied) {
     const swirl = 0.5 * (1 - 0.5 * jitter(i, 5)), long = end * (0.77 + 0.26 * jitter(i, 2)) + (fringe ? 0 : 0.16 * ease7(cos7(a), 0.5, 0.85) * jitter(i, 2));
-    return (v3) => [a + (1 - v3) * swirl, mix7(0.1 + 0.35 * jitter(i, 4), long, v3)];
+    return (v4) => [a + (1 - v4) * swirl, mix7(0.1 + 0.35 * jitter(i, 4), long, v4)];
   }
   const gather = knot ? [PI7, knot.arc] : fall2?.kind === "tail" ? [fall2.a, fall2.arc] : null;
   const from = tied && (part === void 0 || i % 2) ? [a, end - 0.01] : [part, 0.12 + (edge2(part) - 0.16) * max8(0, cos7(a - part)) * (0.75 + 0.25 * jitter(i, 1))];
   const aside = tied || part === void 0 ? a : a + Math.sign(a - part) * 0.75 * ease7(cos7(a), 0.3, 0.95);
-  const path = arched(from, [a, end * (tied ? 0.72 : 0.6)], tied ? gather : [aside, edge2(aside) + 0.02 + 0.04 * jitter(i, 2)], (at, v3) => tied && abs8(atan24(sin7(at - PI7), cos7(at - PI7))) < 0.5 ? 9 : edge2(at) + (tied ? 0.02 : 0.05));
+  const path = arched(from, [a, end * (tied ? 0.72 : 0.6)], tied ? gather : [aside, edge2(aside) + 0.02 + 0.04 * jitter(i, 2)], (at, v4) => tied && abs8(atan24(sin7(at - PI7), cos7(at - PI7))) < 0.5 ? 9 : edge2(at) + (tied ? 0.02 : 0.05));
   return tied && from[0] === a ? rooted(path) : path;
 }
-function bareTo({ down, from }, a, end) {
+function bareTo({ down: down2, from }, a, end) {
   const side = abs8(atan24(sin7(a), cos7(a)));
-  return mix7(end - 0.02, down, sin7(PI7 / 2 * clamp6((side - from) / 0.55)));
+  return mix7(end - 0.02, down2, sin7(PI7 / 2 * clamp6((side - from) / 0.55)));
 }
-function fringeAt(cut3, u, v3, line) {
+function fringeAt(cut3, u, v4, line) {
   const x = 2 * u - 1;
-  if (cut3 === "straight") return [0.98 * x * (0.8 + 0.2 * v3), mix7(0.5, line + 0.36 - 0.05 * x * x, v3), 2 + 5 * sin7(PI7 * min8(1, 0.75 * v3 + 0.1))];
-  if (cut3 === "wispy") return [0.74 * x - 0.14 * v3, mix7(0.45, line + 0.17 - 0.08 * x * x, v3), 1.5 + 5 * sin7(PI7 * min8(1, 0.8 * v3 + 0.1))];
-  return [mix7(0.62 - 0.35 * u, 0.5 - 1.5 * u, v3), mix7(0.42, line + 0.06 + 0.2 * u, v3), 2 + 5 * sin7(PI7 * min8(1, 0.75 * v3 + 0.1))];
+  if (cut3 === "straight") return [0.98 * x * (0.8 + 0.2 * v4), mix7(0.5, line + 0.36 - 0.05 * x * x, v4), 2 + 5 * sin7(PI7 * min8(1, 0.75 * v4 + 0.1))];
+  if (cut3 === "wispy") return [0.74 * x - 0.14 * v4, mix7(0.45, line + 0.17 - 0.08 * x * x, v4), 1.5 + 5 * sin7(PI7 * min8(1, 0.8 * v4 + 0.1))];
+  return [mix7(0.62 - 0.35 * u, 0.5 - 1.5 * u, v4), mix7(0.42, line + 0.06 + 0.2 * u, v4), 2 + 5 * sin7(PI7 * min8(1, 0.75 * v4 + 0.1))];
 }
 function overJacket(shirt, kind, chest, gathered) {
-  const all = shirt.flat(), top = max8(...all.map((p) => p[1])), ring = all.filter((p) => p[1] > top - 34), middle = (min8(...ring.map((p) => p[2])) + max8(...ring.map((p) => p[2]))) / 2;
+  const all = shirt.flat(), top = max8(...all.map((p) => p[1])), ring = all.filter((p) => p[1] > top - 34), middle2 = (min8(...ring.map((p) => p[2])) + max8(...ring.map((p) => p[2]))) / 2;
   const profile = kind === "zip" ? [[-46, 30], [-6, 17], [20, 14], [41, 12]] : [[-60, 50], [-32, 53], [-6, 47], [20, 34], [34, 23]], STEPS = 24;
   const round9 = (a) => {
-    const near2 = ring.filter(([x, , z]) => cos7(atan24(x, z - middle) - a) > 0.94 && hypot7(x, z - middle) < 95);
+    const near2 = ring.filter(([x, , z]) => cos7(atan24(x, z - middle2) - a) > 0.94 && hypot7(x, z - middle2) < 95);
     if (!near2.length) return;
     const y = max8(...near2.map((p) => p[1]));
-    return [y, max8(...near2.filter((p) => p[1] > y - 8).map(([x, , z]) => hypot7(x, z - middle)))];
+    return [y, max8(...near2.filter((p) => p[1] > y - 8).map(([x, , z]) => hypot7(x, z - middle2)))];
   };
   const rims2 = Array.from({ length: STEPS + 1 }, (_, i) => round9(mix7(0.36, 1.64, i / STEPS) * PI7));
   const rows2 = rims2.map((rim, i) => {
     const a = mix7(0.36, 1.64, i / STEPS) * PI7;
-    return rim && profile.map(([up2, out]) => [(rim[1] + out) * sin7(a), rim[0] + up2, middle + (rim[1] + out) * cos7(a)]);
+    return rim && profile.map(([up2, out]) => [(rim[1] + out) * sin7(a), rim[0] + up2, middle2 + (rim[1] + out) * cos7(a)]);
   });
   const collar2 = rows2.slice(1).flatMap((row, i) => row && rows2[i] ? row.slice(1).flatMap((p, k) => [[rows2[i][k], row[k], p], [rows2[i][k], p, rows2[i][k + 1]]]) : []);
   const lean = (p) => {
-    const z = p[2] - middle, a = (atan24(p[0], z) % TAU + TAU) % TAU, f = (a / PI7 - 0.36) / 1.28 * STEPS, i = Math.floor(f), [one, two] = [rims2[i], rims2[i + 1]];
+    const z = p[2] - middle2, a = (atan24(p[0], z) % TAU + TAU) % TAU, f = (a / PI7 - 0.36) / 1.28 * STEPS, i = Math.floor(f), [one, two] = [rims2[i], rims2[i + 1]];
     if (!one || !two) return p;
     const [rim, r] = lerp2(one, two, f - i), up2 = p[1] - rim, k = profile.findIndex(([at]) => at > up2), [high, last] = profile.at(-1);
     const out = k < 0 ? last : k ? mix7(profile[k - 1][1], profile[k][1], (up2 - profile[k - 1][0]) / (profile[k][0] - profile[k - 1][0])) : profile[0][1];
@@ -7804,10 +7814,10 @@ function overJacket(shirt, kind, chest, gathered) {
   return { cover: [...shirt.map((t) => t.map((p) => add(p, unit2(sub2(p, chest)), 12))), ...collar2], lean };
 }
 function overHood(shirt, top) {
-  const all = shirt.flat(), ring = all.filter((p) => p[1] > top - 30), middle = (min8(...ring.map((p) => p[2])) + max8(...ring.map((p) => p[2]))) / 2;
+  const all = shirt.flat(), ring = all.filter((p) => p[1] > top - 30), middle2 = (min8(...ring.map((p) => p[2])) + max8(...ring.map((p) => p[2]))) / 2;
   const rim = max8(...ring.map((p) => abs8(p[0])));
   return shirt.map((t) => t.map(([x, y, z]) => {
-    const a = abs8(Math.atan2(x, z - middle)), roll3 = ease7(a, 0.4, 1.5) * (1 - ease7(hypot7(x, z - middle) - rim, 25, 55)), bag = ease7(a, 1.5, 2.1) * (1 - ease7(top - y, 125, 175)) * (1 - ease7(abs8(x), 75, 110));
+    const a = abs8(Math.atan2(x, z - middle2)), roll3 = ease7(a, 0.4, 1.5) * (1 - ease7(hypot7(x, z - middle2) - rim, 25, 55)), bag = ease7(a, 1.5, 2.1) * (1 - ease7(top - y, 125, 175)) * (1 - ease7(abs8(x), 75, 110));
     return [x, y + 50 * roll3, z - 64 * bag];
   }));
 }
@@ -7846,9 +7856,9 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
     return mix7(edges[i % STEPS], edges[(i + 1) % STEPS], f - i);
   };
   const thick = (a, arc2) => {
-    const ahead2 = max8(0, cos7(a)), full = mix7(style.top, style.sides, ease7(arc2, 0.55, 1.2)) + (style.front - style.top) * ahead2 * ahead2 * exp3(-(((arc2 - 0.62) / 0.3) ** 2));
+    const ahead3 = max8(0, cos7(a)), full = mix7(style.top, style.sides, ease7(arc2, 0.55, 1.2)) + (style.front - style.top) * ahead3 * ahead3 * exp3(-(((arc2 - 0.62) / 0.3) ** 2));
     const inside2 = max8(0, edge2(a) - arc2) * 95, p = way(a, arc2);
-    const curl = curls ? curls.deep * min8(1, 1.7 * abs8(noise2(...p.map((v3) => v3 * 100 / curls.size))) + 0.3 * abs8(noise2(...p.map((v3) => v3 * 200 / curls.size + 7)))) : 0;
+    const curl = curls ? curls.deep * min8(1, 1.7 * abs8(noise2(...p.map((v4) => v4 * 100 / curls.size))) + 0.3 * abs8(noise2(...p.map((v4) => v4 * 200 / curls.size + 7)))) : 0;
     const wave = clipped || curls || bare ? 0 : (1.3 * cos7(7 * a + 1.3 + arc2 * 3) + 1 * cos7(17 * a + 0.4 + arc2 * 5)) * (style.line === "tied" ? 0.35 : 0.9);
     return (full + curl + wave * min8(1, full / 12)) * clamp6(inside2 / (clipped ? 7 : 6 + full)) ** 0.6;
   };
@@ -7859,56 +7869,56 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
   const hangs = fall2?.kind === "sheet";
   const begin = bare ? bare.from : 0, cols = samples2(curls ? 108 : 88, 48, 28), rows2 = samples2(curls ? 32 : 21, 13, 8);
   const clear = room2 ? 1.1 * max8(0, 5.2 - style.sides) : 0;
-  yield* sheet.patch(cols, rows2, (u, v3) => {
-    const a = begin + u * (TAU - 2 * begin), end = edge2(a) + 0.014 * sin7(31 * a), start = bare ? bareTo(bare, a, end) : 1e-4, arc2 = mix7(start, end, v3);
-    const lift2 = bare ? mix7(-4, 0.4, ease7(v3, 0, 0.25)) : v3 > 0.97 ? -0.1 : 0.3 + clear;
+  yield* sheet.patch(cols, rows2, (u, v4) => {
+    const a = begin + u * (TAU - 2 * begin), end = edge2(a) + 0.014 * sin7(31 * a), start = bare ? bareTo(bare, a, end) : 1e-4, arc2 = mix7(start, end, v4);
+    const lift2 = bare ? mix7(-4, 0.4, ease7(v4, 0, 0.25)) : v4 > 0.97 ? -0.1 : 0.3 + clear;
     const deep = curls ? 0.5 + 0.6 * clamp6((thick(a, arc2) - mix7(style.top, style.sides, ease7(arc2, 0.55, 1.2))) / curls.deep) : 0.84 + 0.05 * cos7(9 * a + 4 * arc2);
-    return [...lock(a, arc2, lift2), deep, max8(0.59 * ease7(v3, 0.86, 1), bare ? 0.6 * (1 - ease7(v3, 0, 0.22)) : 0)];
-  }, (u, v3) => [u * 9 + 0.04 * sin7(v3 * 4), 0.08 + 0.58 * v3 + 0.32 * ease7(v3, 0.91, 1)]);
+    return [...lock(a, arc2, lift2), deep, max8(0.59 * ease7(v4, 0.86, 1), bare ? 0.6 * (1 - ease7(v4, 0, 0.22)) : 0)];
+  }, (u, v4) => [u * 9 + 0.04 * sin7(v4 * 4), 0.08 + 0.58 * v4 + 0.32 * ease7(v4, 0.91, 1)]);
   const fringe = samples2(280, 86, 26);
   for (let i = 0; i < fringe; i++) {
     const a = begin + (i + jitter(i, 12)) / fringe * (TAU - 2 * begin);
     const length2 = (0.018 + 0.065 * jitter(i, 13)) * (clipped ? 0.6 : 1);
     const drift = (0.05 + 0.09 * jitter(i, 14)) * (style.line === "tied" ? -sin7(a + 0.3) : -0.6);
     const width = (5e-3 + 0.015 * jitter(i, 15)) * (fine2 ? 1 : 1.8), shift = jitter(i, 16);
-    yield* sheet.patch(1, fine2 ? 4 : 2, (u, v3) => {
-      const t = a + drift * (v3 * v3 - 0.5) * (clipped ? 0.25 : 1) + (u - 0.5) * width * (1 - 0.95 * v3);
-      const down = mix7(edge2(t), edge2(a), v3) + length2 * (v3 - 0.48) - 0.065 * (1 - v3);
-      return [...lock(t, down, 0.26 + 1.2 * sin7(PI7 * v3)), 0.74 + 0.4 * shift, (0.54 + 0.32 * shift) * ease7(v3, 0, 0.9)];
-    }, (u, v3) => [shift + 0.03 * u, 0.25 + 0.65 * v3]);
+    yield* sheet.patch(1, fine2 ? 4 : 2, (u, v4) => {
+      const t = a + drift * (v4 * v4 - 0.5) * (clipped ? 0.25 : 1) + (u - 0.5) * width * (1 - 0.95 * v4);
+      const down2 = mix7(edge2(t), edge2(a), v4) + length2 * (v4 - 0.48) - 0.065 * (1 - v4);
+      return [...lock(t, down2, 0.26 + 1.2 * sin7(PI7 * v4)), 0.74 + 0.4 * shift, (0.54 + 0.32 * shift) * ease7(v4, 0, 0.9)];
+    }, (u, v4) => [shift + 0.03 * u, 0.25 + 0.65 * v4]);
   }
   if (curls) {
     const turns = samples2(214, 60, 18);
     for (let i = 0; i < turns; i++) {
       const a = i * 2.39996, arc2 = edge2(a) * Math.sqrt((i + 0.5) / turns);
       const r = curls.size * (0.28 + 0.36 * jitter(i, 9)) / 100, start = TAU * jitter(i, 8);
-      yield* sheet.patch(fine2 ? 2 : 1, fine2 ? 12 : 6, (u, v3) => {
-        const angle = start + TAU * (0.56 + 0.4 * jitter(i, 2)) * v3, bend2 = r * (1 + 0.83 * (u - 0.5) * (1 - 0.94 * v3 * v3));
-        const t = a + bend2 * cos7(angle) / max8(0.2, sin7(arc2)), down = min8(edge2(t) - 6e-3, arc2 + bend2 * sin7(angle) + r * v3 * 0.7);
-        const lift2 = -1.6 + (4 + 4 * jitter(i, 5)) * sin7(PI7 * v3) + 1.6 * sin7(PI7 * u);
-        return [...lock(t, down, lift2), 0.59 + 0.51 * sin7(PI7 * u) + 0.18 * cos7(angle)];
-      }, (u, v3) => [0.1 * u + i * 0.27, 0.12 + 0.88 * v3]);
+      yield* sheet.patch(fine2 ? 2 : 1, fine2 ? 12 : 6, (u, v4) => {
+        const angle = start + TAU * (0.56 + 0.4 * jitter(i, 2)) * v4, bend2 = r * (1 + 0.83 * (u - 0.5) * (1 - 0.94 * v4 * v4));
+        const t = a + bend2 * cos7(angle) / max8(0.2, sin7(arc2)), down2 = min8(edge2(t) - 6e-3, arc2 + bend2 * sin7(angle) + r * v4 * 0.7);
+        const lift2 = -1.6 + (4 + 4 * jitter(i, 5)) * sin7(PI7 * v4) + 1.6 * sin7(PI7 * u);
+        return [...lock(t, down2, lift2), 0.59 + 0.51 * sin7(PI7 * u) + 0.18 * cos7(angle)];
+      }, (u, v4) => [0.1 * u + i * 0.27, 0.12 + 0.88 * v4]);
     }
   }
   if (fine2 && !clipped && !bare) {
     for (let i = 0; i < 128; i++) {
-      const shift = jitter(i, 10), path = curls ? (v3) => [i * 2.39996 + 0.3 * v3, edge2(i * 2.39996) * (0.3 + 0.6 * v3)] : combed(style, i, 128, edge2), from = 0.1 + 0.35 * jitter(i, 2), drift = 0.1 * (jitter(i, 3) - 0.5);
-      yield* sheet.patch(1, 7, (u, v3) => {
-        const [a, down] = path(from + (0.35 + 0.2 * shift) * v3), arc2 = min8(edge2(a) - 0.01, down);
-        return [...lock(a + drift * v3 * v3 + 42e-4 * (u - 0.5) * (1 - 0.6 * v3) / max8(0.3, sin7(arc2)), arc2, (1.5 + 4.5 * jitter(i, 4) ** 2) * sin7(PI7 * v3) + 1.5), 0.88 + 0.25 * shift];
-      }, (u, v3) => [shift + 0.02 * u, 0.05 + 0.84 * v3]);
+      const shift = jitter(i, 10), path = curls ? (v4) => [i * 2.39996 + 0.3 * v4, edge2(i * 2.39996) * (0.3 + 0.6 * v4)] : combed(style, i, 128, edge2), from = 0.1 + 0.35 * jitter(i, 2), drift = 0.1 * (jitter(i, 3) - 0.5);
+      yield* sheet.patch(1, 7, (u, v4) => {
+        const [a, down2] = path(from + (0.35 + 0.2 * shift) * v4), arc2 = min8(edge2(a) - 0.01, down2);
+        return [...lock(a + drift * v4 * v4 + 42e-4 * (u - 0.5) * (1 - 0.6 * v4) / max8(0.3, sin7(arc2)), arc2, (1.5 + 4.5 * jitter(i, 4) ** 2) * sin7(PI7 * v4) + 1.5), 0.88 + 0.25 * shift];
+      }, (u, v4) => [shift + 0.02 * u, 0.05 + 0.84 * v4]);
     }
   }
   const count = clipped || curls ? 0 : bare ? samples2(32, 12, 5) : samples2(96, 38, 14);
   for (let i = 0; i < count; i++) {
     const path = combed(style, i, count, edge2), rise2 = (2 + 6 * jitter(i, 1)) * (bare || style.line === "tied" ? 0.5 : min8(1, style.top / 14)), shift = jitter(i, 6), tone = 0.86 + 0.22 * jitter(i, 7);
     const wide = 0.1 + 0.14 * jitter(i, 8), loose = !bare && !style.back && style.line !== "tied" && style.part === void 0 && !style.fringe && !knot;
-    yield* sheet.patch(samples2(3, 2, 1), samples2(11, 6, 4), (u, v3) => {
-      const [a, down] = path(v3), at = a + (u - 0.5) * wide * (1 - 0.94 * v3 ** 2) / max8(0.3, sin7(down));
+    yield* sheet.patch(samples2(3, 2, 1), samples2(11, 6, 4), (u, v4) => {
+      const [a, down2] = path(v4), at = a + (u - 0.5) * wide * (1 - 0.94 * v4 ** 2) / max8(0.3, sin7(down2));
       const line = bare ? bareTo(bare, at, edge2(at)) - bareTo(bare, a, edge2(a)) : path.rooted ? clamp6(edge2(at) - edge2(a), -0.25, 0.25) : 0;
-      const reach3 = path.rooted ? mix7(-4e-3 - 0.03 * jitter(i, 17), -0.05, ease7(v3, 0.05, 0.4)) : loose ? mix7(-0.05 + 0.03 * jitter(i, 17), 0.04 + 0.15 * jitter(i, 18), ease7(cos7(at), 0.45, 0.8)) : -0.08 + 0.055 * jitter(i, 17), arc2 = min8(down + line * (1 - v3) ** 2, edge2(at) + reach3);
-      return [...lock(at, arc2, (sin7(PI7 * min8(1, v3 + 0.08)) * rise2 + 0.6) * sin7(PI7 * (0.12 + 0.76 * u)) + (loose ? 3.5 * ease7(cos7(at), 0.5, 0.85) * ease7(v3, 0.45, 0.8) : 0) - (bare ? 5 * (1 - ease7(v3, 0, 0.3)) + 3 * (1 - ease7(abs8(atan24(sin7(at), cos7(at))) - bare.from, 0, 0.12)) : 0.5 * (1 - v3))), tone * (0.66 + 0.54 * sin7(PI7 * u))];
-    }, (u, v3) => [shift + 0.16 * u, style.line === "tied" || path.rooted ? mix7(0.97, 0.1, min8(1, v3 * 2.2)) : mix7(0.12, 1, v3)]);
+      const reach3 = path.rooted ? mix7(-4e-3 - 0.03 * jitter(i, 17), -0.05, ease7(v4, 0.05, 0.4)) : loose ? mix7(-0.05 + 0.03 * jitter(i, 17), 0.04 + 0.15 * jitter(i, 18), ease7(cos7(at), 0.45, 0.8)) : -0.08 + 0.055 * jitter(i, 17), arc2 = min8(down2 + line * (1 - v4) ** 2, edge2(at) + reach3);
+      return [...lock(at, arc2, (sin7(PI7 * min8(1, v4 + 0.08)) * rise2 + 0.6) * sin7(PI7 * (0.12 + 0.76 * u)) + (loose ? 3.5 * ease7(cos7(at), 0.5, 0.85) * ease7(v4, 0.45, 0.8) : 0) - (bare ? 5 * (1 - ease7(v4, 0, 0.3)) + 3 * (1 - ease7(abs8(atan24(sin7(at), cos7(at))) - bare.from, 0, 0.12)) : 0.5 * (1 - v4))), tone * (0.66 + 0.54 * sin7(PI7 * u))];
+    }, (u, v4) => [shift + 0.16 * u, style.line === "tied" || path.rooted ? mix7(0.97, 0.1, min8(1, v4 * 2.2)) : mix7(0.12, 1, v4)]);
   }
   if (style.fringe) {
     const line = edge2(0);
@@ -7917,36 +7927,36 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
       return add(centre, d, skull(d) + thick(a, inside2) * mix7(1, 0.25, ease7(arc2, inside2, line + 0.25)) + lift2);
     };
     const blunt = style.fringe === "straight";
-    yield* sheet.patch(samples2(24, 10, 8), samples2(8, 4, 3), (u, v3) => {
-      const [a, arc2, lift2] = fringeAt(style.fringe, 0.03 + 0.94 * u, v3 * (blunt ? 0.93 : 0.74 + 0.1 * sin7(17 * u)), line);
+    yield* sheet.patch(samples2(24, 10, 8), samples2(8, 4, 3), (u, v4) => {
+      const [a, arc2, lift2] = fringeAt(style.fringe, 0.03 + 0.94 * u, v4 * (blunt ? 0.93 : 0.74 + 0.1 * sin7(17 * u)), line);
       return [...over(a, arc2, lift2 * 0.6), 0.74 + 0.1 * abs8(sin7(9 * PI7 * u))];
-    }, (u, v3) => [2.5 * u + 0.07 * sin7(v3 * 5), 0.08 + 0.5 * v3 + 0.42 * ease7(v3, 0.5, 1)]);
+    }, (u, v4) => [2.5 * u + 0.07 * sin7(v4 * 5), 0.08 + 0.5 * v4 + 0.42 * ease7(v4, 0.5, 1)]);
     const tufts = samples2(30, 10, 6);
     for (let i = 0; i < tufts; i++) {
       const at = (i + 0.5 + 0.7 * (jitter(i, 41) - 0.5)) / tufts, half = (0.5 + 0.8 * jitter(i, 42) ** 2) / tufts, long = blunt ? 0.93 + 0.055 * jitter(i, 43) : 0.74 + 0.22 * jitter(i, 43) + 0.16 * abs8(noise2(at * 5, 2.5, seed * 0.7));
       const lean = (blunt ? 0.03 : 0.22) * noise2(at * 6, 7.5, seed * 0.7) + (jitter(i, 44) - 0.5) * (blunt ? 0.025 : 0.09), curve = (blunt ? 4e-3 : 0.018) * (jitter(i, 48) - 0.5), rise2 = 0.6 + 2.2 * jitter(i, 45), shift = jitter(i, 46), tone = 0.84 + 0.22 * jitter(i, 47);
-      yield* sheet.patch(samples2(3, 2, 1), samples2(9, 5, 4), (u, v3) => {
-        const [a, arc2, lift2] = fringeAt(style.fringe, clamp6(at + lean * v3 * v3 + curve * sin7(TAU * v3) + (u - 0.5) * 2 * half * (1 - (blunt ? 0.35 : 0.9) * v3 ** 2)), v3 * long, line);
-        return [...over(a, arc2, lift2 + 0.5 + rise2 * sin7(PI7 * u) * (1 - 0.5 * v3)), tone * (0.68 + 0.5 * sin7(PI7 * u))];
-      }, (u, v3) => [shift + 0.16 * u, 0.08 + 0.5 * v3 + 0.42 * ease7(v3, 0.6, 1)]);
+      yield* sheet.patch(samples2(3, 2, 1), samples2(9, 5, 4), (u, v4) => {
+        const [a, arc2, lift2] = fringeAt(style.fringe, clamp6(at + lean * v4 * v4 + curve * sin7(TAU * v4) + (u - 0.5) * 2 * half * (1 - (blunt ? 0.35 : 0.9) * v4 ** 2)), v4 * long, line);
+        return [...over(a, arc2, lift2 + 0.5 + rise2 * sin7(PI7 * u) * (1 - 0.5 * v4)), tone * (0.68 + 0.5 * sin7(PI7 * u))];
+      }, (u, v4) => [shift + 0.16 * u, 0.08 + 0.5 * v4 + 0.42 * ease7(v4, 0.6, 1)]);
     }
   }
   if (knot) {
-    const middle = lock(PI7, knot.arc, knot.size[2] * 0.45), out = way(PI7, knot.arc), [rx, ry, rz] = knot.size, up2 = unit2(cross2(out, [1, 0, 0]));
+    const middle2 = lock(PI7, knot.arc, knot.size[2] * 0.45), out = way(PI7, knot.arc), [rx, ry, rz] = knot.size, up2 = unit2(cross2(out, [1, 0, 0]));
     const wrap = (a, p, lift2) => {
       const coil = sin7(3 * a + 7 * p), r = (0.94 + 0.06 * coil) * cos7(p);
       const x = (rx + lift2) * r * sin7(a), y = (ry + lift2) * r * cos7(a), z = (rz + lift2) * (0.95 + 0.05 * coil) * sin7(p);
-      return middle.map((m, k) => m + (k ? 0 : x) + up2[k] * y + out[k] * z);
+      return middle2.map((m, k) => m + (k ? 0 : x) + up2[k] * y + out[k] * z);
     };
-    yield* sheet.patch(samples2(36, 20, 14), samples2(22, 12, 7), (u, v3) => [...wrap(TAU * u, PI7 * (v3 - 0.5), 0), 0.76], (u, v3) => [2 * v3 + 3 * u, 0.1 + 0.4 * u]);
+    yield* sheet.patch(samples2(36, 20, 14), samples2(22, 12, 7), (u, v4) => [...wrap(TAU * u, PI7 * (v4 - 0.5), 0), 0.76], (u, v4) => [2 * v4 + 3 * u, 0.1 + 0.4 * u]);
     const loops = samples2(38, 10, 4);
     for (let i = 0; i < loops; i++) {
       const shift = jitter(i, 1), loose = fine2 && i % 4 === 1;
-      yield* sheet.patch(loose ? 1 : room2 ? 2 : 3, samples2(20, 10, 6), (u, v3) => {
-        const a = TAU * (i / loops - v3 * (0.73 + 0.33 * shift)), p = PI7 * (v3 - 0.5) + (u - 0.5) * (loose ? 0.021 : 0.28) * sin7(PI7 * v3);
-        const lift2 = sin7(PI7 * v3) * ((loose ? 8 : 2 + 3 * sin7(PI7 * u)) + 3 * shift) - 1;
+      yield* sheet.patch(loose ? 1 : room2 ? 2 : 3, samples2(20, 10, 6), (u, v4) => {
+        const a = TAU * (i / loops - v4 * (0.73 + 0.33 * shift)), p = PI7 * (v4 - 0.5) + (u - 0.5) * (loose ? 0.021 : 0.28) * sin7(PI7 * v4);
+        const lift2 = sin7(PI7 * v4) * ((loose ? 8 : 2 + 3 * sin7(PI7 * u)) + 3 * shift) - 1;
         return [...wrap(a, p, lift2), 0.72 + 0.37 * sin7(PI7 * u) + 0.25 * shift];
-      }, (u, v3) => [shift + (loose ? 0.02 : 0.12) * u, 0.1 + 0.9 * v3]);
+      }, (u, v4) => [shift + (loose ? 0.02 : 0.12) * u, 0.1 + 0.9 * v4]);
     }
   }
   if (fall2) {
@@ -7976,18 +7986,18 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
         const own = fall2.length * mix7(fall2.front ?? 1, 1, ease7(side, 0.1, 0.6));
         return hood2 ? min8(own, lock(from + u * (TAU - 2 * from), FREE, 0)[1] - hood2 + 42) : own;
       };
-      const hang2 = (u, v3, far, share2) => {
-        const a = from + u * (TAU - 2 * from), over = 108 * (FREE - ROOT), gone = (long(u) * share2 + over) * v3, down = gone - over;
-        const off = mix7(-2, 4.5, ease7(min8(FREE, ROOT + gone / 108), 0.7, 1.2)) + far;
-        if (down <= 0) return lock(a, ROOT + gone / 108, off);
-        const [swing, waves] = fall2.wave ?? [1.5, 1], turn3 = TAU * waves * v3 * share2 + 1.3 * sin7(5 * a + 1) + 2.4 * noise2(a * 1.7, 4.5, seed * 0.7), free = swing * ease7(v3, 0.15, 0.55);
+      const hang2 = (u, v4, far, share2) => {
+        const a = from + u * (TAU - 2 * from), over = 108 * (FREE - ROOT), gone = (long(u) * share2 + over) * v4, down2 = gone - over;
+        const off2 = mix7(-2, 4.5, ease7(min8(FREE, ROOT + gone / 108), 0.7, 1.2)) + far;
+        if (down2 <= 0) return lock(a, ROOT + gone / 108, off2);
+        const [swing, waves] = fall2.wave ?? [1.5, 1], turn3 = TAU * waves * v4 * share2 + 1.3 * sin7(5 * a + 1) + 2.4 * noise2(a * 1.7, 4.5, seed * 0.7), free = swing * ease7(v4, 0.15, 0.55);
         const wave = free * sin7(turn3), sway = (gathered ? 0 : fall2.wave ? 0.9 : 0.4) * free * sin7(turn3 + 1.9);
-        const swept = ease7(fall2.length, 130, 240) * ease7(down, 25, 150), to = PI7 + (a - PI7) * (1 - 0.46 * swept), top = lock(to, FREE, off);
-        const belly = 0.035 * sin7(PI7 * clamp6(down / 120)), x = 1 + belly - 0.17 * ease7(down, 50, 230), z = 1 + belly * 0.6 - 0.24 * ease7(down, 40, 170);
-        return [centre[0] + (top[0] - centre[0]) * x + wave * sin7(to) + sway * cos7(to), top[1] - down, centre[2] + (top[2] - centre[2]) * z + wave * cos7(to) - sway * sin7(to) - 0.05 * down];
+        const swept = ease7(fall2.length, 130, 240) * ease7(down2, 25, 150), to = PI7 + (a - PI7) * (1 - 0.46 * swept), top = lock(to, FREE, off2);
+        const belly = 0.035 * sin7(PI7 * clamp6(down2 / 120)), x = 1 + belly - 0.17 * ease7(down2, 50, 230), z = 1 + belly * 0.6 - 0.24 * ease7(down2, 40, 170);
+        return [centre[0] + (top[0] - centre[0]) * x + wave * sin7(to) + sway * cos7(to), top[1] - down2, centre[2] + (top[2] - centre[2]) * z + wave * cos7(to) - sway * sin7(to) - 0.05 * down2];
       };
       const rows3 = max8(room2 ? 5 : 8, Math.round((cut3.fall.length * grid2 + 90) / samples2(13, 25, 40)));
-      const lay = function* (across2, middle, half, far, share2, tone, shift) {
+      const lay = function* (across2, middle2, half, far, share2, tone, shift) {
         const base = across2 > 3, loose = across2 === 1;
         const lines = [];
         for (let i = 0; i <= across2; i++) {
@@ -7998,29 +8008,29 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
           }
           const s = i / across2, crest = base || loose ? 1 : sin7(PI7 * s);
           const line = Array.from({ length: rows3 + 1 }, (_, j) => {
-            const v3 = j / rows3, weight = ease7(v3, 0.1, 0.6);
-            const drift = (4e-3 + 0.011 * shift) * weight * sin7(v3 * 10 + shift * TAU);
-            const at = base ? s : middle + drift + (s - 0.5) * half * 2 * (1 - 0.95 * ease7(v3, 0.48, 1));
-            const lift2 = base ? (fine2 ? -6 : -2) * ease7(v3, 0.25, 0.55) : far * (loose && gathered ? 0.3 : 1) * (0.45 + 0.55 * crest) * sin7(PI7 * v3) - (loose ? 2 : 0);
-            return lean ? lean(hang2(at, v3, lift2, share2)) : hang2(at, v3, lift2, share2);
+            const v4 = j / rows3, weight = ease7(v4, 0.1, 0.6);
+            const drift = (4e-3 + 0.011 * shift) * weight * sin7(v4 * 10 + shift * TAU);
+            const at = base ? s : middle2 + drift + (s - 0.5) * half * 2 * (1 - 0.95 * ease7(v4, 0.48, 1));
+            const lift2 = base ? (fine2 ? -6 : -2) * ease7(v4, 0.25, 0.55) : far * (loose && gathered ? 0.3 : 1) * (0.45 + 0.55 * crest) * sin7(PI7 * v4) - (loose ? 2 : 0);
+            return lean ? lean(hang2(at, v4, lift2, share2)) : hang2(at, v4, lift2, share2);
           });
-          const smooth2 = line.map((p, j) => j === 0 || j === rows3 ? p : lerp2(p, lerp2(line[j - 1], line[j + 1], 0.5), 0.55));
-          lines.push(settle(smooth2, (j) => 3 + far * crest * sin7(PI7 * j / rows3), -1.1));
+          const smooth3 = line.map((p, j) => j === 0 || j === rows3 ? p : lerp2(p, lerp2(line[j - 1], line[j + 1], 0.5), 0.55));
+          lines.push(settle(smooth3, (j) => 3 + far * crest * sin7(PI7 * j / rows3), -1.1));
         }
-        const pointAt = (s, v3) => lines[Math.round(s * across2)][Math.round(v3 * rows3)];
-        yield* sheet.patch(across2, rows3, (s, v3) => {
-          const point2 = pointAt(s, v3);
-          const gleam = base ? 1 : (0.93 + 0.16 * v3) * (1 + 0.09 * noise2(v3 * 6 + shift * 40, shift * 90, 1.5));
-          return [...point2, tone * gleam * (base ? mix7(1, fine2 ? 0.6 : 0.9, ease7(v3, 0.2, 0.5) * (1 - 0.8 * ease7(-point2[1], 105, 150))) : loose ? 1 : 0.56 + 0.6 * sin7(PI7 * s))];
-        }, (s, v3) => [shift + (base ? 4 : loose ? 0.03 : 0.22) * s, base && fine2 && v3 > 0.2 && v3 < 0.78 && pointAt(s, v3)[1] > -125 ? 0.5 * DEEP : 0.08 + 0.51 * v3 + 0.41 * ease7(v3, 0.72, 1)]);
+        const pointAt = (s, v4) => lines[Math.round(s * across2)][Math.round(v4 * rows3)];
+        yield* sheet.patch(across2, rows3, (s, v4) => {
+          const point2 = pointAt(s, v4);
+          const gleam = base ? 1 : (0.93 + 0.16 * v4) * (1 + 0.09 * noise2(v4 * 6 + shift * 40, shift * 90, 1.5));
+          return [...point2, tone * gleam * (base ? mix7(1, fine2 ? 0.6 : 0.9, ease7(v4, 0.2, 0.5) * (1 - 0.8 * ease7(-point2[1], 105, 150))) : loose ? 1 : 0.56 + 0.6 * sin7(PI7 * s))];
+        }, (s, v4) => [shift + (base ? 4 : loose ? 0.03 : 0.22) * s, base && fine2 && v4 > 0.2 && v4 < 0.78 && pointAt(s, v4)[1] > -125 ? 0.5 * DEEP : 0.08 + 0.51 * v4 + 0.41 * ease7(v4, 0.72, 1)]);
       };
       yield* lay(samples2(54, 26, 14), 0, 0, 0, 0.79, 0.69, 0);
       const locks = samples2(40, 22, 9);
       for (let i = 0; i < locks; i++) {
-        const middle = (i + 0.5 + 0.55 * (jitter(i, 12) - 0.5)) / locks;
+        const middle2 = (i + 0.5 + 0.55 * (jitter(i, 12) - 0.5)) / locks;
         const half = (0.72 + 0.5 * jitter(i, 13)) / locks;
-        yield* lay(samples2(3, 2, 1), middle, half, 4 + 11 * jitter(i, 14), 0.78 + 0.3 * jitter(i, 15), 0.84 + 0.38 * jitter(i, 16), jitter(i, 17));
-        if (fine2) yield* lay(1, middle, 13e-4, 10 + 9 * jitter(i, 4), 0.79 + 0.29 * jitter(i, 8), 1.08, jitter(i, 7));
+        yield* lay(samples2(3, 2, 1), middle2, half, 4 + 11 * jitter(i, 14), 0.78 + 0.3 * jitter(i, 15), 0.84 + 0.38 * jitter(i, 16), jitter(i, 17));
+        if (fine2) yield* lay(1, middle2, 13e-4, 10 + 9 * jitter(i, 4), 0.79 + 0.29 * jitter(i, 8), 1.08, jitter(i, 7));
       }
     } else {
       const rows3 = fall2.plait ? samples2(60, 42, 20) : samples2(36, 18, 10), step2 = fall2.length / rows3, root = lock(fall2.a, fall2.arc, 2), line = [root];
@@ -8029,40 +8039,40 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
         heading = unit2(lerp2(heading, [0, -1, 0], clamp6(step2 / 42) * 0.8));
         line.push(add(line[j - 1], heading, step2));
       }
-      const ring = (v3, a) => {
-        const [w2, t2] = fall2.size, end = 1 - ease7(v3, fall2.plait ? 0.9 : 0.55, 1) * (fall2.plait ? 0.75 : 0.88);
+      const ring = (v4, a) => {
+        const [w2, t2] = fall2.size, end = 1 - ease7(v4, fall2.plait ? 0.9 : 0.55, 1) * (fall2.plait ? 0.75 : 0.88);
         if (!fall2.plait) {
-          const swell = 0.42 + 0.58 * ease7(v3, 0, 0.2);
-          return [w2 * swell * end, t2 * swell * end, 0.8 + 0.24 * abs8(sin7(4 * a + 5 * v3))];
+          const swell = 0.42 + 0.58 * ease7(v4, 0, 0.2);
+          return [w2 * swell * end, t2 * swell * end, 0.8 + 0.24 * abs8(sin7(4 * a + 5 * v4))];
         }
-        const k = 15 * v3, bulge = abs8(sin7(PI7 * k / 2)), tie = 1 - 0.55 * bump(v3 - 0.88, 0.022);
+        const k = 15 * v4, bulge = abs8(sin7(PI7 * k / 2)), tie = 1 - 0.55 * bump(v4 - 0.88, 0.022);
         return [w2 * (0.76 + 0.3 * bulge) * end * tie, t2 * (0.8 + 0.25 * bulge) * end * tie, 0.62 + 0.46 * abs8(sin7(PI7 * k / 2 + 0.9 * sin7(a)))];
       };
-      const sway = (v3) => fall2.plait ? 3.5 * sin7(PI7 * 15 * v3 / 2) : (fall2.wave?.[0] ?? 0) * ease7(v3, 0.1, 0.5) * sin7(TAU * (fall2.wave?.[1] ?? 0) * v3 + 1);
+      const sway = (v4) => fall2.plait ? 3.5 * sin7(PI7 * 15 * v4 / 2) : (fall2.wave?.[0] ?? 0) * ease7(v4, 0.1, 0.5) * sin7(TAU * (fall2.wave?.[1] ?? 0) * v4 + 1);
       settle(line, (j) => 3 + ring(j / rows3, 0)[1]);
       sheet.tail = Array.from({ length: rows3 + 1 }, () => []);
-      const tail = (u, v3, size, tone) => {
-        const j = Math.round(v3 * rows3), along3 = unit2(sub2(line[min8(rows3, j + 1)], line[max8(0, j - 1)])), off = unit2(sub2(line[j], [chest[0], mix7(line[j][1], chest[1], 0.35), chest[2]]));
+      const tail = (u, v4, size, tone) => {
+        const j = Math.round(v4 * rows3), along3 = unit2(sub2(line[min8(rows3, j + 1)], line[max8(0, j - 1)])), off2 = unit2(sub2(line[j], [chest[0], mix7(line[j][1], chest[1], 0.35), chest[2]]));
         sheet.tail[j].push(sheet.tones.length);
-        const side = unit2(cross2(along3, off)), out = cross2(side, along3), a = TAU * u, [w2, t2, shade] = ring(v3, a);
-        const p = line[j].map((q, k) => q + side[k] * (w2 * size * sin7(a) + sway(v3)) + out[k] * t2 * size * cos7(a));
+        const side = unit2(cross2(along3, off2)), out = cross2(side, along3), a = TAU * u, [w2, t2, shade] = ring(v4, a);
+        const p = line[j].map((q2, k) => q2 + side[k] * (w2 * size * sin7(a) + sway(v4)) + out[k] * t2 * size * cos7(a));
         return [...p[1] < -80 ? clear2(p, 1.5) : p, shade * tone];
       };
       const cols2 = room2 ? 8 : fall2.plait ? fine2 ? 20 : 10 : fine2 ? 28 : 14;
-      yield* sheet.patch(cols2, rows3, (u, v3) => tail(u, v3, 1, 1), (u, v3) => [2 * u, fall2.plait ? 0.1 + 0.5 * (v3 * 8 % 1) : mix7(0.05, 0.84, v3)]);
+      yield* sheet.patch(cols2, rows3, (u, v4) => tail(u, v4, 1, 1), (u, v4) => [2 * u, fall2.plait ? 0.1 + 0.5 * (v4 * 8 % 1) : mix7(0.05, 0.84, v4)]);
       if (fine2) for (let i = 0; i < 24; i++) {
         const shift = jitter(i, 4), loose = fall2.plait || i % 3 === 1;
-        yield* sheet.patch(loose ? 1 : 2, rows3, (u, v3) => {
-          const across2 = i / 24 + (u - 0.5) * (loose ? 6e-3 : 0.042) * (1 - v3 * v3) + 0.03 * sin7(5 * v3 + i);
-          const size = 0.94 + sin7(PI7 * v3) * (0.12 + 0.14 * shift + (loose ? 0.1 : 0.12 * sin7(PI7 * u)));
-          return tail(across2, v3, size, 0.87 + 0.31 * shift);
-        }, (u, v3) => [shift + (loose ? 0.02 : 0.12) * u, 0.12 + 0.88 * v3]);
+        yield* sheet.patch(loose ? 1 : 2, rows3, (u, v4) => {
+          const across2 = i / 24 + (u - 0.5) * (loose ? 6e-3 : 0.042) * (1 - v4 * v4) + 0.03 * sin7(5 * v4 + i);
+          const size = 0.94 + sin7(PI7 * v4) * (0.12 + 0.14 * shift + (loose ? 0.1 : 0.12 * sin7(PI7 * u)));
+          return tail(across2, v4, size, 0.87 + 0.31 * shift);
+        }, (u, v4) => [shift + (loose ? 0.02 : 0.12) * u, 0.12 + 0.88 * v4]);
       }
       const d = unit2(fall2.leaves), e = unit2(cross2(d, [1, 0, 0])), [w, t] = fall2.size;
       const from = sheet.tones.length;
-      yield* sheet.patch(fine2 ? 18 : 12, fine2 ? 6 : 4, (u, v3) => {
-        const r = 0.25 * (w + t) + 3.5 + 3 * cos7(TAU * v3), h = 6 + 5 * sin7(TAU * v3), a = TAU * u;
-        return [...root.map((q, k) => q + d[k] * h + r * ((k ? 0 : cos7(a)) + e[k] * sin7(a))), 1];
+      yield* sheet.patch(fine2 ? 18 : 12, fine2 ? 6 : 4, (u, v4) => {
+        const r = 0.25 * (w + t) + 3.5 + 3 * cos7(TAU * v4), h = 6 + 5 * sin7(TAU * v4), a = TAU * u;
+        return [...root.map((q2, k) => q2 + d[k] * h + r * ((k ? 0 : cos7(a)) + e[k] * sin7(a))), 1];
       }, () => [0.5, 0.1]);
       sheet.band = [from, sheet.tones.length];
     }
@@ -8103,10 +8113,10 @@ function beardAt(style, d, up2, z) {
     return [0, ease7(up2 - low, -9e-3, 0.021) * ease7(low + span - up2, -0.01, 0.022) * ease7(d, 0, 0.035) * (1 - ease7(d, 0.32, style.comb.end)) * ease7(z, -18, 2)];
   }
   const lip = style.lip * ease7(along2(lipTop, d) - up2, -0.03, 0.06) * ease7(up2 - along2(lipLow, d), -0.015, 0.03) * (1 - ease7(d, 0.5, 0.64)) * ease7(z, -40, -20);
-  const soft = along2(beardSoft, d), grown = ease7(along2(beardTop, d) - up2, -soft, soft), burn = mix7(0.5, 1, ease7(-up2, -0.75, -0.2));
-  const side = burn * ease7(z, -80, -62) * mix7(0.75, 1, ease7(z, -66, -40)), down = 1 - ease7(-up2, 0.5, 0.8) * (1 - ease7(z, -62, -36));
+  const soft2 = along2(beardSoft, d), grown = ease7(along2(beardTop, d) - up2, -soft2, soft2), burn = mix7(0.5, 1, ease7(-up2, -0.75, -0.2));
+  const side = burn * ease7(z, -80, -62) * mix7(0.75, 1, ease7(z, -66, -40)), down2 = 1 - ease7(-up2, 0.5, 0.8) * (1 - ease7(z, -62, -36));
   const chin = (1 - ease7(d, 0.34, 0.46)) * ease7(-up2, 0.05, 0.12), cover = max8(style.cheeks, style.chin * chin);
-  return [grown * side * down * (1 - ease7(-up2, 0.98, 1.2)) * cover, lip];
+  return [grown * side * down2 * (1 - ease7(-up2, 0.98, 1.2)) * cover, lip];
 }
 
 // src/realism-foundry-3d/human-face.js
@@ -8123,7 +8133,7 @@ function addTargets(geometry, source, moved, unit4) {
     const { position, normal } = moved[name], size = source.position.length;
     if (position.length !== size) throw Error("An expression has to keep every vertex: " + name);
     const by = Float32Array.from({ length: size }, (_, i) => (position[i] - source.position[i]) * unit4);
-    if (by.every((v3) => Math.abs(v3) < 1e-7)) continue;
+    if (by.every((v4) => Math.abs(v4) < 1e-7)) continue;
     const turned = normal && Float32Array.from({ length: size }, (_, i) => normal[i] - source.normal[i]);
     for (const [key, data] of Object.entries({ position: by, ...turned && { normal: turned } })) {
       const target = new BufferAttribute10(data, 3);
@@ -8192,7 +8202,7 @@ var rise = (out) => mix8(globe(IRIS, 0) + sqrt2(max9(0, DOME * DOME - out * out)
 var irisMap;
 function* irisTexture(spent) {
   if (irisMap) return irisMap;
-  const size = 128, data = new Uint8Array(size * size * 4), span = 6.4, srgb2 = (v3) => Math.round(255 * clamp7(v3) ** (1 / 2.2));
+  const size = 128, data = new Uint8Array(size * size * 4), span = 6.4, srgb2 = (v4) => Math.round(255 * clamp7(v4) ** (1 / 2.2));
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
     if (!(i & 31) && spent()) yield;
     const x = ((i + 0.5) / size - 0.5) * 2 * span, y = ((j + 0.5) / size - 0.5) * 2 * span, r = hypot8(x, y), a = Math.atan2(y, x), k = 4 * (j * size + i);
@@ -8208,7 +8218,7 @@ function* irisTexture(spent) {
       const warm = 0.55 * inner + 0.12 * coarse;
       tone = [light * (1 + 0.08 * warm), light * (1 - 0.14 * warm), light * (1 - 0.42 * warm)];
       const pupil = 1 - ease7(r, eyeShape.pupil - 0.12, eyeShape.pupil + 0.14);
-      tone = tone.map((v3) => mix8(clamp7(v3), 0.012, pupil));
+      tone = tone.map((v4) => mix8(clamp7(v4), 0.012, pupil));
     }
     data[k] = srgb2(tone[0]);
     data[k + 1] = srgb2(tone[1]);
@@ -8256,7 +8266,7 @@ function eyeball(detail, round9 = false) {
       position.push(x, y, z);
       const n = name === "white" || name === "rim" && detail === "high" ? [x / R, y / R, globe(out, 0) / R] : name === "wall" ? [-0.8 * cos8(t), -0.8 * sin8(t), 0.6] : domeNormal(out, t);
       const length = hypot8(...n);
-      normal.push(...n.map((v3) => v3 / length));
+      normal.push(...n.map((v4) => v4 / length));
       uv.push(...drawn2 ? [0.5 + x / 12.8, 0.5 + y / 12.8] : [0.02, 0.02]);
       part.push(name);
       if (row && rows2[row - 1][0] !== out) {
@@ -8292,15 +8302,15 @@ function lidLines(triangles2) {
     }
   }
   for (let n = -N; n <= N; n++) {
-    const middle = -2 - 1.6 * ease7(-n, 6, 12), seen = cuts[n + N];
+    const middle2 = -2 - 1.6 * ease7(-n, 6, 12), seen = cuts[n + N];
     let upper = 9, lower = -11;
-    for (const [y] of seen) if (y > middle) upper = min9(upper, y);
+    for (const [y] of seen) if (y > middle2) upper = min9(upper, y);
     else lower = max9(lower, y);
-    if (upper === 9 || lower === -11 || upper - lower < 0.25) upper = lower = upper === 9 ? lower === -11 ? middle : lower : lower === -11 ? upper : (upper + lower) / 2;
+    if (upper === 9 || lower === -11 || upper - lower < 0.25) upper = lower = upper === 9 ? lower === -11 ? middle2 : lower : lower === -11 ? upper : (upper + lower) / 2;
     let upperFront = [upper, globe(n, upper)], lowerFront = [lower, globe(n, lower)];
     for (const [y, z] of seen) {
-      if (y > middle && y < upper + 0.7 && z > upperFront[1]) upperFront = [y, z];
-      if (y <= middle && y > lower - 0.6 && z > lowerFront[1]) lowerFront = [y, z];
+      if (y > middle2 && y < upper + 0.7 && z > upperFront[1]) upperFront = [y, z];
+      if (y <= middle2 && y > lower - 0.6 && z > lowerFront[1]) lowerFront = [y, z];
     }
     lines.upper.push(upper);
     lines.lower.push(lower);
@@ -8388,8 +8398,8 @@ function lashes(lines, blink, salt, mascara = 0) {
       const way = unit3([fan2, 1]), first = out.tones.length, tone = 0.7 + 0.6 * jitter(i, salt + 5);
       const flat = i % 2 ? [way[1] * 0.8, -way[0] * 0.8, 0.6] : [way[1], -way[0], 0];
       for (const [s, thin] of [[0, 1], [0.5, 0.7], [1, 0]]) for (const side of thin ? [-1, 1] : [0]) {
-        const along3 = long * (rise2 * s * s - droop * s * (1 - s)), ahead2 = long * reach3 * s * (1 - 0.3 * s) - 0.2;
-        out.position.push(across2 + way[0] * along3 + flat[0] * side * thick * thin, up2 + way[1] * along3 + flat[1] * side * thick * thin, forward + ahead2 + flat[2] * side * thick * thin);
+        const along3 = long * (rise2 * s * s - droop * s * (1 - s)), ahead3 = long * reach3 * s * (1 - 0.3 * s) - 0.2;
+        out.position.push(across2 + way[0] * along3 + flat[0] * side * thick * thin, up2 + way[1] * along3 + flat[1] * side * thick * thin, forward + ahead3 + flat[2] * side * thick * thin);
         out.normal.push(...unit3([flat[0] * side * 0.3, 0.5, 1]));
         out.tones.push(tone * (1 - 0.2 * s));
       }
@@ -8414,9 +8424,9 @@ function lashes(lines, blink, salt, mascara = 0) {
   }));
   return out;
 }
-var unit3 = (v3) => {
-  const length = hypot8(...v3) || 1;
-  return v3.map((x) => x / length);
+var unit3 = (v4) => {
+  const length = hypot8(...v4) || 1;
+  return v4.map((x) => x / length);
 };
 function tears(lines) {
   const out = { position: [], normal: [], index: [] };
@@ -8512,7 +8522,7 @@ var frames = {
 };
 var glassesShapes = ["none", ...Object.keys(frames)];
 var headphoneShapes = ["none", "over-ear", "neck"];
-function sweep(form, tint, path, sides, section2, { closed, out, power = 2 } = {}) {
+function sweep(form, tint, path, sides2, section2, { closed, out, power = 2 } = {}) {
   const n = path.length, rows2 = closed ? n : n + 1;
   const frame2 = path.map((p, i) => {
     const before = path[closed ? (i + n - 1) % n : max10(0, i - 1)], after = path[closed ? (i + 1) % n : min10(n - 1, i + 1)];
@@ -8522,17 +8532,17 @@ function sweep(form, tint, path, sides, section2, { closed, out, power = 2 } = {
     a.normalize();
     return [a, along3.clone().cross(a)];
   });
-  const bend2 = (v3) => sign5(v3) * abs10(v3) ** (2 / power);
-  form.patch(typeof tint === "function" ? 16777215 : tint, sides, rows2, (u, v3) => {
-    const row = Math.round(v3 * rows2), i = closed ? row % n : clamp8(row - 1, 0, n - 1), end = !closed && (row === 0 || row === rows2);
+  const bend2 = (v4) => sign5(v4) * abs10(v4) ** (2 / power);
+  form.patch(typeof tint === "function" ? 16777215 : tint, sides2, rows2, (u, v4) => {
+    const row = Math.round(v4 * rows2), i = closed ? row % n : clamp8(row - 1, 0, n - 1), end = !closed && (row === 0 || row === rows2);
     const [a, b] = frame2[i], [thick, wide] = end ? [0, 0] : section2(closed ? i / n : i / (n - 1)), t = tau7 * u, p = path[i];
     const x = thick * bend2(cos9(t)), y = wide * bend2(sin9(t));
     return [p.x + a.x * x + b.x * y, p.y + a.y * x + b.y * y, p.z + a.z * x + b.z * y];
   });
 }
 function surface(geometry, mm, index = geometry.index.array) {
-  const p = geometry.attributes.position, at = new Float32Array(3 * p.count), out = new Float32Array(3 * index.length), q = V2();
-  for (let i = 0; i < p.count; i++) mm(p, i, q).toArray(at, 3 * i);
+  const p = geometry.attributes.position, at = new Float32Array(3 * p.count), out = new Float32Array(3 * index.length), q2 = V2();
+  for (let i = 0; i < p.count; i++) mm(p, i, q2).toArray(at, 3 * i);
   for (let i = 0; i < index.length; i++) for (let k = 0; k < 3; k++) out[3 * i + k] = at[3 * index[i] + k];
   return out;
 }
@@ -8550,14 +8560,14 @@ function* partsWithin(root, names, skinIndex, low, high, spent) {
     if (spent()) yield;
     const g = root.getObjectByName(name)?.geometry;
     if (!g) continue;
-    const all = surface(g, (p, i, q) => q.fromBufferAttribute(p, i).multiplyScalar(1e3), name === "Skin" && skinIndex || void 0);
+    const all = surface(g, (p, i, q2) => q2.fromBufferAttribute(p, i).multiplyScalar(1e3), name === "Skin" && skinIndex || void 0);
     if (spent()) yield;
-    for (const v3 of within(all, low, high)) kept.push(v3);
+    for (const v4 of within(all, low, high)) kept.push(v4);
   }
   return new Float32Array(kept);
 }
 function outline({ rx, hy, power, drop = 0, tilt = 0 }, a, less = 0) {
-  const c = cos9(a), s = sin9(a), low = max10(0, -s), bend2 = (v3) => sign5(v3) * abs10(v3) ** (2 / power);
+  const c = cos9(a), s = sin9(a), low = max10(0, -s), bend2 = (v4) => sign5(v4) * abs10(v4) ** (2 / power);
   return [(bend2(c) + tilt * low * low) * (rx - less), bend2(s) * (hy - less) * (1 - tilt * max10(0, s) + drop * low) - c * hy * tilt * 0.5];
 }
 function* glasses({ skin, brows, strap, eye, lines, ears }, o, low, spent) {
@@ -8567,12 +8577,12 @@ function* glasses({ skin, brows, strap, eye, lines, ears }, o, low, spent) {
   let front = 0;
   const place2 = (side, x, y, z = 0) => V2(side * x, y, front + z + 0.13 * (y - drop) - x * x / 620);
   const rim = (side, a, less = 0, z = 0) => {
-    const [u, v3] = outline(kind, a, less);
-    return place2(side, centre + u, drop + v3, z);
+    const [u, v4] = outline(kind, a, less);
+    return place2(side, centre + u, drop + v4, z);
   };
-  const face2 = within(skin, [-70, -42, -5], [70, 34, 80]), ahead2 = V2(0, 0, -1);
-  const skinAt = (x, y) => 200 - hit(face2, V2(x, y, 200), ahead2);
-  const [foot, ridge] = kind.attach, count = low ? 16 : 36, outer = centre + outline(kind, foot)[0];
+  const face2 = within(skin, [-70, -42, -5], [70, 34, 80]), ahead3 = V2(0, 0, -1);
+  const skinAt = (x, y) => 200 - hit(face2, V2(x, y, 200), ahead3);
+  const [foot2, ridge] = kind.attach, count = low ? 16 : 36, outer = centre + outline(kind, foot2)[0];
   for (let i = 0; i < count; i++) for (const less of [-tube[0], tube[0]]) {
     if (spent()) yield;
     const p = rim(1, tau7 * i / count, less, -tube[1]);
@@ -8586,17 +8596,17 @@ function* glasses({ skin, brows, strap, eye, lines, ears }, o, low, spent) {
     for (let i = 0; i < position.length; i += 3) front = max10(front, front + position[i + 2] + 1.2 - (place2(1, eye.middle + position[i] * eye.across, position[i + 1] * eye.up).z - 0.4));
   }
   if (spent()) yield;
-  const steps = low ? 16 : o.glasses === "square" ? 56 : 44, sides = low ? 4 : 8, ends = o.glasses === "square" ? 3 : 2;
+  const steps = low ? 16 : o.glasses === "square" ? 56 : 44, sides2 = low ? 4 : 8, ends = o.glasses === "square" ? 3 : 2;
   const inwards = (side) => {
-    const middle = place2(side, centre, drop);
-    return (path) => (i) => path[i].clone().sub(middle).setZ(0);
+    const middle2 = place2(side, centre, drop);
+    return (path) => (i) => path[i].clone().sub(middle2).setZ(0);
   };
   for (const side of [1, -1]) {
     const path = Array.from({ length: steps }, (_, i) => rim(side, tau7 * i / steps));
-    sweep(form, paint, path, sides, () => tube, { closed: true, out: inwards(side)(path), power: ends });
+    sweep(form, paint, path, sides2, () => tube, { closed: true, out: inwards(side)(path), power: ends });
     const rings = low ? [1, 0] : [1, 0.7, 0.35, 0];
-    glass.patch(16777215, low ? 16 : 32, rings.length - 1, (u, v3) => {
-      const r = rings[Math.round(v3 * (rings.length - 1))], a = side * tau7 * u, [x, y] = outline(kind, a, 0.3);
+    glass.patch(16777215, low ? 16 : 32, rings.length - 1, (u, v4) => {
+      const r = rings[Math.round(v4 * (rings.length - 1))], a = side * tau7 * u, [x, y] = outline(kind, a, 0.3);
       return place2(side, centre + x * r, drop + y * r, 1.6 * (1 - r * r) - 0.2).toArray();
     });
   }
@@ -8608,8 +8618,8 @@ function* glasses({ skin, brows, strap, eye, lines, ears }, o, low, spent) {
     });
   };
   const level = () => V2(0, 0, 1);
-  sweep(form, paint, arch(ridge, kind.lift, 0.6), sides, () => [tube[1], tube[0] * (o.glasses === "square" ? 1.25 : 1)], { out: level, power: ends });
-  if (kind.bar) sweep(form, paint, arch(2.1, kind.bar, 0.4), sides, () => [tube[1], tube[0]], { out: level });
+  sweep(form, paint, arch(ridge, kind.lift, 0.6), sides2, () => [tube[1], tube[0] * (o.glasses === "square" ? 1.25 : 1)], { out: level, power: ends });
+  if (kind.bar) sweep(form, paint, arch(2.1, kind.bar, 0.4), sides2, () => [tube[1], tube[0]], { out: level });
   for (const side of [1, -1]) {
     if (spent()) yield;
     const flank = within(skin, side > 0 ? [0, -30, -5] : [-15, -30, -5], side > 0 ? [15, 14, 80] : [0, 14, 80]), across2 = V2(-side, 0, 0), y = -8 * size;
@@ -8632,9 +8642,9 @@ function* glasses({ skin, brows, strap, eye, lines, ears }, o, low, spent) {
       lift2 = max10(lift2, away + half[0] * sqrt3(1 - r * r));
     }
     at.addScaledVector(normal, lift2 + 0.13);
-    form.patch(frameColours[o.glassesColour][1] ? 14210767 : paint, low ? 6 : 14, low ? 3 : 6, (u, v3) => {
-      const t = tau7 * u, q = PI9 * (v3 - 0.5), around = low ? 0.999 : 1;
-      return point2(half[0] * cos9(q) * cos9(t) * around, half[1] * cos9(q) * sin9(t) * -1, half[2] * sin9(q)).toArray();
+    form.patch(frameColours[o.glassesColour][1] ? 14210767 : paint, low ? 6 : 14, low ? 3 : 6, (u, v4) => {
+      const t = tau7 * u, q2 = PI9 * (v4 - 0.5), around = low ? 0.999 : 1;
+      return point2(half[0] * cos9(q2) * cos9(t) * around, half[1] * cos9(q2) * sin9(t) * -1, half[2] * sin9(q2)).toArray();
     });
     const from = rim(side, 3.35, 0, -tube[1] * 0.6), to = point2(half[0] * (o.glasses === "square" ? 1.5 : 0.6), 0, 0), bent = from.clone().lerp(to, 0.5).add(V2(side * 0.8, 0.6, -0.8));
     sweep(form, paint, [from, bent, to], low ? 3 : 6, () => o.glasses === "square" ? [1.2, 1.5] : [0.45, 0.45]);
@@ -8643,15 +8653,15 @@ function* glasses({ skin, brows, strap, eye, lines, ears }, o, low, spent) {
   return { form, glass, metal: Boolean(frameColours[o.glassesColour][1]) };
   function* armOf2(side) {
     if (spent()) yield;
-    const box2 = side > 0 ? [[36, -60, -160], [110, 50, 40]] : [[-110, -60, -160], [-36, 50, 40]], beside = within(skin, ...box2), over = strap ? within(strap, ...box2) : [];
-    const inward = V2(-side, 0, 0), outward = V2(side, 0, 0), down = V2(0, -1, 0);
-    const reach3 = (y2, z) => max10(...[beside, over].map((t) => 140 - min10(140, hit(t, V2(side * 140, y2, z), inward))));
+    const box2 = side > 0 ? [[36, -60, -160], [110, 50, 40]] : [[-110, -60, -160], [-36, 50, 40]], beside2 = within(skin, ...box2), over = strap ? within(strap, ...box2) : [];
+    const inward = V2(-side, 0, 0), outward = V2(side, 0, 0), down2 = V2(0, -1, 0);
+    const reach3 = (y2, z) => max10(...[beside2, over].map((t) => 140 - min10(140, hit(t, V2(side * 140, y2, z), inward))));
     const tip = kind.sleeve ? [1.4, 2] : [1.3, 2.7], air = 0.5;
     const ear = ears.filter((p) => p.x * side > 0), high = max10(...ear.map((p) => p.y)), fore = max10(...ear.map((p) => p.z)) + 8, aft = min10(...ear.map((p) => p.z));
     let skull = 0;
     for (let z = fore; z >= aft; z -= 3) for (let y2 = high + 4; y2 <= high + 16; y2 += 3) skull = max10(skull, reach3(y2, z));
     const x = skull + tip[0] + air;
-    const top = (z) => max10(...[-1, 0, 1].map((k) => high + 9 - min10(90, hit(beside, V2(side * (x + k * tip[0]), high + 9, z), down))));
+    const top = (z) => max10(...[-1, 0, 1].map((k) => high + 9 - min10(90, hit(beside2, V2(side * (x + k * tip[0]), high + 9, z), down2))));
     if (spent()) yield;
     let rest = -Infinity, crest2 = fore;
     for (let z = fore; z >= aft; z--) {
@@ -8665,7 +8675,7 @@ function* glasses({ skin, brows, strap, eye, lines, ears }, o, low, spent) {
     while (back < crest2 && top(back) < rest - 5) back++;
     back--;
     const y = rest + tip[1] + 0.03;
-    const start = rim(side, foot, 0, 0), corner = V2(0, start.y + 0.5, 0);
+    const start = rim(side, foot2, 0, 0), corner = V2(0, start.y + 0.5, 0);
     const heightAt = (z) => mix9(corner.y, y, clamp8((start.z - z) / (start.z - crest2)));
     const need = [], tall = max10(arm[1], 0.8);
     for (let z = start.z - 9; z > crest2 + 12; z -= 0.8) {
@@ -8674,7 +8684,7 @@ function* glasses({ skin, brows, strap, eye, lines, ears }, o, low, spent) {
     }
     corner.x = max10(outer + 2.6, need[0][1]);
     corner.z = place2(side, corner.x, corner.y).z - 0.4;
-    const ends2 = [[corner.z - 4, corner.x], [crest2 + 6, x]], taut = hull([...ends2, ...need.filter(([z]) => z < corner.z - 4.5)].flatMap(([z, r]) => [[z, r], [z, 0]])).filter((p) => p[1] > 1).sort((p, q) => q[0] - p[0]);
+    const ends2 = [[corner.z - 4, corner.x], [crest2 + 6, x]], taut = hull([...ends2, ...need.filter(([z]) => z < corner.z - 4.5)].flatMap(([z, r]) => [[z, r], [z, 0]])).filter((p) => p[1] > 1).sort((p, q2) => q2[0] - p[0]);
     const xAt = (z) => {
       const i = clamp8(taut.findIndex((p) => p[0] <= z + 1e-6), 1, taut.length - 1), [a, b] = [taut[i - 1], taut[i]];
       return mix9(a[1], b[1], clamp8((a[0] - z) / (a[0] - b[0])));
@@ -8694,50 +8704,50 @@ function* glasses({ skin, brows, strap, eye, lines, ears }, o, low, spent) {
     for (let i = 0; i <= n; i++) {
       if (spent()) yield;
       const t = i / n, turn3 = 48 * PI9 / 180, s = long * t, bend2 = ease8(t, 0, 0.35), z = back - s * mix9(0.9, cos9(turn3), bend2), h = y - s * sin9(turn3) * mix9(0.35, 1, bend2);
-      const from2 = 40, bone = max10(...[-tip[1], 0, tip[1]].map((k) => from2 + min10(45, hit(beside, V2(side * from2, h + k, z), outward))));
+      const from2 = 40, bone = max10(...[-tip[1], 0, tip[1]].map((k) => from2 + min10(45, hit(beside2, V2(side * from2, h + k, z), outward))));
       path.push(V2(side * mix9(x, bone + tip[0] + air, ease8(t, 0, 0.4)), h, z));
     }
     const last = path.length - 1, sleeve2 = last - n - 3;
     sweep(form, paint, path, low ? 4 : 8, (t) => {
       const i = Math.round(t * last);
-      if (kind.sleeve) return i > sleeve2 ? tip.map((v3) => v3 * (i === last ? 0.7 : 1)) : i === sleeve2 ? [1, 1.3] : arm;
+      if (kind.sleeve) return i > sleeve2 ? tip.map((v4) => v4 * (i === last ? 0.7 : 1)) : i === sleeve2 ? [1, 1.3] : arm;
       return i <= 1 ? [tube[1], arm[1]] : [mix9(arm[0], tip[0], ease8(i, sleeve2 - 4, sleeve2)), i === last ? 1.8 : mix9(arm[1], tip[1], ease8(i, sleeve2 - 4, sleeve2))];
     }, { power: kind.sleeve ? 2 : 3 });
   }
 }
 function* headphones({ skin, hair, press, ears }, o, low, spent) {
-  const form = new Form(), colour = headphoneColours[o.headphonesColour], soft = o.headphonesColour === "white" ? 12170925 : 2829101, metal = 9278102;
+  const form = new Form(), colour = headphoneColours[o.headphonesColour], soft2 = o.headphonesColour === "white" ? 12170925 : 2829101, metal = 9278102;
   const cups = yield* mapped([1, -1], (side) => {
     const mine = ears.filter((p) => p.x * side > 0), least2 = [1, 2].map((k) => min10(...mine.map((p) => p.getComponent(k)))), most = [1, 2].map((k) => max10(...mine.map((p) => p.getComponent(k))));
-    const beside = within(skin, side > 0 ? [35, -100, -165] : [-150, -100, -165], side > 0 ? [150, 70, 5] : [-35, 70, 5]);
-    const y = (least2[0] + most[0]) / 2, z = (least2[1] + most[1]) / 2, hole = [max10(20, (most[1] - least2[1]) / 2 + 2), max10(27, (most[0] - least2[0]) / 2 + 2)], ring = hole.map((v3) => v3 + 16);
-    const inward = V2(-side, 0, 0), reach3 = (y2, z2) => 140 - min10(140, hit(beside, V2(side * 140, y2, z2), inward));
+    const beside2 = within(skin, side > 0 ? [35, -100, -165] : [-150, -100, -165], side > 0 ? [150, 70, 5] : [-35, 70, 5]);
+    const y = (least2[0] + most[0]) / 2, z = (least2[1] + most[1]) / 2, hole = [max10(20, (most[1] - least2[1]) / 2 + 2), max10(27, (most[0] - least2[0]) / 2 + 2)], ring = hole.map((v4) => v4 + 16);
+    const inward = V2(-side, 0, 0), reach3 = (y2, z2) => 140 - min10(140, hit(beside2, V2(side * 140, y2, z2), inward));
     let up3 = 0, on = 0, sum = 0, uu = 0, vv = 0;
     const around = Array.from({ length: 16 }, (_, i) => {
-      const u = (ring[0] - 8) * cos9(tau7 * i / 16), v3 = (ring[1] - 8) * sin9(tau7 * i / 16);
-      return [u, v3, reach3(y + v3, z + u)];
+      const u = (ring[0] - 8) * cos9(tau7 * i / 16), v4 = (ring[1] - 8) * sin9(tau7 * i / 16);
+      return [u, v4, reach3(y + v4, z + u)];
     });
-    for (const [u, v3, r] of around) {
-      up3 += v3 * r;
+    for (const [u, v4, r] of around) {
+      up3 += v4 * r;
       on += u * r;
       sum += r / 16;
       uu += u * u;
-      vv += v3 * v3;
+      vv += v4 * v4;
     }
     const lean = clamp8(up3 / vv, -0.28, 0.28), yaw = clamp8(on / uu, -0.2, 0.2), out2 = V2(side, -lean, -yaw).normalize();
     const high = V2(0, 1, 0).addScaledVector(out2, -out2.y).normalize(), fore = high.clone().cross(out2).multiplyScalar(-side);
-    const middle = V2(side * sum, y, z), at = (u, v3, d) => middle.clone().addScaledVector(fore, u).addScaledVector(high, v3).addScaledVector(out2, d);
-    const back = out2.clone().negate(), depth = (u, v3) => 80 - min10(130, hit(beside, at(u, v3, 80), back));
+    const middle2 = V2(side * sum, y, z), at = (u, v4, d) => middle2.clone().addScaledVector(fore, u).addScaledVector(high, v4).addScaledVector(out2, d);
+    const back = out2.clone().negate(), depth = (u, v4) => 80 - min10(130, hit(beside2, at(u, v4, 80), back));
     let face2 = -Infinity;
     for (let i = 0; i < 24; i++) face2 = max10(face2, depth((ring[0] - 8) * cos9(tau7 * i / 24), (ring[1] - 8) * sin9(tau7 * i / 24)) + 11);
-    for (const p of mine) face2 = max10(face2, p.clone().sub(middle).dot(out2) + 2.5);
-    middle.addScaledVector(out2, face2);
-    return { side, hole, ring, middle, out: out2, high, fore, at, depth };
+    for (const p of mine) face2 = max10(face2, p.clone().sub(middle2).dot(out2) + 2.5);
+    middle2.addScaledVector(out2, face2);
+    return { side, hole, ring, middle: middle2, out: out2, high, fore, at, depth };
   }, spent);
   const rel = V2();
-  for (const { hole, ring, middle, out: out2, high, fore, depth } of cups) {
-    const span = 1.75, cells = 28, grid2 = /* @__PURE__ */ new Map(), floor3 = (u, v3) => {
-      const a = (u / ring[0] / span + 1) / 2 * cells, b = (v3 / ring[1] / span + 1) / 2 * cells, i = Math.floor(a), j = Math.floor(b);
+  for (const { hole, ring, middle: middle2, out: out2, high, fore, depth } of cups) {
+    const span = 1.75, cells = 28, grid2 = /* @__PURE__ */ new Map(), floor3 = (u, v4) => {
+      const a = (u / ring[0] / span + 1) / 2 * cells, b = (v4 / ring[1] / span + 1) / 2 * cells, i = Math.floor(a), j = Math.floor(b);
       const cell = (i2, j2) => {
         const key = i2 * 100 + j2;
         if (!grid2.has(key)) grid2.set(key, depth((2 * i2 / cells - 1) * span * ring[0], (2 * j2 / cells - 1) * span * ring[1]));
@@ -8746,11 +8756,11 @@ function* headphones({ skin, hair, press, ears }, o, low, spent) {
       return mix9(mix9(cell(i, j), cell(i + 1, j), a - i), mix9(cell(i, j + 1), cell(i + 1, j + 1), a - i), b - j);
     };
     yield* press((p) => {
-      rel.copy(p).sub(middle);
-      const u = rel.dot(fore), v3 = rel.dot(high), d = rel.dot(out2), q = hypot9(u / ring[0], v3 / ring[1]);
-      if (q >= span || d < -60) return;
-      const skin2 = floor3(u, v3), flat = hypot9(u / hole[0], v3 / hole[1]) < 0.95 ? max10(skin2 + 0.6, min10(-3, d)) : skin2 + 0.7;
-      if (d > flat) p.addScaledVector(out2, (flat - d) * (1 - ease8(q, 1.06, span)));
+      rel.copy(p).sub(middle2);
+      const u = rel.dot(fore), v4 = rel.dot(high), d = rel.dot(out2), q2 = hypot9(u / ring[0], v4 / ring[1]);
+      if (q2 >= span || d < -60) return;
+      const skin2 = floor3(u, v4), flat = hypot9(u / hole[0], v4 / hole[1]) < 0.95 ? max10(skin2 + 0.6, min10(-3, d)) : skin2 + 0.7;
+      if (d > flat) p.addScaledVector(out2, (flat - d) * (1 - ease8(q2, 1.06, span)));
     });
   }
   const round9 = low ? 14 : 36;
@@ -8778,15 +8788,15 @@ function* headphones({ skin, hair, press, ears }, o, low, spent) {
       [13.5, (u) => ends[u][2]],
       [16, (u) => mix9(ends[u][2], 0, 0.22)]
     ];
-    form.patch(soft, round9, rows2.length - 1, (u, v3) => {
-      const [w, d] = rows2[Math.round(v3 * (rows2.length - 1))];
+    form.patch(soft2, round9, rows2.length - 1, (u, v4) => {
+      const [w, d] = rows2[Math.round(v4 * (rows2.length - 1))];
       return lay2(u, hole.map((r) => r + w), d(Math.round(u * round9)));
     });
     const cloth = low ? [0, 1] : [0, 0.5, 1];
-    form.patch(1513498, round9, cloth.length - 1, (u, v3) => lay2(u, hole.map((r) => (r + 1.5) * cloth[Math.round(v3 * (cloth.length - 1))]), -0.6));
+    form.patch(1513498, round9, cloth.length - 1, (u, v4) => lay2(u, hole.map((r) => (r + 1.5) * cloth[Math.round(v4 * (cloth.length - 1))]), -0.6));
     const shell = [[0.9, -0.2, 1], [0.97, 1.2, 1], [0.98, 4.6, 1], [0.955, 5.1, 0.45], [0.955, 5.7, 0.45], [0.975, 6.2, 1], [0.95, 10.5, 1], [0.87, 13.6, 1], [0.72, 15.2, 1.02], [0.66, 15.1, 0.8], [0.4, 15.5, 0.95], [0, 15.8, 0.95]].filter((_, i) => !low || [0, 2, 6, 8, 11].includes(i));
-    form.patch(colour, round9, shell.length - 1, (u, v3) => {
-      const [r, d, shade] = shell[Math.round(v3 * (shell.length - 1))];
+    form.patch(colour, round9, shell.length - 1, (u, v4) => {
+      const [r, d, shade] = shell[Math.round(v4 * (shell.length - 1))];
       return [...lay2(u, ring.map((w) => w * r), d), shade];
     });
   }
@@ -8813,8 +8823,8 @@ function* headphones({ skin, hair, press, ears }, o, low, spent) {
   const cuts = [];
   for (const lean of hair ? [0, 0.14, 0.28, 0.42, 0.56, -0.14, -0.28] : [0]) cuts.push(yield* cut3(lean));
   const { up: up2, wide, found } = cuts.reduce((a, b) => b.cost < a.cost ? b : a);
-  const feet = cups.map(({ ring, middle, out: out2 }) => {
-    const p = middle.clone().addScaledVector(out2, 5.5).addScaledVector(up2, ring[1] * 0.93).sub(base);
+  const feet = cups.map(({ ring, middle: middle2, out: out2 }) => {
+    const p = middle2.clone().addScaledVector(out2, 5.5).addScaledVector(up2, ring[1] * 0.93).sub(base);
     return [p.x, p.dot(up2)];
   });
   const ringed = hull([...feet, ...found]), first = ringed.findIndex((p) => p === feet[0]), taut = [...ringed.slice(first), ...ringed.slice(0, first)];
@@ -8846,7 +8856,7 @@ function* headphones({ skin, hair, press, ears }, o, low, spent) {
     rel.copy(p).sub(base);
     const h = rel.dot(up2), s = abs10(rel.dot(wide)), r = hypot9(rel.x, h), a = atan25(h, rel.x);
     if (h < 25 || s > 46) return;
-    const i = clamp8(inside2.findIndex((q) => q[0] >= a), 1, links), t = clamp8((a - inside2[i - 1][0]) / (inside2[i][0] - inside2[i - 1][0])), most = mix9(inside2[i - 1][1], inside2[i][1], t) - 0.4;
+    const i = clamp8(inside2.findIndex((q2) => q2[0] >= a), 1, links), t = clamp8((a - inside2[i - 1][0]) / (inside2[i][0] - inside2[i - 1][0])), most = mix9(inside2[i - 1][1], inside2[i][1], t) - 0.4;
     if (r > most) {
       const k = (most / r - 1) * (1 - ease8(s, 14, 46));
       p.x += rel.x * k;
@@ -8854,13 +8864,13 @@ function* headphones({ skin, hair, press, ears }, o, low, spent) {
     }
   });
   if (spent()) yield;
-  const some = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i), tops = some(Math.round(0.24 * links), links - Math.round(0.24 * links)), sides = low ? 6 : 10;
-  sweep(form, soft, tops.map((i) => lay(i, thickPad * 0.5 + 0.1)), sides, (t) => {
+  const some = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i), tops = some(Math.round(0.24 * links), links - Math.round(0.24 * links)), sides2 = low ? 6 : 10;
+  sweep(form, soft2, tops.map((i) => lay(i, thickPad * 0.5 + 0.1)), sides2, (t) => {
     const k = ease8(min10(t, 1 - t), 0, 0.1);
     return [mix9(0.6, thickPad * 0.5 + 0.1, k), mix9(8, 12, k)];
   }, { out: (i) => out(tops[i]), power: 3 });
   const covered = some(Math.round(0.13 * links), links - Math.round(0.13 * links));
-  sweep(form, colour, covered.map((i) => lay(i, mix9(1.5, thickPad + 1.4, padded(i)))), sides, (t) => {
+  sweep(form, colour, covered.map((i) => lay(i, mix9(1.5, thickPad + 1.4, padded(i)))), sides2, (t) => {
     const k = ease8(min10(t, 1 - t), 0, 0.3);
     return [1.5, mix9(7.5, 13, k)];
   }, { out: (i) => out(covered[i]), power: 4 });
@@ -8869,7 +8879,7 @@ function* headphones({ skin, hair, press, ears }, o, low, spent) {
 }
 function* dressEars(root, mesh, o, { eye, lines, eyeY, eyeZ, scale, ears, index }, spent) {
   const low = o.detail === "low", origin = V2(0, eyeY, eyeZ), geometry = (name) => root.getObjectByName(name)?.geometry;
-  const mm = (p, i, q) => q.fromBufferAttribute(p, i).divideScalar(scale).sub(origin).multiplyScalar(1e3);
+  const mm = (p, i, q2) => q2.fromBufferAttribute(p, i).divideScalar(scale).sub(origin).multiplyScalar(1e3);
   const skin = surface(geometry("Skin"), mm, index);
   if (spent()) yield;
   const put = function* (name, form, material2) {
@@ -8911,7 +8921,7 @@ function* dressEars(root, mesh, o, { eye, lines, eyeY, eyeZ, scale, ears, index 
 function* dressNeckPhones(root, mesh, o, { joints: joints2, number, headScale, skinIndex, isChild }, spent) {
   if (spent()) yield;
   const low = o.detail === "low", s = o.height / 1.75, hs = headScale, form = new Form();
-  const colour = headphoneColours[o.headphonesColour], soft = o.headphonesColour === "white" ? 12170925 : 2829101, metal = 9278102;
+  const colour = headphoneColours[o.headphonesColour], soft2 = o.headphonesColour === "white" ? 12170925 : 2829101, metal = 9278102;
   const neck = V2(...joints2[number("neck")]).multiplyScalar(1e3), head = V2(...joints2[number("head")]).multiplyScalar(1e3);
   const shW = (joints2[number("leftUpperArm")][0] - joints2[number("rightUpperArm")][0]) * 500;
   const boxLow = [-260 * s, neck.y - 260 * s, neck.z - 220 * s], boxHigh = [260 * s, head.y + 40 * s, neck.z + 240 * s];
@@ -8926,23 +8936,23 @@ function* dressNeckPhones(root, mesh, o, { joints: joints2, number, headScale, s
     const x = sp.getX(i) * 1e3, y = sp.getY(i) * 1e3, z = sp.getZ(i) * 1e3;
     if (abs10(x) < 60 * s && y > neck.y - 12 * s && y < head.y - 22 * s && z > neck.z + 22 * s) chinY = min10(chinY, y);
   }
-  const ahead2 = V2(0, 0, -1), back = V2(0, 0, 1);
-  const fHit = hit(skinTris, V2(0, neck.y - 10 * s, neck.z + 220), ahead2), bHit = hit(skinTris, V2(0, neck.y - 10 * s, neck.z - 220), back);
+  const ahead3 = V2(0, 0, -1), back = V2(0, 0, 1);
+  const fHit = hit(skinTris, V2(0, neck.y - 10 * s, neck.z + 220), ahead3), bHit = hit(skinTris, V2(0, neck.y - 10 * s, neck.z - 220), back);
   const neckZ = Number.isFinite(fHit) && Number.isFinite(bHit) ? (neck.z + 220 - fHit + neck.z - 220 + bHit) / 2 : neck.z;
   const hole = [17 * hs, 22 * hs], ring = [hole[0] + 12 * hs, hole[1] + 12 * hs];
   const cupX = clamp8(0.41 * shW, 64 * hs, 84 * hs), cupY = min10(neck.y - 90 * s, chinY - 100 * s);
   const cups = yield* mapped([-1, 1], (side) => {
     const near2 = within(torso, [side * cupX - ring[0] - 25, cupY - ring[1] - 25, neckZ - 60], [side * cupX + ring[0] + 25, cupY + ring[1] + 25, neckZ + 240]);
-    const zAt = (x, y) => neckZ + 240 - min10(340, hit(near2, V2(x, y, neckZ + 240), ahead2));
+    const zAt = (x, y) => neckZ + 240 - min10(340, hit(near2, V2(x, y, neckZ + 240), ahead3));
     let sum = 0, uu = 0, vv = 0, uz = 0, vz = 0, n = 0;
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
-      const u = i * ring[0] * 0.42, v3 = j * ring[1] * 0.42, z = zAt(side * cupX + u, cupY + v3);
+      const u = i * ring[0] * 0.42, v4 = j * ring[1] * 0.42, z = zAt(side * cupX + u, cupY + v4);
       if (z < neckZ - 80) continue;
       sum += z;
       uu += u * u;
-      vv += v3 * v3;
+      vv += v4 * v4;
       uz += u * z;
-      vz += v3 * z;
+      vz += v4 * z;
       n++;
     }
     const meanZ = n ? sum / n : neckZ + 80 * s;
@@ -8950,16 +8960,16 @@ function* dressNeckPhones(root, mesh, o, { joints: joints2, number, headScale, s
     const out2 = V2(side * clamp8(-side * gx, 0.16, 0.42), clamp8(-gy, 0.04, 0.34), 1).normalize();
     const high = V2(0, 1, 0).addScaledVector(out2, -out2.y).normalize();
     const right = high.clone().cross(out2).normalize();
-    const middle = V2(side * cupX, cupY, meanZ);
-    const at = (u, v3, d) => middle.clone().addScaledVector(right, u).addScaledVector(high, v3).addScaledVector(out2, d);
+    const middle2 = V2(side * cupX, cupY, meanZ);
+    const at = (u, v4, d) => middle2.clone().addScaledVector(right, u).addScaledVector(high, v4).addScaledVector(out2, d);
     const into = out2.clone().negate();
-    const depth = (u, v3) => 120 + (necklace ? 2.5 * hs : 0) - min10(220, hit(near2, at(u, v3, 120), into));
+    const depth = (u, v4) => 120 + (necklace ? 2.5 * hs : 0) - min10(220, hit(near2, at(u, v4, 120), into));
     let face2 = -Infinity;
     for (let i = 0; i < 24; i++) for (const f of [0, 0.5, 0.82, 1]) {
       face2 = max10(face2, depth(f * ring[0] * cos9(tau7 * i / 24), f * ring[1] * sin9(tau7 * i / 24)) + 11.5 * hs);
     }
-    middle.addScaledVector(out2, face2);
-    return { side, hole, ring, middle, out: out2, high, right, at, depth };
+    middle2.addScaledVector(out2, face2);
+    return { side, hole, ring, middle: middle2, out: out2, high, right, at, depth };
   }, spent);
   const round9 = low ? 14 : 36;
   for (const { hole: hole2, ring: ring2, at, depth } of cups) {
@@ -8986,19 +8996,19 @@ function* dressNeckPhones(root, mesh, o, { joints: joints2, number, headScale, s
       [11 * hs, (u) => ends[u][2]],
       [12 * hs, (u) => mix9(ends[u][2], 0, 0.25)]
     ];
-    form.patch(soft, round9, rows2.length - 1, (u, v3) => {
-      const [w, d] = rows2[Math.round(v3 * (rows2.length - 1))];
+    form.patch(soft2, round9, rows2.length - 1, (u, v4) => {
+      const [w, d] = rows2[Math.round(v4 * (rows2.length - 1))];
       return lay2(u, hole2.map((r) => r + w), d(Math.round(u * round9)));
     });
     const cloth = low ? [0, 1] : [0, 0.5, 1];
-    form.patch(1513498, round9, cloth.length - 1, (u, v3) => lay2(u, hole2.map((r) => (r + 1.2 * hs) * cloth[Math.round(v3 * (cloth.length - 1))]), -0.5 * hs));
+    form.patch(1513498, round9, cloth.length - 1, (u, v4) => lay2(u, hole2.map((r) => (r + 1.2 * hs) * cloth[Math.round(v4 * (cloth.length - 1))]), -0.5 * hs));
     const shell = [[0.9, -0.2, 1], [0.97, 1.1, 1], [0.98, 4, 1], [0.955, 4.4, 0.45], [0.955, 5, 0.45], [0.975, 5.5, 1], [0.95, 9.2, 1], [0.87, 11.8, 1], [0.72, 13.2, 1.02], [0.66, 13.1, 0.8], [0.4, 13.5, 0.95], [0, 13.8, 0.95]].filter((_, i) => !low || [0, 2, 6, 8, 11].includes(i));
-    form.patch(colour, round9, shell.length - 1, (u, v3) => {
-      const [r, d, shade] = shell[Math.round(v3 * (shell.length - 1))];
+    form.patch(colour, round9, shell.length - 1, (u, v4) => {
+      const [r, d, shade] = shell[Math.round(v4 * (shell.length - 1))];
       return [...lay2(u, ring2.map((w) => w * r), d * hs), shade];
     });
   }
-  const feet = cups.map(({ ring: ring2, middle, out: out2, high }) => middle.clone().addScaledVector(out2, 4.5 * hs).addScaledVector(high, ring2[1] * 0.92));
+  const feet = cups.map(({ ring: ring2, middle: middle2, out: out2, high }) => middle2.clone().addScaledVector(out2, 4.5 * hs).addScaledVector(high, ring2[1] * 0.92));
   const core = V2(0, neck.y - 98 * s, neckZ - 8 * s);
   const phiOf = (p) => atan25(p.x, -(p.z - neckZ)), phiMax = max10(abs10(phiOf(feet[0])), abs10(phiOf(feet[1])));
   const links = low ? 20 : 48, bandHalf = 10 * hs, yBack = neck.y - 10 * s;
@@ -9060,14 +9070,14 @@ function* dressNeckPhones(root, mesh, o, { joints: joints2, number, headScale, s
   const thickPad = 2.8 * hs, padded = (i) => ease8(min10(i, links - i) / links, 0.24, 0.34);
   const lay = (i, d) => line[i].clone().addScaledVector(out(i), d);
   const some = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-  const sides = low ? 6 : 10;
+  const sides2 = low ? 6 : 10;
   const tops = some(Math.round(0.24 * links), links - Math.round(0.24 * links));
-  sweep(form, soft, tops.map((i) => lay(i, thickPad * 0.5 + 0.1)), sides, (t) => {
+  sweep(form, soft2, tops.map((i) => lay(i, thickPad * 0.5 + 0.1)), sides2, (t) => {
     const k = ease8(min10(t, 1 - t), 0, 0.12);
     return [mix9(0.6, thickPad * 0.5 + 0.1, k), mix9(7 * hs, 10.5 * hs, k)];
   }, { out: (i) => out(tops[i]), power: 3 });
   const covered = some(Math.round(0.12 * links), links - Math.round(0.12 * links));
-  sweep(form, colour, covered.map((i) => lay(i, mix9(1.4 * hs, thickPad + 1.3 * hs, padded(i)))), sides, (t) => {
+  sweep(form, colour, covered.map((i) => lay(i, mix9(1.4 * hs, thickPad + 1.3 * hs, padded(i)))), sides2, (t) => {
     const k = ease8(min10(t, 1 - t), 0, 0.3);
     return [1.4 * hs, mix9(6.5 * hs, 11.5 * hs, k)];
   }, { out: (i) => out(covered[i]), power: 4 });
@@ -9141,9 +9151,9 @@ function* dressNeckPhones(root, mesh, o, { joints: joints2, number, headScale, s
           pos.setXYZ(i, p.x / 1e3, p.y / 1e3, p.z / 1e3);
         }
       }
-      for (const { middle, out: cOut, high: cHigh, right: cRight, ring: cRing } of cups) {
-        d.subVectors(p, middle);
-        const u = d.dot(cRight) / cRing[0], v3 = d.dot(cHigh) / cRing[1], w = d.dot(cOut), q2 = hypot9(u, v3);
+      for (const { middle: middle2, out: cOut, high: cHigh, right: cRight, ring: cRing } of cups) {
+        d.subVectors(p, middle2);
+        const u = d.dot(cRight) / cRing[0], v4 = d.dot(cHigh) / cRing[1], w = d.dot(cOut), q2 = hypot9(u, v4);
         if (q2 < 1.35 && w > -16 * hs && w < 22 * hs) {
           const push = (22 * hs - w) * (1 - ease8(q2, 1, 1.35));
           if (push > 0) {
@@ -9165,7 +9175,7 @@ var { abs: abs11, atan2: atan26, cos: cos10, hypot: hypot10, max: max11, min: mi
 var tau8 = 2 * PI10;
 var clamp9 = (x, a = 0, b = 1) => min11(b, max11(a, x));
 var V3 = (x, y, z) => new Vector321(x, y, z);
-var bend = (v3, p) => sign6(v3) * abs11(v3) ** (2 / p);
+var bend = (v4, p) => sign6(v4) * abs11(v4) ** (2 / p);
 var earringShapes = ["none", "studs", "hoops", "drops", "pearl-studs"];
 var necklaceShapes = ["none", "chain", "pearls", "pendant", "gold-chain"];
 var ringPlaces = [
@@ -9197,14 +9207,14 @@ var RigForm = class extends Form {
   }
 };
 function ball(form, tint, c, rx, ry, rz, cols, rows2, a = V3(1, 0, 0), b = V3(0, 1, 0), n = V3(0, 0, 1)) {
-  form.patch(tint, cols, rows2, (u, v3) => {
-    const t = tau8 * u, q = PI10 * (v3 - 0.5), cq = cos10(q), x = rx * cq * cos10(t), y = ry * cq * sin10(t), z = rz * sin10(q);
+  form.patch(tint, cols, rows2, (u, v4) => {
+    const t = tau8 * u, q2 = PI10 * (v4 - 0.5), cq = cos10(q2), x = rx * cq * cos10(t), y = ry * cq * sin10(t), z = rz * sin10(q2);
     return [c.x + a.x * x + b.x * y + n.x * z, c.y + a.y * x + b.y * y + n.y * z, c.z + a.z * x + b.z * y + n.z * z];
   });
 }
 function lathe(form, tint, c, a, b, n, profile, cols, { power = 2, aspect = 1 } = {}) {
-  form.patch(tint, cols, profile.length - 1, (u, v3) => {
-    const [r, h, shade = 1] = profile[Math.round(v3 * (profile.length - 1))], t = tau8 * u;
+  form.patch(tint, cols, profile.length - 1, (u, v4) => {
+    const [r, h, shade = 1] = profile[Math.round(v4 * (profile.length - 1))], t = tau8 * u;
     const x = r * bend(cos10(t), power), y = r * aspect * bend(sin10(t), power);
     return [c.x + a.x * x + b.x * y + n.x * h, c.y + a.y * x + b.y * y + n.y * h, c.z + a.z * x + b.z * y + n.z * h, shade];
   });
@@ -9218,7 +9228,7 @@ function box(form, tint, c, a, b, n, hx, hy, hz) {
     (i) => at(...corners4[i % 4], hz),
     () => at(0, 0, hz)
   ];
-  form.patch(tint, 4, 3, (u, v3) => rows2[Math.round(v3 * 3)](Math.round(u * 4)));
+  form.patch(tint, 4, 3, (u, v4) => rows2[Math.round(v4 * 3)](Math.round(u * 4)));
 }
 function smoothClosed(raw, passes = 2) {
   let rs = [...raw];
@@ -9228,9 +9238,9 @@ function smoothClosed(raw, passes = 2) {
 }
 function* addEarrings(metal, pearls, skinTris, sp, ears, o, { hs, low, headBone }, spent) {
   metal.bone = pearls.bone = headBone;
-  const q = V3();
+  const q2 = V3();
   for (const side of [1, -1]) {
-    const rim = ears.map((i) => q.fromBufferAttribute(sp, i).clone().multiplyScalar(1e3)).filter((p) => p.x * side > 0);
+    const rim = ears.map((i) => q2.fromBufferAttribute(sp, i).clone().multiplyScalar(1e3)).filter((p) => p.x * side > 0);
     if (!rim.length) continue;
     const minY = min11(...rim.map((p) => p.y)), maxY = max11(...rim.map((p) => p.y));
     const minZ = min11(...rim.map((p) => p.z)), maxZ = max11(...rim.map((p) => p.z));
@@ -9238,9 +9248,9 @@ function* addEarrings(metal, pearls, skinTris, sp, ears, o, { hs, low, headBone 
     const lobeVerts = [];
     for (let i = 0; i < sp.count; i++) {
       if (!(i & 255) && spent()) yield;
-      q.fromBufferAttribute(sp, i).multiplyScalar(1e3);
-      if (q.x * side > minX - 10 * hs && q.x * side < maxX + 6 * hs && q.y > minY - 8 * hs && q.y < minY + 14 * hs && q.z > minZ - 4 * hs && q.z < maxZ + 4 * hs) {
-        lobeVerts.push(q.clone());
+      q2.fromBufferAttribute(sp, i).multiplyScalar(1e3);
+      if (q2.x * side > minX - 10 * hs && q2.x * side < maxX + 6 * hs && q2.y > minY - 8 * hs && q2.y < minY + 14 * hs && q2.z > minZ - 4 * hs && q2.z < maxZ + 4 * hs) {
+        lobeVerts.push(q2.clone());
       }
     }
     const lobeY = lobeVerts.length ? min11(...lobeVerts.map((p) => p.y)) : minY;
@@ -9249,9 +9259,9 @@ function* addEarrings(metal, pearls, skinTris, sp, ears, o, { hs, low, headBone 
     const pierceY = lobeY + 5.2 * hs;
     const lo = side > 0 ? [minX - 28 * hs, lobeY - 46 * hs, minZ - 24 * hs] : [-(maxX + 24 * hs), lobeY - 46 * hs, minZ - 24 * hs];
     const hi = side > 0 ? [maxX + 24 * hs, maxY + 8 * hs, maxZ + 24 * hs] : [-(minX - 28 * hs), maxY + 8 * hs, maxZ + 24 * hs];
-    const beside = within(skinTris, lo, hi), inward = V3(-side, 0, 0);
+    const beside2 = within(skinTris, lo, hi), inward = V3(-side, 0, 0);
     const reach3 = (y, z) => {
-      const d = hit(beside, V3(side * 160, y, z), inward);
+      const d = hit(beside2, V3(side * 160, y, z), inward);
       return Number.isFinite(d) ? 160 - d : 0;
     };
     let outerX = 0;
@@ -9310,7 +9320,7 @@ function* addEarrings(metal, pearls, skinTris, sp, ears, o, { hs, low, headBone 
 }
 function* addNecklace(metal, pearls, torsoTris, o, { neck, neckZ, s, low, isChild, ucBone }, spent) {
   metal.bone = pearls.bone = ucBone;
-  const ahead2 = V3(0, 0, -1);
+  const ahead3 = V3(0, 0, -1);
   const core = V3(0, neck.y - 98 * s, neckZ - 8 * s);
   const reachHoriz = (a, y) => {
     const dir = V3(sin10(a), 0, cos10(a)), from = V3(0, y, neckZ).addScaledVector(dir, 240);
@@ -9365,7 +9375,7 @@ function* addNecklace(metal, pearls, torsoTris, o, { neck, neckZ, s, low, isChil
       const lowPt = path.reduce((a, b) => b.y < a.y ? b : a);
       const pR = 11 * s, thick = 2.6 * s, pY = lowPt.y - pR - 2.6 * s;
       const near2 = within(torsoTris, [-32 * s, pY - 26 * s, neckZ - 20], [32 * s, lowPt.y + 12 * s, neckZ + 240]);
-      const zAt = (x, y) => neckZ + 240 - min11(340, hit(near2, V3(x, y, neckZ + 240), ahead2));
+      const zAt = (x, y) => neckZ + 240 - min11(340, hit(near2, V3(x, y, neckZ + 240), ahead3));
       let sum = 0, gy = 0, vv = 0, n = 0;
       for (const x of [-6 * s, 0, 6 * s]) for (const dy of [-8 * s, 0, 8 * s]) {
         const z = zAt(x, pY + dy);
@@ -9384,8 +9394,8 @@ function* addNecklace(metal, pearls, torsoTris, o, { neck, neckZ, s, low, isChil
       let lift2 = -Infinity;
       for (let i = 0; i < 16; i++) for (const f of [0, 0.6, 1]) {
         if (spent()) yield;
-        const t = tau8 * i / 16, q = pCenter.clone().addScaledVector(axA, f * pR * cos10(t)).addScaledVector(axB, f * pR * sin10(t));
-        const hitD = 80 - min11(180, hit(near2, q.clone().addScaledVector(normal, 80), into));
+        const t = tau8 * i / 16, q2 = pCenter.clone().addScaledVector(axA, f * pR * cos10(t)).addScaledVector(axB, f * pR * sin10(t));
+        const hitD = 80 - min11(180, hit(near2, q2.clone().addScaledVector(normal, 80), into));
         lift2 = max11(lift2, hitD + 0.9 * s);
       }
       pCenter.addScaledVector(normal, lift2);
@@ -9408,7 +9418,7 @@ function* addNecklace(metal, pearls, torsoTris, o, { neck, neckZ, s, low, isChil
   } else if (o.necklace === "pearls") {
     const beadR = 5.2 * s, dense = yield* sampleLoop(64 * s, beadR + 0.3 * s, 128), len = [0];
     if (isChild) {
-      const tri = new Triangle3(), q = V3(), nearest = V3(), pad = 12 * s;
+      const tri = new Triangle3(), q2 = V3(), nearest = V3(), pad = 12 * s;
       for (const p of dense) {
         if (spent()) yield;
         const local = within(torsoTris, p.toArray().map((x) => x - pad), p.toArray().map((x) => x + pad));
@@ -9417,10 +9427,10 @@ function* addNecklace(metal, pearls, torsoTris, o, { neck, neckZ, s, low, isChil
           tri.a.fromArray(local, i);
           tri.b.fromArray(local, i + 3);
           tri.c.fromArray(local, i + 6);
-          const distance = tri.closestPointToPoint(p, q).distanceTo(p);
+          const distance = tri.closestPointToPoint(p, q2).distanceTo(p);
           if (distance < gap) {
             gap = distance;
-            nearest.copy(q);
+            nearest.copy(q2);
           }
         }
         if (gap < pad) p.addScaledVector(nearest.sub(p).normalize(), gap - beadR - 0.95 * s);
@@ -9433,8 +9443,8 @@ function* addNecklace(metal, pearls, torsoTris, o, { neck, neckZ, s, low, isChil
       if (spent()) yield;
       const target = total * k / count;
       while (j + 1 < dense.length && len[j + 1] < target) j++;
-      const p = dense[j % dense.length], q = dense[(j + 1) % dense.length];
-      const f = (target - len[j]) / max11(1e-9, len[j + 1] - len[j]), c = p.clone().lerp(q, f);
+      const p = dense[j % dense.length], q2 = dense[(j + 1) % dense.length];
+      const f = (target - len[j]) / max11(1e-9, len[j + 1] - len[j]), c = p.clone().lerp(q2, f);
       if (!isChild) {
         const dir = c.clone().sub(core), dist = dir.length();
         dir.divideScalar(dist);
@@ -9467,10 +9477,10 @@ function* addRing(metal, skinGeo, skinIndex, skinTies, o, { joints: joints2, num
   const fullIdx = skinGeo.index.array, drawnIdx = skinIndex ?? fullIdx;
   const slice1 = [], slice2 = [];
   const tLo = finger === "thumb" ? 0.28 : 0.32, tMid = finger === "thumb" ? 0.48 : 0.52, tHi = finger === "thumb" ? 0.68 : 0.72;
-  for (let v4 = 0; v4 < pos.count; v4++) {
-    if (!(v4 & 63) && spent()) yield;
-    if (weightOf(v4, proxIdx) <= 0.55) continue;
-    const p = V3(pos.getX(v4) * 1e3, pos.getY(v4) * 1e3, pos.getZ(v4) * 1e3);
+  for (let v5 = 0; v5 < pos.count; v5++) {
+    if (!(v5 & 63) && spent()) yield;
+    if (weightOf(v5, proxIdx) <= 0.55) continue;
+    const p = V3(pos.getX(v5) * 1e3, pos.getY(v5) * 1e3, pos.getZ(v5) * 1e3);
     const t = p.clone().sub(a).dot(boneDir) / boneLen;
     if (t >= tLo && t < tMid) slice1.push(p);
     else if (t >= tMid && t <= tHi) slice2.push(p);
@@ -9487,8 +9497,8 @@ function* addRing(metal, skinGeo, skinIndex, skinTies, o, { joints: joints2, num
     for (let i = 0; i < index.length; i += 3) {
       if (!(i % 96) && spent()) yield;
       const vs = [index[i], index[i + 1], index[i + 2]];
-      if (vs.filter((v4) => weightOf(v4, proxIdx) + weightOf(v4, nextIdx) > 0.35).length < 2) continue;
-      const pts = vs.map((v4) => V3(pos.getX(v4) * 1e3, pos.getY(v4) * 1e3, pos.getZ(v4) * 1e3));
+      if (vs.filter((v5) => weightOf(v5, proxIdx) + weightOf(v5, nextIdx) > 0.35).length < 2) continue;
+      const pts = vs.map((v5) => V3(pos.getX(v5) * 1e3, pos.getY(v5) * 1e3, pos.getZ(v5) * 1e3));
       if (shape.set(...pts).closestPointToPoint(center, nearest).distanceTo(center) > 22 * s) continue;
       for (const p of pts) out2.push(p.x, p.y, p.z);
     }
@@ -9498,12 +9508,12 @@ function* addRing(metal, skinGeo, skinIndex, skinTies, o, { joints: joints2, num
   let u = V3(0, 0, 1);
   if (abs11(u.dot(axis)) > 0.9) u.set(1, 0, 0);
   u.addScaledVector(axis, -u.dot(axis)).normalize();
-  const v3 = axis.clone().cross(u).normalize();
+  const v4 = axis.clone().cross(u).normalize();
   const n = low ? 12 : 24, halfW = 1.8 * s, thick = (isChild ? 0.9 : 1.35) * s, clear = (low ? 0.75 : 0.55) * s;
   const raw = [];
   for (let i = 0; i < n; i++) {
     if (spent()) yield;
-    const th = tau8 * i / n, dir = u.clone().multiplyScalar(cos10(th)).addScaledVector(v3, sin10(th)), into = dir.clone().negate();
+    const th = tau8 * i / n, dir = u.clone().multiplyScalar(cos10(th)).addScaledVector(v4, sin10(th)), into = dir.clone().negate();
     let rMax = 0;
     for (const tris of drawnTris === fullTris ? [fullTris] : [fullTris, drawnTris]) {
       for (const h of [-halfW, 0, halfW]) {
@@ -9517,23 +9527,23 @@ function* addRing(metal, skinGeo, skinIndex, skinTies, o, { joints: joints2, num
   const rs = smoothClosed(raw, 2);
   const path = rs.map((r, i) => {
     const th = tau8 * i / n, rr = r + thick / 2;
-    return center.clone().addScaledVector(u, rr * cos10(th)).addScaledVector(v3, rr * sin10(th));
+    return center.clone().addScaledVector(u, rr * cos10(th)).addScaledVector(v4, rr * sin10(th));
   });
   const out = (i) => {
     const th = tau8 * i / n;
-    return u.clone().multiplyScalar(cos10(th)).addScaledVector(v3, sin10(th));
+    return u.clone().multiplyScalar(cos10(th)).addScaledVector(v4, sin10(th));
   };
   sweep(metal, metalColours[o.metal], path, low ? 4 : 8, () => [thick / 2, halfW], { closed: true, out, power: 2.6 });
 }
 function* wristFrame(root, skinIndex, side, dist, halfW, n, { joints: joints2, number, s }, spent) {
   const elbow = V3(...joints2[number(side + "LowerArm")]).multiplyScalar(1e3);
-  const hand = V3(...joints2[number(side + "Hand")]).multiplyScalar(1e3);
-  const armDir = hand.clone().sub(elbow).normalize();
-  const base = hand.clone().addScaledVector(armDir, -dist);
+  const hand2 = V3(...joints2[number(side + "Hand")]).multiplyScalar(1e3);
+  const armDir = hand2.clone().sub(elbow).normalize();
+  const base = hand2.clone().addScaledVector(armDir, -dist);
   const midP = V3(...joints2[number(side + "MiddleProximal")]).multiplyScalar(1e3);
   const idxP = V3(...joints2[number(side + "IndexProximal")]).multiplyScalar(1e3);
   const litP = V3(...joints2[number(side + "LittleProximal")]).multiplyScalar(1e3);
-  const handAlong = midP.clone().sub(hand).normalize();
+  const handAlong = midP.clone().sub(hand2).normalize();
   const handAcross = idxP.clone().sub(litP).addScaledVector(handAlong, -idxP.clone().sub(litP).dot(handAlong)).normalize();
   const palm = handAlong.clone().cross(handAcross).multiplyScalar(side === "left" ? 1 : -1).normalize();
   const out = palm.clone().negate().addScaledVector(armDir, palm.dot(armDir)).normalize();
@@ -9628,8 +9638,8 @@ function* addWatch(metal, watch, root, skinIndex, o, ctx, spent) {
   const caseRx = spec.rx ?? spec.r, caseRy = spec.ry ?? spec.r, into = out.clone().negate();
   let baseOut = rs[0] + spec.thick * 0.45;
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
-    const q = center.clone().addScaledVector(across2, i * caseRx * 0.45).addScaledVector(armDir, j * caseRy * 0.45);
-    const d = hit(tris, q.clone().addScaledVector(out, 70), into);
+    const q2 = center.clone().addScaledVector(across2, i * caseRx * 0.45).addScaledVector(armDir, j * caseRy * 0.45);
+    const d = hit(tris, q2.clone().addScaledVector(out, 70), into);
     if (d < 70) baseOut = max11(baseOut, 70 - d + 0.9 * s);
   }
   const caseAt = center.clone().addScaledVector(out, baseOut);
@@ -9715,7 +9725,7 @@ function* dressJewellery(root, mesh, o, { joints: joints2, number, headScale, is
   const low = o.detail === "low", s = o.height / 1.75, hs = headScale;
   const metal = new RigForm(), pearls = new RigForm(), watch = new RigForm();
   const skinGeo = root.getObjectByName("Skin").geometry;
-  const worldMM = (p, i, q) => q.fromBufferAttribute(p, i).multiplyScalar(1e3);
+  const worldMM = (p, i, q2) => q2.fromBufferAttribute(p, i).multiplyScalar(1e3);
   if (o.earrings !== "none") {
     const skinTris = surface(skinGeo, worldMM, skinIndex ?? skinGeo.index.array);
     yield* addEarrings(metal, pearls, skinTris, skinGeo.attributes.position, ears(), o, { hs, low, headBone: number("head") }, spent);
@@ -9750,18 +9760,18 @@ function* nailBeds({ geometry }, rest, number, skinTies, length, spent) {
     for (const [k, bone] of bones.entries()) if (digits2.has(bone) && weights[k])
       digits2.get(bone).points.push({ i, p: V3(...rest[i]), weight: weights[k] });
   }
-  for (const { name, points } of digits2.values()) {
+  for (const { name, points: points2 } of digits2.values()) {
     if (spent()) yield;
     const mean7 = (set) => set.reduce((sum, { p }) => sum.add(p), V3()).divideScalar(set.length);
-    const base = mean7(points.filter((v3) => v3.weight < 130)), centre = mean7(points);
+    const base = mean7(points2.filter((v4) => v4.weight < 130)), centre = mean7(points2);
     const along3 = centre.clone().sub(base).normalize();
-    const tip = mean7(points.sort((a, b) => b.p.dot(along3) - a.p.dot(along3)).slice(0, 7));
+    const tip = mean7(points2.sort((a, b) => b.p.dot(along3) - a.p.dot(along3)).slice(0, 7));
     along3.subVectors(tip, base).normalize();
-    const thumb2 = name === "Thumb", back = thumb2 ? V3(0, -0.45, 1) : V3(0, -1, 0);
+    const thumb3 = name === "Thumb", back = thumb3 ? V3(0, -0.45, 1) : V3(0, -1, 0);
     const across2 = V3().crossVectors(along3, back).normalize();
     const size = tip.distanceTo(base), half = 0.17 * size, reach3 = (length === "long" ? 0.53 : 0.37) * size;
     const setback = (length === "long" ? 0.045 : 0.095) * size;
-    for (const { i, p } of points) {
+    for (const { i, p } of points2) {
       const d = p.clone().sub(tip);
       marks[2 * i] = d.dot(across2) / half;
       marks[2 * i + 1] = 1 + 2 * (d.dot(along3) + setback) / reach3;
@@ -9786,8 +9796,8 @@ function* paintNails({ geometry, material: material2 }, polish, skin, spent) {
   for (let y = 0; y < side; y++) {
     if (spent()) yield;
     for (let x = 0; x < side; x++) {
-      const u = (x + 0.5 - side / 2) / 32, v3 = (y + 0.5 - side / 2) / 32;
-      const rim = (abs11(u * (1 + 0.06 * v3)) ** 3 + abs11(v3) ** 3) ** (1 / 3);
+      const u = (x + 0.5 - side / 2) / 32, v4 = (y + 0.5 - side / 2) / 32;
+      const rim = (abs11(u * (1 + 0.06 * v4)) ** 3 + abs11(v4) ** 3) ** (1 / 3);
       const paint = clamp9((1 - rim) * 32 + 0.5), cuticle = 0.18 * max11(0, 1 - abs11(rim - 1.03) * 12);
       const k = 4 * ((height + 8 + y) * w + x);
       shade.copy(skin).multiplyScalar(1 - cuticle).lerp(polish, paint).multiplyScalar(1 - 0.17 * paint * u * u).convertLinearToSRGB();
@@ -9829,7 +9839,7 @@ function* paintNails({ geometry, material: material2 }, polish, skin, spent) {
   };
   for (const [key, a] of Object.entries(geometry.attributes)) geometry.setAttribute(key, extend(a));
   for (const [key, targets] of Object.entries(geometry.morphAttributes)) geometry.morphAttributes[key] = targets.map(extend);
-  const at = (v3) => side / 2 + 32 * clamp9(v3, -2.95, 2.95);
+  const at = (v4) => side / 2 + 32 * clamp9(v4, -2.95, 2.95);
   for (const [from, to] of copies) {
     geometry.attributes.uv.setXY(to, at(marks.getX(from)) / w, (height + 8 + at(marks.getY(from))) / h);
     geometry.attributes.color.setXYZ(to, 1, 1, 1);
@@ -9998,8 +10008,8 @@ var positive = (value, name) => {
   if (!Number.isFinite(value) || value <= 0) throw RangeError("Expected positive " + name);
   return value;
 };
-function support(foot, root, scale, ground, o, edge2) {
-  const [x, , z] = foot.ankle, s = Math.sin(foot.heading ?? 0), c = Math.cos(foot.heading ?? 0);
+function support(foot2, root, scale, ground, o, edge2) {
+  const [x, , z] = foot2.ankle, s = Math.sin(foot2.heading ?? 0), c = Math.cos(foot2.heading ?? 0);
   const run2 = (o.heel + o.toe) * scale;
   const samples2 = [0, 0.25, 0.5, 0.75, 1].map((t) => {
     const along3 = t * run2 - o.heel * scale;
@@ -10039,26 +10049,26 @@ function readFeet2({ feet, root = 0, scale = 1, ground, edge: edge2 = "sole", op
   }
   const o = { ...footDefaults, ...options };
   positive(o.heel + o.toe, "foot length");
-  const raw = feet.map((foot) => {
-    const contact = Number(foot.contact ?? 1);
-    if (!foot.ankle?.every(Number.isFinite) || foot.ankle.length !== 3 || !Number.isFinite(foot.heading ?? 0)) {
+  const raw = feet.map((foot2) => {
+    const contact = Number(foot2.contact ?? 1);
+    if (!foot2.ankle?.every(Number.isFinite) || foot2.ankle.length !== 3 || !Number.isFinite(foot2.heading ?? 0)) {
       throw RangeError("Expected finite ankle and heading");
     }
     if (!(contact >= 0 && contact <= 1)) throw RangeError("Expected contact from 0 to 1");
-    const found = support(foot, root, scale, ground, o, edge2);
-    const reach3 = found && found.y + o.ankle * scale / Math.cos(found.pitch) - root - foot.ankle[1];
+    const found = support(foot2, root, scale, ground, o, edge2);
+    const reach3 = found && found.y + o.ankle * scale / Math.cos(found.pitch) - root - foot2.ankle[1];
     return { contact, supported: Boolean(found), reach: reach3 ?? 0, pitch: found?.pitch ?? 0 };
   });
   return { raw, slack: o.slack * scale };
 }
-function combine({ raw, slack }, amount = raw.map((foot) => Number(foot.supported))) {
-  const weights = raw.map((foot, i) => foot.contact * amount[i]);
-  const moves = raw.map((foot, i) => foot.reach * weights[i] + 0);
+function combine({ raw, slack }, amount = raw.map((foot2) => Number(foot2.supported))) {
+  const weights = raw.map((foot2, i) => foot2.contact * amount[i]);
+  const moves = raw.map((foot2, i) => foot2.reach * weights[i] + 0);
   const sink = Math.min(0, ...moves.map((move) => move + slack));
   const top = Math.max(0, ...moves);
-  const rise2 = Math.min(top, ...raw.map((foot, i) => top + (Math.max(0, foot.reach) - top) * weights[i]));
+  const rise2 = Math.min(top, ...raw.map((foot2, i) => top + (Math.max(0, foot2.reach) - top) * weights[i]));
   return {
-    feet: raw.map((foot, i) => ({ offset: [0, moves[i], 0], pitch: foot.pitch * weights[i] + 0, supported: foot.supported })),
+    feet: raw.map((foot2, i) => ({ offset: [0, moves[i], 0], pitch: foot2.pitch * weights[i] + 0, supported: foot2.supported })),
     hip: sink < 0 ? sink : Math.max(0, rise2)
   };
 }
@@ -10085,12 +10095,12 @@ var gainByte = (gain) => Math.round(srgb(clamp10(gain / skinLayout.gain)));
 var table = Uint8Array.from({ length: 4097 }, (_, i) => gainByte(i / 4096 * skinLayout.gain));
 var quick = (gain) => table[Math.min(4096, Math.max(0, gain / skinLayout.gain * 4096 + 0.5 | 0))];
 var gains = Float32Array.from({ length: 256 }, (_, i) => {
-  const v3 = i / 255;
-  return skinLayout.gain * (v3 <= 0.04045 ? v3 / 12.92 : ((v3 + 0.055) / 1.055) ** 2.4);
+  const v4 = i / 255;
+  return skinLayout.gain * (v4 <= 0.04045 ? v4 / 12.92 : ((v4 + 0.055) / 1.055) ** 2.4);
 });
 var byteGain = (byte4) => gains[byte4];
 function skinPlace(x, y, z) {
-  const { middle, round: round9, from, to } = skinLayout, a = Math.atan2(x, z - middle);
+  const { middle: middle2, round: round9, from, to } = skinLayout, a = Math.atan2(x, z - middle2);
   return [clamp10(0.5 + a / (2 * round9)), clamp10((y - from) / (to - from)) * (1 - ease7(abs12(a), round9, round9 + 0.5))];
 }
 var skinRanges = { seed: [0, 65535, 1], age: [25, 90, 30], pores: [0, 1, 0.5], freckles: [0, 1, 0], moles: [0, 12, 2], blotches: [0, 1, 0.4], lines: [0, 1, null] };
@@ -10126,7 +10136,7 @@ function* skinMapSteps(options = {}, spent = never, relief) {
     if (!Number.isFinite(value) || value < skinRanges[key][0] || value > skinRanges[key][1]) throw RangeError(`Expected ${key} from ${skinRanges[key][0]} to ${skinRanges[key][1]}`);
     o[key] = value;
   }
-  const { middle, round: round9, from, to } = skinLayout, count = size * size, dark = new Float32Array(count), warm = new Float32Array(count), old = o.lines ?? ease7(o.age, 28, 85);
+  const { middle: middle2, round: round9, from, to } = skinLayout, count = size * size, dark = new Float32Array(count), warm = new Float32Array(count), old = o.lines ?? ease7(o.age, 28, 85);
   const draw = (i, salt) => jitter(i + 31.7 * (o.seed % 997), salt + (o.seed >> 5) * 0.37), shift = [draw(1, 1) * 90, draw(2, 1) * 90, draw(3, 1) * 90], R2 = 88;
   const across2 = 2 * round9 * R2 / size, up2 = (to - from) / size, xOf = (i) => ((i + 0.5) / size - 0.5) * 2 * round9 * R2, yOf = (j) => from + (j + 0.5) * up2;
   const spot = (x, y, r, amount, into, tint = 0, squash = 1) => {
@@ -10161,8 +10171,8 @@ function* skinMapSteps(options = {}, spent = never, relief) {
       if (spent()) yield;
       const strength = deep * grown * (0.7 + 0.6 * draw(f, s + 42)), steps = 60;
       for (let k = 0; k <= steps; k++) {
-        const t = k / steps * (at.length - 1), i = Math.min(at.length - 2, Math.floor(t)), w = t - i, p = at[Math.max(0, i - 1)], a = at[i], b = at[i + 1], q = at[Math.min(at.length - 1, i + 2)];
-        const [x, y] = [0, 1].map((n) => 0.5 * (2 * a[n] + (b[n] - p[n]) * w + (2 * p[n] - 5 * a[n] + 4 * b[n] - q[n]) * w * w + (3 * a[n] - p[n] - 3 * b[n] + q[n]) * w ** 3));
+        const t = k / steps * (at.length - 1), i = Math.min(at.length - 2, Math.floor(t)), w = t - i, p = at[Math.max(0, i - 1)], a = at[i], b = at[i + 1], q2 = at[Math.min(at.length - 1, i + 2)];
+        const [x, y] = [0, 1].map((n) => 0.5 * (2 * a[n] + (b[n] - p[n]) * w + (2 * p[n] - 5 * a[n] + 4 * b[n] - q2[n]) * w * w + (3 * a[n] - p[n] - 3 * b[n] + q2[n]) * w ** 3));
         const wob = 1.2 * noise2(k * 0.13, f * 7.3 + s, shift[0]), fade = sin11(PI11 * clamp10(0.06 + 0.9 * k / steps)) ** 0.6 * (0.75 + 0.5 * noise2(k * 0.21, f, shift[1] + s));
         spot(s * x, y + wob, wide * (1 + 0.4 * grown), strength * fade * 0.24, dark, 0.08);
         spot(s * (x + wide * 1.2), y + wob - wide * 1.6, wide * 1.2, -strength * fade * 0.05, dark);
@@ -10172,7 +10182,7 @@ function* skinMapSteps(options = {}, spent = never, relief) {
   const data = new Uint8Array(count * 4), plain = gainByte(1);
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
     if (!(i & 63) && spent()) yield;
-    const a = ((i + 0.5) / size - 0.5) * 2 * round9, y = yOf(j), p = [R2 * sin11(a), y, R2 * cos11(a) + middle], ax = abs12(p[0]), k = j * size + i;
+    const a = ((i + 0.5) / size - 0.5) * 2 * round9, y = yOf(j), p = [R2 * sin11(a), y, R2 * cos11(a) + middle2], ax = abs12(p[0]), k = j * size + i;
     const rim = ease7(round9 - abs12(a), 0, 0.3) * ease7(y, from, from + 22) * ease7(to - y, 0, 24);
     if (!rim) {
       data.set([plain, plain, plain, 255], 4 * k);
@@ -10201,8 +10211,8 @@ function* savedSkinSteps(name, over, spent = never) {
   const bytes = unpacked.get(name), size = 512, small = 128, data = new Uint8Array(size * size * 4);
   if (over && over.width !== size) throw RangeError("Expected a map of 512 to lay over");
   const tint = (plane, x, y) => {
-    const u = clamp10(x / 4 - 0.375, 0, small - 1), v3 = clamp10(y / 4 - 0.375, 0, small - 1), i = Math.floor(u), j = Math.floor(v3), at = (a, b) => bytes[size * size + plane * small * small + Math.min(small - 1, b) * small + Math.min(small - 1, a)] - 128;
-    return 0.02 * ((at(i, j) * (1 - u + i) + at(i + 1, j) * (u - i)) * (1 - v3 + j) + (at(i, j + 1) * (1 - u + i) + at(i + 1, j + 1) * (u - i)) * (v3 - j));
+    const u = clamp10(x / 4 - 0.375, 0, small - 1), v4 = clamp10(y / 4 - 0.375, 0, small - 1), i = Math.floor(u), j = Math.floor(v4), at = (a, b) => bytes[size * size + plane * small * small + Math.min(small - 1, b) * small + Math.min(small - 1, a)] - 128;
+    return 0.02 * ((at(i, j) * (1 - u + i) + at(i + 1, j) * (u - i)) * (1 - v4 + j) + (at(i, j + 1) * (1 - u + i) + at(i + 1, j + 1) * (u - i)) * (v4 - j));
   };
   for (let y = 0, k = 0; y < size; y++) for (let x = 0; x < size; x++, k++) {
     if (!(x & 63) && spent()) yield;
@@ -10225,7 +10235,7 @@ var clamp11 = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 function lipstickOn(name, skin) {
   if (name === "none") return void 0;
   const dye = new Color13(lipstickColours[name]), ratio = ["r", "g", "b"].map((k) => dye[k] / skin[k]);
-  return { ratio, lift: ratio.map((v3) => Math.max(1, v3 / 1.15)) };
+  return { ratio, lift: ratio.map((v4) => Math.max(1, v4 / 1.15)) };
 }
 var corners3 = /* @__PURE__ */ new Map();
 function lipVertices({ at, index, of }) {
@@ -10248,9 +10258,9 @@ function liftMap(surface2, size) {
     const [a, b, c] = ids.map((i) => [uv[2 * i] * size - 0.5, uv[2 * i + 1] * size - 0.5]), det = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     if (det < 1e-9) continue;
     for (let y = Math.max(0, Math.ceil(Math.min(a[1], b[1], c[1]))); y <= Math.min(size - 1, Math.max(a[1], b[1], c[1])); y++) for (let x = Math.max(0, Math.ceil(Math.min(a[0], b[0], c[0]))); x <= Math.min(size - 1, Math.max(a[0], b[0], c[0])); x++) {
-      const v3 = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / det, w = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / det;
-      if (v3 < -1e-3 || w < -1e-3 || v3 + w > 1.001) continue;
-      const weight = [1 - v3 - w, v3, w], front = ids.reduce((s, i, k) => s + weight[k] * Math.hypot(at[i][0], at[i][2] - skinLayout.middle), 0);
+      const v4 = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / det, w = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / det;
+      if (v4 < -1e-3 || w < -1e-3 || v4 + w > 1.001) continue;
+      const weight = [1 - v4 - w, v4, w], front = ids.reduce((s, i, k) => s + weight[k] * Math.hypot(at[i][0], at[i][2] - skinLayout.middle), 0);
       if (front < depth[y * size + x]) continue;
       depth[y * size + x] = front;
       map[y * size + x] = clamp11(ids.reduce((s, i, k) => s + weight[k] * on[i], 0));
@@ -10262,11 +10272,11 @@ function liftMap(surface2, size) {
 function linerAt(across2, up2, lids) {
   const { inner, outer } = lids;
   if (across2 < inner || across2 > outer + 7 || Math.abs(up2) > 14) return 0;
-  const along3 = clamp11((across2 - inner) / (outer - inner)), past = across2 - outer;
-  const edge2 = lidAt(lids.upper, Math.min(across2, outer - 0.5)) + (past > -0.5 ? 0.62 * (past + 0.5) : 0);
-  const thick = past > 0 ? 2.1 * (1 - past / 6) : 0.9 + 1.5 * along3 ** 1.6;
-  const upper = ease7(up2, edge2 - 0.9, edge2 - 0.2) * (1 - ease7(up2, edge2 + thick - 0.35, edge2 + thick + 0.45)) * ease7(along3, 0.04, 0.16) * (1 - ease7(past, 4, 6));
-  const low = lidAt(lids.lower, across2), lower = 0.7 * bump3(up2 - low + 0.5, 0.62) * ease7(along3, 0.35, 0.7) * (1 - ease7(past, -1, 0.6));
+  const along3 = clamp11((across2 - inner) / (outer - inner)), past2 = across2 - outer;
+  const edge2 = lidAt(lids.upper, Math.min(across2, outer - 0.5)) + (past2 > -0.5 ? 0.62 * (past2 + 0.5) : 0);
+  const thick = past2 > 0 ? 2.1 * (1 - past2 / 6) : 0.9 + 1.5 * along3 ** 1.6;
+  const upper = ease7(up2, edge2 - 0.9, edge2 - 0.2) * (1 - ease7(up2, edge2 + thick - 0.35, edge2 + thick + 0.45)) * ease7(along3, 0.04, 0.16) * (1 - ease7(past2, 4, 6));
+  const low = lidAt(lids.lower, across2), lower = 0.7 * bump3(up2 - low + 0.5, 0.62) * ease7(along3, 0.35, 0.7) * (1 - ease7(past2, -1, 0.6));
   return Math.max(upper, lower);
 }
 function blushAt([x, y, z], strength) {
@@ -10296,13 +10306,13 @@ var { abs: abs13, hypot: hypot12, max: max14, min: min14, round: round8 } = Math
 // src/realism-foundry-3d/people.js
 var hexColour = /^#[0-9a-f]{6}$/i;
 var clothHex = (value) => typeof value !== "string" ? null : Object.hasOwn(clothColours, value) ? clothColours[value] : hexColour.test(value) ? Number.parseInt(value.slice(1), 16) : null;
-function chosenHex(o, key, off) {
-  const hex = o[key] === off ? null : clothHex(o[key]);
-  if (hex === null && o[key] !== off) throw RangeError("Unknown " + key + ": " + o[key]);
+function chosenHex(o, key, off2) {
+  const hex = o[key] === off2 ? null : clothHex(o[key]);
+  if (hex === null && o[key] !== off2) throw RangeError("Unknown " + key + ": " + o[key]);
   return hex;
 }
-var chosenDye = (o, key, off) => {
-  const hex = chosenHex(o, key, off);
+var chosenDye = (o, key, off2) => {
+  const hex = chosenHex(o, key, off2);
   return hex === null ? null : new Color15(hex);
 };
 var humanRanges = {
@@ -10399,7 +10409,7 @@ var ease9 = (x, a, b) => {
   return t * t * (3 - 2 * t);
 };
 var bump4 = (x, r) => Math.exp(-(x * x) / (r * r));
-var add2 = (a, b, s = 1) => a.map((v3, i) => v3 + b[i] * s);
+var add2 = (a, b, s = 1) => a.map((v4, i) => v4 + b[i] * s);
 var sub3 = (a, b) => add2(a, b, -1);
 var dot2 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 var library;
@@ -10537,18 +10547,18 @@ function* mixBody({ figure, age, weight, muscle }, spent, isChild = false) {
       out[i + 2] += woman * far[n + 4] / 1e3;
     }
   }
-  const points = out.subarray(marks * 3), mark2 = (i) => [...out.subarray(3 * i, 3 * i + 3)];
+  const points2 = out.subarray(marks * 3), mark2 = (i) => [...out.subarray(3 * i, 3 * i + 3)];
   const joints2 = load().bones.map((_, i) => mark2(12 + i));
   if (spent()) yield;
-  yield* straighten2(points, joints2, spent);
-  return { points, eyes: [mark2(0), mark2(1)], nose: mark2(2), mouth: mark2(3), joints: joints2 };
+  yield* straighten2(points2, joints2, spent);
+  return { points: points2, eyes: [mark2(0), mark2(1)], nose: mark2(2), mouth: mark2(3), joints: joints2 };
 }
 var standing = 5;
 var legged;
-function* straighten2(points, joints2, spent) {
+function* straighten2(points2, joints2, spent) {
   const { bones, carried } = load();
   if (!legged) {
-    const arm = bones.map(([name]) => /Shoulder|Arm|Hand|Thumb|Index|Middle|Ring|Little/.test(name)), share2 = new Float32Array(points.length / 3);
+    const arm = bones.map(([name]) => /Shoulder|Arm|Hand|Thumb|Index|Middle|Ring|Little/.test(name)), share2 = new Float32Array(points2.length / 3);
     for (let i = 0; i < share2.length; i++) {
       if (!(i & 4095) && spent()) yield;
       for (let k = 0; k < 4; k++) if (!arm[carried[8 * i + k]]) share2[i] += carried[8 * i + 4 + k] / 255;
@@ -10557,18 +10567,18 @@ function* straighten2(points, joints2, spent) {
   }
   const at = (name) => bones.findIndex((b) => b[0] === name), legs = ["left", "right"].map((side) => {
     const [hip, knee, ankle] = ["UpperLeg", "LowerLeg", "Foot"].map((name) => joints2[at(side + name)]);
-    const soft = 0.16, ends = 0.07, back = (y) => {
-      const a = (hip[1] - y) / (hip[1] - knee[1]), b = (y - ankle[1]) / (knee[1] - ankle[1]), least2 = Math.min(a, b) - Math.max(0, soft - Math.abs(a - b)) ** 2 / (4 * soft);
+    const soft2 = 0.16, ends = 0.07, back = (y) => {
+      const a = (hip[1] - y) / (hip[1] - knee[1]), b = (y - ankle[1]) / (knee[1] - ankle[1]), least2 = Math.min(a, b) - Math.max(0, soft2 - Math.abs(a - b)) ** 2 / (4 * soft2);
       return least2 <= 0 ? 0 : least2 < ends ? least2 * least2 / (2 * ends) : least2 - ends / 2;
     };
     const long = Math.atan2(knee[2] - hip[2], hip[1] - knee[1]), low = Math.atan2(ankle[2] - knee[2], knee[1] - ankle[1]), bend2 = (long - low) * 180 / Math.PI;
-    const ahead2 = knee[2] - hip[2] - (ankle[2] - hip[2]) * (hip[1] - knee[1]) / (hip[1] - ankle[1]);
-    return { back, far: ahead2 * (1 - standing / bend2) / back(knee[1]), from: ankle[1], to: hip[1] };
+    const ahead3 = knee[2] - hip[2] - (ankle[2] - hip[2]) * (hip[1] - knee[1]) / (hip[1] - ankle[1]);
+    return { back, far: ahead3 * (1 - standing / bend2) / back(knee[1]), from: ankle[1], to: hip[1] };
   });
-  for (let i = 0; i < points.length; i += 3) {
+  for (let i = 0; i < points2.length; i += 3) {
     if (!(i % 12288) && spent()) yield;
-    const { back, far, from, to } = legs[Number(points[i] < 0)], y = points[i + 1];
-    if (y > from && y < to) points[i + 2] -= far * back(y) * legged[i / 3];
+    const { back, far, from, to } = legs[Number(points2[i] < 0)], y = points2[i + 1];
+    if (y > from && y < to) points2[i + 2] -= far * back(y) * legged[i / 3];
   }
   for (const [i, side] of ["left", "right"].entries()) {
     const knee = joints2[at(side + "LowerLeg")];
@@ -10603,12 +10613,12 @@ function womanFace() {
   return womanly = Float32Array.from(list);
 }
 var browsOf = (o) => ((1 + 0.45 * o.brows) * (0.6 + 0.4 * o.figure) - 1) / 0.45;
-function legDetail(points, parts, joints2, number, { muscle, weight }) {
+function legDetail(points2, parts, joints2, number, { muscle, weight }) {
   const legs = ["left", "right"].map((side) => ["UpperLeg", "LowerLeg", "Foot"].map((name) => joints2[number(side + name)]));
   const tone = (0.35 + 0.65 * muscle) * (1 - 0.5 * Math.max(0, weight));
   for (const { name, first, count } of parts) if (name === "legs" || name === "briefs") {
     for (let i = 3 * first; i < 3 * (first + count); i += 3) {
-      const x = points[i], y = points[i + 1], z = points[i + 2], side = Math.sign(x);
+      const x = points2[i], y = points2[i + 1], z = points2[i + 2], side = Math.sign(x);
       const [hip, knee, ankle] = legs[Number(x < 0)];
       const thigh = y >= knee[1], a = thigh ? hip : knee, b = thigh ? knee : ankle;
       const t = (a[1] - y) / (a[1] - b[1]);
@@ -10620,8 +10630,8 @@ function legDetail(points, parts, joints2, number, { muscle, weight }) {
       const mm = thigh ? 12 * swell(0.61, 0.22, 0.96, 0.28) + 10 * swell(0.79, 0.13, -0.81, 0.58) + 14 * swell(0.57, 0.25, 0, 1) + 12 * swell(0.57, 0.2, 0, -1) : 14 * swell(0.36, 0.2, -0.6, -0.8) + 13 * swell(0.29, 0.2, 0.66, -0.75) + 7 * swell(0.31, 0.26, 0.72, 0.69) + 4 * swell(0.28, 0.18, -0.95, -0.31);
       const patella = 3 * bump4(y - knee[1], 0.026) * Math.max(0, front) ** 5;
       const lift2 = fade * (tone * mm + patella) / 1e3;
-      points[i] += lift2 * dx / r;
-      points[i + 2] += lift2 * dz / r;
+      points2[i] += lift2 * dx / r;
+      points2[i + 2] += lift2 * dz / r;
     }
   }
 }
@@ -10630,9 +10640,9 @@ function skinColour(name) {
   const cool = 1 - ease9(bright, 0.06, 0.48);
   return c.multiply(new Color15(1 - 0.2 * bright - 0.08 * cool, 0.95 - 0.24 * bright, 0.93 - 0.26 * bright + 0.15 * cool));
 }
-function chestDetail(points, { first, count, nipples }) {
+function chestDetail(points2, { first, count, nipples }) {
   const colours = new Float32Array(3 * count).fill(1);
-  const at = (i) => [...points.subarray(3 * (first + i), 3 * (first + i + 1))];
+  const at = (i) => [...points2.subarray(3 * (first + i), 3 * (first + i + 1))];
   for (const quad of nipples) {
     const [a, b, c, d] = quad.map(at), centre = add2([0, 0, 0], add2(add2(a, b), add2(c, d)), 0.25);
     const normal = unit(cross(sub3(c, a), sub3(d, b)));
@@ -10642,7 +10652,7 @@ function chestDetail(points, { first, count, nipples }) {
       const rim = 1 - ease9(r, 8, 15), tip = 1 - ease9(r, 1, 5);
       const pigment = 0.75 * rim + 0.25 * tip;
       colours.set([1 - 0.41 * pigment, 1 - 0.68 * pigment, 1 - 0.56 * pigment], 3 * i);
-      points.set(add2(p, normal, 5e-4 * rim + 2e-3 * tip), 3 * (first + i));
+      points2.set(add2(p, normal, 5e-4 * rim + 2e-3 * tip), 3 * (first + i));
     }
   }
   return colours;
@@ -10654,13 +10664,13 @@ function smiled(ax, up2, deep) {
   return [5.5 * t * out * lips + 0.8 * cheek, 7.8 * t ** 1.7 * out * lips + 4.4 * cheek, -(1 + 2.4 * t * t) * out * lips + 5 * cheek];
 }
 function raised(x, y, z, eyeX) {
-  const t = (Math.abs(x) - eyeX + 16) / 40, along3 = clamp12(t), middle = 14.5 + 5 * Math.sin(along3 * Math.PI) - 4 * t;
+  const t = (Math.abs(x) - eyeX + 16) / 40, along3 = clamp12(t), middle2 = 14.5 + 5 * Math.sin(along3 * Math.PI) - 4 * t;
   const arch = 4.2 + 1.8 * Math.sin(along3 * Math.PI) - 1.4 * ease9(-t, 0, 0.4);
-  return arch * ease9(y, 6.5, Math.max(12, middle - 1)) * (1 - ease9(y, middle + 6, 56)) * (1 - ease9(Math.abs(x), 54, 72)) * ease9(z, -45, -18);
+  return arch * ease9(y, 6.5, Math.max(12, middle2 - 1)) * (1 - ease9(y, middle2 + 6, 56)) * (1 - ease9(Math.abs(x), 54, 72)) * ease9(z, -45, -18);
 }
 var LEVEL = 0.3;
 function* face(body, o, skinPart, spent) {
-  const { points, eyes, nose, mouth } = body, rest = load().shapes[0], marks = load().marks;
+  const { points: points2, eyes, nose, mouth } = body, rest = load().shapes[0], marks = load().marks;
   const eyeY = eyes[0][1], eyeZ = eyes[0][2], eyeX = eyes[0][0] * 1e3;
   const noseY = (nose[1] - eyeY) * 1e3, noseZ = (nose[2] - eyeZ) * 1e3, mouthY = (mouth[1] - eyeY) * 1e3, mouthZ = (mouth[2] - eyeZ) * 1e3;
   const width = 1 + 0.07 * o.headWidth, length = 1 + 0.06 * o.headLength, jaw = 0.11 * o.jaw, eyeSize = 1 + 0.1 * o.eyeSize;
@@ -10679,7 +10689,7 @@ function* face(body, o, skinPart, spent) {
     x *= (1 + jaw * lower * head) * (1 + tip * 0.2 * o.noseWidth) * (1 + (width - 1) * head);
     y *= 1 + (length - 1) * head;
     const below = ease9(-(y / length - mouthY), 0.15, 1.15), drop = ease9(z, mouthZ - 32, mouthZ + 4) * (1 - ease9(ax, 8, 31)) * head;
-    const smile = smiled(ax, y / length - mouthY, z - mouthZ).map((v3) => v3 * head);
+    const smile = smiled(ax, y / length - mouthY, z - mouthZ).map((v4) => v4 * head);
     const purse = (1 - ease9(Math.abs(y / length - mouthY), 9, 25)) * ease9(z, mouthZ - 32, mouthZ - 8) * head;
     y += LEVEL * smile[1] * (1 - ease9(y / length - mouthY, 6, 22));
     return { at: [x, y, z], ax, socket, ear, below, drop, smile, purse, side };
@@ -10689,7 +10699,7 @@ function* face(body, o, skinPart, spent) {
   const moved = o.expressions === "live" ? targetNames.map((name) => ({ name, ids: [], at: [], face: { ...still, [name]: 1 } })) : [];
   for (let i = first; i < first + skinPart.count; i++) {
     if (!(i & 63) && spent()) yield;
-    const p = [points[3 * i] * 1e3, (points[3 * i + 1] - eyeY) * 1e3, (points[3 * i + 2] - eyeZ) * 1e3];
+    const p = [points2[3 * i] * 1e3, (points2[3 * i + 1] - eyeY) * 1e3, (points2[3 * i + 2] - eyeZ) * 1e3];
     if (p[1] > -160 && Math.abs(p[0]) < 120) bent[i - first] = { p, ...bend2(p) };
   }
   const eye = { across: eyeSize * width, up: eyeSize * length, middle: eyeX * width };
@@ -10734,13 +10744,13 @@ function* face(body, o, skinPart, spent) {
         const along3 = (1 - 0.2 * ease9(wide, 8, 20)) * (1 - ease9(wide, 21.5, 23.2)), top = 1 - ease9(-72.5 - ry, 0.3, 6), edge2 = 1 - ease9(ry + 71.6, 0, 5);
         at[1] += (lip * top * (0.6 * apart + 0.3) - (1 - lip) * edge2 * 0.4 * apart) * along3;
       }
-      const open = (lip >= 0 ? lip : below) * drop, [x0, y0, z0] = at, [ahead2, together] = pursed(ax);
+      const open = (lip >= 0 ? lip : below) * drop, [x0, y0, z0] = at, [ahead3, together] = pursed(ax);
       const by = raised(restMark(marks + i, 0), restMark(marks + i, 1) - restEye[1], restMark(marks + i, 2) - restEye[2], restEye[0]);
       const show = (e) => {
         const to = [x0, y0, z0];
         to[1] += e.browLift * by;
         to[1] += e.speech * -7 * open + e.smile * smile[1];
-        to[2] += e.speech * -2 * open + e.smile * smile[2] + e.pucker * purse * ahead2;
+        to[2] += e.speech * -2 * open + e.smile * smile[2] + e.pucker * purse * ahead3;
         to[0] += e.smile * side * smile[0] - e.pucker * purse * together * x0;
         const lid = near2 && inEye(side || 1, [x0, y0, z0]), slide = ([, up3, forward2], by2 = 1) => {
           to[1] += by2 * (up3 - lid[1]) * eye.up;
@@ -10751,10 +10761,10 @@ function* face(body, o, skinPart, spent) {
         if (e.lids && near2) slide(lift(line, lid, o.detail === "low"));
         return [to[0] / 1e3, to[1] / 1e3 + eyeY, to[2] / 1e3 + eyeZ];
       };
-      points.set(show(o), 3 * i);
+      points2.set(show(o), 3 * i);
       for (const one of moved) {
         const to = show(one.face);
-        if (to.some((v3, k) => Math.fround(v3) !== points[3 * i + k])) {
+        if (to.some((v4, k) => Math.fround(v4) !== points2[3 * i + k])) {
           one.ids.push(i);
           one.at.push(...to);
         }
@@ -10830,21 +10840,21 @@ function groundProp(stand, scale) {
   return geometry.scale(scale, scale, scale);
 }
 function standOn(p, name, scale, fitted2) {
-  const { root, ground, step: step2 } = stands[name](scale), sides = ["left", "right"], at = sides.map((side) => p.rest.get(side + "Foot").toArray().map((v3) => v3 / scale));
-  const feet = sides.map((side, i) => ({ ankle: add2(at[i], [0, 0, step2[i]]), heading: fitted2 && name === "ramp" ? 0 : headingOf(p, side), contact: 1 }));
+  const { root, ground, step: step2 } = stands[name](scale), sides2 = ["left", "right"], at = sides2.map((side) => p.rest.get(side + "Foot").toArray().map((v4) => v4 / scale));
+  const feet = sides2.map((side, i) => ({ ankle: add2(at[i], [0, 0, step2[i]]), heading: fitted2 && name === "ramp" ? 0 : headingOf(p, side), contact: 1 }));
   const { feet: planted, hip } = solveFeet({ feet, root, ground, options: { ankle: (at[0][1] + at[1][1]) / 2, heel: footDefaults.heel, toe: footDefaults.toe } });
-  const ankles = feet.map((foot, i) => new Vector326(...add2(add2(foot.ankle, planted[i].offset), [0, root, 0])).multiplyScalar(scale));
+  const ankles = feet.map((foot2, i) => new Vector326(...add2(add2(foot2.ankle, planted[i].offset), [0, root, 0])).multiplyScalar(scale));
   p.move(0, (root + hip) * scale, 0);
-  p.move(0, Math.min(0, ...sides.map((side, i) => {
-    const [thigh, knee, foot] = ["UpperLeg", "LowerLeg", "Foot"].map((name2) => p.rest.get(side + name2)), at2 = p.place(side + "UpperLeg"), long = 0.998 * (thigh.distanceTo(knee) + knee.distanceTo(foot));
+  p.move(0, Math.min(0, ...sides2.map((side, i) => {
+    const [thigh, knee, foot2] = ["UpperLeg", "LowerLeg", "Foot"].map((name2) => p.rest.get(side + name2)), at2 = p.place(side + "UpperLeg"), long = 0.998 * (thigh.distanceTo(knee) + knee.distanceTo(foot2));
     return ankles[i].y + Math.sqrt(long ** 2 - (at2.x - ankles[i].x) ** 2 - (at2.z - ankles[i].z) ** 2) - at2.y;
   })), 0);
-  sides.forEach((side, i) => placeFoot(p, side, ankles[i], { heading: feet[i].heading, pitch: planted[i].pitch }));
+  sides2.forEach((side, i) => placeFoot(p, side, ankles[i], { heading: feet[i].heading, pitch: planted[i].pitch }));
 }
 var NECK2 = 0.025;
-function stature({ points, joints: joints2 }, look, { height, figure, age, neck: longer }, low, crown, number, isChild = false) {
+function stature({ points: points2, joints: joints2 }, look, { height, figure, age, neck: longer }, low, crown, number, isChild = false) {
   const neck = joints2[number("neck")][1], axis = joints2[number("head")][2];
-  const chin = look.eyeY - 0.12, tip = points[3 * 1126 + 1];
+  const chin = look.eyeY - 0.12, tip = points2[3 * 1126 + 1];
   let ratio;
   if (isChild) {
     const currentHeadShare = (crown - tip) / (crown - low);
@@ -10865,7 +10875,7 @@ function stature({ points, joints: joints2 }, look, { height, figure, age, neck:
     p[i + 1] += mixed(body, (crown - y) * (1 - ratio), head) - drop - low;
     p[i + 2] += head * (p[i + 2] - axis) * (ratio - 1);
   }
-  for (let i = 0; i < points.length; i += 3) adjust(points, i);
+  for (let i = 0; i < points2.length; i += 3) adjust(points2, i);
   for (const { at } of look.moved) for (let i = 0; i < at.length; i += 3) adjust(at, i);
   for (const joint of joints2) adjust(joint, 0);
   return { ratio, eyeY: (crown - low) / ratio + (look.eyeY - crown), eyeZ: axis / ratio + (look.eyeZ - axis) };
@@ -11238,7 +11248,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   const classic = shoes && o.shoeStyle === "classic";
   const shorts = trousers && o.bottom === "shorts", tank = shirt && o.top === "tank-top" && o.jacket === "none", sewn = { ...outfit, top: o.top === "tank-top" ? "t-shirt" : o.top, tank, shorts, loose: o.bottom === "wide" };
   const chest = !shirt && o.figure >= bareChestFrom;
-  const worn2 = isChild ? { skin: true, shirt: true, trousers: true, feet: true, shoulders: tank, arms: tank, legs: shorts } : {
+  const worn3 = isChild ? { skin: true, shirt: true, trousers: true, feet: true, shoulders: tank, arms: tank, legs: shorts } : {
     skin: true,
     shirt,
     trousers,
@@ -11255,27 +11265,27 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
     ankles: (!trousers || shorts) && classic,
     feet: !classic
   };
-  const { parts: cuts, bones: list, carried } = yield* readBody(spent), parts = cuts.filter((p) => worn2[p.name]);
+  const { parts: cuts, bones: list, carried } = yield* readBody(spent), parts = cuts.filter((p) => worn3[p.name]);
   yield* layFace(spent);
   if (spent()) yield;
   yield* partFace(spent);
   if (spent()) yield;
-  const body = yield* mixBody(o, spent, isChild), { points } = body, skin = parts[0], look = yield* face(body, o, skin, spent);
+  const body = yield* mixBody(o, spent, isChild), { points: points2 } = body, skin = parts[0], look = yield* face(body, o, skin, spent);
   const number = (name) => list.findIndex((b) => b[0] === name);
   if (spent()) yield;
-  if (!trousers || shorts) legDetail(points, parts, body.joints, number, o);
+  if (!trousers || shorts) legDetail(points2, parts, body.joints, number, o);
   let low = Infinity, crown = -Infinity;
   for (const { first, count } of parts) for (let i = 3 * first + 1; i < 3 * (first + count); i += 3) {
-    low = Math.min(low, points[i]);
-    crown = Math.max(crown, points[i]);
+    low = Math.min(low, points2[i]);
+    crown = Math.max(crown, points2[i]);
   }
   if (spent()) yield;
   const { ratio, eyeY, eyeZ } = stature(body, look, o, low, crown, number, isChild);
   const { eyeX, width, length, eyeSize } = look, scale = o.height / (crown - low), headScale = scale * ratio;
-  const local = (i) => [points[i] * 1e3 / ratio, (points[i + 1] / ratio - eyeY) * 1e3, (points[i + 2] / ratio - eyeZ) * 1e3];
+  const local = (i) => [points2[i] * 1e3 / ratio, (points2[i + 1] / ratio - eyeY) * 1e3, (points2[i + 2] / ratio - eyeZ) * 1e3];
   const near2 = (part) => Array.from({ length: part.index.length / 3 }, (_, t) => [0, 1, 2].map((k) => local(3 * part.index[3 * t + k])));
   const torso = parts.find((p) => p.name === (shirt ? "shirt" : chest ? "chest" : "sportsTop"));
-  const tint = chest && chestDetail(points, torso);
+  const tint = chest && chestDetail(points2, torso);
   if (spent()) yield;
   const hair = yield* growHairSteps(o.hair, { skin: near2(skin).filter((t) => t.some((p) => p[1] > -270 && Math.abs(p[0]) < 120)), shirt: near2(torso), hood: shirt && o.top === "hoodie" ? Math.max(...near2(torso).flat().map((p) => p[1])) : void 0, age: isChild ? 25 : o.age, figure: isChild ? 0.5 : o.figure, jacket: o.jacket, gathered: o.headphones === "neck", seed: o.seed, detail: lowDetail ? "room" : o.hairDetail, length: 1 + o.hairLength * (o.hairLength < 0 ? 0.5 : 0.3) }, spent);
   if (spent()) yield;
@@ -11294,19 +11304,19 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   const joints2 = body.joints.map(([x, y, z]) => [x * scale, y * scale, z * scale]);
   if (spent()) yield;
   const lastScale = o.shoeStyle === "boots" || o.shoeStyle === "sandals" || isChild && o.shoeStyle === "leather" ? o.height / 1.75 : 1;
-  const footwear = shoes && !classic && (yield* fitShoes(o, clothHex(o.shoes), points, parts, scale, joints2, number, spent, lastScale));
+  const footwear = shoes && !classic && (yield* fitShoes(o, clothHex(o.shoes), points2, parts, scale, joints2, number, spent, lastScale));
   if (spent()) yield;
-  if (classic) lastClassic(points, parts);
+  if (classic) lastClassic(points2, parts);
   const triangles2 = parts.flatMap((part) => [...part.index]);
-  const smoothed = function* (points2) {
-    const normals2 = yield* normalSteps(points2, triangles2, false, spent);
+  const smoothed = function* (points3) {
+    const normals2 = yield* normalSteps(points3, triangles2, false, spent);
     if (spent()) yield;
     function* join(...names) {
       const vertices2 = /* @__PURE__ */ new Map();
       for (const { name, first, count } of parts) if (names.includes(name)) {
         if (spent()) yield;
         for (let i = 3 * first; i < 3 * (first + count); i += 3) {
-          const key = [points2[i], points2[i + 1], points2[i + 2]].join();
+          const key = [points3[i], points3[i + 1], points3[i + 2]].join();
           if (!vertices2.has(key)) vertices2.set(key, []);
           vertices2.get(key).push(i);
         }
@@ -11321,16 +11331,16 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
     return normals2;
   };
   if (spent()) yield;
-  const normals = yield* smoothed(points);
-  const faces = [];
+  const normals = yield* smoothed(points2);
+  const faces2 = [];
   for (const { name, ids, at } of look.moved) {
     if (spent()) yield;
-    const p = points.slice();
+    const p = points2.slice();
     ids.forEach((id, n2) => p.set(at.subarray(3 * n2, 3 * n2 + 3), 3 * id));
-    faces.push({ name, points: p, normals: yield* smoothed(p) });
+    faces2.push({ name, points: p, normals: yield* smoothed(p) });
   }
   const n = list.length, sockets = live ? [["leftEyeSocket", number("head")], ["leftEye", n], ["rightEyeSocket", number("head")], ["rightEye", n + 2]] : [];
-  for (const [name] of sockets) joints2.push([(name.startsWith("left") ? 1 : -1) * look.eye.middle / 1e3, eyeY, eyeZ].map((v3) => v3 * headScale));
+  for (const [name] of sockets) joints2.push([(name.startsWith("left") ? 1 : -1) * look.eye.middle / 1e3, eyeY, eyeZ].map((v4) => v4 * headScale));
   if (spent()) yield;
   const bones = (rigs[o.skeleton] || o.stand !== "flat" || o.hold !== "none") && buildBones([...list, ...sockets], joints2);
   if (live) for (const side of ["left", "right"]) {
@@ -11404,14 +11414,14 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
     const split2 = name === "skin" && faceSurface(), pick = (values) => split2 ? Float32Array.from({ length: 3 * split2.of.length }, (_, n2) => values[3 * split2.of[n2 / 3 | 0] + n2 % 3]) : values;
     const instep = footwear && name === "feet";
     if (instep && o.shoeStyle === "boots") continue;
-    const surface2 = (points2, normals2) => ({ position: pick(points2.subarray(3 * first, 3 * (first + count))), normal: pick(normals2.subarray(3 * first, 3 * (first + count))) });
-    const moved = live && name === "skin" && Object.fromEntries(yield* mapped(faces, (face2) => [face2.name, surface2(face2.points, face2.normals)], spent));
+    const surface2 = (points3, normals2) => ({ position: pick(points3.subarray(3 * first, 3 * (first + count))), normal: pick(normals2.subarray(3 * first, 3 * (first + count))) });
+    const moved = live && name === "skin" && Object.fromEntries(yield* mapped(faces2, (face2) => [face2.name, surface2(face2.points, face2.normals)], spent));
     yield* mesh(instep ? "Instep" : name[0].toUpperCase() + name.slice(1), {
-      ...surface2(points, normals),
+      ...surface2(points2, normals),
       moved,
       colours: name === "chest" ? tint : void 0,
       index: split2 ? split2.index : Array.from(instep ? footwear.visible : index, (i) => i - first),
-      ...split2 && { colours: painted(pick(Float32Array.from(look.colours, (v3) => v3 * skinLayout.gain))), uv: split2.uv }
+      ...split2 && { colours: painted(pick(Float32Array.from(look.colours, (v4) => v4 * skinLayout.gain))), uv: split2.uv }
     }, cloth[name] ?? bare, (i) => (instep ? footwear.instep(first + i) : void 0) ?? ties(first + (split2 ? split2.of[i] : i)));
   }
   if (footwear) yield* footwear.draw(mesh);
@@ -11436,7 +11446,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
     const { first, count } = cuts.find((p) => p.name === "trousers"), tied = Array.from({ length: count }, (_, i) => ties(first + i));
     const seat = bones && bindTo(
       { geometry: { attributes: Object.fromEntries(["skinIndex", "skinWeight"].map((key, k) => [key, { array: Uint8Array.from(tied.flatMap((t) => t[k])) }])) } },
-      Array.from({ length: count }, (_, i) => new Vector326().fromArray(points, 3 * (first + i)).multiplyScalar(scale))
+      Array.from({ length: count }, (_, i) => new Vector326().fromArray(points2, 3 * (first + i)).multiplyScalar(scale))
     );
     const bodice = bones && root.getObjectByName("Shirt"), at = bodice && bodice.geometry.attributes.position;
     const cut3 = { low: lightClothes, seat, follow: bodice ? bindTo(bodice, Array.from({ length: at.count }, (_, i) => new Vector326().fromBufferAttribute(at, i))) : seat };
@@ -11461,7 +11471,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   const lash = mascara ? new Color15(328708) : facialHair.eyebrow.clone().lerp(new Color15(328708), 0.75).lerp(new Color15(9078144), 0.35 * o.grey), wet = new Color15(12883850);
   for (const side of [1, -1]) {
     if (spent()) yield;
-    const lines = shutLines(look.lines[side], o.blink), { across: across2, up: up2, middle } = look.eye;
+    const lines = shutLines(look.lines[side], o.blink), { across: across2, up: up2, middle: middle2 } = look.eye;
     const put = (to, from, turned, extra) => {
       const start2 = to.position.length / 3;
       for (let i = 0; i < from.position.length; i += 3) {
@@ -11470,13 +11480,13 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
           [x, z] = [x * turn3[0] - z * turn3[1], x * turn3[1] + z * turn3[0]];
           [a, c] = [a * turn3[0] - c * turn3[1], a * turn3[1] + c * turn3[0]];
         }
-        to.position.push(side * (middle + x * across2) / 1e3, eyeY + y * up2 / 1e3, eyeZ + z / 1e3);
+        to.position.push(side * (middle2 + x * across2) / 1e3, eyeY + y * up2 / 1e3, eyeZ + z / 1e3);
         to.normal.push(side * a, b, c);
         extra(i / 3, x, y);
       }
       for (let i = 0; i < from.index.length; i += 3) to.index.push(start2 + from.index[i], start2 + from.index[i + (side > 0 ? 1 : 2)], start2 + from.index[i + (side > 0 ? 2 : 1)]);
     };
-    const sunk = (eye, blink) => fine2 || !blink ? eye : { ...eye, position: eye.position.map((v3, i) => v3 + [0, 2, -5][i % 3] * blink) };
+    const sunk = (eye, blink) => fine2 || !blink ? eye : { ...eye, position: eye.position.map((v4, i) => v4 + [0, 2, -5][i % 3] * blink) };
     const ball2 = eyeball(lowDetail ? "room" : o.eyeDetail, live && !fine2), shaded2 = (tone, x, y, red = 0) => {
       const [open, pink] = lidShade(lines, x, y), light = open * (1 - 0.8 * ease9(o.blink, 0.6, 1));
       eyes.colours.push(tone.r * light, tone.g * light * (1 - 0.3 * pink * (1 - red)), tone.b * light * (1 - 0.27 * pink * (1 - red)));
@@ -11497,7 +11507,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
     const pushed = (grow, part) => {
       if (!o.smile) return part;
       const start2 = grow(rest), end = grow(smiling);
-      const blend = (key) => part[key].map((v3, i) => v3 + o.smile * (end[key][i] - start2[key][i]));
+      const blend = (key) => part[key].map((v4, i) => v4 + o.smile * (end[key][i] - start2[key][i]));
       const normal = blend("normal"), direction = new Vector326();
       for (let i = 0; i < normal.length; i += 3) direction.fromArray(normal, i).normalize().toArray(normal, i);
       return { ...part, position: blend("position"), normal };
@@ -11508,7 +11518,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
       eyes.uv.push(0.02, 0.02);
       carriers.push(number("head"));
     });
-    put(fringe, hairs, false, (i) => fringe.colours.push(...[lash.r, lash.g, lash.b].map((v3) => v3 * hairs.tones[i])));
+    put(fringe, hairs, false, (i) => fringe.colours.push(...[lash.r, lash.g, lash.b].map((v4) => v4 * hairs.tones[i])));
     if (!live) continue;
     const closed = shutLines(rest, 1);
     for (const [to, part] of [[shutEyes, tears(closed)], [smileEyes, tears(smiling)], [shutFringe, lashes(closed, 1, salt, thicker)], [liftFringe, lashes(liftLines(rest), 0, salt, thicker)], [smileFringe, lashes(smiling, 0, salt, thicker)]]) put(to, part, false, () => {
@@ -11528,7 +11538,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
         const x = t * skinPoints[corner] / ratio, y = along3(1), z = along3(2) - 6e-3;
         mouth.position.push(x, y - 7e-3 * (1 + speech), z, x, y + 5e-3, z);
       } else {
-        const x = 2.5 * i, [ahead2, together] = pursed(Math.abs(x)), [aside, lift2, back] = smiled(Math.abs(x), 0, 0), z = look.mouthZ - 1.5 - 0.018 * x * x + ahead2 * pucker + back * smile;
+        const x = 2.5 * i, [ahead3, together] = pursed(Math.abs(x)), [aside, lift2, back] = smiled(Math.abs(x), 0, 0), z = look.mouthZ - 1.5 - 0.018 * x * x + ahead3 * pucker + back * smile;
         for (const y of [-6 - 7 * speech, 4 + 3 * pucker]) mouth.position.push((x * (1 - together * pucker) + Math.sign(x) * aside * smile) * width / 1e3, eyeY + ((look.mouthY + y) * length + (LEVEL + smile) * lift2) / 1e3, eyeZ + z / 1e3);
       }
       if (i > -11) mouth.index.push(a - 2, a, a + 1, a + 1, a - 1, a - 2);
@@ -11536,11 +11546,11 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
     return { ...mouth, normal: normalsOf(mouth.position, mouth.index) };
   };
   if (spent()) yield;
-  yield* mesh("Mouth", { ...mouthOf(o, points), moved: live && Object.fromEntries(look.moved.map(({ name, face: face2 }, i) => [name, mouthOf(face2, faces[i].points)])) }, { name: "mouth", color: 2888978, roughness: 0.7 }, void 0, headScale);
+  yield* mesh("Mouth", { ...mouthOf(o, points2), moved: live && Object.fromEntries(look.moved.map(({ name, face: face2 }, i) => [name, mouthOf(face2, faces2[i].points)])) }, { name: "mouth", color: 2888978, roughness: 0.7 }, void 0, headScale);
   if (spent()) yield;
   const split = faceSurface();
   const roots = lowDetail ? trianglesFor("Skin", root.getObjectByName("Skin").geometry.index.count).map((i) => skin.first + split.of[i]) : skin.index;
-  const strands2 = yield* bristles([{ points, normals }, ...faces], roots, skin.first, o, ratio, spent);
+  const strands2 = yield* bristles([{ points: points2, normals }, ...faces2], roots, skin.first, o, ratio, spent);
   if (spent()) yield;
   const strandSize = lowDetail ? 3 : 5;
   const gloss2 = !lowDetail && strandFinish(), growth = { roughness: 0.56, ...gloss2 && { roughness: 1, roughnessMap: gloss2, metalness: 1, metalnessMap: gloss2 }, map: strandTexture(), alphaTest: 0.4, side: DoubleSide10 }, base = new Color15(hairColours[o.hairColour]), silver = new Color15(12893876), band = new Color15(outer);
@@ -11555,10 +11565,10 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
     }, spent)).flat();
   };
   if (spent()) yield;
-  if (strands2.index.length) yield* mesh("Bristles", { ...strands2, moved: live && Object.fromEntries(faces.map(({ name }, i) => [name, name !== "lids" && strands2.moved[i]])), colours: yield* dyed(strands2.tones, null) }, { name: "bristles", roughness: 0.56, side: DoubleSide10 }, (i) => ties(strands2.roots[Math.floor(i / strandSize)]), headScale);
+  if (strands2.index.length) yield* mesh("Bristles", { ...strands2, moved: live && Object.fromEntries(faces2.map(({ name }, i) => [name, name !== "lids" && strands2.moved[i]])), colours: yield* dyed(strands2.tones, null) }, { name: "bristles", roughness: 0.56, side: DoubleSide10 }, (i) => ties(strands2.roots[Math.floor(i / strandSize)]), headScale);
   if (spent()) yield;
   if (hair) {
-    const position = hair.position.map((v3, i) => v3 / 1e3 + [0, eyeY, eyeZ][i % 3]);
+    const position = hair.position.map((v4, i) => v4 / 1e3 + [0, eyeY, eyeZ][i % 3]);
     yield* mesh("Hair", { position, uv: hair.uv, index: hair.index, colours: yield* dyed(hair.tones, hair.band), normal: yield* normalSteps(position, hair.index, true, spent) }, { name: "hair", ...growth }, (i) => {
       const y = position[3 * i + 1], [head, neck2] = ["head", "neck"].map((name) => body.joints[number(name)][1] / ratio), a = Math.round(255 * ease9(y, neck2, head)), b = Math.round(255 * ease9(y, neck2 - 0.12, neck2));
       return a === 255 ? [[number("head"), 0, 0, 0], [255, 0, 0, 0]] : a ? [[number("head"), number("neck"), 0, 0], [a, 255 - a, 0, 0]] : b === 255 ? [[number("neck"), 0, 0, 0], [255, 0, 0, 0]] : [[...b ? [number("neck")] : [0], number("upperChest"), 0, 0], [b, 255 - b, 0, 0]];
@@ -11582,7 +11592,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   if (socks) {
     if (spent()) yield;
     const calf = 0.13 * o.height / 1.75;
-    fitSocks(root, worn2.legs ? "Legs" : "Trousers", joints2[number("leftFoot")][1] + calf, cloth.feet, calf);
+    fitSocks(root, worn3.legs ? "Legs" : "Trousers", joints2[number("leftFoot")][1] + calf, cloth.feet, calf);
   }
   const phones = o.headphones === "neck" && dressNeckPhones(root, mesh, o, { joints: joints2, number, headScale, skinIndex, isChild }, spent);
   if (phones && !isChild) yield* phones;
@@ -11596,7 +11606,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
     for (const name of ["Shirt", "Bindings", "Tailoring"]) if (root.getObjectByName(name)) dropHidden(root.getObjectByName(name), true);
   }
   if (!trousers) lineHems(root.getObjectByName("Briefs"));
-  if (worn2.sportsTop) lineHems(root.getObjectByName("SportsTop"));
+  if (worn3.sportsTop) lineHems(root.getObjectByName("SportsTop"));
   if (spent()) yield;
   const fabrics = {
     Apron: "twill",
@@ -11651,21 +11661,21 @@ function markTights(root, dye, socks) {
   }
   shadeTights(root);
 }
-function* fitSkirt({ points, joints: joints2 }, cuts, { list, carried, scale, height, dress, shirt, coat }, spent) {
+function* fitSkirt({ points: points2, joints: joints2 }, cuts, { list, carried, scale, height, dress, shirt, coat }, spent) {
   const pick = (name) => {
     const { first, count, index } = cuts.find((p) => p.name === name);
-    return { points: points.subarray(3 * first, 3 * (first + count)).map((v3) => v3 * scale), index: index.map((i) => i - first) };
+    return { points: points2.subarray(3 * first, 3 * (first + count)).map((v4) => v4 * scale), index: index.map((i) => i - first) };
   };
-  const places = Object.fromEntries(["leftUpperLeg", "leftLowerLeg"].map((name) => [name, joints2[list.findIndex((b) => b[0] === name)].map((v3) => v3 * scale)]));
+  const places = Object.fromEntries(["leftUpperLeg", "leftLowerLeg"].map((name) => [name, joints2[list.findIndex((b) => b[0] === name)].map((v4) => v4 * scale)]));
   const skirt = yield* cutSkirt({ cloth: pick("trousers"), body: ["briefs", "legs"].map(pick), shirt: shirt && pick("shirt"), joints: places, size: height / 1.75, dress }, spent);
-  for (let i = 0; i < points.length; i++) points[i] *= scale;
-  for (const joint of joints2) joint.forEach((v3, k) => {
-    joint[k] = v3 * scale;
+  for (let i = 0; i < points2.length; i++) points2[i] *= scale;
+  for (const joint of joints2) joint.forEach((v4, k) => {
+    joint[k] = v4 * scale;
   });
-  yield* clearArms(skirt, points, joints2, { list, carried, count: points.length / 3, gap: (coat ? 0.071 : 0.03) * height / 1.75 }, spent);
-  for (let i = 0; i < points.length; i++) points[i] /= scale;
-  for (const joint of joints2) joint.forEach((v3, k) => {
-    joint[k] = v3 / scale;
+  yield* clearArms(skirt, points2, joints2, { list, carried, count: points2.length / 3, gap: (coat ? 0.071 : 0.03) * height / 1.75 }, spent);
+  for (let i = 0; i < points2.length; i++) points2[i] /= scale;
+  for (const joint of joints2) joint.forEach((v4, k) => {
+    joint[k] = v4 / scale;
   });
   return skirt;
 }
@@ -11674,7 +11684,7 @@ function* takePose(root, bones, o, scale, glass, plan2, spent) {
   const skeleton = new Skeleton3(all);
   root.add(all[0]);
   for (const mesh of meshes) mesh.bind(skeleton, new Matrix48());
-  const { posed, hand, settleSteps } = contacts(root, skeleton);
+  const { posed, hand: hand2, settleSteps } = contacts(root, skeleton);
   if (o.stand === "seat") yield* settleSteps(p, o.seat, size, holds[o.hold], plan2, spent);
   else if (o.stand !== "flat") {
     standOn(p, o.stand, scale, o.shoes !== "none" && o.shoeStyle !== "classic");
@@ -11682,7 +11692,7 @@ function* takePose(root, bones, o, scale, glass, plan2, spent) {
   }
   for (const side of holds[o.hold]) {
     if (spent()) yield;
-    const grip = o.hold.endsWith("-mug") ? yield* holdMug(p, side, size, hand(side), spent) : glass ? yield* holdVesselSteps(p, side, glass, size, hand(side), o.hold === "both" ? glass.reach : 0, spent) : yield* holdUpSteps(p, side, o.grip, size, hand(side), o.hold === "both", spent);
+    const grip = o.hold.endsWith("-mug") ? yield* holdMug(p, side, size, hand2(side), spent) : glass ? yield* holdVesselSteps(p, side, glass, size, hand2(side), o.hold === "both" ? glass.reach : 0, spent) : yield* holdUpSteps(p, side, o.grip, size, hand2(side), o.hold === "both", spent);
     root.add(grip);
     root.updateMatrixWorld(true);
     if (rigs[o.skeleton]) bones.get(side + "Hand").attach(grip);
@@ -11730,9 +11740,9 @@ function* layFace(spent) {
     const ids = [0, 1, 2].map((k) => index[t + k] - first), [a, b, c] = ids.map((i) => [uv[2 * i] * N2 - 0.5, uv[2 * i + 1] * N2 - 0.5]), det = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     if (det < 1e-9 || Math.min(a[1], b[1], c[1]) < 0) continue;
     for (let y = Math.max(0, Math.ceil(Math.min(a[1], b[1], c[1]))); y <= Math.min(N2 - 1, Math.max(a[1], b[1], c[1])); y++) for (let x = Math.max(0, Math.ceil(Math.min(a[0], b[0], c[0]))); x <= Math.min(N2 - 1, Math.max(a[0], b[0], c[0])); x++) {
-      const v3 = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / det, w = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / det;
-      if (v3 < -1e-3 || w < -1e-3 || v3 + w > 1.001) continue;
-      const p = [0, 1, 2].map((k) => at[ids[0]][k] * (1 - v3 - w) + at[ids[1]][k] * v3 + at[ids[2]][k] * w), out = Math.hypot(p[0], p[2] - skinLayout.middle);
+      const v4 = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / det, w = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / det;
+      if (v4 < -1e-3 || w < -1e-3 || v4 + w > 1.001) continue;
+      const p = [0, 1, 2].map((k) => at[ids[0]][k] * (1 - v4 - w) + at[ids[1]][k] * v4 + at[ids[2]][k] * w), out = Math.hypot(p[0], p[2] - skinLayout.middle);
       if (out > depth[y * N2 + x]) {
         depth[y * N2 + x] = out;
         under2.set(p, 3 * (y * N2 + x));
@@ -11799,11 +11809,11 @@ function* skinTexture(o, map, facialHair, spent) {
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     if (!(x & 63) && spent()) yield;
     const i = Math.min(N2 - 1, Math.floor((x + 0.5) / width * N2)), j = Math.min(N2 - 1, Math.floor((y + 0.5) / height * N2)), at = 3 * (j * N2 + i), k = 4 * (y * width + x);
-    const i2 = Math.min(N2 - 1, i + 1), j2 = Math.min(N2 - 1, j + 1), u = clamp12((x + 0.5) / width * N2 - 0.5 - i), v3 = clamp12((y + 0.5) / height * N2 - 0.5 - j);
+    const i2 = Math.min(N2 - 1, i + 1), j2 = Math.min(N2 - 1, j + 1), u = clamp12((x + 0.5) / width * N2 - 0.5 - i), v4 = clamp12((y + 0.5) / height * N2 - 0.5 - j);
     if (!under2[at + 2] && !under2[at + 1] || !beard && !lift2?.[y * width + x] && under2[at + 1] < -90 || under2[at + 1] > (finish ? 76 : 40)) continue;
     const right = 3 * (j * N2 + i2), above = 3 * (j2 * N2 + i), corner = 3 * (j2 * N2 + i2);
     const near2 = onFace(right) && onFace(above) && onFace(corner);
-    for (let n = 0; n < 3; n++) p[n] = !near2 ? under2[at + n] : (under2[at + n] * (1 - u) + under2[right + n] * u) * (1 - v3) + (under2[above + n] * (1 - u) + under2[corner + n] * u) * v3;
+    for (let n = 0; n < 3; n++) p[n] = !near2 ? under2[at + n] : (under2[at + n] * (1 - u) + under2[right + n] * u) * (1 - v4) + (under2[above + n] * (1 - u) + under2[corner + n] * u) * v4;
     let cover = 0.6 * browAt(p, eyeX, brows, 4 * o.browHeight), ratio = ratios.eyebrow;
     if (beard) {
       const [cheek, lip] = beardAt(beard, Math.abs(p[0]) / (2 * eyeX), (p[1] - seam) / (2 * eyeX), p[2]), grown = Math.max(cheek, lip) * ease9(p[1], -127, -114);
@@ -11832,9 +11842,9 @@ function* skinTexture(o, map, facialHair, spent) {
       const red = lips.red * (lips.lower ? 0.9 : 1) * (0.74 + 0.26 * lips.edge) * pale;
       const dark = (1 - 0.59 * lips.line) * (1 - lips.red * (0.24 * groove + (lips.lower ? 0 : 0.09)));
       const paint = [dark * (1 + 0.05 * red), dark * (1 - 0.46 * red * fade), dark * (1 - 0.25 * red * fade)];
-      const worn2 = lipstick && 0.9 * ease9(lips.red, 0.22, 0.6);
+      const worn3 = lipstick && 0.9 * ease9(lips.red, 0.22, 0.6);
       for (let c = 0; c < 3; c++) {
-        const value = gainByte((lipstick ? byteGain(out[k + c]) * paint[c] * (1 - worn2) + dark * lipstick.ratio[c] * worn2 : byteGain(out[k + c]) * paint[c]) / (lift2 ? 1 + (lipstick.lift[c] - 1) * lift2[y * width + x] : 1));
+        const value = gainByte((lipstick ? byteGain(out[k + c]) * paint[c] * (1 - worn3) + dark * lipstick.ratio[c] * worn3 : byteGain(out[k + c]) * paint[c]) / (lift2 ? 1 + (lipstick.lift[c] - 1) * lift2[y * width + x] : 1));
         out[k + c] = finish ? value : value & 254;
       }
     } else if (lift2?.[y * width + x]) for (let c = 0; c < 3; c++) out[k + c] = gainByte(byteGain(out[k + c]) / (1 + (lipstick.lift[c] - 1) * lift2[y * width + x]));
@@ -11879,24 +11889,24 @@ function raisedRoot(patches, x, y) {
   for (const [ids, a, b, c] of patches) {
     const det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
     if (det <= 1e-9) continue;
-    const v3 = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / det;
+    const v4 = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / det;
     const w = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / det;
-    if (v3 < 0 || w < 0 || v3 + w > 1) continue;
-    const z = a[2] * (1 - v3 - w) + b[2] * v3 + c[2] * w;
+    if (v4 < 0 || w < 0 || v4 + w > 1) continue;
+    const z = a[2] * (1 - v4 - w) + b[2] * v4 + c[2] * w;
     if (z > nearest) {
       nearest = z;
-      hit2 = [ids, [1 - v3 - w, v3, w]];
+      hit2 = [ids, [1 - v4 - w, v4, w]];
     }
   }
   return hit2;
 }
-function* bristles(faces, index, offset, o, ratio, spent) {
-  const { at, eyeX, seam } = faceSurface(), beard = beardStyles[o.beard], out = { position: [], normal: [], tones: [], index: [], roots: [], regions: [], moved: faces.slice(1).map(() => ({ position: [] })) }, cells = { beard: [], brow: [] };
+function* bristles(faces2, index, offset, o, ratio, spent) {
+  const { at, eyeX, seam } = faceSurface(), beard = beardStyles[o.beard], out = { position: [], normal: [], tones: [], index: [], roots: [], regions: [], moved: faces2.slice(1).map(() => ({ position: [] })) }, cells = { beard: [], brow: [] };
   const pattern2 = beard?.pattern ?? beard;
   if (beard?.pattern) out.dyeOrder = [];
   let skipped = 0;
   const patches = [], lipPatches = [], rise2 = 4 * o.browHeight;
-  const [{ points }] = faces, placeOn = (points2) => (i) => [points2[3 * i], points2[3 * i + 1], points2[3 * i + 2]].map((v3) => v3 * 1e3 / ratio), place2 = placeOn(points);
+  const [{ points: points2 }] = faces2, placeOn = (points3) => (i) => [points3[3 * i], points3[3 * i + 1], points3[3 * i + 2]].map((v4) => v4 * 1e3 / ratio), place2 = placeOn(points2);
   for (let t = 0; t < index.length; t += 3) {
     if (!(t % 192) && spent()) yield;
     const ids = [index[t], index[t + 1], index[t + 2]], home = [0, 1, 2].map((k) => ids.reduce((s, i) => s + at[i - offset][k], 0) / 3);
@@ -11922,12 +11932,12 @@ function* bristles(faces, index, offset, o, ratio, spent) {
     let left = 0, n = 0;
     for (const [cell, area] of list) for (left += area / every; left > 0; left--, n++) {
       if (!(n & 15) && spent()) yield;
-      let u = jitter(n, salt), v3 = jitter(n, salt + 1);
-      if (u + v3 > 1) {
+      let u = jitter(n, salt), v4 = jitter(n, salt + 1);
+      if (u + v4 > 1) {
         u = 1 - u;
-        v3 = 1 - v3;
+        v4 = 1 - v4;
       }
-      let ids = cell, w = [1 - u - v3, u, v3];
+      let ids = cell, w = [1 - u - v4, u, v4];
       const blend = (of) => ids.reduce((s, i, k) => add2(s, of(i), w[k]), [0, 0, 0]), home = blend((i) => at[i - offset]);
       const hair = shape(home, n);
       if (!hair) continue;
@@ -11942,12 +11952,12 @@ function* bristles(faces, index, offset, o, ratio, spent) {
       }
       const { flow, long, wide, lift: lift2, curl, tone } = hair, first = out.tones.length;
       const blade = room2 ? [[0, 0, 1], [1, 0.32, 0]] : [[0, 0, 1], [0.5, 0.62, 0.8], [1, 1 - curl, 0]];
-      for (const [f, { points: points2, normals }] of faces.entries()) {
-        const normal = unit(blend((i) => [...normals.subarray(3 * i, 3 * i + 3)])), root = blend(placeOn(points2)), to = f ? out.moved[f - 1] : out;
+      for (const [f, { points: points3, normals }] of faces2.entries()) {
+        const normal = unit(blend((i) => [...normals.subarray(3 * i, 3 * i + 3)])), root = blend(placeOn(points3)), to = f ? out.moved[f - 1] : out;
         const lie = unit(add2(flow, normal, -dot2(flow, normal))), side = cross(lie, normal);
         for (const [t, stand, thin] of blade) for (const s of thin ? [-1, 1] : [0]) {
           const p = add2(add2(add2(root, lie, long * t), normal, 0.1 + lift2 * stand), side, s * wide * Math.sqrt(group) * thin / 2);
-          to.position.push(...p.map((q) => q / 1e3));
+          to.position.push(...p.map((q2) => q2 / 1e3));
           if (!f) {
             out.normal.push(...unit(add2(normal, side, s * 0.5)));
             out.tones.push(tone * (0.84 + 0.3 * t));
@@ -11980,8 +11990,8 @@ function* bristles(faces, index, offset, o, ratio, spent) {
       });
       if (samples2.some((p) => !p)) continue;
       const first = out.tones.length;
-      for (const [f, { points: points2, normals }] of faces.entries()) {
-        const to = f ? out.moved[f - 1] : out, point2 = placeOn(points2);
+      for (const [f, { points: points3, normals }] of faces2.entries()) {
+        const to = f ? out.moved[f - 1] : out, point2 = placeOn(points3);
         const curve = samples2.map(([ids, w]) => ids.reduce((a, id, k) => add2(a, point2(id), w[k]), [0, 0, 0]));
         for (const [k, t] of path.entries()) {
           const [ids, w] = samples2[k];
@@ -11991,7 +12001,7 @@ function* bristles(faces, index, offset, o, ratio, spent) {
           const lift2 = (room2 ? 0.27 : 0.1) + (0.7 + jitter(n, 81)) * (t === 0.5 ? 1.55 : t);
           for (const edge2 of t === 1 ? [0] : [-1, 1]) {
             const p = add2(add2(curve[k], normal, lift2), side, edge2 * (room2 ? 0.8 : 0.225) * (1 - 0.4 * t));
-            to.position.push(...p.map((v3) => v3 / 1e3));
+            to.position.push(...p.map((v4) => v4 / 1e3));
             if (!f) {
               out.normal.push(...unit(add2(normal, side, edge2 * 0.45)));
               out.tones.push(tone * (0.84 + 0.3 * t));
@@ -12020,11 +12030,416 @@ function* bristles(faces, index, offset, o, ratio, spent) {
   return out;
 }
 var mixed = (a, b, t) => a + (b - a) * t;
+
+// src/realism-foundry-3d/follow-pose.js
+import { MathUtils as MathUtils7, Quaternion as Quaternion8, Vector3 as Vector329 } from "three";
+
+// src/realism-foundry-3d/arm.js
+import { MathUtils as MathUtils5, Matrix4 as Matrix49, Quaternion as Quaternion6, Vector3 as Vector327 } from "three";
+var { clamp: clamp13 } = MathUtils5;
+var smooth2 = (x) => {
+  const k = clamp13(x, 0, 1);
+  return k * k * (3 - 2 * k);
+};
+var hingeTurn = { share: 0.8, most: 1.2 };
+function twistOf({ x, y, z, w }, axis) {
+  const angle = 2 * Math.atan2(x * axis.x + y * axis.y + z * axis.z, w);
+  return Math.atan2(Math.sin(angle), Math.cos(angle));
+}
+var elbowBends = new Vector327(-1, 0, 0);
+function hinger(p) {
+  const start = new Vector327(), next = new Vector327(), last = new Vector327(), way = new Vector327(), arm = new Vector327(), place2 = new Vector327(), jointTurn = new Quaternion6();
+  return (upper, lower, end, axis) => {
+    const down2 = p.place(lower, next).sub(p.place(upper, start)).normalize(), bends = p.place(end, last).sub(p.place(lower, start)).normalize(), bent = smooth2(4 * way.copy(down2).cross(bends).length());
+    if (!bent) return;
+    const own = arm.copy(axis).applyQuaternion(p.facing(upper, jointTurn)), reached = p.place(end, last);
+    p.turn(upper, jointTurn.setFromAxisAngle(down2, bent * clamp13(hingeTurn.share * Math.atan2(place2.copy(own).cross(way).dot(down2), own.dot(way)), -hingeTurn.most, hingeTurn.most)));
+    p.aim(lower, p.place(end, start), reached);
+  };
+}
+function armLayer(p, { turns = true } = {}) {
+  const start = new Vector327(), next = new Vector327(), last = new Vector327(), way = new Vector327();
+  const jointTurn = new Quaternion6(), turned = new Quaternion6(), rests = new Quaternion6();
+  const hinge = hinger(p);
+  return function layArm({ names: [upper, lower, end], long }, at, hand2, toward) {
+    if (!hand2) {
+      const from = p.place(upper, start), least2 = 0.36 * long;
+      way.subVectors(at, from);
+      if (way.lengthSq() < least2 * least2) {
+        if (way.lengthSq() < 1e-10) way.set(0, 0, 1);
+        at.copy(from).addScaledVector(way.normalize(), least2);
+      }
+    }
+    p.reach(upper, lower, end, at, toward);
+    if (turns) hinge(upper, lower, end, elbowBends);
+    if (!hand2) return;
+    way.copy(p.place(end, last)).sub(p.place(lower, next)).normalize();
+    rests.copy(p.facing(lower, jointTurn));
+    turned.copy(hand2).multiply(rests.invert());
+    p.turn(lower, jointTurn.setFromAxisAngle(way, 0.5 * twistOf(turned, way)));
+    p.face(end, hand2);
+  };
+}
+var axes = new Matrix49();
+var ahead2 = new Vector327();
+var faces = new Vector327();
+var beside = new Vector327();
+function facingOf(along3, palm, into) {
+  faces.copy(palm).normalize();
+  ahead2.copy(along3).addScaledVector(faces, -along3.dot(faces)).normalize();
+  return into.setFromRotationMatrix(axes.makeBasis(ahead2, faces, beside.crossVectors(ahead2, faces)));
+}
+var curlLeft = { finger: 0.2, thumb: 0.6 };
+function flatFingers({ rest }, side, palm) {
+  const turns = /* @__PURE__ */ new Map(), way = new Vector327(), long = [["Proximal", "Intermediate"], ["Intermediate", "Distal"], ["Distal", ""]], thumb3 = [["Metacarpal", "Proximal"], ["Proximal", "Distal"], ["Distal", ""]];
+  for (const digit of ["Index", "Middle", "Ring", "Little", "Thumb"]) {
+    let before = new Quaternion6();
+    const keeps = digit === "Thumb" ? curlLeft.thumb : curlLeft.finger;
+    for (const [name, next] of digit === "Thumb" ? thumb3 : long) {
+      const from = rest.get(side + digit + name), to = rest.get(side + digit + next);
+      if (!from) continue;
+      const turn3 = before.clone();
+      if (to) turn3.setFromUnitVectors(way.subVectors(to, from).normalize(), ahead2.copy(way).addScaledVector(palm, (keeps - 1) * way.dot(palm)).normalize());
+      turns.set(side + digit + name, before.clone().invert().multiply(turn3));
+      before = turn3;
+    }
+  }
+  return turns;
+}
+
+// src/realism-foundry-3d/own-body.js
+import { MathUtils as MathUtils6, Matrix4 as Matrix410, Quaternion as Quaternion7, Vector3 as Vector328 } from "three";
+import { mergeAttributes } from "three/addons/utils/BufferGeometryUtils.js";
+var { lerp: lerp3, clamp: clamp14 } = MathUtils6;
+var bands = 12;
+var sectors = 20;
+var off = 4e-3;
+var past = 0.05;
+var lies = 0.015;
+var points = 24;
+var tries = 6;
+var middle = 0.2;
+var limb2 = /^(left|right)(Shoulder|UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)|^head$|^neck$|Eye$/;
+var soft = /^Skirt/;
+var leg = /Leg$/;
+var trunk = /^(hips|spine|chest|upperChest)$/;
+function worn2(mesh) {
+  if (mesh.name === "Figure") return mesh.geometry.attributes;
+  const { bones } = mesh.skeleton;
+  const parts = mesh.parent.children.filter((part) => part.isSkinnedMesh && part.skeleton.bones.length === bones.length && part.skeleton.bones.every((bone, i) => bone === bones[i]));
+  if (parts.length === 1) return mesh.geometry.attributes;
+  const collect = (name) => mergeAttributes(parts.map((part) => part.geometry.attributes[name]));
+  return { position: collect("position"), skinIndex: collect("skinIndex"), skinWeight: collect("skinWeight") };
+}
+function ownBody(p, mesh, size, hands) {
+  const { skeleton } = mesh, { position, skinIndex, skinWeight } = worn2(mesh), v4 = () => new Vector328(), names = skeleton.bones.map(({ name }) => name);
+  const kinds = names.map((name) => limb2.test(name) ? /(Shoulder|Arm|Eye)$/.test(name) ? null : hands.find((side) => name.startsWith(side)) : "body");
+  const body = [], all = { left: [], right: [] }, sleeves = { left: [], right: [] };
+  for (let i = 0; i < position.count; i++) {
+    const kind = kinds[skinIndex.getX(i)];
+    if (kind === "body") body.push(i);
+    else if (kind) all[kind].push(i);
+    else {
+      const name = names[skinIndex.getX(i)];
+      if (name === "leftLowerArm") sleeves.left.push(i);
+      if (name === "rightLowerArm") sleeves.right.push(i);
+    }
+  }
+  const made2 = new Float32Array(3 * body.length), folded = new Float32Array(3 * body.length);
+  body.forEach((i, n) => {
+    made2[3 * n] = position.getX(i);
+    made2[3 * n + 1] = position.getY(i);
+    made2[3 * n + 2] = position.getZ(i);
+  });
+  const sample = (mine, count = points) => {
+    const far = new Float32Array(mine.length).fill(Infinity), picked = [];
+    for (let next = 0; picked.length < Math.min(count, mine.length); ) {
+      const i = mine[next], name = names[skinIndex.getX(i)], x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+      picked.push({ name, at: v4().set(x, y, z).sub(p.rest.get(name)), now: v4() });
+      next = 0;
+      for (let n = 0; n < mine.length; n++) {
+        const k = mine[n];
+        far[n] = Math.min(far[n], (position.getX(k) - x) ** 2 + (position.getY(k) - y) ** 2 + (position.getZ(k) - z) ** 2);
+        if (far[n] > far[next]) next = n;
+      }
+    }
+    return picked;
+  };
+  const palms = Object.fromEntries(hands.map((side) => [side, sample(all[side])]));
+  const arms = Object.fromEntries(hands.map((side) => [side, sample(sleeves[side], 48)]));
+  const at = (name) => p.rest.get(name), low = at("leftUpperLeg").y, waist = Math.max(at("spine").y, low + 0.05 * size), isSoft = names.map((name) => soft.test(name)), wears = body.some((i) => isSoft[skinIndex.getX(i)]);
+  const round9 = (name, from, top, bottom, takes) => ({ name, rest: at(name), x: from.x, z: from.z, top, long: top - bottom, takes: names.map((name2) => [takes(name2, -1), takes(name2, 1)]), far: null, sat: null, place: v4(), turn: new Quaternion7(), back: new Quaternion7() });
+  const shapes = [
+    // The cloth between the legs belongs to neither.
+    ...["left", "right"].map((side) => round9(side + "UpperLeg", at(side + "UpperLeg"), low, at(side + "LowerLeg").y, (name, x) => name === side + "UpperLeg" || !leg.test(name) && (side === "left" ? x > 0 : x < 0))),
+    round9("hips", at("spine"), waist, low - 0.06 * size, (name) => !leg.test(name)),
+    round9("spine", at("upperChest"), at("upperChest").y, at("spine").y, (name) => trunk.test(name)),
+    round9("upperChest", at("upperChest"), at("neck").y, at("upperChest").y - 0.06 * size, (name) => trunk.test(name))
+  ];
+  const way = v4(), place2 = v4(), out = v4(), most = v4();
+  function learn(key, from, now) {
+    for (const shape of shapes) {
+      const far = shape[key + "Seen"] = new Float32Array(bands * sectors), wide = shape[key] = new Float32Array(bands * sectors), { takes, back, rest } = shape;
+      for (let n = 0; n < body.length; n++) {
+        const bone = skinIndex.getX(body[n]);
+        if (!takes[bone][made2[3 * n] > 0 ? 1 : 0] || now && isSoft[bone]) continue;
+        place2.fromArray(from, 3 * n);
+        if (now && leg.test(shape.name) && names[bone] !== shape.name) continue;
+        if (now) place2.sub(shape.place).applyQuaternion(back).add(rest);
+        const t = (shape.top - place2.y) / shape.long;
+        if (t < 0 || t > 1) continue;
+        const x = place2.x - shape.x, z = place2.z - shape.z, i = Math.min(bands - 1, Math.floor(t * bands)) * sectors + Math.floor((Math.atan2(x, z) / (2 * Math.PI) + 1) * sectors + 0.5) % sectors;
+        far[i] = Math.max(far[i], x * x + z * z);
+      }
+      for (let band = 0; band < bands; band++) for (let k = 0; k < sectors; k++) {
+        let most2 = 0;
+        for (let b = Math.max(0, band - 1); b <= Math.min(bands - 1, band + 1); b++) for (const by of [sectors - 1, 0, 1]) most2 = Math.max(most2, far[b * sectors + (k + by) % sectors]);
+        const i = band * sectors + k;
+        wide[i] = wears && now && leg.test(shape.name) ? Math.max(Math.sqrt(most2), shape.far[i]) + lies : Math.sqrt(most2);
+      }
+    }
+  }
+  function fold2() {
+    const moves = skeleton.bones.map(({ name }) => p.bones.has(name) ? p.bones.get(name).matrixWorld.clone().multiply(new Matrix410().makeTranslation(p.rest.get(name).clone().negate())) : null);
+    for (let n = 0; n < body.length; n++) {
+      const i = body[n];
+      out.set(0, 0, 0);
+      for (let k = 0; k < 4; k++) {
+        const share2 = skinWeight.getComponent(i, k), move = share2 && moves[skinIndex.getComponent(i, k)];
+        if (move) out.addScaledVector(place2.fromArray(made2, 3 * n).applyMatrix4(move), share2);
+      }
+      out.toArray(folded, 3 * n);
+    }
+  }
+  function locate() {
+    for (const shape of shapes) {
+      const { matrixWorld } = p.bones.get(shape.name);
+      shape.place.setFromMatrixPosition(matrixWorld);
+      shape.back.copy(shape.turn.setFromRotationMatrix(matrixWorld)).invert();
+    }
+  }
+  function inside2({ x: fromX, z: fromZ, top, long, far, sat }, { x, y, z }, seated) {
+    const t = (top - y) / long, over = Math.max(0, -t, t - 1) * long;
+    if (over >= past) return 0;
+    x -= fromX;
+    z -= fromZ;
+    const r = Math.hypot(x, z), at2 = clamp14(t * bands - 0.5, 0, bands - 1), band = Math.min(bands - 2, Math.floor(at2)), k = (Math.atan2(x, z) / (2 * Math.PI) + 1) * sectors, sector = Math.floor(k);
+    const round10 = (of, band2) => lerp3(of[band2 * sectors + sector % sectors], of[band2 * sectors + (sector + 1) % sectors], k - sector), from = (of) => lerp3(round10(of, band), round10(of, band + 1), at2 - band);
+    const edge2 = (sat && seated ? lerp3(from(far), from(sat), seated) : from(far)) * Math.sqrt(1 - (over / past) ** 2) + off;
+    if (edge2 <= r) return 0;
+    const along3 = x * way.x + z * way.z;
+    return -along3 + Math.sqrt(along3 * along3 + edge2 * edge2 - r * r);
+  }
+  learn("far", made2, false);
+  return {
+    seated() {
+      locate();
+      fold2();
+      learn("sat", folded, true);
+    },
+    /** How far a folded thigh's cloth is out from its bone toward `way`, a share `along` of the way to the knee. */
+    thighAt(side, along3, toward) {
+      locate();
+      const shape = shapes[side === "left" ? 0 : 1], { satSeen: seen, sat } = shape;
+      way.copy(toward).applyQuaternion(shape.back);
+      const at2 = clamp14(along3 * bands - 0.5, 0, bands - 1), band = Math.min(bands - 2, Math.floor(at2)), k = Math.round((Math.atan2(way.x, way.z) / (2 * Math.PI) + 1) * sectors);
+      const most2 = (band2) => Math.max(...[-1, 0, 1].map((by) => seen[band2 * sectors + (k + by) % sectors]));
+      const from = (band2) => {
+        for (let by = 0; by < bands; by++) for (const near2 of [band2 + by, band2 - by]) if (near2 >= 0 && near2 < bands && most2(near2)) return Math.sqrt(most2(near2));
+        return sat[band2 * sectors + k % sectors];
+      };
+      return lerp3(from(band), from(band + 1), at2 - band) + (wears ? lies : 0);
+    },
+    /** How the hand or forearm on that side has to move to be out of the body, into `by`. Whether it has to at all. */
+    wayOut(side, by, seated, forearm = false) {
+      const tips2 = forearm ? arms : palms;
+      const aside = side === "left" ? 1 : -1;
+      locate();
+      for (const { name, at: at2, now } of tips2[side]) now.copy(at2).applyMatrix4(p.bones.get(name).matrixWorld);
+      by.set(0, 0, 0);
+      for (let n = 0; n < tries; n++) {
+        let furthest = 1e-5;
+        for (const shape of shapes) {
+          way.set(0, 0, 0);
+          for (const { now } of tips2[side]) way.add(place2.copy(now).add(by).sub(shape.place).applyQuaternion(shape.back));
+          way.divideScalar(tips2[side].length).add(shape.rest);
+          way.set(way.x - shape.x, 0, way.z - shape.z);
+          way.x += aside * Math.max(0, middle * size - way.length());
+          way.normalize();
+          for (const { now } of tips2[side]) {
+            const far = inside2(shape, place2.copy(now).add(by).sub(shape.place).applyQuaternion(shape.back).add(shape.rest), seated);
+            if (far > furthest) {
+              furthest = far;
+              most.copy(way).applyQuaternion(shape.turn).multiplyScalar(far);
+            }
+          }
+        }
+        if (furthest === 1e-5) break;
+        by.add(most);
+      }
+      return by.lengthSq() > 0;
+    }
+  };
+}
+
+// src/realism-foundry-3d/follow-pose.js
+var sides = ["left", "right"];
+var fingers2 = ["Index", "Middle", "Ring", "Little"];
+var { clamp: clamp15, lerp: lerp4, smoothstep: smoothstep5 } = MathUtils7;
+var v3 = (x = 0, y = 0, z = 0) => new Vector329(x, y, z);
+var q = () => new Quaternion8();
+var X = v3(1, 0, 0);
+var Y = v3(0, 1, 0);
+var down = v3(0, -1, 0);
+var trunkShares = { spine: 0.5, chest: 0.3, upperChest: 0.2 };
+var neckShare = 0.4;
+var pelvis = { share: 0.6, whole: 1.3 };
+var rising2 = { from: 0.6, to: 0.93 };
+var sinks = 0.07;
+var made = 0.3;
+var thumb2 = 0.5;
+var tips = 0.6;
+var astray = 0.05;
+var lap = { near: 0.17, far: 0.3, low: 0.6, high: 1.1, inward: 0.3, thick: 0.024, aside: 0.035 };
+var foot = () => ({ at: v3(), turn: q(), knee: v3(0, 0, 1), free: 0 });
+var hand = () => ({ at: v3(), turn: q(), elbow: v3(0, 0, -1), curls: null, free: 1 });
+var newTargets = () => ({ hips: { at: v3(), turn: q(), follow: 0 }, trunk: q(), head: q(), feet: { left: foot(), right: foot() }, hands: { left: hand(), right: hand() } });
+function followPose(root, { stands: stands2 } = {}) {
+  const skin = figurePart(root, "Skin"), bones = skin?.skeleton?.bones;
+  if (!skin?.isSkinnedMesh || bones?.[0]?.name !== "hips") throw TypeError('followPose needs a person made with skeleton: "humanoid" and stand: "flat"');
+  const moved = bones.filter(({ name }) => !/^Skirt|Eye$/.test(name)), p = neutral(moved), hips = p.bones.get("hips"), layArm = armLayer(p, { turns: false }), hinge = hinger(p);
+  const between = p.rest.get("leftUpperLeg").clone().add(p.rest.get("rightUpperLeg")).multiplyScalar(0.5), own = { hips: between.y, ankles: p.rest.get("leftFoot").y };
+  stands2 ??= own;
+  if (!(stands2.hips > stands2.ankles) || !(stands2.ankles >= 0) || !Number.isFinite(stands2.hips)) throw RangeError("Expected the heights of standing hips above those of the ankles");
+  const size = p.rest.get("head").y / 1.6, started = { hips: bones[0].position.clone(), turns: moved.map((bone) => bone.quaternion.clone()) };
+  between.sub(p.rest.get("hips"));
+  const taller = own.hips - stands2.hips, thicker = own.ankles - stands2.ankles;
+  const legs = sides.map((side) => {
+    const names = ["UpperLeg", "LowerLeg", "Foot"].map((name) => side + name), [hip, knee, ankle] = names.map((name) => p.rest.get(name));
+    return { side, names, long: hip.distanceTo(knee) + knee.distanceTo(ankle), joint: hip.clone().sub(p.rest.get("hips")), goal: v3() };
+  });
+  const arms = sides.map((side) => {
+    const { along: along3, across: across2, palm } = handFrame(p, side), flat = flatFingers(p, side, palm), names = ["UpperArm", "LowerArm", "Hand"].map((name) => side + name), [shoulder2, elbow, wrist2] = names.map((name) => p.rest.get(name));
+    return { side, names, across: across2, out: side === "left" ? 1 : -1, long: shoulder2.distanceTo(elbow) + elbow.distanceTo(wrist2), hangs: q().setFromUnitVectors(along3, down), flat, turned: facingOf(along3, palm, q()).invert() };
+  });
+  const body = ownBody(p, root.getObjectByName("Figure") ?? skin, size, sides), sitting = q().setFromAxisAngle(X, -Math.PI / 2);
+  for (const { names: [upper, lower] } of legs) {
+    p.bones.get(upper).quaternion.copy(sitting);
+    p.bones.get(lower).quaternion.copy(sitting).invert();
+  }
+  hips.updateMatrixWorld(true);
+  body.seated();
+  const facingHips = q(), on = q(), ahead3 = v3(), aside = v3(), axis = v3(), palms = v3(), from = v3(), to = v3(), wrist = v3(), pole = v3(), shift = v3(), share2 = q(), none = q(), turn3 = q();
+  function poseTrunk({ hips: { at, turn: wanted, follow }, trunk: trunk2, head, feet }) {
+    for (const bone of p.bones.values()) bone.quaternion.identity();
+    const facing = facingHips.copy(wanted);
+    if (follow) {
+      share2.copy(facing).invert();
+      const tilt = Math.acos(clamp15(from.copy(Y).applyQuaternion(trunk2).applyQuaternion(share2).y, -1, 1));
+      facing.multiply(share2.copy(none).slerp(turn3.setFromUnitVectors(Y, from), follow * lerp4(pelvis.share, 1, smoothstep5(tilt, 0, pelvis.whole))));
+    }
+    const high = smoothstep5(at.y / stands2.hips, rising2.from, rising2.to);
+    hips.quaternion.copy(facing);
+    hips.position.copy(at).sub(from.copy(between).applyQuaternion(facing));
+    hips.position.y += taller * high;
+    let sink = 0;
+    for (const { side, joint, long, goal } of legs) {
+      goal.copy(feet[side].at).add(from.set(0, thicker, 0).applyQuaternion(feet[side].turn));
+      from.copy(joint).applyQuaternion(facing).add(hips.position);
+      if (feet[side].free) goal.sub(from).multiplyScalar(lerp4(1, long / (stands2.hips - stands2.ankles), feet[side].free)).add(from);
+      if (!high) continue;
+      const reach3 = 0.999 * long, flat = Math.hypot(from.x - goal.x, from.z - goal.z);
+      sink = Math.max(sink, from.y - goal.y - Math.sqrt(Math.max(0, reach3 * reach3 - flat * flat)));
+    }
+    hips.position.y -= Math.min(sink, sinks * size * 1.75) * high;
+    hips.updateMatrixWorld(true);
+    share2.copy(facing).invert().multiply(trunk2);
+    for (const [name, by] of Object.entries(trunkShares)) p.bones.get(name).quaternion.slerp(share2, by);
+    share2.copy(trunk2).invert().multiply(head);
+    p.bones.get("neck").quaternion.slerp(share2, neckShare);
+    p.bones.get("head").quaternion.slerp(share2, 1 - neckShare);
+    hips.updateMatrixWorld(true);
+  }
+  function curl({ side, across: across2, out }, curls) {
+    const bend2 = (name, by) => p.bones.get(side + name)?.quaternion.setFromAxisAngle(across2, -out * by);
+    fingers2.forEach((name, i) => {
+      const [near2, far] = curls[i];
+      bend2(name + "Proximal", near2 - made);
+      bend2(name + "Intermediate", far - made);
+      bend2(name + "Distal", tips * (far - made));
+    });
+    bend2("ThumbMetacarpal", thumb2 * curls[4][0]);
+    bend2("ThumbProximal", thumb2 * curls[4][1]);
+  }
+  function overLap(a, at, raised2) {
+    const up2 = smoothstep5(raised2, lap.low, lap.high);
+    if (!up2) return 0;
+    p.place(a.side + "UpperLeg", from);
+    p.place(a.side + "LowerLeg", axis).sub(from);
+    const long = axis.length();
+    axis.divideScalar(long);
+    const along3 = shift.subVectors(at, from).dot(axis);
+    shift.addScaledVector(axis, -along3);
+    const share3 = along3 / long, over = up2 * (1 - smoothstep5(shift.length(), lap.near * size, lap.far * size)) * smoothstep5(share3, 0.1, 0.35) * (1 - smoothstep5(share3, 0.8, 0.95));
+    if (!over) return 0;
+    const top = ahead3.copy(Y).applyQuaternion(facingHips);
+    top.addScaledVector(axis, -top.dot(axis)).normalize();
+    const side = aside.crossVectors(top, axis), off2 = clamp15(shift.dot(side), -lap.aside * size, lap.aside * size);
+    const high = body.thighAt(a.side, clamp15(share3 + 0.08 * size / long, 0, 1), top) + lap.thick * size;
+    facingOf(shift.copy(axis).addScaledVector(side, -a.out * lap.inward).normalize(), palms.copy(top).negate(), on).multiply(a.turned);
+    to.copy(from).addScaledVector(axis, along3).addScaledVector(top, high).addScaledVector(side, off2);
+    return over;
+  }
+  function poseArm(a, { at, turn: facing, elbow, curls, free }, folded, raised2) {
+    if (curls) curl(a, curls);
+    turn3.copy(facing).multiply(a.hangs);
+    wrist.copy(at);
+    pole.copy(elbow);
+    const lies2 = free ? free * overLap(a, at, raised2) : 0;
+    if (lies2) {
+      turn3.slerp(on, lies2);
+      wrist.lerp(to, lies2);
+      for (const [name, flat] of a.flat) p.bones.get(name).quaternion.slerp(flat, lies2);
+    }
+    layArm(a, wrist, turn3, pole);
+    if (!free) return;
+    if (body.wayOut(a.side, shift, folded)) layArm(a, wrist.add(shift.clampLength(0, astray * size).multiplyScalar(free * (1 - lies2))), turn3, pole);
+    if (body.wayOut(a.side, shift, folded, true)) layArm(a, wrist, turn3, pole.addScaledVector(to.set(a.out, 0, 0).applyQuaternion(facingHips), Math.min(shift.length(), astray * size) * free));
+  }
+  return {
+    root,
+    poser: p,
+    /** How far the person's ankles are above its soles, over the host's. */
+    thicker,
+    pose(targets) {
+      poseTrunk(targets);
+      const raised2 = {};
+      for (const { side, names, goal } of legs) {
+        const { turn: facing, knee } = targets.feet[side], [upper, lower, end] = names;
+        p.reach(upper, lower, end, goal, knee);
+        hinge(upper, lower, end, X);
+        p.face(end, facing);
+        p.place(lower, from).sub(p.place(upper, to)).normalize();
+        raised2[side] = Math.acos(clamp15(from.dot(to.copy(down).applyQuaternion(facingHips)), -1, 1));
+      }
+      for (const a of arms) poseArm(a, targets.hands[a.side], clamp15((raised2.left + raised2.right) / Math.PI, 0, 1), raised2[a.side]);
+      for (const bone of moved) bone.quaternion.copy(p.bones.get(bone.name).quaternion);
+      bones[0].position.copy(hips.position);
+    },
+    /** As they were made. */
+    reset() {
+      moved.forEach((bone, i) => bone.quaternion.copy(started.turns[i]));
+      bones[0].position.copy(started.hips);
+    }
+  };
+}
 export {
   child,
   childSteps,
+  followPose,
   human,
   humanFace,
   humanSteps,
+  newTargets,
   skirtHanger
 };

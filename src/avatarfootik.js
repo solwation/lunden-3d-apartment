@@ -16,34 +16,17 @@ export function footWorld(out, px, pz, f, sc) {
   out[0] = f[0] + sc * (px * c + pz * s); out[1] = f[1] + sc * (-px * s + pz * c); return out;
 }
 
-/** Pure helper: the ground slope (rad, toe up) from the ground heights under the heel, the ankle and the toe, `len` m heel to toe (the ankle `share` of
- * the way). 0 across a step edge: a stair's rise over a sole is steeper than any ramp, and its heights do not lie on one line (the ankle is
- * not between the heel's and the toe's by the sole's proportion), so only a ramp's straight ground tilts the foot. */
-export function slopePitch(heel, ankle, toe, len, share = K.heel / (K.heel + K.toe)) {
-  if (!Number.isFinite(heel) || !Number.isFinite(toe)) return 0;
-  const d = toe - heel;
-  if (Math.abs(d) > K.edgeSlope * len) return 0;
-  if (Number.isFinite(ankle) && Math.abs(ankle - (heel + d * share)) > K.lineTol + K.lineShare * Math.abs(d)) return 0;
-  return clamp(Math.atan2(d, len), -K.maxPitch, K.maxPitch);
-}
-
-// #3428: solve the terrain contribution separately from ankle height and
-// swing lift, both already in the gait. Sample each sole at its own floor
-// reference so the ground query cannot jump up a floor under a stair.
-const sole = { ankle: 0, heel: K.heel, toe: K.toe, maxRise: K.maxRise, maxDrop: K.maxDrop,
-  maxSlope: K.edgeSlope, flatness: K.lineTol };
+// #3428/#3519: Foundry says how high the ground is under a whole sole and how it slopes. At a stair edge the foot stays on the ankle's tread
+// even when the toe overhangs the next one: the gait has chosen where it goes. Ankle height and swing lift are already in the gait. Each sole
+// is sampled at its own floor reference, so the ground query cannot jump up a floor under a stair.
+const sole = { ankle: 0, heel: K.heel, toe: K.toe, maxRise: K.maxRise, maxDrop: K.maxDrop, maxSlope: K.edgeSlope, flatness: K.lineTol };
 function support(w, yaw, root, scale, ground, ankleGround) {
   const ref = ankleGround + K.edgeTol;
   const [foot] = solveFeet({
-    feet: [{ ankle: [w[0], 0, w[1]], heading: yaw }], root, scale, options: sole,
+    feet: [{ ankle: [w[0], 0, w[1]], heading: yaw }], root, scale, edge: 'ankle', options: sole,
     ground: (x, z) => ground(x, z, ref),
   }).feet;
-  // At a stair edge a toe can overhang the next tread. Keep the ankle's
-  // tread here, even when a majority of samples lands across the edge.
-  const height = root + foot.offset[1];
-  const rise = Math.tan(foot.pitch) * (K.heel + K.toe) * scale;
-  if (!foot.supported || Math.abs(height - ankleGround) > K.lineTol + K.lineShare * Math.abs(rise)) return null;
-  return { height, pitch: clamp(foot.pitch, -K.maxPitch, K.maxPitch) };
+  return foot.supported ? { height: root + foot.offset[1], pitch: clamp(foot.pitch, -K.maxPitch, K.maxPitch) } : null;
 }
 
 /**

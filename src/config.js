@@ -11406,7 +11406,7 @@ export const AVATAR_FOOT_IK = {
   ease: 10, // 1/s: how fast the adaption fades in / out when the pose starts / ends
   heel: 0.084, toe: 0.194, // m the sole's heel / toe from the ankle: where the ground's slope is read (the shoe, AVATAR_GAIT.shoe)
   edgeSlope: 0.6, // a rise over the sole steeper than this (tan) is a step edge under the toe or heel: the foot stays level
-  lineTol: 0.01, lineShare: 0.1, // m + share of the heel-toe rise: how far the ankle's ground may lie off the heel-toe line (a ramp is straight; a stair edge is not)
+  lineTol: 0.01, lineShare: 0.1, // m + share of the heel-toe rise: the largest bump that still counts as a straight slope; `lineShare` is what the Unreal rig adds to it (a ramp is straight; a stair edge is not)
   edgeTol: 0.05, // m over the foot's ground the heel / toe ground is looked up from (so a riser ahead is not read as a slope)
   maxPitch: 0.45, // rad: the steepest sole tilt
   hipFollow: 0.5, // the share of the feet's mean height offset the hips follow (the reach clamp lowers them further)
