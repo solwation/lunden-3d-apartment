@@ -16,6 +16,10 @@ kapacitet. Ta ett ärende först när dess agent börjar arbeta. Kontrollera öv
 öppna ärenden var för sig enligt [projektets ägarregel](../../.orchestra/project.md#claim-only-work-starting-now).
 För färdiga överlämningar, följ [projektets integrationskö](../../.orchestra/project.md#integration-handoffs).
 
+När varken originalet eller det publika projektet har något startbart ärende får
+orkestern alltid hjälpa till med ärenden i Realism Foundry 3D utan att fråga igen.
+Följ [projektets regel för Foundry](../../.orchestra/project.md#helping-foundry).
+
 Svara på svenska. Projektpolicyn anger båda köerna, behörigheter, ansvar och tidsgränser.
 Ändringsönskemål i chatten följer även [chattintaget](../../.orchestra/shared/ORCHESTRA.md#turn-chat-requests-into-work):
 skapa/återanvänd ärenden. När agenten skapar/lägger till ett arbetsärende och ingen

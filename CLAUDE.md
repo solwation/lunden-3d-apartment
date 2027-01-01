@@ -90,6 +90,9 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   Public issues normally all have low priority and are selected oldest first; an explicit later exception
   changes only their internal public ordering. Already active work may finish; apply this ordering at
   the next selection without interrupting it.
+- **Help Foundry when both Lunden queues have no startable work (user, 2027-01-01).**
+  The orchestra may always help with issues in `solwation/realism-foundry-3d` then, without
+  asking again. Follow [Helping Foundry](.orchestra/project.md#helping-foundry) and respect explicit scope.
 - **Material-library scope (user, 2026-10-14):** #991 covers furniture upholstery/visible furnishing textiles,
   rugs and curtains; hanging towels are also approved. Do not add material editing for garments, wardrobe/cupboard/drawer
   contents, stored textiles/towels or cleaning cloths. #1028/#1030/#1031/#1032/#1033 are cancelled, not prerequisites.

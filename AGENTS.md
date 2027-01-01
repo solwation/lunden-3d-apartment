@@ -16,6 +16,10 @@ original priorities order original work normally, while public low-priority work
 oldest first. Already active work may finish. See [CLAUDE.md](CLAUDE.md) and
 [the local orchestra policy](.orchestra/project.md) for correction and selection rules.
 
+When neither Lunden repository has a startable issue, the orchestra always has
+permission to help with [Realism Foundry 3D issues](https://github.com/solwation/realism-foundry-3d/issues)
+without asking again. Follow the [Foundry queue rule](.orchestra/project.md#helping-foundry).
+
 ## Shared orchestra and issue workflow
 
 For issue labels/state, follow [.orchestra/shared/ISSUE-WORKFLOW.md](.orchestra/shared/ISSUE-WORKFLOW.md),

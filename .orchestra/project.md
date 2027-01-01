@@ -121,6 +121,22 @@ Issueflow guide, including recognized aliases; canonical labels are used for new
 a complete global check. Record skipped older/higher and outside-scope work. A request
 to create an issue during a session does not permanently exclude implementation.
 
+### Helping Foundry
+
+When a complete check of both Lunden queues finds no issue this orchestra can start,
+it has standing permission to help with [Realism Foundry 3D issues](https://github.com/solwation/realism-foundry-3d/issues)
+without asking again (user, 2027-01-01). Blocked issues and work owned by others
+can remain open. A failed queue check does not establish that work is unavailable.
+Respect explicit scope, deferral and stop requests.
+
+When taking Foundry work, follow
+[Foundry’s project policy](https://github.com/solwation/realism-foundry-3d/blob/main/.orchestra/project.md)
+for selection, claims, coordination, verification and delivery in its own checkout.
+Count this work against the same capacity and one-issue-per-agent limit.
+Keep polling both Lunden queues. An active Foundry task may finish. At each new
+selection, give startable work in the original project first priority, then the
+public project, then Foundry.
+
 ### Claim only work starting now
 
 Across both repositories, each agent may hold at most one active work issue and only
@@ -620,7 +636,8 @@ and after each Unreal delivery, run the
 7. If eligible issues exist or were created, continue at 1.
 8. Before idle or final exit, check [Unreal release cadence](#unreal-release-cadence).
    An actionable release resumes the loop under the same ownership and capacity rules.
-   Otherwise run the 60-minute idle watch with 300-second queue polls, report intake
+   Otherwise the orchestra may [help Foundry](#helping-foundry) if both Lunden queues still lack startable work.
+   If no work starts, run the 60-minute idle watch with 300-second queue polls, report intake
    and the release check above. New work resumes the loop.
 
 ## Shared version and maintenance
