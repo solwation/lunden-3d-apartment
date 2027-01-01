@@ -85,9 +85,10 @@ async function capture(page, shot, view, out) {
       facadeState = {wallLight: Object.fromEntries(masks.map(m => [m.name, m.material.opacity])),
         husLEmission: scene.getObjectByName('neighborLitGlass').material.emissiveIntensity, schedule};
     }
+    const {settlePatioStrings, settlePatioParasol} = await import('/tools/unreal-engine/capture-patio.mjs');
+    const parasol = settlePatioParasol(patio, day);
     renderer.shadowMap.needsUpdate = true;
     frame(1 / 60);
-    const {settlePatioStrings} = await import('/tools/unreal-engine/capture-patio.mjs');
     settlePatioStrings(patio, shot.lamps, day.daylight);
     // On the first dusk frame the automatic small lamps can enter the pool *after* lights.update.
     // Settle the slots at the final pose before rendering their measured contribution.
@@ -103,7 +104,7 @@ async function capture(page, shot, view, out) {
       day: [day.year, day.month, day.date, day.hour, day.paused], daylight: day.daylight, overcast: day.overcast, weather: weather.force,
       sky: {procedural: day.uniforms.uSkyCl.value.toArray(), deck: Object.values(day.uniforms.cloudShadowA.value),
         zenith: day.uniforms.uZenith.value.toArray(), horizon: day.uniforms.uHorizon.value.toArray()},
-      patioGlow: patio.strings?.glow ?? null,
+      patioGlow: patio.strings?.glow ?? null, parasol,
       pool: lights.slots.filter(slot => slot.lamp).map(({lamp, f}) => ({position: lamp.pos.toArray(), level: lamp.level, share: f})),
       dark: lights.dark ?? null, smallLampsOn: lights.floorLamps.filter((f) => f.room.on).map((f) => f.name), forced: lights.forced,
       moon: {illum: day.moon.illum, elong: day.moon.elong, dir: day.moonDir.toArray()}, sun: day.sunDir.toArray()};

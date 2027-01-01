@@ -5260,7 +5260,13 @@ collection after UpdateSky, then uses the production first-arrival snap with zer
 Controller fields and actual component pose are logged and recorded; this is a snapshot, not simulated game Tick.
 The private controller fields are not instance-editable, so restoration is an owned unsaved-map discard in `finally`
 and the next package reload, not a promise to restore live UObjects. The cleanup refuses to discard another current
-editor world. [#2543 source checks and pending winter/summer/return-winter native plan](../verification/2543/README.md).
+editor world. See [#2543 source checks](../verification/2543/README.md) and
+[the winter/summer/winter native readings](../verification/2544/rendered-3/images/capture.json).
+
+Both web comparison tools call `settlePatioParasol` after the frozen weather steps and before refreshing shadows.
+It runs the same first-arrival logic in `updateParasols`, rejects a manual override and records the opening before
+and after the snap. Otherwise a single frame could carry almost the entire previous pose into the next reference.
+See [#2766, clear June and December in the living room](../verification/3096/parasol-2766/README.md).
 
 Results: [docs/verification/2283/](../verification/2283/README.md), [docs/verification/2307/](../verification/2307/README.md), [docs/verification/2313/](../verification/2313/README.md).
 
@@ -9883,8 +9889,8 @@ What is exported:
   fade that drives the point lights. Both pools read raw daylight at the fence string’s exported on/off thresholds.
   The weather collection exposes the sky’s raw `Daylight`, decimal `Hour`, and the external `PowerAvailable` factor
   (1 at startup). A power change scales both point lights and bulb glow while preserving the dusk state.
-  Other automatic lamps use cloud-adjusted daylight. The static canopy represents the export date. Reacting to later
-  changes of sun, season or manual folding in the Windows game requires runtime interaction.
+  Other automatic lamps use cloud-adjusted daylight. The exported canopy pose is the initial transform.
+  At runtime the driver calls `UpdatePatioParasol` each tick to follow the sky and season (#2403).
 - **Source floor/ceiling display pools (#2322).** `furnishing.displayPools` records every configured surface from
   the actual L1007 `Lights.shadePools`, independently of the four PointLight pool slots. `export-display-pools.js`
   reads full-on vertex colours and real quad UVs/world positions through `ShadePools.commit`, then restores every
@@ -9915,8 +9921,8 @@ What is exported:
   target, later animation is 2.5/s manually or 0.5/s automatically. Run
   `node tools/unreal-engine/tests/parasol-export.mjs [EXPORT_DIR]` for actual web boundary/animation checks and,
   with an export, canopy ID/parent, local pose, original cone positions and UV0 checks. Partial exports without the
-  patio omit these rows. **Still pending in #2403:** importer tag, Blueprint integration under the Lighting locks,
-  PIE and actual matching dusk/overcast images. Source/export checks do not establish native runtime acceptance.
+  patio omit these rows. [#2403 native checks](../verification/2403/linux-native/README.md) cover the imported
+  canopy, Blueprint, PIE thresholds and transitions, and rendered dusk and overcast pairs.
 - **Fruit bowl and basketball (#2310).** `main.js` builds them next to the world, so `export-scene.js` constructs the
   same classes with main.js's arguments (`new FruitBowl(scene, camera)` from `src/fruit.js`; `new Basketball(scene,
   camera, { world })` from `src/basket.js`, without the bullet marks and the outdoor hoop, which only matter in play)
