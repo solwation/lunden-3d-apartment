@@ -6212,7 +6212,7 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   white strands in the hair, beard and brows (more at the temples), which follow their own slider "Grått hår" (#3469:
   `grey`, the tens of the brows' `v` tag, moved into `k` or `a` when a code gets too long, as `compactLookExt`), and the face's folds (`avatarsculpt.js`
   `scAge`; forms from `shape.ageLook.forms`): they darken their grooves (`ageColor`), bend the normal (forward
-  differences in bind metres, faded by the pixel footprint and to the face's sides, in `LundenAvatarFlyawayNormal`) and
+  differences in bind metres, faded by the pixel footprint and to the face's sides, in `LundenAvatarFoldNormal`) and
   take ambient light from their hollows as `AmbientOcclusion` (`scCav`, `LundenAvatarCavity`); the smile deepens them.
   #2348: the bump also carries #2044's other forms (`avatarsculpt.js` `scHeight`): the cheekbone forms (faded by
   `fade.form`), the nasolabial fold, philtrum, mouth corners and the lip border's roll (`fade.fine`), with or without age
@@ -6298,7 +6298,7 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   (from 2 cm, full at 6 cm) a strand is pulled towards the skull ellipsoid (`PVP_RIFLE_HEAD.skull`) by up to a fifth, never
   closer than `AVATAR_HAT.hairGap` over the skin. The tuck acts only where the hair length moves nothing, so one morph
   serves every length (`avatar-parts.mjs` checks both ends). `ShapeLook` sets it to 1 with any hat the web draws (1..4,
-  `shape.forms.hat`). The flyaways and the sway already close under a hat (`WindHat`).
+  `shape.forms.hat`). The sway already closes under a hat (`WindHat`).
 - **The skirt on the lap (#2348).** `src/avatarskirt.js` `skirtGLSL` drapes the skirt and dress before skinning: with a
   thigh's forward swing the cloth narrows to its drape target (the vertex's `faceAnchor`), a fully flexed thigh shortens
   the front, and with both thighs flexed and apart the back's lower rows stay behind. That is linear in the drape amount,
@@ -6514,28 +6514,12 @@ changed pieces), `--material-only` (`M_LundenLook`), `--choices-only` (component
 sway's drive as on the web, so a 3 FPS shared GPU reads 0 mm; web side: `avatar-held.html?key=sway-turn`),
 `tests/test_peer_skirt.py` (web side: `key=skirt-turn`).
 
-## Avatars: flyaway hairs (#2348)
+## Avatars: flyaway hairs (#2348, removed in #3499)
 
-`src/avatarflyaway.js` (#2040): a few dozen loose strands per hairstyle, beard and moustache, rooted in the hair and
-leaving it along its flow. The web builds each strand as a ribbon whose two sides share the centre line and opens it
-towards the camera in its vertex shader. Unreal's mesh build drops zero-area triangles, so `avatar-parts.mjs` stands each
-side `avatar-life.json` `flyaway.bake` (0.05 mm) off the centre line along the bind frame's x axis (y where the strand
-runs along x) and packs the web's `faceAnchor` into the hair's free colour channels: `UV1.y` = 8 · (kind + 4 · axis) +
-side · (1 + width jitter), `UV2.x` = t + 2 · strand. `NORMAL` keeps the web's strand tangent. `M_LundenLook`'s WPO node
-puts the sides back on the centre line (`UV3` / `UV0.y`), lets the tips follow the hair's spring and the wind (`SwayHair`
-plus the wind's target, outwards only, as `flyBind`) and opens the ribbon towards the camera to the strand's real
-half-width (`flyaway.width`); head strands close under a hat (`WindHead.z`), every strand beyond `flyaway.fade`, and the
-`FlyOn` parameter (default 1) closes them all. A Normal node lights a strand like the hair it leaves (`flyProject`'s
-`vNormal`). `FLY_SIGN` in `python/avatar_life.py` is the side that makes the triangles face the camera.
-
-Deviations: no least drawn width (the web widens a sub-pixel strand to ~1 px and fades it by alpha-to-coverage; here a
-strand keeps its real width, so it shows up close and thins out with distance), and no backlit rim (the web's fake
-rim light on hair and beard edges; Unreal's sun lights them, #2952). Under the Spider-Man suit
-(`M_LundenPeerSuit`) the strands collapse with the rest of the hair.
-
-After a change: `avatar-life.mjs`, `avatar-parts.mjs --out …` and `build_avatar_looks.py --pieces-only` (pieces
-`_011` … `_013`, `_091` … `_093`, `_095`), `--material-only`. Test: `tests/test_peer_flyaway.py` (web side:
-`avatar-held.html?key=fly-on` / `fly-off`).
+The web's loose strands (`src/avatarflyaway.js`, #2040) root in the body mesh's hair and beard. Since #3482 the grown hairstyles
+and beards replace those, and the knitted cap's hair has no strands (`AVATAR_FLYAWAY.styles[3]` is null), so no figure in Unreal
+showed any. The part of `M_LundenLook` that opened them and `test_peer_flyaway.py` are gone; `avatar-parts.mjs` stops if a piece
+ever carries a strand again.
 
 ## Avatars: a flinch when hit and the knocked-out collapse (#2348)
 
