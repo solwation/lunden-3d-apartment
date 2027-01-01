@@ -73,6 +73,7 @@ Start-Sleep 120
     New-Item -ItemType File "$engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" | Out-Null
     Add-Content -LiteralPath "$fixture\common.ps1" -Value @'
 function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
+    if ($env:LUNDEN_TEST_EDITOR -eq 'python-flags') { Write-Host $ArgLine; return 0 }
     if ($env:LUNDEN_TEST_EDITOR -eq 'must-not-run') { throw 'the editor was started despite too little free space' }
     # #2794: a step whose log reports a full disk after saving an asset
     if ($ArgLine -match '-abslog=(?:"([^"]+)"|(\S+))') { $logPath = if ($Matches[1]) { $Matches[1] } else { $Matches[2] } }
@@ -265,6 +266,25 @@ function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
     }
     Remove-Item -LiteralPath (Join-Path $temp '.git') -Recurse -Force
     Write-Host 'PASS: tracked package is writable during the build and restored on success or failure.'
+
+    # #2379: run the same import command in each project's locked engine.
+    $env:LUNDEN_TEST_EDITOR = 'python-flags'
+    foreach ($minor in 8, 9) {
+        $patch = if ($minor -eq 8) { 4 } else { 0 }
+        Set-Content "$project\ENGINE_VERSION" "5.$minor.$patch"
+        @{ EngineAssociation="5.$minor" } | ConvertTo-Json | Set-Content "$project\Lunden.uproject"
+        @{ MajorVersion=5; MinorVersion=$minor; PatchVersion=$patch; Changelist=1; BranchName='fixture' } |
+            ConvertTo-Json | Set-Content "$engine\Engine\Build\Build.version"
+        $text = & $runner -NoProfile -NonInteractive -File "$fixture\run-python.ps1" $dummy -Summary -EngineDir $engine 2>&1 | Out-String
+        $flags = $text -split '\s+'
+        if ($LASTEXITCODE -ne 0 -or $flags -notcontains '-run=pythonscript' -or
+            ($flags -contains '-nullrhi') -ne ($minor -eq 8) -or
+            ($flags -contains '-AllowCommandletRendering') -ne ($minor -eq 9) -or
+            ($flags -contains '-RenderOffScreen') -ne ($minor -eq 9)) {
+            throw "Unexpected Python command for 5.$minor (exit $LASTEXITCODE): $text"
+        }
+    }
+    Write-Host 'PASS: Python uses NullRHI on 5.8 and offscreen rendering on 5.9.'
 } finally {
     $env:LUNDEN_TEST_EDITOR = $previous
     $env:LUNDEN_MIN_FREE_GB = $previousMin

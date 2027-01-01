@@ -594,7 +594,7 @@ as described under [lighting](#lighting-sky-and-weather-2283). Packaging setting
 
 ## Requirements
 
-Engine: **Unreal Engine 5.8.x**, locked to **5.8.4** (latest stable hotfix 2026-10-20; 5.9 is only a preview),
+Engine: **Unreal Engine 5.8.x**, locked to **5.8.4**,
 installed with the Epic Games Launcher. A source build of the engine is not needed for a client game (a dedicated
 server would need one; not planned).
 
@@ -641,8 +641,11 @@ missing are listed for information; Unreal-specific VS components are never chec
 - `unreal/Lunden/ENGINE_VERSION` holds the exact hotfix (`5.8.4`). `check-environment.ps1` (and every script that runs the
   engine) reads `Engine\Build\Build.version` and fails with exit code 3 on any other version:
   `ERROR: Wrong engine version: found 5.8.3 …, the project is locked to 5.8.4`.
-- Upgrading (a new 5.8 hotfix, or 5.9 once it is stable) is a deliberate change in its own issue: update
+- Upgrading to a new hotfix or minor release requires its own issue. Update
   `ENGINE_VERSION` (and `EngineAssociation` for a minor version), rebuild, re-run the tests.
+  [UE 5.9 is available](https://www.unrealengine.com/news/unreal-engine-5-9-is-now-available?lang=en).
+  For [#2379](https://github.com/solwation/lunden-3d-apartment/issues/2379), change both values in a separate
+  Windows checkout first. Keep 5.8.4 on main until the Windows tests, packaging and signed test-channel upgrade pass.
 
 ## No windows on the user's desktop (user, 2026-11-21)
 
@@ -720,7 +723,7 @@ default path. Logs go to `unreal/Lunden/Saved/Logs/<script>-<time>.log` and test
 |---|---|---|
 | `check-environment.ps1` | nothing; reports project, engine, VS/MSVC, SDK, .NET | exit 0 and `OK: …` |
 | `build-editor.ps1` | reports the content-only project status | exit 0 |
-| `run-python.ps1` | `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<file> <args>" -unattended -nullrhi …` | exit 0 **and** no `LogPython: Error`/traceback in the log |
+| `run-python.ps1` | `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<file> <args>" -unattended …` | exit 0 **and** no `LogPython: Error`/traceback in the log |
 | `run-tests.ps1` | `UnrealEditor-Cmd.exe <uproject> -ExecCmds="Automation RunTests <filter>; Quit" -TestExit="Automation Test Queue Empty" -ReportExportPath=… -nullrhi` | editor exit 0 and report `index.json` with ≥ 1 passed, 0 failed and 0 not run |
 
 Exit codes (all scripts): 0 ok, 1 command failed, 2 engine not found, 3 wrong engine version, 4 toolchain
@@ -728,6 +731,11 @@ Exit codes (all scripts): 0 ok, 1 command failed, 2 engine not found, 3 wrong en
 little free space (#2794), 8 too little free memory (#3301).
 When the environment is not usable the scripts run **nothing**: they print the problems and the exact command they
 would have run.
+
+`run-python.ps1` uses `-nullrhi` on 5.8. With a 5.9 project it uses
+`-AllowCommandletRendering -RenderOffScreen` because the Python import compiles materials
+and 5.9 requires a renderer for that step. This also applies to the builders run by
+`sync-import.ps1`. The Automation runner still uses `-WithRhi` to select rendering.
 
 The Windows wrappers wait for the primary editor process. Trace and Zen services may keep running.
 `sync-import.ps1` uses `run-python.ps1 -Summary` to print selected lines from the editor log

@@ -21,7 +21,7 @@
      editor (run_checks.py), in order, instead of one editor start each; the first failing check stops the chain and
      the sync fails naming it (the others are listed as not run). -SeparateChecks keeps one editor per check.
   6. Writes unreal/Lunden/Content/Lunden/Generated/sync-stamp.json and runs the release gate (check-import.mjs).
-  Every Unreal step runs through run-python.ps1 (UnrealEditor-Cmd -unattended -nullrhi -nosplash). Any failure stops
+  Every Unreal step runs through run-python.ps1 (UnrealEditor-Cmd -unattended -nosplash). Any failure stops
   with exit 1 and names the step; the log of each step is under unreal/Lunden/Saved/Logs. #2727: the script waits for
   each step's process (not for handles its editor's services inherit), stops a step that runs past -StepTimeoutMinutes
   and names it, prints each step's time and a summary, and runs Git and Git LFS without credential prompts. #2794: no
