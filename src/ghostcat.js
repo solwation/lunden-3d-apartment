@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GHOST_CAT as C } from './config.js';
 import { BREEDS, createHeldCatVisual } from './cat.js';
 
@@ -10,31 +9,16 @@ export function heldCatState(holder, cat) {
   return b < 0 || v < 0 ? null : [b, v, cat.kitten === true];
 }
 
-const cache = new Map();
+const cache = new Map(); // key → { object, size, users }, `object` null until the body is made (#3552)
 const left = new THREE.Vector3(), right = new THREE.Vector3();
-/** Snapshot geometry grouped by material: reuse coat textures, avoid one draw call per body part. */
-function build(state) {
-  const [b, v, kitten] = state, source = createHeldCatVisual(BREEDS[b], BREEDS[b].coats[v], kitten);
-  source.updateMatrixWorld(true);
-  const groups = new Map(), materials = new Set(), geometries = new Set();
-  source.traverse(o => { if (o.geometry) geometries.add(o.geometry); if (o.material) materials.add(o.material); });
-  source.traverseVisible(o => {
-    if (!o.isMesh) return;
-    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-    g.applyMatrix4(o.matrixWorld);
-    for (const key of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(key)) g.deleteAttribute(key);
-    if (!groups.has(o.material)) groups.set(o.material, []);
-    groups.get(o.material).push(g);
+const discard = (object) => object?.traverse((o) => { o.geometry?.dispose(); for (const v of Object.values(o.material ?? {})) if (v?.isTexture) v.dispose(); o.material?.dispose(); });
+function entryOf(key, [b, v, kitten]) {
+  const entry = { object: null, users: 0, size: 1 };
+  entry.ready = createHeldCatVisual(BREEDS[b], BREEDS[b].coats[v], kitten).then((object) => {
+    if (cache.get(key) !== entry) { discard(object); return; } // nobody holds that cat any more
+    object.name = 'ghost-held-cat'; Object.assign(entry, { object, size: object.catSize });
   });
-  const object = new THREE.Group(); object.name = 'ghost-held-cat';
-  for (const [material, parts] of groups) {
-    const mesh = new THREE.Mesh(mergeGeometries(parts), material);
-    mesh.raycast = () => {}; object.add(mesh);
-    parts.forEach(g => g.dispose());
-  }
-  geometries.forEach(g => g.dispose());
-  for (const m of materials) if (!groups.has(m)) m.dispose();
-  return { object, users: 0, size: source.scale.x };
+  return entry;
 }
 
 export class GhostCat {
@@ -45,11 +29,15 @@ export class GhostCat {
     if (this.key === key) return;
     this.dispose(); this.key = key;
     if (!key) return;
-    if (!cache.has(key)) cache.set(key, build([b, v, k && !BREEDS[b].superRare]));
-    this.entry = cache.get(key); this.entry.users++;
-    this.object = this.entry.object.clone();
-    this.object.traverse(o => { o.raycast = () => {}; });
-    parent.add(this.object);
+    if (!cache.has(key)) cache.set(key, entryOf(key, [b, v, k && !BREEDS[b].superRare]));
+    const entry = this.entry = cache.get(key); entry.users++;
+    const show = () => {
+      if (this.entry !== entry || !entry.object) return;
+      this.object = entry.object.clone();
+      this.object.traverse(o => { o.raycast = () => {}; });
+      parent.add(this.object);
+    };
+    if (entry.object) show(); else this.ready = entry.ready.then(show);
   }
 
   hands() {
@@ -72,7 +60,7 @@ export class GhostCat {
   dispose() {
     this.object?.removeFromParent(); this.object = null;
     if (this.entry && --this.entry.users === 0) {
-      this.entry.object.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+      discard(this.entry.object);
       cache.delete(this.key);
     }
     this.entry = null; this.key = '';

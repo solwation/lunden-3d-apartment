@@ -11639,8 +11639,8 @@ tag `courtyard-cat:Kanel`, by which Djurboken and the world clock find it; `expo
 is still exported and imported for `catRig`, the coat master and Djurboken's card, but no longer placed):
 
 - **Models:** one zone per cat, `utekatt-<name>` (ASCII: `snoboll`), with the production puppet (`src/cat.js`
-  createCatPuppet, the cat's breed and coat) skinned as Kanel's (`catRig` in `export-courtyard-cat.js`) and nine clips
-  sampled from `src/outdoorcats.js` animate: Walk, Creep, Chase, Climb, Look, Wash, Sleep, Sniff, Pounce. The
+  createCatPuppet, the cat's breed and coat) as one skinned mesh (#3552: `catRig` in `export-courtyard-cat.js`, below) and eleven clips
+  sampled from `src/outdoorcats.js` animate: Walk, Creep, Chase, Climb, Look, Wash, Sleep, Sniff, Pounce, Eat, Descend. The
   importer runs them through `import_courtyard_cat.py` with the coat master `M_OutdoorCatCoat` (vertex colours).
 - **Routines:** the web brain is a pure function of the wall clock, so the export samples `OutdoorCatBrain.schedulePose`
   every 0.5 s for whole days per season (a butterfly month, July, and a month without butterflies, April; local
@@ -11656,7 +11656,7 @@ is still exported and imported for `catRig`, the coat master and Djurboken's car
 - **Fade (#2928):** as the web's `c.alpha`, `Fade` (every tick) moves `Alpha` towards 1 while the cat is out and not away
   and towards 0 otherwise, over `OUTDOOR_CATS.fade` (1.2 s, read from `src/config.js`: the export does not carry it); the
   cat is hidden at 0. Below 1 the figure's slots wear dynamic instances of `cat_fade.py`'s dithered `M_LundenCatFade`
-  (#3192: masked, per-pixel dither of `CatFade`, the coat's colours copied; its strands and sheen left out while fading);
+  (#3192: masked, per-pixel dither of `CatFade`, the coat's colours copied);
   at 1 its own coat is back (`ClearFade`). As on the web, going away hides it at once and it fades in on its return,
   becoming the ordinary cat hides it at once and taking over again shows it at once.
 - **Varied days and snow days (#2928):** `UpdateWeather` picks variant (day of the year mod 3) of the season's days from
@@ -11792,23 +11792,12 @@ is still exported and imported for `catRig`, the coat master and Djurboken's car
   the nuzzle and chatter steps, `=prey` only the hunt's.
 - **Not ported (#2654, #2928):** the far LOD (the web draws two baked poses beyond `near`;
   Unreal keeps the skeletal mesh to the cull distance, an intended difference: it costs little and looks better).
-- **Coat (#2921):** every cat zone's generated coat master (`M_KanelCoat`, `M_OutdoorCatCoat`, a copy of
-  `M_LundenGltfVertexColor`) carries `src/catfur.js` as one Custom step on BaseColor (`import_courtyard_cat.py` `fur_step`):
-  strand clumps of the web's value noise on the pre-skinned position along the lie of the coat (`FurDir`, the web's
-  `CAT_LIFE.fur.dir` turned into the rig's axes from its body and nose bones), faded by their screen size, and the
-  Kajiya-Kay sheen across the strands toward `MPC_LundenWeather` `SunDir` (`MoonDir` at night), the tail along its tube's
-  tangent. The numbers are the export's `fur` rows (`freq` … `white` as the master's defaults; per slot `FurStrands`,
-  `FurGloss`, `FurTail`: 0.25 on the sphynx, 0 on nose, eyes and pupils); `import_world.py --check` compares them through
-  the zone fingerprint and the cat tests through `tests/cat_fur_check.py`. The sheen brightens the base colour, so the
-  sun, lamps and shadows scale it through Unreal's own lighting (the web scales it by the surface's direct light; ambient
-  light also lifts it a little in Unreal, and a white coat clips at base colour 1). The noise follows the bind pose, not
-  each part's own frame. Close-ups: `tests/capture_cat_fur.py` and `tests/cat-fur-web.cjs` (`--shade`: a board puts the cat
-  in the sun's shadow; Unreal `--lumen`, `--ev=N`; [#2921 verification](../verification/2921/)). In sun both brighten the
-  sunlit flank alike; in shade the web's fur all but vanishes while Unreal's sheen lifts the head and chest by about 2 %
-  (the sky light on the base colour). `capture_cat_fur.py` renders one discarded shot first: the first Lumen capture on its
-  fresh level comes out before Lumen's scene has settled, which made the furred cat look a quarter darker in shade (#3176,
-  [verification](../verification/3176/); `--order=` sets and repeats the shots).
-  The cat tests pass with the fur step (2026-12-18).
+- **Foundry's cat (#3552):** `catRig` builds the web's own puppet (Foundry's cat in `full` detail), merges its body to one skinned mesh
+  with a slot per surface (coat, skin, eyes, small parts, fur) and bakes each clip from the web's behaviours: the bones turn about their own
+  joints, only the hips and the head's size are also moved. The coat's pattern is in the vertex colours, the fur is real geometry and the
+  tail is a chain of six bones. The old coat shader (#2921, `fur_step`, `FurStrands`, the painted tabby maps) is gone: a zone imported before
+  #3552 must be imported again with `--force` (`has_coat_shader` in `import_courtyard_cat.py` stops otherwise). Without the editor:
+  `tools/unreal-engine/tests/cat-rig-web.cjs` builds the GLBs as the export does, reads them back and draws a contact sheet of every clip.
 
 ### River mallards (#2345, #2662)
 
@@ -11987,10 +11976,8 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   legs are in the bind pose and the clips). Cat rows: the grown cats, then Miele (`mieleIndex`), then the kittens in the
   grown cats' order (`kittenOf`). A kitten has three more clips, `PlayPounce`, `PlaySpin` and `PlayBat`, sampled from the
   CatSpawner's own `updatePlay` on the sitting pose for `KITTEN.play` s; the controller's `ClipCount` covers them (13 with #2938's clips) and the grown
-  cats repeat Look there. Miele's GLB keeps the web's painted `tabbyTextures` (the coat map on body, haunches and head, the
-  tail map on the tube) over white vertex colours. She imports as the other cats (`M_OutdoorCatCoat`): the coat master is a
-  copy of Interchange's glTF master, which already samples `BaseColorTexture`, and her instances keep the imported maps
-  there when they are re-parented. `BP_LundenIndoorCat` draws as `placeBehind`: `KittenNext` first
+  cats repeat Look there. Miele is Foundry's brown tabby and white (#3552) and imports as
+  the other cats (`M_OutdoorCatCoat`). `BP_LundenIndoorCat` draws as `placeBehind`: `KittenNext` first
   (`KITTEN.chance`; a cat that moves keeps it), so `ChooseSet` puts a kitten-to-be up on furniture at
   max(`CAT_FURNITURE.chance`, `KITTEN.furniture`); then the breed by weight with Miele's `MIELE.weight` among them, a huskatt
   instead while she is out (`MieleLock`, opened only when she has walked off, not when she vanishes behind a door), and
@@ -12072,8 +12059,7 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   #3192: walking off it fades out over the last `CAT_LEAVE.fade` s (`FadeTo` from `LeaveStep`, src/cat.js setOpacity):
   `cat_fade.py` swaps the figure's slots for the fade only to dynamic instances of `M_LundenCatFade`, a masked copy of the
   glTF vertex-colour master whose opacity mask is a per-pixel dither of `CatFade`, each copying its slot's parameters
-  (colours, Miele's maps); `HideCat` puts the slots' own materials back (`ClearFade`, `FadeKept`). *Trade-off:* the coat
-  shader's strands and sheen (#2921) are left out for that second.
+  (colours, Miele's maps); `HideCat` puts the slots' own materials back (`ClearFade`, `FadeKept`).
   #3192: the ears towards what it hears and the tail's spring (`cat_life.py`): each cat zone has a generated
   post-process AnimBlueprint (`Generated/IndoorCats/Life/ABP_LundenCatLife_<zone>`, set on each placed figure's component at BeginPlay
   through `SetOverridePostProcessAnimBP` from the controller's `LifeAnims`, as the override is transient and a level cannot
@@ -12087,13 +12073,12 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   controller own every figure) and works on the shown figure only (`LifeOn`, `LifeActor`). `LifeStep` picks the mood
   (catlife moodOf: asleep, happy, cross, alert, play, calm), hears (`Hear`: a door opening through `HearDoor` in
   `OnInteractableChanged`, the visitor moving faster than `ears.moving` within `ears.reach` or waking it, the fish, the cup;
-  followed `ears.hold` s) and turns each ear by catlife `earYaw` of the angle in the head bone's frame, about the axis the
-  web's `ear.rotation.y` turns about (bone space). The figure's yaw rate drives `TailMotion`'s spring (1/60 s steps); the
+  followed `ears.hold` s) and turns each ear by catlife `earYaw` of the angle in the head bone's frame, about the
+  ear bone's own upright axis. The figure's yaw rate drives `TailMotion`'s spring (1/60 s steps); the
   other moods' flicks and sway are drawn per window (the same rate, length and share as catlife `bumps`, not hashed); the
   lift and the posture's share (src/cat.js live: x mix(mix(0.35, 0.15, wrap), 1, stand) by clip) as on the web. The tail is
-  one rigid bone per ring under the rig root, so `LifeRings` turns each ring about ring 0 by bendPoint's yaw and lift at its
-  u (`u^BEND_POW`) in component space: it reads the shown pose and takes away last frame's move to get the clip's ring. The
-  export's `life` row and each cat's `life` bones (version 7). Test: `tests/test_cat_life.py`
+  a chain of six bones (#3552), so the AnimBlueprint turns each bone in its own frame by its share of the bend (`life.bend`) and of the
+  lift (each cat's `life.lift`), on top of the clip. The export's `life` row and each cat's `life` bones (version 8). Test: `tests/test_cat_life.py`
   ([#3192 verification](../verification/3192/README.md)); `tests/cat-life-web.cjs` renders the web halves.
   *Unreal differences:* the clips already carry the calm flicks and the ears' twitch, so the calm mood adds only the spring
   and the other moods add their flicks on top; the cross mood's flat ears are not drawn; the tail turns about the cat's up
@@ -12137,7 +12122,7 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   a second, so a change in the last second before quitting is lost. Test: `tests/test_cat_keep.py`
   ([#2344 verification](../verification/2344/keep/README.md)).
 - **Not ported (#2655, #2938):** the cross mood's flat ears (#3192's differences above). The fade, the ears and the tail's
-  spring came with #3192; the coat's strands and sheen (`src/catfur.js`) are ported as for the outdoor cats (#2921).
+  spring came with #3192.
 
 ### Squirrels (#2345, #2663)
 

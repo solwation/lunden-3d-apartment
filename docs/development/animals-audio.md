@@ -88,15 +88,11 @@ docs/verification/2178/README.md.
 ## Module and test map
 
 ```text
-docs/development/rigged-cat-evaluation.md #1892 architecture & mobile performance evaluation for rigged GLB cats
-tools/riggedcattest.html  #1892 interactive & headless prototype for rigged vs procedural cat evaluation
-tools/riggedcattest.mjs   #1892 automated model validation for rigged GLB cat evaluation
-src/corvids.js         #2196 corvid counts by species/season, CorvidFlock (walk/hop gaits) (node test tools/corvidtest.mjs, browser tools/corvids2196browser.cjs)
-src/birdsong.js        #2178 bird song / gull call schedule, phrases, perch pick, scheduler (node test tools/birdsongtest.mjs, browser tools/birdsongbrowser.cjs)
+src/foundry-cat.js     #3552 Foundry's cat and the modules behind it in one file (built: `bash tools/build-foundry.sh cat`), loaded with the first cat
+src/catfigure.js       #3552 every cat's body: breed/coat → Foundry's, `figurePose` (what the cat does → the model's numbers), models made a few ms per frame (node test tools/catfiguretest.mjs)
 src/cat.js             the cat: random coat, washing animation, appears/moves/vanishes behind doors
 src/catlife.js         #2125 pure helpers: sitting habits, grooming kind, tail spring + mood flicks, ear aim/twitch, stretch (node test tools/catlifetest.mjs)
 src/catrest.js        #2192 pure helpers: where a cat that turns up behind a door sleeps: `sunOnFloor` (the window's sun patch on the floor from `day.sunDir`), `inWarmZone` (floor in front of a window = radiator), `restPlan` (sun / evening bed / radiator), CAT_REST in config.js (node test tools/catresttest.mjs; browser tools/catrest2192browser.cjs)
-src/catfur.js          #2125 coat shader on the cats' own materials: strand clumps, strand sheen, tail bend (browser tools/catlife2125browser.cjs)
 src/outdoorcatroute.js the outdoor cats' loops as a pure function of the clock (#1767; node test src/outdoorcatroute.test.mjs, #1882 coverage/site checks)
 tools/catrange1882browser.cjs  development planner/site capture for the #1882 loops (docs/verification/1882/site.json, proposed.json)
 tools/outdoorcats1882browser.cjs  #1882 real scene: added routes walkable, pictures of new cats, binder pages, meet/pet, draw-call delta
@@ -253,12 +249,9 @@ missing/invalid data clears the visual. Welcome snapshots include it. Older clie
 ignore the field and old senders retain empty hands. No cat names, gameplay, saves
 or ownership transfer are sent.
 
-`createHeldCatVisual` in cat.js reuses the existing geometry, breed/coat and held
-pose without spawning, audio or simulation. Its materials are cloned before the
-shared local-cat materials are restored in `finally`. GhostCat batches visible
-parts per material, shares snapshots with reference counts and releases geometry
-and cloned materials on the last user's release/disconnect; shared tabby textures
-remain owned by cat.js. Both arms cradle the natural-size cat. The visual follows
+`createHeldCatVisual` in cat.js gives a whole cat of that breed and coat in the held pose (#3552: Foundry's, made before the
+promise resolves) without spawning, audio or simulation; `GhostCat` lets it go (`figure.dispose()`) on release or disconnect.
+Both arms cradle the natural-size cat. The visual follows
 the final skinned hand midpoint and body heading, including crouching and the local
 mirror pass. Bicycle stow removes it until the same holder is restored. It has no
 interaction or combat raycasts.
@@ -286,8 +279,8 @@ Four cats of their own (`OUTDOOR_CATS.cats` in config.js: names, breeds, coats, 
 the courtyard lawns, Findus and Smulan the river park's central lawn; #1882 added eight more in further areas ([More outdoor cats (#1882)](#more-outdoor-cats-1882)). `src/outdoorcatroute.js` (no three.js) makes each a **pure function of
 the wall clock**: a closed loop of route points walked at `speed`, a rest at each point, the rest's activity (wash / look / sleep) hashed per
 lap, so every client sees roughly the same cat in the same place without any sync. `src/outdoorcats.js` draws them: within `near` m (3D
-distance from the eye) the real animated cat (`cat.js createCatPuppet`, its own cloned transparent materials, ~22 draw calls), out to
-`drawDist` (`drawDistPhone` on `lowMemory`) one merged vertex-coloured mesh in the sitting or standing pose (1 call), beyond that nothing.
+distance from the eye) the animated cat with all its detail (`cat.js createCatPuppet`), out to
+`drawDist` (`drawDistPhone` on `lowMemory`) the same cat in Foundry's `distant` detail (#3552), beyond that nothing.
 Their meshes carry `userData.noDetail`: the small-detail culler would otherwise judge them by their start-up spot and hide them.
 A visitor within `notice` m makes it stop, sit and look; within `take` m, while the ordinary cat is free, it **becomes** the ordinary cat
 (`CatSpawner`, sitting outdoors as in #1287, `outdoorCat` = its name), so petting, carrying and putting down are the cat's own. Left alone
@@ -356,22 +349,18 @@ busy, points once, cooked/burnt ignored, shy Smulan and a fish held out). Images
 
 ### Living cats (#2125)
 
-The fur materials of every cat (the ordinary cat, each puppet's clones, the outdoor cats' far LOD) carry one shared coat shader
-(`src/catfur.js`, cache key `|catfur1`; the nose, eyes and pupils get the same program with the effect off, so no program is added):
-strand clumps stretched along the lie of the coat (back and down per part, along the tube on the tail) fade out by screen size, and a
-Kajiya-Kay strand sheen follows the light the surface already gets. A sphynx gets `CAT_LIFE.fur.naked` of both. The tail bends in the
-vertex shader (`uCatTail`, uv.x along the tube; registered as a bounded vertex edit of `TAIL_SLACK` m); the tip blob uses the CPU twin
-`bendPoint`. `src/catlife.js` (no three.js) holds the behaviour: `TailMotion` (a spring trailing the body's turn rate plus mood flicks that
+(#3552: coat, whiskers and body are Foundry's; the strand shader and the bending tail tube of #2125 are gone with the old model.)
+`src/catlife.js` (no three.js) holds the behaviour: `TailMotion` (a spring trailing the body's turn rate plus mood flicks that
 are a pure function of the clock, low-passed and clamped), `earYaw`/`earTwitch`, `sitChoice` (blocks of `sit.block` s, a multiple of the
 6 s washing cycle: the first always grooming as before, then grooming, the tail round the paws or looking about), `groomKind` (some
 washing cycles lick the flank) and `stretchPose`. `CatSpawner.live` (run by `pose`) applies ears and tail for every cat; `senses` sets the
 ordinary cat's mood and listens to the visitor moving near it, a fish finger, a kitten's toy and a door opening (`onOpen` → `hear`). Up
 after `stretch.after` s of sitting (the tail-up idle) it stretches before it turns. Outdoors `OutdoorCats.animate` maps the brain's
-activity to a mood, folds the legs for `creep`/`crouch` (`CAT_LIFE.crouch`, a low stalk towards squirrels), aims the ears at the prey,
+activity to a mood, crouches for `creep`/`crouch` (a low stalk towards squirrels), aims the ears at the prey,
 the butterfly or a visitor walking near, picks sitting habits on the shared wall clock (`now − epoch`, so every client sees the same)
 and stretches over the last `stretch.secs` of a scheduled rest (`OutdoorCatBrain.restTimes`, read only; choices and tests unchanged).
-No new network field, draw call, texture or pass; ghost/held snapshots keep the unbent tail. Tunables: `CAT_LIFE` (all *guess*).
-Tests: `node --test tools/catlifetest.mjs`; browser `tools/catlife2125browser.cjs` (before/after frame sequences).
+No new network field. Tunables: `CAT_LIFE` (all *guess*).
+Tests: `node --test tools/catlifetest.mjs`.
 [Verification](../verification/2125/README.md).
 
 ## Cat and sound
@@ -389,21 +378,23 @@ Tests: `node --test tools/catlifetest.mjs`; browser `tools/catlife2125browser.cj
   while it is visible. Tests must call `updateMatrixWorld` on objects they move (no render runs).
 - Room detection: labels come from the PDF plus `EXTRA_ROOMS` (WC/dusch upstairs, the passage by
   the stair = Hall); `ROOM_DIVIDERS` split open-plan areas (hall | kitchen | passage | living room).
-- Walking (#224, `CAT_WALK`, `pose` in cat.js): the cat blends between two poses (`POSE.sit` / `POSE.stand`, size-1 local
-  metres; the legs are turned, tapering `limb`s, #241): it rises in `rise` s before it walks (fish fingers, leaving after a pat) and sits down again when it stops;
-  standing, the hips (hind legs on hip pivots: haunch + a hock pivot with shin and paw) are at shoulder height, the back
-  level, the tail up. Behaviours set `wantStand`, call `stride(m)` for the diagonal-pair gait and put head offsets in
-  `headOff`; `pose` runs after them every frame (the tail tube is rebuilt only while the pose changes). `&catwalk` (with
+- The body (#3552, `src/catfigure.js`, `CAT_MODEL`): every cat is Realism Foundry 3D's. cat.js keeps the behaviours and only says what the
+  cat does (`stand` 0 sitting … 1 on its feet, `act.groom/lick/eat/swat/pounce/climb/jaw`, `crouch`, `bow`, the head, the ears, the tail);
+  `figurePose` turns that into the model's pose and `CatFigure.update` eases towards it. A model is made `buildMs` per frame, so a cat
+  that turns up is there at once for the game and fades in when its body is ready (`figure.want(detail, { first, whole })` waits for it);
+  the last `spare` models are kept. Positions the game asks for (nose, head, hips) come from the bones. The balls `figure.pick` are what a
+  click or a shot hits.
+- Walking (#224, `CAT_WALK`): it rises in `rise` s before it walks (fish fingers, leaving after a pat) and sits down again when it stops.
+  Behaviours set `wantStand`, call `stride(m)` for the gait (the model's own stride length, a gallop when it is fast) and put head offsets in
+  `headOff`; `pose` runs after them every frame. `&catwalk` (with
   `&cat=`) = walking on the spot.
-- Tail up (#262, `CAT_TAIL_UP`, `updateTail` / `tailIdle` in cat.js): now and then (sooner while it is on its feet, and
-  `leave` of the times it walks off after a pat) the cat gets up, raises its tail straight up (`TAIL_UP`, blended over either
-  pose; the tube is rebuilt while `tailU` changes), turns round on the spot and a small dark X (`parts.butt`) shows under the
+- Tail up (#262, `CAT_TAIL_UP`, `tailIdle` in cat.js): now and then (sooner while it is on its feet, and
+  `leave` of the times it walks off after a pat) the cat gets up, raises its tail straight up (`tailU`), turns round on the spot and a small dark X (`parts.butt`) shows under the
   tail root; sitting it never does, a pat lowers it. Seen from behind (`buttFacing`: within `cone`° and `dist` m, main.js
   `checkCatButt`: on screen, not `behindWall`) it counts once per tail-up (`tailPeriod`): stats `catButts`, SCORE.first per cat.
 - Miele (#328, `MIELE` in config, `MIELE_COAT` + the BREEDS entry 'Miele' with `superRare` in cat.js, src/miele.js): the family's
-  own cat (the photo on the Sovrum 1 window board, #322), a brown mackerel tabby and white (docs/miele-foto-ram.jpg): the tabby
-  is painted on canvases (`tabbyTextures`: the coat material's map — white below the middle, stripes, a white V up the face —
-  and rings on the tail), the rest plain colours; amber eyes. Drawn by her BREEDS `weight` (~1 in 68 cats, plus the daily guarantee below), never through
+  own cat (the photo on the Sovrum 1 window board, #322), a brown mackerel tabby and white (docs/miele-foto-ram.jpg): Foundry's brown
+  tabby and white shorthair with amber eyes (#3552). Drawn by her BREEDS `weight` (~1 in 68 cats, plus the daily guarantee below), never through
   `&catb`; `mieleLock` keeps a second one out until she has walked off. Named "Miele" always. First seen (main.js
   `checkMiele`: within `see` m, on screen, not `behindWall`) once per time she turns up: heart fireworks, a trill + pling,
   stats `miele` (SCORE.first 1000, again 100), "💖 Du hittade Miele!"; not counted as a found cat / breed. E takes her up
@@ -1571,29 +1562,10 @@ Santa fallback startup and whole actual-sofa sitting/sleeping evidence: [#1914](
 ## Restored cat geometry and breed/coat parity (#1910; historical baseline)
 
 This 2026-11-11 restoration precedes #1918. Its budgets and asset size below are
-historical; [current cat surfaces/costs](../verification/1918/README.md) and the
-[corrected GLB evaluation](rigged-cat-evaluation.md) supersede them.
+historical.
 
-The foreign generic GLB/atlas path from #1894 is replaced by the established articulated
-cat recipe. The neutral legacy-named `cat-rigged.glb` now supplies matching immutable
-primitive geometry only; original part references, breed/kitten transformations,
-eye/coat materials, Miele's existing photo-bound maps and walking/washing/petting/
-eating/held/play/climbing pose code remain authoritative. No SkinnedMesh/second mixer
-or generic colour overlay replaces them. Missing/invalid assets preserve the source
-recipe; shared primitive buffers retain CPU attributes for later snapshot/LOD clones.
-Cat-only modelVersion 2 refreshes generated binder thumbnails without changing saved photos.
-
-Measured component budget returns to the existing Pages fallback:24 mesh calls/10008tri
-with open eyes,22/8968 with closed eyes, existing one-mesh far LOD. Neutral GLB45880bytes;
-no frame-rate/startup/memory improvement is claimed. Whole five-form views, actual
-CatSpawner/OutdoorCats setup and actual96/320px BestiaryImages,37-form vertex parity,
-phone cleanup/clone and preservation checks: [#1910](../verification/1910/README.md).
-Public cd79c14 retains its generic procedural catpuppet without the faulty migration,
-so no restoration applies there; no Miele/gameplay/service transfer. Final model
-publication/full-app acceptance is tracked by #1913/#1914.
-
-Final whole-model/actual-consumer audit of all12 new GLBs, independent visual
-acceptance and published full-app delivery: [#1905](../verification/1905/README.md).
+(#3552 replaced that recipe, `cat-rigged.glb` and their tests with Foundry's cat; the details are in the history of this file and in
+[#1910](../verification/1910/README.md) and [#1905](../verification/1905/README.md).)
 
 ## Room acoustics (#2153)
 

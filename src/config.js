@@ -4015,7 +4015,7 @@ export const FRUIT = { x: 3.33, y: 0.47, z: 10.52, r: 0.14, bottom: 0.06, h: 0.1
 // The cat and a fish finger on the floor (#163, cat.js): one within `reach` m in the open (a straight walk with no
 // wall or door in between, i.e. the same room) catches its eye; it looks for `notice` s, walks there at `speed` m/s,
 // stops `stop` m short (its head over it) and eats it in `eat` s. Taken away first: it looks after it for `look` s.
-export const CAT_FISH = { reach: 4, notice: 1.2, speed: 0.55, stop: 0.17, eat: 3, look: 2.5 };
+export const CAT_FISH = { reach: 4, notice: 1.2, speed: 0.55, stop: 0.29, eat: 3, look: 2.5 };
 // After a pat the cat walks off (#206, cat.js `leave`): up to `dist` m away from the visitor along the clearest straight line,
 // at `speed` m/s, fading out over the last `fade` s, then it is gone.
 export const CAT_LEAVE = { dist: 3, speed: 0.6, fade: 1.2 };
@@ -4026,26 +4026,19 @@ export const CAT_IGNORED = { after: 60 };
 // A cat put down outdoors / on a roof (#1287) stays where it is (sitting) until picked up; left alone this long (s) it fades away
 // there (it cannot walk home: nothing there to navigate, and it must not fall off an edge). *guess*
 export const CAT_OUTDOOR = { stay: 600 };
-// The cat walks on all four (#224, cat.js `pose`): it rises from sitting to standing in `rise` s before it walks and sits
-// down again in the same time when it stops; a diagonal-pair gait, one leg cycle per `stride` m (× breed size), legs
-// swinging ±`swing` rad, the hind knee flexing up to `knee` rad as the paw comes forward, the body bobbing `bob` m. Our picks.
-// #1918: authored anatomy estimates (guess), relative to the established cat pivots.
-// Immutable surfaces; pose/contact/gameplay anchors stay in cat.js.
-export const CAT_SURFACE = {
-  segments: { small: [8, 6], main: [12, 8], muzzle: [12, 8], eye: [8, 6], limb: 8, ear: [4, 3] },
-  bodyWidth: .9, bodyTaper: .12, bodyDepth: .94, neckForward: .5, headScale: .92,
-  headWidth: [.9, .12, .28, .5], headFrontDepth: .91,
-  eye: [.0105, .0072, .003], pupil: [.0026, .0062, .0012],
-  eyePosition: [.031, .012, .054], pupilDepth: .0025, eyeYaw: .3, eyeProfile: [.22, .8],
-  shut: { scale: [.0105, .0014, .0015], y: .01, z: .056 },
-  muzzleHeight: [.63, .16], muzzleDepth: [.76, .24],
-  nose: { scale: [.0075, .005, .006], y: -.012, muzzleDepth: .67, offset: .004 },
-  ear: { width: .029, taper: .75, base: -.012, height: .052, back: -.012, rim: .005, recess: .008,
-    position: [.045, .056, -.005], rotation: [-.12, 0, -.18] },
-  limbBulge: [1.04, 1.08],
-  patch: { bodyZ: [.35, .75], bodyX: [.42, .68], headZ: [.55, .78], headX: [.10, .10, .26, .1] },
-};
-export const CAT_WALK = { rise: 0.3, stride: 0.3, swing: 0.4, knee: 0.6, bob: 0.006 };
+// The cat walks on all four (#224, cat.js `pose`): it rises from sitting to standing in `rise` s before it walks and sits down again in the
+// same time when it stops. `stride`: m in one leg cycle until the model is there and knows its own (#3552).
+export const CAT_WALK = { rise: 0.3, stride: 0.285 };
+// #3552: Realism Foundry 3D's cats (src/catfigure.js). `buildMs` of each frame go to making a model, on a computer and a phone; `spare`
+// models are kept for the next cat of the same kind. `run`: from and to what speed (m/s) a walk becomes a gallop. `curl`: s to curl up
+// and to get out of it. `ease`/`quick`: how fast a pose takes over (1/s), the quick ones for lids, jaw and paws. `appear`: s to fade in once
+// the model is there. `arm`: how high the chest lies over the cat's own place in somebody's arms (m, a grown cat), `pick`: the balls a
+// ray hits (m). `breath`: how far the ribs lift (m) and how fast (rad/s). `flatEars`: when cross (rad). `near`: outdoors, metres beyond
+// OUTDOOR_CATS.near where the near model is made, and where it is let go again. Guesses, all of them.
+export const CAT_MODEL = Object.freeze({
+  buildMs: [6, 4], spare: 4, run: [0.9, 2.4], curl: [1.6, 0.6], ease: 11, quick: 26, appear: 0.25, arm: 0.2, pick: 0.075,
+  breath: [0.0025, 1.7], flatEars: 0.9, near: [3, 9],
+});
 // #542: assumed clearance for a resting cat on Entréplan below the high stair soffit.
 export const CAT_FLOOR_HEADROOM = 0.8;
 
@@ -4056,30 +4049,27 @@ export const CAT_FURNITURE = { chance: 0.4, reach: 5 };
 // round on the spot over `turn` s (sitting it washes; the tail never goes up while it sits); walking off after a pat it does
 // so `leave` of the time. Then a small dark X (`x` m across) shows under the tail root. Seen from behind —
 // the eye within `cone`° of straight behind it, within `dist` m, the X on screen, no wall between — it counts once per
-// tail-up (stats catButts, SCORE). Our picks.
-export const CAT_TAIL_UP = { every: [10, 25], seconds: [4, 8], standing: 3, blend: 0.4, turn: 1.5, leave: 0.6, x: 0.022, cone: 55, dist: 3.5 };
-// #2125: living cats (src/catlife.js pure helpers, src/catfur.js shader). All numbers *guess*, tuned by eye on the component views.
-// fur: strand clumps per metre across/along the lie of the coat (`freq`, `along`), their ±`streak` brightness, faded out once a clump is
-// smaller than `fade` px-ish (fwidth), the lie of the fur in each part's local frame (`dir`: back and down), a strand highlight
-// (Kajiya-Kay, exponent `shine`, strength `sheen`, `white` of it untinted so dark coats still shine); `naked` scales both for a sphynx.
+// tail-up (stats catButts, SCORE). Our picks. `rump`: [up, back] m where that is on the standing huskatt (measured, tools/catfiguretest.mjs),
+// for Unreal's contract; the web reads the model itself.
+export const CAT_TAIL_UP = { every: [10, 25], seconds: [4, 8], standing: 3, blend: 0.4, turn: 1.5, leave: 0.6, x: 0.022, cone: 55, dist: 3.5, rump: [0.2, 0.175] };
+// #2125: living cats (src/catlife.js pure helpers). All numbers *guess*, tuned by eye on the component views.
 // tail: a spring (`stiff`, `damp`) trails the body's turn rate (`follow` rad per rad/s), mood flicks (per mood: flicks per second `rate`,
 // size `amp` rad, length `len` s, a constant `sway` rad at `hz`), `lift` rad up for an alert tail; every output bounded by `max`/`maxLift`.
 // ears: turned towards a sound or movement (up to `max` rad, at `speed` rad/s), a stimulus heard is followed `hold` s, the visitor
-// moving faster than `moving` m/s counts within `reach` m; a twitch now and then (`twitch` per s, `twitchAmp` rad); flattened `flat` rad
-// when cross. sit: blocks of `block` s (a multiple of the 6 s washing cycle) while it sits idle, the first always grooming (as before), then grooming / tail round the paws /
+// moving faster than `moving` m/s counts within `reach` m; a twitch now and then (`twitch` per s, `twitchAmp` rad); flattened
+// when cross (CAT_MODEL.flatEars). sit: blocks of `block` s (a multiple of the 6 s washing cycle) while it sits idle, the first always grooming (as before), then grooming / tail round the paws /
 // looking about with `weights`; `flank` of grooming cycles lick the flank. stretch: after `after` s at rest it stretches for `secs` s
-// as it gets up (front legs out, chest down, `bow` rad, `chest` m). crouch: a stalking cat's legs fold to (1 − `legs`), head `head` m low.
+// as it gets up (front legs out, chest down, `bow` rad, `chest` m). crouch: how fast a stalking cat goes down and up (1/s).
 export const CAT_LIFE = {
-  fur: { freq: 330, along: 0.16, streak: 0.11, fade: [0.35, 1], dir: [0, -0.55, -1], shine: 36, sheen: 0.3, white: 0.35, naked: 0.25 },
   tail: { stiff: 26, damp: 7, follow: 0.22, max: 0.75, maxLift: 0.35, lift: 0.18,
     moods: { calm: { rate: 0.07, amp: 0.22, len: 0.9, sway: 0.05, hz: 0.35 }, sleep: { rate: 0.02, amp: 0.1, len: 1.2, sway: 0, hz: 0 },
       alert: { rate: 0.35, amp: 0.3, len: 0.45, sway: 0.04, hz: 1.4 }, stalk: { rate: 0.9, amp: 0.22, len: 0.3, sway: 0.03, hz: 2.6 },
       play: { rate: 0.6, amp: 0.4, len: 0.4, sway: 0.12, hz: 1.8 }, cross: { rate: 1.3, amp: 0.6, len: 0.35, sway: 0.1, hz: 2.2 },
       happy: { rate: 0.12, amp: 0.15, len: 1.1, sway: 0.08, hz: 0.6 } } },
-  ears: { max: 0.6, speed: 5, hold: 3, moving: 0.35, reach: 6, twitch: 0.12, twitchAmp: 0.22, flat: 0.55 },
+  ears: { max: 0.6, speed: 5, hold: 3, moving: 0.35, reach: 6, twitch: 0.12, twitchAmp: 0.22 },
   sit: { block: 18, weights: { groom: 0.35, wrap: 0.4, look: 0.25 }, flank: 0.4, wrap: 0.8 },
   stretch: { after: 20, secs: 2.4, bow: 0.32, chest: 0.055, reach: 0.95 },
-  crouch: { legs: 0.38, head: 0.03, speed: 3 },
+  crouch: { speed: 3 },
 };
 
 // Where the indoor cat likes to sleep (#2192, src/catrest.js; every value a *guess*, tuned on screenshots). A cat that turns up behind
@@ -4408,7 +4398,7 @@ export const KITTEN = { chance: 1 / 30, furniture: 0.65, every: [3, 7], play: 1.
 // hands round her sides at `grips` (her frame); a hug (click / "Krama") pulls her in `pull` m, squeezed by `squash`,
 // over `hugTime` s. Put down she looks at you for `linger` s, then walks off. Coat colours read off docs/miele-foto-ram.jpg.
 export const MIELE = { weight: 1.5, daily: { grace: 2, by: 8 }, see: 7, fireworks: 7, sparks: 12, life: 3,
-  held: { x: 0.0, y: -0.43, z: -0.5, tilt: -0.3 }, grips: [[0.108, 0.16, -0.005], [-0.108, 0.16, -0.005]], // *guess* #914: sides of ribcage
+  held: { x: 0.0, y: -0.43, z: -0.5, tilt: -0.3 }, grips: [[0.078, 0.16, -0.005], [-0.078, 0.16, -0.005]], // *guess* #914: sides of ribcage
   pull: 0.08, squash: 0.12, hugTime: 0.8, linger: 2,
   carryPurr: 3.2, // #1061 *guess*: two breathing cycles per renewable, cancellable carry sound (s).
   colors: { base: '#857461', light: '#a8977f', stripe: '#2a231e', white: 0xf3f1ec, ear: 0x6b5a48, tip: 0x241e1a, eye: 0xe0a62a } };
@@ -4422,7 +4412,7 @@ export const LEADERBOARD = { show: 10, every: 30, nameMax: 20 };
 // 4001) keeps it off for the rest of the calendar month. Look: `opacity`, drawn `delay` ms behind (interpolation), hidden
 // beyond `far` m, the name tag beyond `tagFar` m, at most `max` ghosts. All our picks (*guess*).
 // #1147: guessed cradle in the avatar's unscaled figure frame; natural cat size is preserved.
-export const GHOST_CAT = { gripWidth: .16, gripY: 1.02, gripZ: .38, elbow: [.6, -.6, -.5] };
+export const GHOST_CAT = { gripWidth: .12, gripY: 1.02, gripZ: .38, elbow: [.6, -.6, -.5] };
 // `jump`: a state this many metres from the last is a teleport (the children's room, #1319): the others' ghost appears there instead of streaking across the map
 export const GHOSTS = { enabled: true, hz: 5, move: 0.02, turn: 0.03, beatMs: 10_000, idleMs: 120_000,
   stateEvery: 400, // #1763: a changed state is sent at least this often (ms) even while the outbox (squirrel / paddock snapshots, shots) waits; the rest of the hz budget stays the outbox's (*guess*, the issue's ~400 ms)

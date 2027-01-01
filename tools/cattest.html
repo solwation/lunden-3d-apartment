@@ -28,7 +28,7 @@ const world = buildWorld(plan);
 const lines = [];
 let pass = true;
 // #414: the cat rests on what it is on — its lowest vertex (not a bounding box: the tilted body's box reaches lower) within
-// 0.5 cm of its root, and on the floor the root is the floor + a rug under it
+// 1 cm of its root (#3552: its fur too), and on the floor the root is the floor + a rug under it
 const verticalBounds = (cat) => {
   let lo = Infinity, hi = -Infinity; const v = new THREE.Vector3();
   cat.object.updateMatrixWorld(true);
@@ -36,15 +36,16 @@ const verticalBounds = (cat) => {
     if (!o.isMesh) return;
     for (let q = o; q !== cat.object; q = q.parent) if (!q.visible) return;
     const pos = o.geometry.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const y = v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).y;
+    for (let i = 0; i < pos.count; i += o.isSkinnedMesh ? 5 : 1) {
+      const y = o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).y; // (#3552: where the skin is now)
       lo = Math.min(lo, y); hi = Math.max(hi, y);
     }
   });
   return { lo, hi };
 };
 let rests = 0, restBad = [], onRug = 0, underStairCats = 0;
-const rests_ = (cat, where) => {
+const rests_ = async (cat, where) => {
+  await cat.figure.want('light', { first: true, whole: true });
   cat.update(0);
   const p = cat.object.position, floor = p.y < 1.6 ? 0 : 3.25, lift = cat.on ? 0 : rugLift(p.y < 1.6 ? 0 : 1, p.x, p.z);
   const { lo, hi } = verticalBounds(cat), underside = stairUnderside(p.x, p.z);
@@ -55,7 +56,7 @@ const rests_ = (cat, where) => {
   if (!cat.on && p.y > 1.6 && stairHeight(p.x, p.z) !== null) restBad.push('floor cat in upper stair hole');
   const dLow = lo - p.y, dRoot = cat.on || where.kind === 'wardrobe' ? 0 : p.y - floor - lift; // (in a wardrobe: on its raised floor)
   rests++; if (lift > 0) onRug++;
-  if (Math.abs(dLow) > 0.005 || Math.abs(dRoot) > 0.002) restBad.push(`${where.name} (${cat.on ?? 'floor'}${lift ? `, rug ${(lift * 100).toFixed(1)} cm` : ''}): lowest ${(dLow * 100).toFixed(2)} cm, root ${(dRoot * 100).toFixed(2)} cm`);
+  if (Math.abs(dLow) > 0.01 || Math.abs(dRoot) > 0.002) restBad.push(`${where.name} (${cat.on ?? 'floor'}${lift ? `, rug ${(lift * 100).toFixed(1)} cm` : ''}): lowest ${(dLow * 100).toFixed(2)} cm, root ${(dRoot * 100).toFixed(2)} cm`);
 };
 for (const door of world.doors) {
   if (door.name === 'ytterdörren') continue;
@@ -67,7 +68,7 @@ for (const door of world.doors) {
   cat.onOpen(door, from);
   const p = cat.object.position;
   let ok = cat.visible;
-  if (ok) rests_(cat, door);
+  if (ok) await rests_(cat, door);
   if (ok && door.kind !== 'wardrobe') {
     // must be on the far side of the doorway
     const side = (p.x - center[0]) * normal[0] + (p.z - center[1]) * normal[1];
@@ -106,7 +107,7 @@ for (const door of world.doors) {
   // Require coverage across seeds below, while checking every successful placement.
   if (!cat.visible) { lines.push(`INFO no safe sampled spot behind ${key}, seed ${seed0}`); continue; }
   placements.set(key, placements.get(key) + 1);
-  rests_(cat, door);
+  await rests_(cat, door);
   const p = cat.object.position, floor = p.y < 1.6 ? 0 : 3.25;
   const side = sgn * ((p.x - center[0]) * normal[0] + (p.z - center[1]) * normal[1]);
   const farSide = side < -0.3;

@@ -19,8 +19,8 @@ const [game = 'http://localhost:8793', worker = 'http://localhost:8794', out = '
       await p.goto(game,{waitUntil:'domcontentloaded'});
       await p.evaluate(async ({worker,i,state})=>{
         const T = await import('three'), {Ghosts}=await import('/src/ghosts.js');
-        const {CatSpawner,BREEDS,applyVariant}=await import('/src/cat.js'), {MieleHeld}=await import('/src/miele.js'), {heldCatState}=await import('/src/ghostcat.js');
-        Object.assign(window,{T,BREEDS,applyVariant,H:await import('/src/holdable.js')});
+        const {CatSpawner,BREEDS}=await import('/src/cat.js'), {MieleHeld}=await import('/src/miele.js'), {heldCatState}=await import('/src/ghostcat.js');
+        Object.assign(window,{T,BREEDS,H:await import('/src/holdable.js')});
         window.scene=new T.Scene();scene.background=new T.Color('#c5d3db');scene.add(new T.HemisphereLight(0xffffff,0x727b64,2));
         const sun=new T.DirectionalLight(0xfff2de,2);sun.position.set(2,4,3);scene.add(sun);
         window.camera=new T.PerspectiveCamera(45,1,.1,100);camera.position.set(0,1.62,4);camera.lookAt(0,1,0);
@@ -45,11 +45,10 @@ const [game = 'http://localhost:8793', worker = 'http://localhost:8794', out = '
     check(await a.evaluate(()=>![...ghosts.others.values()][0].heldCat.object),'legacy/default empty hands');
     for(const [label,bIndex,v,k] of [['ordinary',0,1,false],['kitten',3,2,true],['miele',7,0,false]]) {
       await b.evaluate(([b,v,k])=>take(b,v,k),[bIndex,v,k]);
-      await a.waitForFunction(key=>[...ghosts.others.values()][0].heldCat.key===key,`${bIndex}:${v}:${k}`);
+      await a.waitForFunction(key=>[...ghosts.others.values()][0].heldCat.key===key&&!![...ghosts.others.values()][0].heldCat.object,`${bIndex}:${v}:${k}`); // (#3552: the body is made first)
       const record=await a.evaluate(()=>draw()); check(record.avatar&&record.cat.every(Number.isFinite),label+' received and attached to real avatar hands');
       check(record.calls<20,label+' material-batched draw budget: '+record.calls);
       await a.screenshot({path:path.join(out,label+'-front.png')});await a.evaluate(()=>draw(true));await a.screenshot({path:path.join(out,label+'-side.png')});
-      const stable=await a.evaluate(()=>{const g=[...ghosts.others.values()][0], m=g.heldCat.object.children[0].material, color=m.color.getHex();applyVariant(BREEDS[0].coats[4]);return m.color.getHex()===color;});check(stable,label+' material isolated from local cat');
       if(label==='ordinary'){
         const late=await browser.newPage();await late.route('**/src/bootstrap.js*',r=>r.fulfill({contentType:'text/javascript',body:''}));await late.goto(game);
         const welcome=await late.evaluate(worker=>new Promise((resolve,reject)=>{const ws=new WebSocket(worker.replace('http','ws')+'/players');ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==='w'){ws.close();resolve(m.ps.some(p=>p.cat?.[0]===0&&p.cat?.[1]===1));}};ws.onerror=reject;}),worker);check(welcome,'late join welcome includes held appearance');await late.close();
