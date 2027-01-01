@@ -10,6 +10,8 @@ luckor, mot 7 % med v0.23.0.
 Rad 1 och 3 visar den lokala figuren, rad 2 och 4 Foundrys: luvtröja, linne, långärmat, tvåfärgat, shorts, kepsar, mössa, hatt och hörlurar. De två
 första är i full detalj.
 
+![Kappa, hårlängd och barnens smycken i låg detalj](standard-kappa.jpg)
+
 ![Medspelare och spegel i spelet](standard-spelet.jpg)
 
 Lokal och Foundry på dator, sedan i telefonstorlek.
@@ -22,8 +24,8 @@ Lokal och Foundry på dator, sedan i telefonstorlek.
 
 - Medspelare i vardagsrummet på dator: 23 050 trianglar och 5 ritanrop blev 8 495 och 2. Ungefär 2,6 MB bildminne per figur.
 - `src/foundry-people.js` är 1,1 MB med gzip och hämtas när den första figuren ska ritas. Tills figuren är byggd syns ingen alls.
-- Kvar med den lokala figuren: hårlängd, kappa, vida byxor, kängor, sandaler, strumpor med bara ben, smink, smycken på barn, tonåringar över
-  160 cm och porträttet. Hörlurar på öronen läggs runt halsen när man har något på huvudet.
+- Kvar med den lokala figuren: vida byxor (klara i Foundry efter v0.27.0), kängor, sandaler, strumpor med bara ben, smink, tonåringar över
+  160 cm och porträttet. Kappa, hårlängd och barnens smycken kom med v0.27.0. Hörlurar på öronen läggs runt halsen när man har något på huvudet.
 - I låg detalj är ansiktet grövre än den lokala figurens på nära håll. En mellannivå ingår i solwation/realism-foundry-3d#223.
 - I kramen står Foundrys figurer 6 cm längre isär och når lika mycket längre (`HUG.person`), så att ansikten och händer går fritt.
 - Händerna i bilen och knäna i sängen följs i #3519. Bildtakt på riktig telefon och Surface är inte provad.
