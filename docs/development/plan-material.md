@@ -425,6 +425,12 @@ Kitchen wall (x 2.152, between the hall and the Badrum door), #1272/#1291/#1298:
   the user: 120 × 60, 74 cm high, nothing on it; 7 cm from edge to leg *guess*) and the desk chair IKEA LOBERGET / MALSKÄR, white
   ([picture](../loberget-malskar-skrivbordsstol-vit.jpg); SOURCED: 67 × 67 × 90 cm, seat 45–56) with its grey felt pad
   ([picture](../sittdyna-gra-skrivbordsstol.jpg); 42 × 43 × 2 cm).
+- Also there, in oak, with outer sizes from the makers' product pages (W × D × H). Section widths, legs and shelf heights are *guesses* from the pictures:
+  - IKEA TONSTAD with sliding doors (#3564; [closed](../tonstad-ek.jpg), [size](../tonstad-matt.jpg)), 245.1 × 37 × 120 cm, plinth 9.5 cm.
+  - JYSK ALSTED (#3566; [picture](../alsted-skank-ek-160x40x80.jpg)), 160 × 40 × 80 cm, three push doors, two shelves.
+  - Mio ANJA display cabinet (#3569; [closed](../anja-vitrinskap-ek-105x44x166.jpg), [open](../anja-vitrinskap-ek-oppet.jpg)), 105 × 43.6 × 166 cm.
+  - Mio ANJA sideboard (#3570; [closed](../anja-skank-ek-162x44x70.jpg), [open](../anja-skank-ek-oppen.jpg)), 162 × 44 × 70 cm.
+  - Mio PAULA sideboard (#3571; [closed](../paula-skank-ek-180x42x75.jpg), [open](../paula-skank-ek-oppen.jpg), [drawing](../paula-skank-mattskiss.jpg)), 180 × 42 × 75 cm.
 
 ## Reference photos not linked elsewhere
 

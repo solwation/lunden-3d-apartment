@@ -65,7 +65,7 @@ public sealed class FurnitureLayoutTests
     public void WhatLiesInForradetFromTheStartIsPutAwayUntilTheLayoutTakesItOut()
     {
         var first = StoragePile.Web.Pieces.Where(box => box.Stored != null).Select(box => box.Id).ToArray();
-        Assert.Equal(3, first.Length); // the bookcase, the desk and the desk chair (#3543)
+        Assert.Equal(8, first.Length); // the bookcase, the desk and the desk chair (#3543), and five cabinets (#3564)
         string[] Rows(string pieces)
         {
             using var state = JsonDocument.Parse("{\"revision\":5,\"pieces\":" + pieces + "}");

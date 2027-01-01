@@ -2995,7 +2995,7 @@ view of what is there. A press on a thing takes it in hand as an ordinary move; 
   lamps get `away` (lights.js); `quietStored` in main.js turns off TVs, computers, laptops and speakers. The Christmas tree stays
   away in December too. A floor piece can only be placed on its own floor, like any move; the message says which.
 - There from the start (#3543, #3544): a `FURNITURE` item with `stored: true` (`src/config.js`): the bookcase `laiva`, the desk `plaindesk` and
-  the chair `deskchair`. Without an entry of its own in the layout such a piece is in Förrådet, in a first visit and in a saved home alike, so no
+  the chair `deskchair`, and the cabinets `tonstad`, `alsted`, `anjavitrin`, `anjaskank` and `paula` (#3564–#3571, `oakCabinet`). Without an entry of its own in the layout such a piece is in Förrådet, in a first visit and in a saved home alike, so no
   migration is needed. It has no floor of its own: alone in hand it can be placed on the floor you are on (`roams`), and the saved height tells which.
 - `storageview.js`: the view; `pieceproxy.js` draws each picture from the piece's own meshes, one a frame, kept until the piece changes.
 - `storagepile.js`: the heap in our cage in the basement (`STORAGE_PILE`). Built when somebody is near, one piece a frame, into one

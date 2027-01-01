@@ -145,24 +145,55 @@ export function* rollCollar(cut, ring, skin, { low, mm }, spent) {
   }
 }
 
-/** The surface seen straight along one axis: the farthest point of the cloth over (a, b). */
+/** The surface seen straight along one axis: the farthest point of the cloth over (a, b). `at`, if given, gets the `corners` it lies between and its `share` of each. */
 export function reach(index, points, [u, v, w], from = -Infinity) {
   const cell = .02, cells = new Map()
   for (let i = 0; i < index.length; i += 3) {
     const t = [0, 1, 2].map(k => points[index[i + k]])
     if (t.every(p => p[w] < from)) continue
     const [a0, a1, b0, b1] = [u, v].flatMap(k => [min(...t.map(p => p[k])), max(...t.map(p => p[k]))]).map(x => Math.floor(x/cell))
-    for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) { const key = a + ',' + b; if (!cells.has(key)) cells.set(key, []); cells.get(key).push(t) }
+    for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) { const key = a + ',' + b; if (!cells.has(key)) cells.set(key, []); cells.get(key).push([...t, i]) }
   }
-  return (x, y) => {
+  return (x, y, at) => {
     let best = -Infinity
-    for (const [a, b, c] of cells.get(Math.floor(x/cell) + ',' + Math.floor(y/cell)) ?? []) {
+    for (const [a, b, c, i] of cells.get(Math.floor(x/cell) + ',' + Math.floor(y/cell)) ?? []) {
       const d = (b[u] - a[u])*(c[v] - a[v]) - (b[v] - a[v])*(c[u] - a[u])
       if (!d) continue
       const s = ((x - a[u])*(c[v] - a[v]) - (y - a[v])*(c[u] - a[u]))/d, t = ((b[u] - a[u])*(y - a[v]) - (b[v] - a[v])*(x - a[u]))/d
-      if (s >= -1e-6 && t >= -1e-6 && s + t <= 1.000001) best = max(best, a[w] + s*(b[w] - a[w]) + t*(c[w] - a[w]))
+      if (!(s >= -1e-6 && t >= -1e-6 && s + t <= 1.000001)) continue
+      const far = a[w] + s*(b[w] - a[w]) + t*(c[w] - a[w])
+      if (far <= best) continue
+      best = far
+      if (at) { at.corners = index.slice(i, i + 3); at.share = [1 - s - t, s, t].map(v => max(0, v)) }
     }
     return best
+  }
+}
+
+/**
+ * Raises a coarse sheet till all of it, and not only its corners, lies `gap` in front of `ground(x, y)`. `rows` are its
+ * vertices, each row above the last or under it; every quad is cut from a corner of its first row to the far one of its second.
+ */
+export function* clear(rows, ground, gap, step, spent) {
+  const tight = []
+  for (let j = 1; j < rows.length; j++) for (let i = 1; i < rows[j].length; i++) {
+    if (spent()) yield
+    const [a, b, c, d] = [rows[j - 1][i - 1], rows[j - 1][i], rows[j][i - 1], rows[j][i]], n = Math.ceil(max(a.distanceTo(b), a.distanceTo(c), a.distanceTo(d)/1.4)/step)
+    for (let k = 0; k <= n; k++) for (let l = 0; l <= n; l++) {
+      const s = k/n, t = l/n, [p, w] = s > t ? [b, s - t] : [c, t - s], u = 1 - max(s, t), v = min(s, t), floor = ground(u*a.x + w*p.x + v*d.x, u*a.y + w*p.y + v*d.y) + gap
+      if (floor > min(a.z, p.z, d.z)) tight.push([[a, p, d], [u, w, v], floor])
+    }
+  }
+  for (let pass = 0, still = true; still && pass < 8; pass++) {
+    if (spent()) yield
+    still = false
+    for (const [at, share, floor] of tight) {
+      const short = floor - at.reduce((z, p, i) => z + share[i]*p.z, 0)
+      if (short <= 1e-5) continue
+      still = true
+      const all = share.reduce((sum, w) => sum + w*w, 0)
+      at.forEach((p, i) => { p.z += share[i]*short/all })
+    }
   }
 }
 
@@ -227,6 +258,7 @@ export function* turnIn(cut, rim, flat, along, { low, mm, deep = low ? 14 : 16 }
     const [s, t] = [[a, ...turned.get(a)], [b, ...turned.get(b)]]
     for (let k = 1; k < s.length; k++) cut.index.push(s[k - 1], s[k], t[k], t[k], t[k - 1], s[k - 1])
   }
+  return turned
 }
 
 /** The jacket itself: the surface of the shirt moved out, cut open in front, with its edges turned in. */
@@ -325,7 +357,13 @@ export function* jacketShell(cut, { index: whole, points: drawn, normals: facing
     for (let i = rim.length - 1; i >= 0; i--) if (chain.has(rim[i][0])) rim.splice(i, 1)
   }
   for (const [a, b] of rim) { const way = cut.points[b].clone().sub(cut.points[a]); along[a].add(way); along[b].add(way) }
-  yield* turnIn(cut, rim, flat, along, { low, mm }, spent)
+  const turned = yield* turnIn(cut, rim, flat, along, { low, mm }, spent)
+  // Nothing turned in at the fronts comes out through the coarse cloth above it.
+  const over = reach(shell, cut.points, ['x', 'y', 'z'], front.centre.z), behind = (x, y) => { const z = over(x, y); return z > -Infinity ? -z : z }
+  const fronts = rim.filter(ends => ends.every(i => cut.points[i].z > front.centre.z && abs(flat[i].z) > .5))
+  const inner = new Map([...new Set(fronts.flat())].flatMap(i => turned.get(i).slice(-2)).map(i => [i, cut.points[i].clone().setZ(-cut.points[i].z)]))
+  for (let pass = 0; pass < 2; pass++) for (const ends of fronts) yield* clear([2, 1].map(k => ends.map(i => inner.get(turned.get(i).at(-k)))), behind, .8*mm, 5*mm, spent)
+  for (const [i, { z }] of inner) cut.position[3*i + 2] = cut.points[i].z = -z
   const bottom = [...new Set(rim.flat())].filter(i => cut.points[i].y < front.low + 45*mm)
   return { shell, arms, bottom }
 }
@@ -334,39 +372,47 @@ export function* jacketShell(cut, { index: whole, points: drawn, normals: facing
 export function* lapels(cut, { shell, front, neck, leans, low, mm, facing = cut, breadth = 74, collar = true }, spent) {
   const points = cut.points.slice(), z = reach(shell, points, ['x', 'y', 'z'], front.centre.z), y = reach(shell, points, ['x', 'z', 'y'])
   // Just off the edge of the cloth, take the nearest place on it.
-  const ground = (x, h) => {
+  const ground = (x, h, at) => {
     for (let k = 0; k < 14; k++) for (const [dx, dy] of k ? [[sign(x), 0], [-sign(x), 0], [0, -1], [sign(x), -1]] : [[0, 0]]) {
-      const ahead = z(x + dx*k*2*mm, h + dy*k*2*mm)
+      const ahead = z(x + dx*k*2*mm, h + dy*k*2*mm, at)
       if (ahead > -Infinity) return ahead
     }
     return front.centre.z
   }
-  const on = (x, h, lift, carry, panel = cut) => {
+  const on = (x, h, lift, carry) => {
     const ahead = ground(x, h)
-    return panel.add(new Vector3(x, h, ahead + lift*mm), carry, new Vector3(x, h, ahead - 6*mm))
+    return cut.add(new Vector3(x, h, ahead + lift*mm), carry, new Vector3(x, h, ahead - 6*mm))
   }
   // From the button up to the gorge the front folds back on itself.
-  const gorge = front.throat - 12*mm, cols = low ? facing === cut ? 2 : 4 : 5, rows = low ? facing === cut ? 6 : 12 : 14
+  const gorge = front.throat - 12*mm, cols = low ? facing === cut ? 2 : 4 : 5, rows = low ? facing === cut ? 6 : 12 : 14, first = facing.index.length
   for (const s of [1, -1]) {
-    let last
-    for (let j = 0; j <= rows; j++) {
-      if (spent()) yield
+    const folds = Array.from({ length: rows + 1 }, (_, j) => {
       const v = j/rows, h = mix(front.close + 6*mm, gorge, v), wide = (v < .82 ? breadth*ease(v, -.12, .86)*min(1, v*4) : breadth)*mm
-      const row = Array.from({ length: cols + 1 }, (_, i) => {
-        const u = i/cols, x = front.width(h) - 1.5*mm + u*wide
-        return on(s*x, h + u*mix(4, 12, v)*mm, 2 + 3.2*sin(PI*min(1, u*.8 + .1)) + 1.5*u, 1 - .1*(1 - u), facing)
+      return Array.from({ length: cols + 1 }, (_, i) => {
+        const u = i/cols, x = s*(front.width(h) - 1.5*mm + u*wide), y = h + u*mix(4, 12, v)*mm
+        return new Vector3(x, y, ground(x, y) + (2 + 3.2*sin(PI*min(1, u*.8 + .1)) + 1.5*u)*mm)
       })
-      // The outer edge has the thickness of the cloth.
-      const edge = facing.points[row[cols]]
-      row.push(facing.add(edge.clone().add(new Vector3(0, 0, -5*mm)), .55, facing.anchors[row[cols]]))
+    })
+    if (spent()) yield
+    const laid = folds.map(row => row.map(p => p.z))
+    yield* clear(s > 0 ? folds.slice().reverse() : folds, z, 2*mm, 6*mm, spent)
+    let last
+    for (const [j, fold] of folds.entries()) {
+      if (spent()) yield
+      // It bends with the very cloth it lies on.
+      const anchors = fold.map(p => { const at = {}; ground(p.x, p.y, at); return { mix: at.corners.map((k, i) => [cut.anchors[k], at.share[i]]) } })
+      const row = fold.map((p, i) => facing.add(p, 1 - .1*(1 - i/cols), anchors[i]))
+      // The outer edge has the thickness of the cloth, and reaches it where the lapel had to rise.
+      row.push(facing.add(new Vector3(fold[cols].x, fold[cols].y, laid[j][cols] - 5*mm), .55, anchors[cols]))
       if (last) s > 0 ? facing.join(row, last, false) : facing.join(last, row, false)
       last = row
     }
     // Close the notch's upper edge.
-    const under = last.slice(0, -1).map(i => facing.add(facing.points[i].clone().add(new Vector3(0, 1*mm, -5*mm)), .55, facing.anchors[i])), over = last.slice(0, -1)
+    const over = last.slice(0, -1), under = over.map((k, i) => facing.add(new Vector3(facing.points[k].x, facing.points[k].y + 1*mm, laid[rows][i] - 5*mm), .55, facing.anchors[k]))
     s > 0 ? facing.join(under, over, false) : facing.join(over, under, false)
   }
   if (!collar) return
+  const folded = reach(facing.index.slice(first), facing.points, ['x', 'y', 'z'])
   // The collar goes round the nape and down both edges to the gorge, where the lapels begin.
   const centre = mean(neck), ring = neck.filter(p => front.open(p) > -2*mm || p.z < centre.z).map(p => { const a = atan2(p.x - centre.x, p.z - centre.z); return { p, a: a < 0 ? a + tau : a, t: 0 } }).sort((a, b) => a.a - b.a)
   const steps = low ? 2 : 5, edge = (end, s) => Array.from({ length: steps }, (_, i) => {
@@ -390,7 +436,7 @@ export function* lapels(cut, { shell, front, neck, leans, low, mm, facing = cut,
         const floor = y(q.x, q.z), hang = p.y - mix(20, 34, nape)*mm*ease(off, 20, 60) - (tone < .6 ? 3 : 0)*mm
         q.y = floor === -Infinity ? hang : max(floor + under*mm, hang)
       }
-      if (t) q.z = max(mix(q.z, 0, flat ? 1 : 0), ground(q.x, q.y) + (up === null || up > 20 ? under : 1)*mm)
+      if (t) q.z = max(mix(q.z, 0, flat ? 1 : 0), ground(q.x, q.y) + (up === null || up > 20 ? under : 1)*mm, folded(q.x, q.y) + 1.5*mm)
       return cut.add(q, tone, p)
     })
     if (last) cut.join(last, row, false)

@@ -22,6 +22,7 @@ import { configOf } from './piececonfig.js';
 import { chest as foundryChest } from './foundry-chest.js';
 import { bookcase as foundryBookcase } from './foundry-bookcase.js';
 import { desk as foundryDesk } from './foundry-desk.js';
+import { cabinet as foundryCabinet } from './foundry-cabinet.js';
 import { deskChair as foundryDeskChair } from './foundry-desk-chair.js';
 import { sofa as foundrySofa, sofaLegs } from './foundry-sofa.js';
 import { mergeGeometries as mergeFigureGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -2482,6 +2483,21 @@ function plaindesk(item) {
   return plain(g, footprint, [top]);
 }
 
+/** An oak cabinet or sideboard (#3564, #3566, #3569–#3571): its doors and drawers open with E, and things stand on top and in an open bay. */
+function oakCabinet(item) {
+  const { root: g, doors, drawers, shelves, footprint } = foundryCabinet({ width: item.w, depth: item.d, height: item.h, ...item.cabinet });
+  const open = (item.cabinet.doors ?? '').split(',');
+  plain(g, footprint, [{ x: [-item.w / 2, item.w / 2], y: item.h, z: [-item.d / 2, item.d / 2] }, ...shelves.filter((s) => open[s.section] === 'open')]);
+  const targets = [
+    ...doors.map((node) => { const { swing, travel } = node.userData; return new Openable(swing
+      ? { name: 'luckan', object: node, sign: Math.sign(swing), max: THREE.MathUtils.radToDeg(Math.abs(swing)) }
+      : { name: 'skjutdörren', object: node, mode: 'drawer', out: [travel, 0, 0] }); }),
+    ...drawers.map(({ node, travel }) => new Openable({ name: 'lådan', object: node, mode: 'drawer', out: [0, 0, travel], speed: 3 })),
+  ];
+  Object.assign(g.userData, { targets, keep: targets.map((t) => t.object) });
+  return g;
+}
+
 /** The desk chair LOBERGET / MALSKÄR with its seat pad (#3544). */
 function deskchair(item) {
   const { root: g, seats, footprint } = foundryDeskChair({ cushion: item.cushion });
@@ -4079,7 +4095,7 @@ function aborgtable(item, lights) {
   return aborgTableModel(item, lights, () => { const f = flower(); mergeStatic(f); return f; });
 }
 
-const BUILDERS = { laiva, plaindesk, deskchair, kullen, tillydesk, batmanchair, pineapple: pineappleMirror, aborgtable, aborgchair, randerstable, tubelamp, dani, secretary, winerack, besta, painting, pictures, palm, zzplant, sofa, armchair, ottoman, floorlamp, sidetable, coffeetable, veronasofa, slattable, parasol, planter, dynbox, weberkettle, bed, skansnasTable, skansnasChair, bunk, daybed, kposters, smastad, rug, ragrund, coatrack, shoerack, byas, tv, nordkisa, worklamp, walllamp, symfonisk, gamingdesk, gamingchair, nordli, malm, alex, kidchair, vanity, vanitystool, laptop, photoframe, huego, nesthub, nestmini, hookrail, towelhooks, stringshelf, klk, cleaning, xmastree };
+const BUILDERS = { tonstad: oakCabinet, alsted: oakCabinet, anjavitrin: oakCabinet, anjaskank: oakCabinet, paula: oakCabinet, laiva, plaindesk, deskchair, kullen, tillydesk, batmanchair, pineapple: pineappleMirror, aborgtable, aborgchair, randerstable, tubelamp, dani, secretary, winerack, besta, painting, pictures, palm, zzplant, sofa, armchair, ottoman, floorlamp, sidetable, coffeetable, veronasofa, slattable, parasol, planter, dynbox, weberkettle, bed, skansnasTable, skansnasChair, bunk, daybed, kposters, smastad, rug, ragrund, coatrack, shoerack, byas, tv, nordkisa, worklamp, walllamp, symfonisk, gamingdesk, gamingchair, nordli, malm, alex, kidchair, vanity, vanitystool, laptop, photoframe, huego, nesthub, nestmini, hookrail, towelhooks, stringshelf, klk, cleaning, xmastree };
 
 /** An invisible thin box over a table top (raycast target for putting a cup down, #90). Local rect. */
 export function surfaceBox(r, list) {

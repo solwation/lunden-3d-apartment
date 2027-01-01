@@ -124,6 +124,19 @@ function weightedTies(mesh, samples, inverse = false) {
     const b = skinIndex.array[k]
     share.set(b, (share.get(b) ?? 0) + (inverse ? skinWeight.array[k]/factor : skinWeight.array[k]*factor))
   }
+  return strongest(share)
+}
+
+/** What carries an anchor: a point of the cloth (`ties`), its own bones, or the `mix` of anchors it lies between with its share of each. */
+export const tied = ties => function tie(anchor) { return anchor.mix ? blend(anchor.mix.map(([a, share]) => [tie(a), share])) : Array.isArray(anchor) ? anchor : anchor.tie ?? ties(anchor) }
+
+function blend(parts) {
+  const share = new Map()
+  for (const [[bones, weights], part] of parts) for (let k = 0; k < 4; k++) share.set(bones[k], (share.get(bones[k]) ?? 0) + weights[k]*part)
+  return strongest(share)
+}
+
+function strongest(share) {
   const most = [...share].sort((a, b) => b[1]-a[1]).slice(0, 4)
   while (most.length < 4) most.push([0, 0])
   const total = most.reduce((s, [, w]) => s+w, 0)
@@ -1058,7 +1071,7 @@ function* wearJacket(root, { jacket, bottom: lower, tails, jacketPattern, pocket
   for (const [i, arm] of arms.entries()) yield* sleeve(part, rims[i], arm, blazer ? { room: tails ? 13 : 8, extra: 9, tapered: !!tails, short: 12, cuff: { deep: 3, proud: .4, tone: 1 }, tone: 1, low, mm }
     : { room: 15, extra: 10, short: 6, cuff: { deep: 48, proud: -7, tone: .9 }, tone: 1, low, mm }, spent)
   if (blazer && square !== 'none') breastWelt(part, { shell, points: part.points.slice(), front, low, mm })
-  const tie = anchor => Array.isArray(anchor) ? anchor : ties(anchor)
+  const tie = tied(ties)
   const piece = yield* mesh('Jacket', part, { name: blazer ? 'suiting' : 'cotton', color: dye, ...jacketMaterial }, i => tie(part.anchors[i]), 1)
   if (jacketPattern !== 'plain') fabric(piece, null, jacketPattern)
   if (tails) tails.edge = front.edge.map(i => [part.points[i], tails.first !== undefined && tie(part.anchors[i]), new Vector3().fromBufferAttribute(piece.geometry.attributes.normal, i)])

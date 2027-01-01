@@ -3,7 +3,7 @@
  "source": "src/sharkhunt.js SharkHunt.update/bite, src/sharkattack.js attackStep, src/shark.js near, src/main.js onBite/onSharkCatch, src/fishing.js appetite/strike/caught/sharkSpot/landShark, src/config.js SHARK/FISHING/SCORE",
  "sources": {
   "src/sharkhunt.js": "2811e7e4cf59ff8acbbb84dc08bc4ebe4b9a05810a576c8a6c6e7a137018abd3",
-  "src/shark.js": "f0cfb76e46982990f6f65b142a3d579c8a80312ef39e735daa481f1c61b0a12c",
+  "src/shark.js": "3e4f7c0a2fbc03d11675af3504aa36fd29abeca7860c134bd211d2083fb0a25f",
   "src/sharkattack.js": "1be806ad82905bd659292788ed640d04517de8f0bbfa659c31aa24a9095e2ca9",
   "tools/unreal-engine/shark-contract.mjs": "2455110cb5fe19eabab0572d10a505955663fa774ee95629555e758608a4a840"
  },

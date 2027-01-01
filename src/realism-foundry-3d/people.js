@@ -2,7 +2,7 @@ import { textile, textileTangents } from './finishes.ts'
 import { BoxGeometry, BufferAttribute, ClampToEdgeWrapping, Color, DataTexture, DoubleSide, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardMaterial, Skeleton, SkinnedMesh, SRGBColorSpace, Vector3 } from 'three'
 import { dressApron, checkApronMap } from './apron.js'
 import { cropTop, cropTrousers, fitSocks } from './cropped.js'
-import { wearWaistcoat } from './waistcoat.js'
+import { matchArmholes, wearWaistcoat } from './waistcoat.js'
 import { bindEdges, bindTo, coverNeck, dressHuman, lineHems, neckOf, sewSkirt, shortenWrists, tuckShirt, tuckWaist, dropHidden } from './clothes.js'
 import { jacketCuts, lapelFlowerColours, pocketSquareStyles } from './jackets.js'
 import { bracesColours, bracesStyles, trouserTuck, tuckShirtIntoTrousers } from './outfits.js'
@@ -1179,6 +1179,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   if (skirt && shirt) tuckShirt(root.getObjectByName('Shirt'), skirt, o.pattern === 'two-tone' ? 'plain' : o.pattern)
   else if (tuckedTrousers && shirt) tuckShirtIntoTrousers(root.getObjectByName('Shirt'), tuck, o.top === 'christmas-jumper' || o.pattern === 'two-tone' ? 'plain' : o.pattern)
   if (shirt) {
+    if (ownWaistcoat && lightClothes) matchArmholes(root.getObjectByName('Shirt'), o.height/1750)
     if (rigs[o.skeleton] && !tank) coverNeck(root.getObjectByName('Skin'), faceSurface().at, shirtNeck().ring, o.top)
     for (const name of ['Shirt', 'Bindings', 'Tailoring']) if (root.getObjectByName(name)) dropHidden(root.getObjectByName(name), true)
   }

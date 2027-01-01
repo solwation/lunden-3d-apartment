@@ -7577,6 +7577,17 @@ export const FURNITURE = [
   { type: 'laiva', stored: true, level: 0, x: 1.45, z: 11.3, rot: 180, w: 0.62, h: 1.65, d: 0.24, shelves: 5 },
   { type: 'plaindesk', stored: true, level: 0, x: 1.45, z: 10.3, rot: 180, w: 1.2, h: 0.74, d: 0.6 },
   { type: 'deskchair', stored: true, level: 0, x: 1.45, z: 9.6, rot: 0, cushion: 'lightGrey' },
+  // Also waiting there (#3564, #3566, #3569, #3570, #3571, the user): five cabinets in oak, all Foundry's `cabinet` with its options here. Outer sizes
+  // from the product pages (IKEA TONSTAD, JYSK ALSTED, Mio ANJA and PAULA; docs/development/plan-material.md); what is inside them is partly *guessed*.
+  { type: 'tonstad', stored: true, level: 0, x: 1.6, z: 11.0, rot: 180, w: 2.451, h: 1.2, d: 0.37, cabinet: {} },
+  { type: 'alsted', stored: true, level: 0, x: 1.6, z: 10.6, rot: 180, w: 1.6, h: 0.8, d: 0.4,
+    cabinet: { plinth: 0.19, doors: 'wood,wood,wood', shelves: 1, bare: 2, opening: 'hinge', base: 'legs' } },
+  { type: 'anjavitrin', stored: true, level: 0, x: 1.6, z: 10.0, rot: 180, w: 1.05, h: 1.66, d: 0.436,
+    cabinet: { plinth: 0.3, doors: 'wood,glass', shares: '4,7', shelves: 3, opening: 'hinge', look: 'cover', base: 'legs', hinges: 'lr' } },
+  { type: 'anjaskank', stored: true, level: 0, x: 1.6, z: 9.4, rot: 180, w: 1.62, h: 0.7, d: 0.44,
+    cabinet: { plinth: 0.22, doors: 'wood,wood,open', shelves: 1, opening: 'hinge', look: 'cover', base: 'legs', hinges: 'lrr' } },
+  { type: 'paula', stored: true, level: 0, x: 1.6, z: 9.0, rot: 180, w: 1.8, h: 0.75, d: 0.42,
+    cabinet: { plinth: 0.24, doors: 'wood,wood,drawers,wood', shelves: 1, opening: 'hinge', look: 'shadow', base: 'squareLegs', hinges: 'lrlr' } },
   // Livia's pineapple mirror (#412, PINEAPPLE_MIRROR): centred on the west wall (inner face x 0.202) between the MALM's
   // front (z 3.08) and wardrobe G (z 4.21); the oval's centre 1.45 m up (*guess*, child height)
   { type: 'pineapple', level: 1, x: 0.202, z: (3.08 + 4.21) / 2, y: 1.45, rot: -90 },

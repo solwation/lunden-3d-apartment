@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, Vector3 } from 'three'
-import { bindTo, openings, rims, vertices } from './clothes.js'
+import { bindTo, openings, rims, tied, vertices } from './clothes.js'
 import { armholes, cut, largest, refine } from './cropped.js'
 import { breastWelt, Cut, frontOf, jacketMaterial, lapelFlower, lapelFlowerColours, lapels, pocketSquare, reach, turnIn } from './jackets.js'
 
@@ -153,13 +153,24 @@ function halves(whole, middle) {
   })
 }
 
+// Match the first cut of the waistcoat after the shirt has been reduced for room distance.
+// Otherwise a long shirt edge joins the moving sleeve straight to the neck and spans the
+// bend in the panel. Keep the extra vertices local to the shoulders and in the same draw.
+const armStrap = 62, armStep = 26
+export function matchArmholes(shirt, mm) {
+  const points = vertices(shirt), top = max(...points.map(p => p.y))
+  const field = armholes(shirt.geometry.index.array, points, mm, armStrap*mm)
+  for (const [i, p] of points.entries()) if (p.z < 35*mm || p.y <= top - 160*mm || abs(p.x) >= 190*mm) field[i] = Infinity
+  refine(shirt, field, armStep*mm)
+}
+
 /**
  * Puts a waistcoat on a dressed person from people.js before it takes its pose. dye: its cloth, `back` another for its back and
  * `facing` for its lapels. `coarse` is the shirt's triangles for room distance.
  */
 export function* wearWaistcoat(root, mesh, { height, detail, bottom, waistcoatLapels, pocketSquare: square, lapelFlower: flower }, { dye, back, facing, squareDye, coarse }, spent) {
   const shirt = root.getObjectByName('Shirt'), mm = height/1750, low = detail === 'low', source = shirt.geometry, whole = vertices(shirt), ties = bindTo(shirt, whole)
-  const skirted = bottom === 'skirt' || bottom === 'dress', lapel = waistcoatLapels === 'yes', strap = 62*mm
+  const skirted = bottom === 'skirt' || bottom === 'dress', lapel = waistcoatLapels === 'yes', strap = armStrap*mm
   const { front, hem, opening } = pattern({ index: source.index.array, points: whole, mm, skirted }), middle = front.centre.z, end = p => p.y - hem(p)
   // What lies well under it is never seen.
   const arm = armholes(source.index.array, whole, mm, strap), deep = (low ? 34 : 24)*mm
@@ -170,7 +181,7 @@ export function* wearWaistcoat(root, mesh, { height, detail, bottom, waistcoatLa
   piece.geometry.setIndex(Array.from(coarse ?? source.index.array))
   const fields = [() => armholes(piece.geometry.index.array, vertices(piece), mm, strap), () => vertices(piece).map(opening), () => vertices(piece).map(end)]
   for (const field of fields) {
-    if (!low || field !== fields[2]) refine(piece, field(), (low ? 26 : field === fields[0] ? 9 : 14)*mm)
+    if (!low || field !== fields[2]) refine(piece, field(), (low ? armStep : field === fields[0] ? 9 : 14)*mm)
     if (spent()) yield
     cut(piece, field())
     if (spent()) yield
@@ -184,7 +195,9 @@ export function* wearWaistcoat(root, mesh, { height, detail, bottom, waistcoatLa
   for (const i of new Set(piece.geometry.index.array)) {
     if (!(i & 63) && spent()) yield
     const p = at[i], closed = p.z > middle ? 1 - ease(p.y, front.close - 20*mm, front.close + 50*mm) : 0
-    const q = p.clone().addScaledVector(new Vector3().fromBufferAttribute(normal, i).normalize(), ((low ? 8 : 6) + 4.5*closed*(1 - ease(abs(p.x), 14*mm, 48*mm)))*mm)
+    // A little extra ease where the armhole turns over the shoulder.
+    const shoulder = 2.5*ease(p.z, 0, 60*mm)*ease(abs(p.x), 60*mm, 110*mm)*ease(p.y, front.throat - 180*mm, front.throat - 100*mm)
+    const q = p.clone().addScaledVector(new Vector3().fromBufferAttribute(normal, i).normalize(), ((low ? 8 : 6) + shoulder + 4.5*closed*(1 - ease(abs(p.x), 14*mm, 48*mm)))*mm)
     // The hem stays level. Cloth spans the hollow between the seat's two halves.
     q.y = mix(p.y, q.y, ease(p.y, front.low + 50*mm, front.low + 130*mm))
     if (p.z < middle && abs(p.x) < 50*mm && p.y < front.low + 150*mm) q.set(p.x, p.y, min(q.z, max(behind(50*mm, p.y), behind(-50*mm, p.y)) - 6*mm))
@@ -221,7 +234,7 @@ export function* wearWaistcoat(root, mesh, { height, detail, bottom, waistcoatLa
   if (square !== 'none') breastWelt(panel, pocket)
   if (lapel) yield* lapels(panel, { ...on, neck: [], facing: satin, breadth, collar: false }, spent)
   tidy(panel)
-  const sew = (name, part, material) => mesh(name, part, { side: jacketMaterial.side, ...material }, i => part.anchors[i].tie ?? ties(part.anchors[i]), 1), cloth = { name: 'suiting', color: dye, ...jacketMaterial }
+  const sew = (name, part, material) => mesh(name, part, { side: jacketMaterial.side, ...material }, i => tie(part.anchors[i]), 1), tie = tied(ties), cloth = { name: 'suiting', color: dye, ...jacketMaterial }
   if (back) {
     const [ahead, behind] = halves(panel, middle)
     yield* sew('Waistcoat', ahead, cloth)
