@@ -1240,6 +1240,9 @@ export class Ghosts {
     return this.myGhost;
   }
 
+  /** #3537: builds our own person, a slice at a time, before a view from outside needs it: a jump or a fall is over sooner than that takes. */
+  readySelf() { this.selfGhost().avatar.human?.ensure(); }
+
   /** Our mirror image says `text` (#1122: a sent chat line moves its mouth for as long as a bubble would show). */
   selfTalk(text) { this.selfGhost().avatar.talk(text, CHAT.bubbleTtl); }
 
@@ -1358,16 +1361,17 @@ export class Ghosts {
     g.air = m.am; g.vy = m.vy;
     g.react = this.myReact ?? null;
     g.root.position.copy(m.p);
-    if (m.sc != null) g.root.position.y += scooterModel().hold.deck; // #2229: standing on an e-scooter's deck (`sc`: the scooter's heading, which the peers get as the prop; the own scooter stands in the world, so the mirror draws no second one)
     this.light.apply(g.avatar, g.lightSt ??= {}, m.p.x, m.p.y, m.p.z, performance.now()); // #2017
     g.root.rotation.y = m.r;
-    g.bikeAt({ bk: m.bk }, { bk: m.bk }, 1);
+    const scooter = m.sc != null, ride = { bk: scooter ? m.sc : m.bk, sc: scooter };
+    g.bikeAt(ride, ride, 1); // (on an e-scooter the figure stands and holds as the peers see it, #3537)
+    if (scooter) g.bikeMesh.visible = false; // (#2229: the own one stands in the world, so no second one)
     const now = performance.now(), goal = m.c ? 1 : 0, last = g.mirrorAt ?? -Infinity;
     g.mirrorAt = now;
     g.crouch = now - last < 250 ? THREE.MathUtils.clamp(goal, (g.crouch ?? goal) - (now - last) / 1000 / AVATAR_CROUCH.time, (g.crouch ?? goal) + (now - last) / 1000 / AVATAR_CROUCH.time) : goal;
     g.root.visible = true;
     g.mirrorTyping(!!this.mirrorTyping?.(now), now);
-    g.animate(now, 0, m.sc != null ? 0 : m.vx, m.sc != null ? 0 : m.vz); // (#2229: on a scooter the legs stand still)
+    g.animate(now, 0, scooter ? 0 : m.vx, scooter ? 0 : m.vz); // (#2229: on a scooter the legs stand still)
   }
 
   /** One bounded self-damage request; never send client HP or replay it after a disconnect. */

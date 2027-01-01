@@ -56,6 +56,7 @@ import mirror_glass  # noqa: E402  #2904: the flat's other mirror glasses
 import peer_held  # noqa: E402  #2348: what our own mirror figure holds
 import death_scene  # noqa: E402  #3476: our own death seen from outside
 import flight_view  # noqa: E402  #3475: our own figure in the jetpack's flight
+import jump_view  # noqa: E402  #3537: our own figure in the e-scooter's jump
 import ride_crash  # noqa: E402  #3486: our own figures' fall off a bicycle, with its camera
 import self_hit  # noqa: E402  #2348: our own figures' flinch when hit and the mirror image's saber cut
 import mirror_typing  # noqa: E402  #2348: the "Skriver…" bubble over our mirror image while we type
@@ -2451,8 +2452,8 @@ def build_first_person_rest(bp, avatar_cls):
 
 
 def seen_from_outside(fn):
-    """The reaction camera (#3210), the fall off a bicycle (#3486), the jetpack's flight (#3475) or our death (#3476): the whole own body shows, on our feet."""
-    return fn.any(fn.get("ReactCamOn"), fn.get("CrashOn"), fn.get("FlightShown"), fn.get("DeathOn"))
+    """The reaction camera (#3210), the fall off a bicycle (#3486), the jetpack's flight (#3475), the e-scooter's jump (#3537) or our death (#3476): the whole own body shows, on our feet."""
+    return fn.any(fn.get("ReactCamOn"), fn.get("CrashOn"), fn.get("FlightShown"), fn.get("JumpSeen"), fn.get("DeathOn"))
 
 
 def build_own_embrace(bp):
@@ -2544,14 +2545,14 @@ def build_mirror(looks):
     bp = blueprint(MIRROR, u.Actor)
     rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "ShowWholeSelf",
                       "UpdateRestBody", "StartReactCam", "StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact", "StartOwnDance")
-    remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions + (peer_held.MIRROR_FUNCTION,) + peer_held.MIRROR_EXTRA + self_hit.FUNCTIONS + mirror_typing.FUNCTIONS + ride_crash.MIRROR_FUNCTIONS + flight_view.FUNCTIONS + death_scene.FUNCTIONS + ("Say",))
+    remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions + (peer_held.MIRROR_FUNCTION,) + peer_held.MIRROR_EXTRA + self_hit.FUNCTIONS + mirror_typing.FUNCTIONS + ride_crash.MIRROR_FUNCTIONS + flight_view.FUNCTIONS + jump_view.FUNCTIONS + death_scene.FUNCTIONS + ("Say",))
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "Capture": BP.get_object_reference_type(u.SceneCaptureComponent2D),
                    "Avatar": BP.get_object_reference_type(avatar_cls), "FirstPersonRest": BP.get_object_reference_type(avatar_cls),
                    "GlassWidth": REAL, "GlassHeight": REAL, "SelfTorsoHidden": BOOL, "SelfLastOuterWorn": BOOL,
                    # #3210: the reaction camera (src/main.js startReactionCam) and our whole body shown meanwhile
-                   "CrashOn": BOOL, "FlightShown": BOOL, "DeathOn": BOOL,  # #3486 (ride_crash.py), #3475 (flight_view.py), #3476 (death_scene.py)
+                   "CrashOn": BOOL, "FlightShown": BOOL, "JumpSeen": BOOL, "DeathOn": BOOL,  # #3486 (ride_crash.py), #3475 (flight_view.py), #3537 (jump_view.py), #3476 (death_scene.py)
                    "ReactCam": BP.get_object_reference_type(u.CameraActor), "ReactCamOn": BOOL, "SelfAllShown": BOOL,
                    "LongSitSpots": INTS,
                    "Reflected": VECTOR,
@@ -2588,6 +2589,7 @@ def build_mirror(looks):
     ride_crash.mirror(bp)  # #3486: StartOwnCrash, CrashStep
     death_scene.install(bp)  # #3476: DeathStep
     flight_view.install(bp, MIRROR_CLASS + ":")  # #3475: FlightStep
+    jump_view.install(bp)  # #3537: RideJump
     me = MIRROR_CLASS + ":"
 
     # FitTarget(): #3137 the capture's target follows the viewport and the graphics level (MIRROR_FULL_LEVEL); a viewport
@@ -2698,9 +2700,14 @@ def build_mirror(looks):
     behind = fn.f(M + "Subtract_VectorVector", A=feet, B=fn.f(M + "Multiply_VectorFloat", B=back,
                   A=fn.f(M + "GetForwardVector", InRot=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=yaw))))
     # (#3210: under the reaction camera the body stands on our feet, not behind the eye, and always shows)
+    # (#3537: in the e-scooter's jump it stands still on the deck and faces the way it goes)
+    on_deck = fn.f(M + "Add_VectorVector", A=feet, B=fn.f(M + "MakeVector", X=0.0, Y=0.0, Z=jump_view.spec()["deckCm"]))
+    own_feet = fn.f(M + "SelectVector", A=on_deck, B=feet, bPickA=fn.get("JumpSeen"))
+    own_yaw = fn.f(M + "SelectFloat", A=fn.get("JumpYaw"), B=body_yaw, bPickA=fn.get("JumpSeen"))
+    own_speed = fn.f(M + "SelectFloat", A=0.0, B=speed, bPickA=fn.get("JumpSeen"))
     fn.exec_call(me + "UpdateRestBody", Pawn=pawn, Visible=fn.any(fn.all(active, out(rest, "Settled")), standing, seen_from_outside(fn)),
-                 Feet=fn.f(M + "SelectVector", A=feet, B=behind, bPickA=fn.any(active, seen_from_outside(fn))), Yaw=body_yaw, Pose=pose,
-                 Speed=speed, Crouch=crouch)
+                 Feet=fn.f(M + "SelectVector", A=own_feet, B=behind, bPickA=fn.any(active, seen_from_outside(fn))), Yaw=own_yaw, Pose=pose,
+                 Speed=own_speed, Crouch=crouch)
     # #3011: our arm pump (BPC_LundenStats.GymPumpNow, gym_pump.py: sampled four times a minute) on our own figures
     pump_seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
     link(fn.cur, BP.find_execute_pin(pump_seq))
@@ -3333,6 +3340,7 @@ def spec_hash(data_text, parts_text, life_text, social_text):
                  self_hit.stamp_bytes(),  # #2348
                  ride_crash.stamp_bytes(),  # #3486
                  flight_view.stamp_bytes(),  # #3475
+                 jump_view.stamp_bytes(),  # #3537
                  death_scene.stamp_bytes(),  # #3476
                  mirror_typing.stamp_bytes(),  # #2348
                  avatar_social.PHONE_DATA.read_bytes().replace(b"\r\n", b"\n"),  # #2348

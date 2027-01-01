@@ -4437,7 +4437,7 @@ function frame(raw) {
   const mirror = viewDue && updateReflections(camera, mirrorLevel, QUALITY.mirror[quality.level] > 0 && !warm.blocksView, mirrorSkip, mirrorUnit?.object);
   updateListener(camera);
   setAcousticWorld(world); updateOcclusion(); // #2181: the world for the estimates; running loops re-estimate every OCCLUSION.loopEvery s
-  if ((roomZoneClock += dt) > 0.25) { roomZoneClock = 0; setRoomZone(reverbZone(world, player.pos)); } // #2153: room acoustics follow the listener
+  if ((roomZoneClock += dt) > 0.25) { roomZoneClock = 0; if (warm.done && ghosts.active()) ghosts.readySelf(); setRoomZone(reverbZone(world, player.pos)); } // #2153: room acoustics follow the listener
   if (viewDue && !warm.blocksView && roomProbe.mode !== 'off') { // #2151: the room probe (at most a cube face, rarely)
     const sky = day.daylight * (1 - 0.6 * weather.overcast), u = player.outdoors || player.inCore || player.below || player.inPlayroom ? undefined : player.unit;
     const zone = u === undefined ? null : u ? probeZone(player.pos, player.unitLevel, null, u) : probeZone(player.pos, player.aloft ? -1 : player.level, probeHome);

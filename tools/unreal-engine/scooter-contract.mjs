@@ -92,6 +92,7 @@ const contract = {
   // #3473: how long a tuned scooter stays tuned after its last ride, and how often a ride says it goes on (src/scootertuning.js)
   keep: { seconds: SCOOTER_TUNING.ms / 1000, everyS: SCOOTER_TUNING.every / 1000 },
   hatch,
+  deckCm: Math.round(deck * 1e4) / 100, // #3537: how far over the ground its rider stands
   peerHands,
   // (#3040: the screwdriver is an exported carry thing, export-scooters.js exportScrewdriver; the tunings are in build_stats.py)
   later: [],

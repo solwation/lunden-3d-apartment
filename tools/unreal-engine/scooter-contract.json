@@ -196,6 +196,7 @@
   "aimCm": 40,
   "reachCm": 220
  },
+ "deckCm": 15.75,
  "peerHands": {
   "left": [
    18.2,

@@ -32,6 +32,8 @@ import yard_bicycle_ride as ride
 import build_stats as stats
 import menu_look as look
 import say_hud
+import jump_view
+import ride_crash
 from build_drawings import ensure_asset, save
 
 WIDGET = "/Game/Lunden/Generated/Scooters/WBP_LundenSpeedo"
@@ -404,6 +406,7 @@ def install(bp, contract, widget_cls):
     view = g.fork(g.branch(g.get("ChaseOn")), g.y + 300)
     g.set("ChaseOn", False)
     g.run("PlayerController:SetViewTargetWithBlend", g.get("Controller"), NewViewTarget=g.get("Rider"), BlendTime=0)
+    jump_view.call(ride_crash.side(g), False, 0.0)  # #3537
     merge = g.g.add_branch_node()
     pp.feed(merge, "Condition", True)
     g.step(merge)
@@ -450,6 +453,7 @@ def install(bp, contract, widget_cls):
     off.branch(off.get("ChaseOn"))
     off.set("ChaseOn", False)
     off.run("PlayerController:SetViewTargetWithBlend", off.get("Controller"), NewViewTarget=off.get("Rider"), BlendTime=0)
+    jump_view.call(off, False, 0.0)  # #3537
     seen = g.node_of("Actor:GetActorEyesViewPoint", target=g.get("Rider"))
     first = pp.out(seen, "OutLocation")
     facing = g.pure("Controller:GetControlRotation", g.get("Controller"))
@@ -462,6 +466,7 @@ def install(bp, contract, widget_cls):
     blend_aim = g.op("RLerp", A=facing, B=aim, Alpha=smooth, bShortestPath=True)
     cam = g.get("ChaseCamera")
     g.run("SceneComponent:K2_SetWorldLocationAndRotation", cam, NewLocation=blend_at, NewRotation=blend_aim, bSweep=False, bTeleport=True)
+    jump_view.call(ride_crash.side(g), True, g.get("Heading"))  # #3537: our own figure on it
     g.branch(g.op("Not_PreBool", A=g.get("ChaseOn")))
     g.set("ChaseOn", True)
     me_actor = g.pure("ActorComponent:GetOwner", g.get("ChaseCamera"))

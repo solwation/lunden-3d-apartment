@@ -7907,6 +7907,15 @@ The web's `src/deathscene.js`, in `python/death_scene.py` on `BP_LundenMirror`; 
 Build order: `build_player.py`, `build_avatar_looks.py --mirror-only`, then the river, `build_jetpack.py`, `build_yard_bicycle.py` and
 `build_scooters.py`. Check without Unreal: `python3 tools/unreal-engine/tests/death_scene_test.py` (needs Node).
 
+## Our own rider in the e-scooter's jump (#3537)
+
+The jump's camera (`scooter_ride.py` `ScooterChase`) showed a scooter without a rider. `python/jump_view.py` adds `RideJump(Seen, Yaw)`
+to `BP_LundenMirror`, which owns our figure: `JumpSeen` shows the whole body (`seen_from_outside`), `Update` stands it still on the deck
+facing the way the scooter goes, and its hands take the grips as another rider's do (`peerHands`). `deckCm` is in `scooter-contract.json`.
+
+Build order: `build_avatar_looks.py --mirror-only`, then `build_scooters.py`. Check without Unreal:
+`python3 tools/unreal-engine/tests/jump_view_test.py`.
+
 ## The flight seen from behind (#3475)
 
 The web's `src/flightcamera.js`, in `python/flight_view.py` on `BP_LundenMirror` (which owns our figure); the numbers are

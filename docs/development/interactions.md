@@ -2891,8 +2891,9 @@ the top speed in km/h (`stats.js recordBest`), adds metres ridden, and runs `slo
 clear the slow motion latches until the landing; only the own physics dt (`player.update`) is scaled (to `jump.scale`), eased with the
 real frame time. The network send rate, the world and other players are untouched. `scooterChase` eases the camera to `chaseCamera`
 (behind and above, looking at the rider; the camera yaw stays the scooter's heading, which the bicycle steering reads), the render then
-hides the camera's children (first-person hands) and shows the self-ghost standing on the deck (state `sc`, local only, never sent; the
-legs stand still). It eases back on landing.
+hides the camera's children (first-person hands) and shows the self-ghost standing on the deck with its hands on the grips, posed as
+another rider (`sc`, `bikeAt`; #3537). Foundry's person takes a while to build, so `Ghosts.readySelf` starts it once the start-up is
+over; otherwise the first jump had no rider. It eases back on landing.
 
 **Statistics, medals, top list.** `lunden.stats` gains `scooterMetres`, `scooterJumps`, `scooterJumpCm` (best), `scooterTopKmh`
 (best), `scooterTunes`; all five are `/boards` counters in `src/boardcatalog.js COUNTERS` (Worker validation is the generic clamp:
