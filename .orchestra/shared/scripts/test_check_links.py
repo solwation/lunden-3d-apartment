@@ -301,6 +301,22 @@ class CommandTests(unittest.TestCase):
         self.assertIn("README.md:5: missing file: missing.md", fail_result.stdout)
         self.assertNotIn("ignored.md", fail_result.stdout)
 
+    def test_explicit_html_anchor_is_a_target_outside_code(self):
+        ok_result = self.run_checker(
+            '- <a id="Own-Anchor"></a>**A bullet.** Text.\n\n<a class="x" name=\'second\'></a>\n\n'
+            "See [one](#own-anchor) and [two](#second).\n"
+        )
+        self.assertEqual(ok_result.returncode, 0, ok_result.stdout + ok_result.stderr)
+        self.assertIn("OK: 2 relative links checked", ok_result.stdout)
+
+        fail_result = self.run_checker(
+            'Write `<a id="shown"></a>` there.\n\n```\n<a id="fenced"></a>\n```\n\n'
+            "[code](#shown) [fence](#fenced)\n"
+        )
+        self.assertEqual(fail_result.returncode, 1, fail_result.stdout + fail_result.stderr)
+        self.assertIn("missing anchor: #shown", fail_result.stdout)
+        self.assertIn("missing anchor: #fenced", fail_result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

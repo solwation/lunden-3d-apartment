@@ -72,6 +72,7 @@ means the shared rules apply unchanged.
 | Runtime/model selection | Claude Code's Agent tool chooses a model per worker (`sonnet`, `opus`, `haiku`, `fable` aliases). Reasoning effort follows the agent definition and is not set per call unless the maintainer asks. Choose per the resource rules in [ORCHESTRA.md](ORCHESTRA.md) and disclose when a control is unavailable; no price assumptions |
 | Heartbeat, stale work | Core default: a sign of life every second hour while holding a claim, takeover after 4 silent hours (maintainer, 2026-12-31) |
 | Delivery mode | Direct to `main` (see *Commit and push requested changes*), also from a cloud session whose platform assigns it a branch of its own; PR mode does not apply. Releases go the same way, from any session |
+| Unfinished work | Core default: `orkester/issue-<N>`, pushed with `scripts/checkpoint.sh`, also from a cloud session whose platform assigns it another branch (maintainer, 2027-01-01). [A workflow](.github/workflows/delete-issue-branch.yml) deletes the branch when the issue is closed as completed; `check-links.yml` does not run for it |
 | Wait mechanism | Interactive Claude Code blocks a foreground `sleep`: wait with Bash `run_in_background` running `python3 scripts/wait-queue.py --repo solwation/dirigenten-och-orkestern --interval 300 --deadline <idle deadline> --since <last complete fetch>`, which polls without a conductor turn and re-invokes the conductor only when it exits (change, deadline or failed fetches); while workers are busy, wake at the next poll or the first free slot, whichever comes first. A finishing worker or a maintainer message also wakes the conductor. A runtime that is not woken by a finished background command (Codex, Antigravity and others) runs the same command in the foreground with `--max-wait` a little under its command timeout (for example `--max-wait 540`) and repeats it on exit 5. `claude -p '/orkester'` and one-shot cloud runs cannot wait: they run a bounded pass and say that no poll or idle watch ran |
 | Session review on drain | Core default |
 | Project review on an empty queue | Core default: check consistency between the core, adapters, PROJECT.example.md, INSTALL.md and CHANGELOG, run the required checks, and file at most 5 findings |
@@ -128,8 +129,15 @@ the actual blocker.
 For documentation changes, check the diff, relative links (`python3 scripts/check-links.py`,
 also run by CI) and consistency with the
 shared rules. Exercise distribution changes in a disposable repository as required
-by [CONTRIBUTING.md](CONTRIBUTING.md#maintainer-checks). Release only when a fresh complete fetch shows no open issues in this
-repository (or when the maintainer requests one), bundling everything under
+by [CONTRIBUTING.md](CONTRIBUTING.md#maintainer-checks).
+
+Release when a fresh complete fetch shows no open issue that is essential to the release,
+or when the maintainer requests one. An issue is essential when the release would be wrong
+or incomplete without it: it fixes a fault in an unreleased change, finishes one that is
+only partly delivered, or the maintainer has tied it to the release. A release can be made
+before every other open issue, blocked or not; name those in the result. Normally release
+when the queue drains, so that one release bundles the session's deliveries, and earlier
+when consumers need a finished change sooner. A release bundles everything under
 *Unreleased* in CHANGELOG, following the
 [release checklist](CONTRIBUTING.md#release-checklist), which always includes updating
 README.md and the GitHub Pages site (`docs/index.html`); choose patch/minor under the

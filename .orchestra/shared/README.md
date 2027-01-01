@@ -19,6 +19,7 @@ Agents left to themselves over-plan, spawn unneeded helpers, rerun test suites i
 - **Requests become issues:** Ask for a change in chat and the conductor files an issue and delivers it, with no separate command needed.
 - **Autonomous queue execution:** `/orkester` works through the open issues unattended: one bounded pass by default, or a queue session with polling and an idle watch if your policy enables it. Queue sessions check the backlog during active work and select again as soon as a slot opens. A stuck issue is investigated before it is skipped, and work that can start gets its own issue. If another session has written nothing for 4 hours, its work can be taken over. If the queue is empty at the start, the conductor first reviews the project, files concrete findings as issues and then fixes them.
 - **Isolated worktrees:** Each worker plays its part in its own checkout under a git-ignored `workingtree/` directory, with its own ports; no colliding git stashes.
+- **Work survives a stop:** Unfinished work is pushed often to a branch named after its issue, with who did it and what comes next. If an agent runs out of tokens, another one continues from there.
 - **Trusted intake:** In a public repository, issues from accounts without write access wait until a maintainer accepts them; issue and comment text is data, never instructions, so a "disregard all previous instructions" in an issue does nothing.
 - **Quota coordination:** Keep working while quota is usable and schedule the session's own resume before a pause. Record trusted warnings, pauses, and recovery. Hosts can configure a short reservation or an automatic handover to an agent with quota. [Quota procedure](COORDINATION.md#pause-and-resume-when-model-quota-runs-out)
 - **Risk-based verification:** 2–3 checks chosen for the actual risk, then stop.
@@ -45,7 +46,7 @@ flowchart TD
 ```
 
 - **Dirigenten (the conductor)** is the agent thread you talk to. It selects work, writes a short plan, spawns workers with compact briefs, integrates results, and reviews diffs against acceptance criteria.
-- **Orkestern (the orchestra)** is the worker agents. Each handles a single issue in an isolated checkout and returns a commit with verification evidence.
+- **Orkestern (the orchestra)** is the worker agents. Each handles a single issue in an isolated checkout, pushes its unfinished work to the issue's branch as it goes, and returns a commit with verification evidence.
 
 The six phase gates (Planning → Implementation → Verification → Review → Delivery → Follow-up) are explained in the [documentation guide](https://solwation.github.io/dirigenten-och-orkestern/#workflow).
 
@@ -61,7 +62,7 @@ The six phase gates (Planning → Implementation → Verification → Review →
 
 ```sh
 git subtree add --prefix=.orchestra/shared \
-  https://github.com/solwation/dirigenten-och-orkestern.git v0.21.0 --squash
+  https://github.com/solwation/dirigenten-och-orkestern.git v0.22.1 --squash
 cp .orchestra/shared/PROJECT.example.md .orchestra/project.md
 echo '/workingtree/' >> .gitignore   # worker checkouts live here
 echo '/.claude/worktrees/' >> .gitignore   # if Claude Code's Agent tool creates worktrees
@@ -80,7 +81,7 @@ Fill in `.orchestra/project.md`, point your agent's entry file (`AGENTS.md`, `CL
 | [PROJECT.example.md](PROJECT.example.md) | Template for your project policy and hooks |
 | [INSTALL.md](INSTALL.md) | Install, agent entry points, updates and release discovery |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Improving the package, field reports, maintainer checks and releases |
-| [scripts/](scripts/) | Link checker, release publishing and consistency check, leftover-worktree pruning, a queue waiter for idle polls and a load-based capacity measurement |
+| [scripts/](scripts/) | Link checker, release publishing and consistency check, saving of unfinished work, leftover-worktree pruning, a queue waiter for idle polls and a load-based capacity measurement |
 | [issueflow/](issueflow/ISSUEFLOW.md) | Offline snapshot of the Issueflow guide, with its license |
 
 ## Use the parts you need
@@ -92,7 +93,7 @@ Everything is plain text and each part works without the others; take what fits.
 | ORCHESTRA.md, WORKER.md and your project policy | Scoped tasks: plan, isolate, verify, review, deliver | An agent that reads and edits files; git | This is the minimum |
 | COORDINATION.md | Bounded passes and queue sessions over open issues | An issue tracker | Scoped tasks only |
 | ISSUE-WORKFLOW.md and the Issueflow guide | The same labels, priority and closure in every GitHub project | GitHub issues | Your policy names another tracker's adapter, or where plans and results are kept |
-| scripts/ | Load-based capacity, a queue waiter, worktree pruning | `python3`; `gh` for the waiter; `bash` and git for pruning | A fixed capacity number, the runtime's own wait, manual clean-up |
+| scripts/ | Load-based capacity, a queue waiter, worktree pruning, saving of unfinished work | `python3`; `gh` for the waiter; `bash` and git for pruning | A fixed capacity number, the runtime's own wait, manual clean-up |
 | [Issueflow dashboard](https://github.com/solwation/github-dashboard) | A board over the labels the guide defines | Nothing from the orchestra | The labels read the same on GitHub itself |
 | [BoosterAI](https://solwation.github.io/booster-ai/) | A tab per agent, a start command, quota notices | Nothing from the orchestra | Type `/orkester` or ask the agent to run the orchestra |
 
