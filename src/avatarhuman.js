@@ -19,6 +19,8 @@ const TINT = [1.17, 1.01, 1.13], BARE = ['Skin', 'Shoulders', 'Arms', 'Legs', 'I
 // #3563: his own head's neck is lighter than that. Measured (linear) where the two meet: `rim` of his, over the tinted body's. Each goes half the way,
 // his from `head` and the body's to `body`, in m below the eyes of a head of his own size.
 const MEET = { rim: [.869, .514, .38], skin: [.688, .379, .265], head: [.045, .116], body: [.11, .2], onto: [.06, .1] }; // `onto`: higher up than Foundry's own, where his neck still is whole and faces the same way (a step of 3 of 255 instead of 14)
+const EARS = [.068, -.05, .02, -.03, .03]; // his ears, in m from his eyes: how far out, from and up to, behind and in front
+const FACE = [0, -1, .04, -1, 1]; // stays as it is: only skin higher than 4 cm over his eyes may go in under the pressed hair
 const SIDES = [['L', 'left'], ['R', 'right']];
 const ARM = /^(left|right)(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/, HEAD = /^(head$|neck$|jaw)|Eye/, TRUNK = /^(spine|chest|upperChest|leftShoulder|rightShoulder)$/; // not seen from the person's own eyes
 
@@ -31,14 +33,14 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 function build(recipe, options, gone) {
   const run = queue.then(async () => {
     if (gone()) return null;
-    const { humanSteps, childSteps, humanFace, skirtHanger, followPose, newTargets, humanArms, wearHeadSteps, lightShader } = await people();
+    const { humanSteps, childSteps, humanFace, skirtHanger, followPose, newTargets, humanArms, wearHeadSteps, clothColours, lightShader } = await people();
     let end = 0;
     const steps = (recipe.kind === 'child' ? childSteps : humanSteps)({ ...recipe.options, ...options }, () => performance.now() > end);
     for (;;) {
       if (gone()) return null;
       end = performance.now() + SLICE;
       const { done, value } = steps.next();
-      if (done) return { root: value.root, face: humanFace(value.root), skirtHanger, followPose, newTargets, humanArms, wearHeadSteps, lightShader };
+      if (done) return { root: value.root, face: humanFace(value.root), skirtHanger, followPose, newTargets, humanArms, wearHeadSteps, clothColours, lightShader };
       await pause();
     }
   });
@@ -160,7 +162,7 @@ export class AvatarHuman {
     own?.catch(() => {}); // (awaited below)
     return this.building ??= build(this.recipe, { skeleton: 'humanoid', expressions: 'live', ...lowMemory ? { detail: 'low', meshes: 'merged' } : avatar.closeUp ? {} : { detail: 'medium', meshes: 'merged' }, ...portrait && { meshes: 'parts' } }, () => avatar.disposed).then(async (made) => {
       if (!made) return;
-      if (own) { made.head = await own; made.follow = new Follower(made.root, avatar.object.scale.y, made); if (!avatar.disposed) await this.wearHead(made.head, made.root, made.follow.at, made.wearHeadSteps); } // (the follower measures the whole person)
+      if (own) { made.head = await own; made.follow = new Follower(made.root, avatar.object.scale.y, made); if (!avatar.disposed) await this.wearHead(made.head, made.root, made.follow.at, made); } // (the follower measures the whole person)
       if (avatar.disposed) { free(made.root); return; }
       this.attach(made);
       avatar.portraitReady?.();
@@ -237,15 +239,20 @@ export class AvatarHuman {
   }
 
   /** Olof's own head with its eyes where the person's were. Foundry's `wearHead` runs the two necks into each other, so that no edge shows however it turns (#3563). */
-  async wearHead(head, root, at, wearHeadSteps) {
+  async wearHead(head, root, at, { wearHeadSteps, clothColours }) {
     const { face } = head, whole = face.parent, scale = (at.leftEye.x - at.rightEye.x) / .06, eye = at.leftEye.clone().add(at.rightEye).multiplyScalar(.5), own = new T.Box3(); // (.06 m between the eyes at his own 186 cm; the person's head grows with its height)
     head.root.updateMatrixWorld(true); for (const o of head.eyes) own.expandByObject(o);
     eye.sub(own.getCenter(a).multiplyScalar(scale));
-    const kept = root.children.filter((o) => o.isSkinnedMesh && !['Skin', 'Eyes', 'Lashes', 'Mouth', 'Bristles', 'Hair'].includes(o.name)); kept.forEach((o) => o.removeFromParent()); // his glasses and hat are the person's
+    const kept = root.children.filter((o) => o.isSkinnedMesh && !['Skin', 'Eyes', 'Lashes', 'Mouth', 'Bristles', 'Hair'].includes(o.name)); kept.forEach((o) => o.removeFromParent()); // his glasses are the person's
     let end = performance.now() + SLICE;
-    const steps = wearHeadSteps(root, face, { scale: whole.scale.toArray().map((v) => v * scale), fit: { up: eye.y - at.head.y, ahead: eye.z - at.neck.z, onto: MEET.onto } }, () => performance.now() > end);
+    // #3565: a hat is fitted on his own head, and presses his hair down. A paper hat stands behind his fringe.
+    const { surface, hairShell, locks, beard, hairline } = face.geometry.userData, { hat: wanted } = this.recipe, colour = wanted && (clothColours[wanted.colour] ?? parseInt(wanted.colour.slice(1), 16));
+    const hat = wanted && { options: { ...wanted, colour, .../^(party|foil)$/.test(wanted.hat) && { setBack: .04 }, hatDetail: lowMemory ? 'low' : 'high' }, shell: hairShell, locks, beard, strands: [hairline], ears: EARS, protect: FACE };
+    const sewn = hat && sew(face), steps = wearHeadSteps(root, sewn ?? face, { ...hat && { hat, surface }, scale: whole.scale.toArray().map((v) => v * scale), fit: { up: eye.y - at.head.y, ahead: eye.z - at.neck.z, onto: MEET.onto } }, () => performance.now() > end);
     let step; while (!(step = steps.next()).done) { await pause(); end = performance.now() + SLICE; }
     root.add(...kept); const { frame } = head.worn = step.value;
+    sewn?.undo(head.worn.mesh.geometry);
+    if (hat) root.add(skinned(head.worn, root)); // lit, hidden and freed with the rest of the person
     for (const o of [...whole.children]) if (o !== face) frame.add(o); // (`face` itself is not drawn, but holds the expressions)
     for (const name of BARE) { const o = root.getObjectByName(name); if (o) o.material.color.multiply(new T.Color(...TINT)); }
     const half = MEET.rim.map((v, i) => Math.sqrt(v / MEET.skin[i])), skin = root.getObjectByName('Skin').geometry;
@@ -284,6 +291,30 @@ function markSelf({ name, geometry, skeleton, userData }) {
   for (let i = 0; i < skinIndex.count; i++) for (let k = 0; k < 4; k++) { const kind = kinds[skinIndex.getComponent(i, k)]; if (kind >= 0) out[3 * i + kind] += skinWeight.getComponent(i, k); }
   for (let i = 0; i < out.length && !userData.ownBody && name !== 'Hair'; i += 3) userData.ownBody = out[i] <= .5 && out[i + 1] <= .5; // hair (long hair lies on the shoulders), eyes and glasses need no drawing at all
   geometry.setAttribute('selfPart', new T.BufferAttribute(out, 3));
+}
+
+/** Olof's face with its seam closed. Down the back of it the picture's two edges meet, and there tools/build-olof-portrait.mjs has added a copy of each
+ * point, after all the parts. To a hat that is a slit in the head. `undo` gives the copies what their points became. */
+function sew(face) {
+  const { geometry } = face, { position } = geometry.attributes, { surface, hairShell, locks, beard } = geometry.userData, first = Math.max(surface[1], hairShell[1], locks[1], beard[1]), at = (i) => `${position.getX(i)} ${position.getY(i)} ${position.getZ(i)}`;
+  const copies = new Map(), twin = new Map(); for (let i = first; i < position.count; i++) { const k = at(i); copies.set(k, [...copies.get(k) ?? [], i]); }
+  for (let i = 0; i < first; i++) for (const copy of copies.get(at(i)) ?? []) if (!twin.has(copy)) twin.set(copy, i);
+  const closed = new T.BufferGeometry().setIndex(Array.from(geometry.index.array, (i) => twin.get(i) ?? i)), mesh = new T.Mesh(closed, face.material);
+  for (const [name, attribute] of Object.entries(geometry.attributes)) closed.setAttribute(name, attribute); // shared, as before
+  closed.morphAttributes = geometry.morphAttributes; closed.morphTargetsRelative = geometry.morphTargetsRelative; mesh.morphTargetInfluences = face.morphTargetInfluences; mesh.morphTargetDictionary = face.morphTargetDictionary;
+  return Object.assign(mesh, { undo(made) {
+    made.setIndex(geometry.index);
+    for (const [name, list] of Object.entries(made.attributes)) if (list !== geometry.attributes[name]) for (const [copy, i] of twin) for (let c = 0; c < list.itemSize; c++) list.setComponent(copy, c, list.getComponent(i, c));
+  } });
+}
+
+/** The hat that was fitted on a head of its own, as a part of the person that follows its head bone. */
+function skinned({ hat, place }, root) {
+  const { geometry, material } = hat, { count } = geometry.attributes.position, { skeleton, bindMatrix } = root.getObjectByName('Skin'), index = new Uint16Array(4 * count), weight = new Float32Array(4 * count), head = skeleton.bones.findIndex(({ name }) => name === 'head');
+  for (let i = 0; i < count; i++) { index[4 * i] = head; weight[4 * i] = 1; }
+  geometry.applyMatrix4(place); geometry.setAttribute('skinIndex', new T.BufferAttribute(index, 4)); geometry.setAttribute('skinWeight', new T.BufferAttribute(weight, 4));
+  const worn = new T.SkinnedMesh(geometry, material); worn.name = 'Hat'; worn.bind(skeleton, bindMatrix); hat.removeFromParent();
+  return worn;
 }
 
 /** Colours a geometry by `by`, as much as `share(y, z)` says, in a list of its own. */

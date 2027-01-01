@@ -66,7 +66,7 @@ export function humanRecipe(look) {
     grey: greyStepOf(look) / (AVATAR_AGE.steps - 1),
     beard: beardCut === 3 ? 'goatee' : !facial ? 'none' : facial === 2 ? 'moustache' : beardCut === 1 ? 'stubble' : beardCut === 2 ? 'short' : facial === 1 ? 'full-no-moustache' : 'full',
   });
-  if (portrait) { const roomy = Math.min(1.15, (extras.hatSize ?? 1) + .12); return { kind: 'human', options: { ...options, ...extras, hair: 'none', beard: 'none', hatSize: roomy }, gaps, portrait }; } // (the hat goes over his own hair)
+  if (portrait) { const { hat, hatColour: colour, hatSize, partyPattern } = { ...options, ...extras }; return { kind: 'human', options: { ...options, ...extras, hair: 'none', beard: 'none', hat: 'none' }, gaps, portrait, ...hat !== 'none' && { hat: { hat, colour, hatSize, partyPattern } } }; } // (the hat is fitted on his own head and hair, #3565)
   const beard = look.beard == null ? 'followHair' : HAIRS[HAIR.indexOf(look.beard)];
   if (options.beard !== 'none') { gap('palette', !beard); options.beardColour = options.moustacheColour = beard; }
   return { kind: 'human', options: Object.assign(options, extras), gaps };

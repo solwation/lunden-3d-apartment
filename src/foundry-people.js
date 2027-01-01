@@ -13049,6 +13049,7 @@ function followPose(root, { stands: stands2 } = {}) {
 export {
   child,
   childSteps,
+  clothColours,
   followPose,
   human,
   humanArms,

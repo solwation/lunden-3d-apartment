@@ -490,7 +490,8 @@ På nätet markerar `s9` i `encodeAvatarWireLook` ett valt porträtt. Mottagaren
 `src/olofportrait.js` (#3324) läser porträttet från Untappdbolagets bar första gången figuren ritas. Modellen sitter på
 Foundrys kropp: `wearHead` i `src/avatarhuman.js` sätter porträttets ögon där personens satt och låter Foundrys `host-head.js` ta bort
 personens huvud och föra ihop halsarna (#3563). `MEET` säger var de möts och hur hudfärgerna går över i varandra, `TINT` färgar all bar hud.
-Huvudets data delas av alla Olof på grafikkortet, så `dispose` får inte släppa den. Provet är `tools/olofneck3563browser.cjs`. Figuren byggs då i delar (13–16 ritanrop). Blinkning, blick och mun styrs per figur. Mobilen använder en mindre modell. Se
+Huvudets data delas av alla Olof på grafikkortet, så `dispose` får inte släppa den. Provet är `tools/olofneck3563browser.cjs`. En hatt provas ut på hans eget huvud med Foundrys `hat` (#3565): håret trycks in under den, och partyhatten sitter bakom luggen. `sew` syr ihop skarven
+i bakhuvudet under provningen, annars ser den ut som ett hål. Provet är `tools/olofhat3565browser.cjs`. Figuren byggs då i delar (13–16 ritanrop). Blinkning, blick och mun styrs per figur. Mobilen använder en mindre modell. Se
 [modellens ursprung](../../models/ATTRIBUTION.md#olofs-porträtt) och [bilderna](../verification/3324/).
 Testerna finns i `tools/olofnametest.mjs`, `tools/olofportrait3324browser.cjs`, `tools/oloface3401browser.cjs` och `tools/olofname2218browser.cjs`.
 Personligt innehåll, förs inte till den publika versionen.

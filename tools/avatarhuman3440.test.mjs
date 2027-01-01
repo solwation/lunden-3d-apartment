@@ -55,8 +55,9 @@ test('shoes, socks, make-up and a tall teenager', () => {
 });
 
 test("Olof's own head goes on the person's body", () => {
-  const { kind, gaps, options, portrait } = humanRecipe({ ...seasonalOlofLook(7), hat: 1 });
-  assert.deepEqual([kind, gaps, portrait, options.hair, options.beard, options.glasses, options.hat, options.skin], ['human', [], true, 'none', 'none', 'aviator', 'cap', 'olive']);
+  const { kind, gaps, options, portrait, hat } = humanRecipe({ ...seasonalOlofLook(7), hat: 1 });
+  assert.deepEqual([kind, gaps, portrait, options.hair, options.beard, options.glasses, options.hat, hat.hat, options.skin], ['human', [], true, 'none', 'none', 'aviator', 'none', 'cap', 'olive']); // (the hat goes on his own head, #3565)
+  assert.equal(humanRecipe(seasonalOlofLook(7)).hat, undefined);
   assert.equal(humanRecipe({ ...seasonalOlofLook(1), height: 150, adult: undefined, years: undefined }).kind, 'human');
   assert.ok(human({ ...options, detail: 'low', meshes: 'parts' }).root.getObjectByName('Skin')); // src/avatarhuman.js wearHead() needs the parts
 });
