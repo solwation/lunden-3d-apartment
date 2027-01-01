@@ -6414,8 +6414,9 @@ The web draws players with Foundry's person (`src/avatarhuman.js`, #3440). Unrea
 |---|---|---|---|
 | hair | all the web's hairstyles (a child has no bald crown) | 1,600 to 5,700 | `M_LundenHair` |
 | brows, beard | brow hairs; beard, moustache, full, short, goatee (stubble is only painted) | 400 to 800, 300 to 4,000 | `M_LundenHair` |
-| top | t-shirt, long sleeves, tank top, hoodie | 3,200 to 9,400 | `M_LundenLook`, bare arms in the figure's skin |
-| bottom, shoes | trousers, shorts; trainers, leather shoes | 3,300 to 3,700, 1,000 | the same |
+| top | t-shirt, long sleeves, tank top, hoodie, jacket, coat | 3,200 to 9,400 | `M_LundenLook`, bare arms in the figure's skin |
+| bottom | trousers, wide trousers (both also as they go into boots), shorts, skirt, dress | 3,300 to 3,700, skirts 7,900 to 9,400 | the same |
+| shoes, socks | trainers, leather shoes, boots, sandals with and without the foot; socks for closed shoes and for sandals | 1,000 to 1,500, a bare or knitted foot 4,600 to 5,200; 700 | the same |
 | glasses, hat | round, square, sunglasses, aviator; cap, cap turned round, knitted, felt | 2,700 to 6,100 | `M_LundenLook`, `M_LundenLookLens` |
 
 - **Hair is Foundry's own**, grown on this head. The pieces of #3482 cannot be reused: they are grown on the earlier head, whose
@@ -6423,35 +6424,47 @@ The web draws players with Foundry's person (`src/avatarhuman.js`, #3440). Unrea
 - **One set of morph weights.** The pieces have the body's morph names and follow the body's surface beside them (`follow`), since Foundry cuts
   garments and grows beards with new vertices for every shape. Hair on an older or younger head, `hair_short`, `hair_long`, `hair_<hat>` and `hair_hood` are grown and
   pressed by Foundry. Brow thickness spreads the same hairs; the painted brow under them keeps its width.
+- **Layers** give way through morph targets that the worn pieces name: `under_sleeves` (the arms), `tucked` (the shirt goes into a skirt),
+  `under_boots` and `under_socks` (the calf, a child's leggings), `hair_jacket` and `hair_coat` (long hair lies on the collar).
+- **Skirts and coats.** Foundry hangs them on 72 joints that the web lays round the legs in every pose. Here each side goes with its own leg, by
+  shares fitted to the web's cloth when the figure sits, steps and strides (`avatar-person-bake.mjs` `hung`). Seated it is close to the web's.
+  In a stride the hem dips between the legs, where the web's goes straight across. `StepSkirt` and the hem's sway do not move it.
+- **Make-up.** `T_LundenPersonMakeup` is where lipstick (R), liner (G), blush (B) and mascara (A) lie. `Makeup` is how much of each there is and
+  `Lips` the lipstick's colour. `mascara` on the body makes the lashes longer. Children have none, as on the web.
 - **Skin.** `T_LundenPersonBeard` is the shade under each beard, `T_LundenPersonMarks` freckles (three steps) and moles, `*_old` the same
   skin at 90. `M_LundenPersonSkin` mixes them by `BeardPaint`, `Marks` and `Old`. Freckles have one pattern for everyone, and the web's `blotch` is not there.
-- **Cost.** The whole looks among `cases` have 31,000 to 49,000 triangles, 41,000 on average, in seven to nine skinned meshes (body included), each with
-  at most 46 morph targets. Hair is at Foundry's `low` detail as in #3482; the web has 14,000 to 30,000 triangles in the hair alone close up, and curls look finer there.
+- **Cost.** The whole looks among `cases` have 33,500 to 52,400 triangles, 43,400 on average, in seven to nine skinned meshes (body included), each with
+  at most 49 morph targets. The heaviest wear a skirt or dress with a tank top or a coat. Hair is at Foundry's `low` detail
+  as in #3482; the web has 14,000 to 30,000 triangles in the hair alone close up, and curls look finer there.
 
 **How `ApplyLook` picks** (for the slice that connects it). `avatar-person-rules.mjs` `wear()` and `python/avatar_person.py` `wear()` are the same function:
 fields in, `{figure, pieces, morphs, rise, skin, eyes, hair}` out, or `{figure, lacks}`. The generator checks the rules against the web's `humanRecipe` for 1,200
 looks, and `cases` keeps 60 with code, fields and answer for the Python and Blueprint tests.
 
-1. `LookValues` gives the field values. `lacks` has boxes of values, as the earlier pieces' `any`. One that fits keeps the earlier figure whole. So do a child
-   over 160 cm, the fixed portrait, make-up and a code with further choices after `_`.
+1. `LookValues` gives the field values. `lacks` has boxes of values, as the earlier pieces' `any`. One that fits keeps the earlier figure whole. So do headphones, jewellery
+   and watches that show, a child over 185 cm or with a bald crown, the fixed portrait and a code with further choices after `_`.
+   `cut` is 3 in a worn jacket and 4 in a worn coat (2 + `outer` while `OuterWorn`), as for the earlier pieces.
 2. The figure is `child` (`isChildLook`), else `woman` or `man` by gender. `Figure` gets that body mesh, and the head mesh of `WearPortrait` goes away.
 3. `ChoosePieces` runs unchanged on `wears`' boxes with the figure's `pieces`. Slot 0 is `HairMat` or `Mat`; slot 1 the figure's skin or the lenses.
-   A hat needs its own instance of `M_LundenLook`, with the pattern off.
+   A hat needs its own instance of `M_LundenLook`, with the pattern off and `Top` always the top's own colour.
 4. `ShapeLook` sets the morph weights on the body and every piece: `axes` (linear between the two nearest steps), `corners` (the product of two), `sliders`
    (steps from the middle over 4, the pieces' three included), `noseForms`, and 1 for the worn pieces' own `morphs` (hair under a hat or on a hood, the arm in a long sleeve).
 5. `ColourLook` also sets `skin` and `eyes` on the body's materials and on the pieces' skin slot. `HairMat` and `Mat` keep their parameters, with this `palette`.
+   Two regions of `Mat` mean something else on the person: `Leather` is the socks' colour (`cloth`), and `Lips` the top's own colour, for the
+   shirt under a jacket. `Top` is the jacket's then, as today.
 6. `ABP_LundenLook` lowers a seated figure by `rise`. Smile, speech, blink, pucker, gaze and grip go to the same names on the body, brows and beard.
 
 The slice-1 mesh `*_clothes` is the same everyday clothes in one piece, without the trousers' seams. No rule picks it, so that slice can remove it.
 
 ```
 node tools/unreal-engine/avatar-person.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-person
-node tools/unreal-engine/avatar-person-pieces.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-person   (about five minutes, 3 GB)
+node tools/unreal-engine/avatar-person-pieces.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-person   (about five minutes, 4.3 GB)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_avatar_person.py [--force | --check]
 node --test tools/unreal-engine/tests/avatar-person.test.mjs tools/unreal-engine/tests/avatar-person-pieces.test.mjs; python3 tools/unreal-engine/tests/avatar_person_test.py
 ```
 
-`tests/capture_avatar_person.py` shows the earlier figure and the person side by side in Unreal, `avatar-person.html` the web's and the GLBs.
+`tests/capture_avatar_person.py` shows the earlier figure and the person side by side in Unreal, `avatar-person.html` the web's and the GLBs
+(`capture-avatar-person.cjs`; `clothes` as its last argument gives the trousers, skirts, outerwear, footwear and make-up).
 Run the generators, in that order, after a Foundry release or a change in `src/avatarhumanlook.js`, `src/avatarhuman.js` or the face sliders.
 
 ## Avatars: look choices (#2670)

@@ -28,11 +28,11 @@ export function weightsOf(figure, o) {
 // --- what a look wears (avatar-person-pieces.json `wears`, `lacks`; python/avatar_person.py wear() does the same) ------------
 /** A look's fields as the rules read them: numbers only, as Unreal's LookField gives them. */
 export function fieldsOf(look, code = '') {
-  const v = C.skinVarOf(look), or0 = (k) => Number(look[k]) || 0, index = (list, c) => list.indexOf(c);
+  const v = C.skinVarOf(look), paint = C.makeupOf(look), or0 = (k) => Number(look[k]) || 0, index = (list, c) => list.indexOf(c);
   return { child: +C.isChildLook(look), gender: Number(look.gender ?? look.figure) === 1 ? 1 : 0, height: C.avatarHeightCm(look), years: C.ageYears(look), bodyBuild: C.avatarBuildStep(look), noseForm: C.noseFormOf(look),
     ...Object.fromEntries(Object.keys(C.AVATAR_SHAPE.fields).map((k) => [k, look[k] ?? MID])),
     ...Object.fromEntries(['style', 'sleeves', 'legs', 'cut', 'glasses', 'hat', 'phones', 'necklace', 'earrings', 'ring', 'bracelet', 'watch'].map((k) => [k, or0(k)])),
-    haircut: C.haircutOf(look), facial: Number(look.facial ?? look.facialHair) || 0, beardCut: C.beardCutOf(look), shoeModel: C.shoeModelOf(look), socks: C.socksOf(look), makeup: +(C.makeupCode(look) > 0), pattern: C.patternOf(look),
+    haircut: C.haircutOf(look), facial: Number(look.facial ?? look.facialHair) || 0, beardCut: C.beardCutOf(look), shoeModel: C.shoeModelOf(look), socks: C.socksOf(look), lipstick: paint.lip, eyeMakeup: paint.eye, blush: paint.blush, pattern: C.patternOf(look),
     extras: +(!!look.extras || code.includes('_')), portrait: +!!look.olofPortrait,
     skin: C.SKIN_TONES.findIndex((t) => t.c === look.skin), eyes: Math.max(0, index(C.EYES, look.eyes)), hair: index(C.HAIR, look.hair), brows: index(C.HAIR, look.brows ?? look.hair), beard: index(C.HAIR, look.beard ?? look.hair),
     grey: C.greyStepOf(look), freckles: v.freckles, marks: +!!v.marks };
@@ -46,8 +46,11 @@ export function wear(bodies, data, o) {
   if (lacks.length) return { figure, lacks };
   const body = bodies.figures[figure], has = (w) => data.pieces.find((p) => p.figure === figure && p.kind === w.kind && p.name === w.name), worn = data.wears.filter((w) => fits(w.any, o) && has(w)), morphs = weightsOf({ ...body, sliders: [...body.sliders, ...data.sliders] }, o);
   for (const w of worn) for (const m of w.morphs ?? []) morphs[m] = 1;
+  const M = data.makeup, mascara = o.child ? 0 : M.mascara[o.eyeMakeup], socks = worn.some((w) => w.kind === 'socks') ? o.socks : 0;
+  if (mascara) morphs.mascara = 1;
   const style = data.beardPaint[worn.find((w) => w.kind === 'beard')?.name ?? (!o.child && o.beardCut === 1 ? 'stubble' : 'none')], grey = o.child ? 0 : o.grey / data.greySteps, P = bodies.palette, t = Math.min(1, Math.max(0, (o.years - data.old[0]) / (data.old[1] - data.old[0])));
   return { figure, pieces: worn.map((w) => has(w).mesh), morphs, rise: body.rise.base + Object.entries(morphs).reduce((s, [m, w]) => s + w * (body.rise[m] ?? 0), 0),
-    skin: { Skin: P.skin[o.skin], Brow: mix(P.brow[o.brows], data.silver.picture, .8 * grey), Beard: mix(P.brow[o.beard], data.silver.picture, .8 * grey), BeardPaint: style, Old: o.child ? 0 : t * t * (3 - 2 * t), Marks: [1, 2, 3].map((k) => +(o.freckles === k)).concat(o.marks) },
+    skin: { Skin: P.skin[o.skin], Brow: mix(P.brow[o.brows], data.silver.picture, .8 * grey), Beard: mix(P.brow[o.beard], data.silver.picture, .8 * grey), BeardPaint: style, Old: o.child ? 0 : t * t * (3 - 2 * t), Marks: [1, 2, 3].map((k) => +(o.freckles === k)).concat(o.marks),
+      Lips: M.lips[o.child ? 0 : o.lipstick], Makeup: o.child ? [0, 0, 0, 0] : [+(o.lipstick > 0), M.liner[o.eyeMakeup], M.blush[o.blush], mascara] }, cloth: { Leather: data.sockColours[socks] },
     eyes: { Iris: P.iris[o.eyes] }, hair: { Hair: P.brow[o.hair], Brow: P.brow[o.brows], Beard: P.brow[o.beard], Skin: P.skin[o.skin], Grey: grey ** 1.4 } };
 }
