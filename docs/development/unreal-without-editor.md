@@ -64,6 +64,9 @@ Notes:
   fail only because of those guesses. An "unproved engine name" is not an error. Look it up in Epic's Python API and
   mention it on the follow-up line. Node code that a function puts together is compiled when the function's name ends in
   `hlsl` and it takes no arguments; the count on the file's line says how many nodes were compiled.
+- Two faults from sources written without the editor stopped the build in #3466, so look for them: a setter that the engine marks
+  `BlueprintSetter` (`SpinBox` `delta`) has no Python method, only `set_editor_property`; and a Blueprint function must be built
+  and compiled before another one calls it, which `avatar_code_test.py` does not see because it chooses its own order.
 - Old pictures of a pruned verification folder are still in Git: `git show <commit>:docs/verification/<issue>/<file>`, with the
   commit from the issue's link. Measure them before a change. Check with `git log -S` whether a later commit already fixed the line.
 - The launcher tests need `npm install --prefix . --no-save --no-package-lock --ignore-scripts three@0.170.0` first, as in

@@ -4,7 +4,8 @@
     python3 tools/unreal-engine/check-without-editor.py [--base origin/main] [--type Name=float3 ...] [file.py|file.hlsl ...]
 
 Without files it takes the .py and .hlsl files under tools/unreal-engine that differ from --base. Per file:
-  - Python: the syntax, and every engine name (u.X, unreal.X, enum members, "Class:Function" calls, set_editor_property keys)
+  - Python: the syntax, and every engine name (u.X, unreal.X, enum members, "Class:Function" calls, set_editor_property keys,
+    set_/get_ methods)
     that no builder at --base uses. Such a name may be right, but no build has proved it: look it up in Epic's Python
     API and name it on the follow-up line. A typo shows up here instead of in a Windows build.
   - HLSL (changed Custom node strings in module constants, what a module's *hlsl() functions without arguments return,
@@ -52,6 +53,8 @@ def engine_names(tree):
         elif isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "set_editor_property" and node.args \
                 and isinstance(node.args[0], ast.Constant):
             yield node.lineno, f"property {node.args[0].value}"
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr.startswith(("set_", "get_")):
+            yield node.lineno, f"method .{node.func.attr}()"  # #3466: a setter marked BlueprintSetter exists only as a property
 
 
 def names_at(base):

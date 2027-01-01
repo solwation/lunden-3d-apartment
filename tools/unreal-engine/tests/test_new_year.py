@@ -252,6 +252,10 @@ def new_year():
         yield from reach(civil("2027-01-01T00:00:40"))
         check("paused_over_midnight_one_more", get("Shows") == 3 and get("Phase") == 2, shows=get("Shows"))
         yield from visit("afterCheer")
+        # #3381: KeepHome saves whether a TV was left on across visits; switch lounge off before restarting so visits 2–3 start dark.
+        if lounge.get_editor_property("Powered"):
+            lounge.call_method("Toggle")
+            yield from frames(4)
 
         # the game restarted: late in the greeting, and outside the window
         LEVELS.editor_request_end_play()

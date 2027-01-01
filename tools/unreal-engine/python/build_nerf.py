@@ -150,7 +150,7 @@ COMBAT_TRANSCRIBED = {
     "fire": "9796eaa7a0562cb4feecbc2040dc5aed09dcdf0c8153a3acf4dc33860c1af1e4",
     "remote": "8866697a836124e241a7125377a7c25afbf374c5b6e9671edcbf143bfb924d1a",
     "hit": "e10067e25dfc12ff1814dff4713356046ab123405ea88ec685211cfa0ad79636",
-    "hurt": "ae33e191976b808f12dce487c7d98884f355025df4054f9739bc78e34a2ae13a",
+    "hurt": "141334d7b9603c539af79731b9011451691d5a933ba0ede38e880411b120c128",  # (#3476: onDie also gets the shooter; here OnHurtBy has it)
     "nerfBodyContact": "94dcd18d1739e10d5bc0b2ea21eaf6dea101b8f9c95f283cf86ce495f13db468",
     "aim": "894c1df0128fc89aec8c3ec90f69dcf09f70f5a8a8aa0f421fa58796a21f1646",  # (#3079: weapons_shared.py)
 }
