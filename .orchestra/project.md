@@ -73,7 +73,7 @@ The public instruction counterpart is tracked in
 | Queue poll | Every 300 seconds during active work and idle; also before every new selection |
 | Wait mechanism | Interactive Claude Code: a background timer (Bash `run_in_background` with `sleep`, at most 60 s per wait) or Monitor; a finishing worker or user message also wakes the conductor. A runtime that cannot wait (`claude -p`, one-shot cloud runs) runs a bounded pass and says that no poll or idle watch ran |
 | Delivery mode | Direct to `main`, no PRs or feature branches, without asking and also from cloud sessions ([decide and keep moving](#decide-and-keep-moving), [workspace and delivery](#workspace-and-delivery)) |
-| Unfinished work | Core default: pushed to `orkester/issue-<N>` with `.orchestra/shared/scripts/checkpoint.sh` after each step and before about 15 minutes of unpushed changes ([push unfinished work](shared/ORCHESTRA.md#push-unfinished-work)). A cloud session that may only push to its assigned branch uses that one (`--branch`) and names it in the claim. Delivery still goes straight to `main` in one commit; workflows run on `main` only, and [a workflow](../.github/workflows/delete-issue-branch.yml) deletes the branch when the issue closes |
+| Unfinished work | Core default: pushed to `orkester/issue-<N>` with `.orchestra/shared/scripts/checkpoint.sh` after each step and before about 15 minutes of unpushed changes ([push unfinished work](shared/ORCHESTRA.md#push-unfinished-work)). A cloud session that may only push to its assigned branch uses that one (`--branch`) and names it in the claim. Delivery still goes straight to `main` in one commit; workflows run on `main` only, and [a workflow](../.github/workflows/delete-issue-branch.yml) deletes the branch when the issue closes. The automatic Claude Code hook ([INSTALL.md](shared/INSTALL.md#save-unfinished-work-automatically)) is not switched on: it pushes files from every session without reading what is in them |
 | Project review | Core default ([empty queue at start](shared/COORDINATION.md#review-the-project-on-an-empty-queue)): once per run, both repositories in scope, read-only, at most 5 findings; skipped for a scope naming specific issues |
 | Idle watch | 60 minutes after latest resolved implementation issue by this session in either repository, else from first idle entry (after any project review) |
 | Heartbeat | Swedish issue comment every 30 minutes, first at 25–30; done/current/remaining estimate |
@@ -643,7 +643,15 @@ and after each Unreal delivery, run the
 
 ## Shared version and maintenance
 
-Shared release: **v0.22.1**, commit **c3506dfdbcfaa5f2b9e1cf6868b2fac17e7f5b26**. Imported with
+Shared release: **v0.23.1**, commit **384f81e39ad9a535ba0a62b5d3f73b50db46634d**. Imported with
+`git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 384f81e39ad9a535ba0a62b5d3f73b50db46634d --squash`
+in [#3573](https://github.com/solwation/lunden-3d-apartment/issues/3573), paired with [public #398](https://github.com/solwation/kvarteret-lunden/issues/398).
+The [reviewed v0.22.1..v0.23.1 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/c3506dfdbcfaa5f2b9e1cf6868b2fac17e7f5b26...384f81e39ad9a535ba0a62b5d3f73b50db46634d)
+lets the claim marker name another branch for unfinished work (`branch=`) and adds an optional Claude Code hook that saves such work
+by itself (#133, #134). The hook stays off here, see *Unfinished work* in the table above. Priorities, timers and delivery to `main` are
+unchanged. The stable release and tag were checked on 2027-01-01.
+
+Previous shared release: **v0.22.1**, commit **c3506dfdbcfaa5f2b9e1cf6868b2fac17e7f5b26**. Imported with
 `git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git c3506dfdbcfaa5f2b9e1cf6868b2fac17e7f5b26 --squash`
 in [original #3497](https://github.com/solwation/lunden-3d-apartment/issues/3497), and in the public repository in the same pass.
 The [reviewed v0.21.0..v0.22.1 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/4eb70c107b0412e9f60bfeb2afc99a5fc9d7c647...c3506dfdbcfaa5f2b9e1cf6868b2fac17e7f5b26)
