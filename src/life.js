@@ -5,7 +5,7 @@ import { cookingActions } from './cooking.js';
 import { dishActions } from './dishes.js';
 import { wasteActions } from './waste.js';
 import { Items, SIZES } from './items.js';
-import { Holdable, heldItem, setHeld, handBusy, isStowed, isPocketed, forgetPocketed, bicycleHandsBusy } from './holdable.js';
+import { Holdable, heldItem, setHeld, handBusy, isStowed, isPocketed, forgetPocketed, bicycleHandsBusy, inventorySlots } from './holdable.js';
 import { buildModel } from './lifemodels.js';
 import { sfx } from './audio.js';
 import { ActionSet, firstAllowed, Runner } from './actions.js';
@@ -217,6 +217,17 @@ export class Life {
   }
   /** The actions for an E target, in order (actions.js): the menu's rows. Blocked ones carry their reason. */
   options(target, extra) { return bicycleHandsBusy() ? [] : this.actions.list(this.context(target, extra)); }
+  /** The things of this player's inventory, not the hand (`type`: only that one). */
+  carried(type = null) { return inventorySlots().filter((s) => !s.active && s.item?.lifeItem && s.item.life === this && (!type || s.item.item.type === type)).map((s) => s.item.item); }
+  /** #3575: with an empty hand, E / the touch button takes one out of a package in the inventory: { useLabel, use } or null. */
+  carriedControl() {
+    if (heldItem() || this.runner.job) return null;
+    for (const instance of this.carried()) {
+      const target = { instance, carried: true }, a = firstAllowed(this.options(target).filter((o) => o.id === 'dispenseCarried'));
+      if (a) return { useLabel: `${a.label[0].toUpperCase()}${a.label.slice(1)}`, use: () => a.run() };
+    }
+    return null;
+  }
   /** Do action `i` of the target's list (default: the first allowed one); false when it is blocked (the prompt says why). */
   run(target, i = null) {
     const list = this.options(target), a = i === null ? firstAllowed(list) ?? list[0] : list[i];

@@ -1397,8 +1397,9 @@ E / the touch action button on a duck feeds **one existing bread bite**, not a s
 Life bread bag is opened and dispenses a held `breadSlice` (one unit, four bites). `heldBread` validates
 the authoritative live Items instance, physical hand, plain bread and idle action runner. `feedBread`
 uses `Items.consume(amount / bites)`, preserving view/save notifications; the last bite removes the
-instance through Items. Feeding has reach/height checks and a chewing cooldown. Bags, topped bread,
-stowed/stale hands and a reserved Life action cannot feed a duck. Player eating/health is unchanged;
+instance through Items. Feeding has reach/height checks and a chewing cooldown. Without a slice in the hand a carried bread bag
+(hand or inventory, `bagWithBread`, #3575) gives the duck one whole slice; only bread in the hand lures it. Empty bags, topped bread,
+stale hands and a reserved Life action cannot feed a duck. Player eating/health is unchanged;
 #1827 adds the successful-feed counter and capped reward described below. The flock is local gameplay, without a new multiplayer protocol or
 public-project transfer. Checks and images: [#1815 verification](verification.md#river-ducks-1815).
 

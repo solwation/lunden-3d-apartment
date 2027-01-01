@@ -77,7 +77,10 @@ src/cooking.js         the life sim's kitchen work (M1): actions judged by the t
                        the slices' faces show the seeds (a canvas texture)
                        The bread bag (#377): 'open' takes its clip off; 'dispense' (ITEMS `dispense` / `dispenseLabel`, LIFE.dispense)
                        "Ta en brödskiva" — one at a time into a free hand, the loaf shorter, 0 = an empty package (pkg 'empty') that
-                       stays. A thing with ITEMS `bites` is eaten with a click / the touch button ("Äta", LifeItem `useLabel` /
+                       stays. Carried (#3575), every package with `dispense` gives one too: action 'dispenseCarried' from the hand (the
+                       package goes to its inventory place) or, with an empty hand and nothing in the crosshair, from the inventory
+                       (`life.carriedControl`, E / the touch button). Its inventory box shows how many are left. Check:
+                       `node tools/bread3575browser.cjs http://localhost:8137 OUT`. A thing with ITEMS `bites` is eaten with a click / the touch button ("Äta", LifeItem `useLabel` /
                        `onUse` → action 'eat', LIFE.eat): to the mouth, a bite off (the slice's outline rebuilt with bite marks),
                        sfx.chew; the last bite removes it; `life.emit` / `onEvent` domain events 'bite', 'ate'
                        Butter and cheese (#378, LIFE.butter / LIFE.slice): 'dab' — the butter knife at the open pack takes LIFE.butter.g

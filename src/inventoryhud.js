@@ -17,6 +17,8 @@ const LIFE_ICON = { toiletRoll: '🧻', hallJacket: '🧥', hallShoes: '👟', w
   bunBag: '🥖', hotdogBun: '🌭', billysBox: '🍕', billys: '🍕', gorbysBox: '🥟', pirog: '🥟', iceCreamBox: '🍨', iceCreamConeVanilla: '🍦', iceCreamConeStrawberry: '🍦', iceCreamConeChocolate: '🍦',
   plate: '🍽️', board: '🪵', cucumber: '🥒', cucumberSlice: '🥒', cheese: '🧀', cheeseSlice: '🧀', cheeseSlicer: '🧀', butter: '🧈', breadBag: '🍞', breadSlice: '🍞', peas: '🫛',
   rubbishBag: '🗑️', knife: '🔪', butterKnife: '🔪', glass: '🥛' };
+/** How many are left in a carried package that gives one thing at a time (#3575), else null. */
+const leftIn = (item) => { const d = item?.lifeItem ? item.life?.items.def(item.item) : null; return d?.unit === 'count' && (d.dispense || d.dispenseOptions) ? Math.floor(item.item.amount + 1e-6) : null; };
 const LIFE_TAG = [['food', '🍽️'], ['dish', '🍽️'], ['tool', '🔪']];
 /** The icon of a held / carried thing. */
 export function inventoryIcon(item) {
@@ -47,19 +49,19 @@ export class InventoryHUD {
   /** Per frame: redraws only when what is carried changed. `show`: the HUD may be shown at all (playing, not reading …). */
   update(show = true) {
     const slots = inventorySlots(), carried = slots.some((s) => s.count > 0), touch = this.touch();
-    const sig = `${show}|${touch}|${this.open}|` + slots.map((s) => `${s.active ? '*' : ''}${inventoryIcon(s.item)}${s.count}`).join(',');
+    const sig = `${show}|${touch}|${this.open}|` + slots.map((s) => `${s.active ? '*' : ''}${inventoryIcon(s.item)}${s.count}/${leftIn(s.item)}`).join(',');
     if (sig === this.sig) return;
     this.sig = sig;
     if (this.button) this.button.hidden = !(show && touch && carried);
     if (!carried && this.open) this.open = false;
     this.row.hidden = !(show && carried && (!touch || this.open));
     slots.forEach((s, i) => {
-      const b = this.boxes[i];
+      const b = this.boxes[i], left = leftIn(s.item);
       b.classList.toggle('on', s.active); b.classList.toggle('empty', !s.count);
       b.setAttribute('aria-selected', String(s.active));
-      b.setAttribute('aria-label', `Plats ${i + 1}: ${s.item?.name ?? 'tom'}${s.count > 1 ? `, ${s.count} stycken` : ''}`);
+      b.setAttribute('aria-label', `Plats ${i + 1}: ${s.item?.name ?? 'tom'}${left !== null ? left ? `, ${left} kvar` : ', tom' : s.count > 1 ? `, ${s.count} stycken` : ''}`);
       b.children[1].textContent = inventoryIcon(s.item);
-      b.children[2].textContent = s.count > 1 ? String(s.count) : '';
+      b.children[2].textContent = left !== null ? String(left) : s.count > 1 ? String(s.count) : '';
     });
   }
 }

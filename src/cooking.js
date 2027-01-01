@@ -1,5 +1,6 @@
 import { LIFE, LIFE_TOOLS } from './config.js';
 import { sfx } from './audio.js';
+import { handBusy } from './holdable.js';
 
 // The life simulator's kitchen work (epic #364, milestone M1): what the tools do to the food — one action definition per
 // step (actions.js), judged by the tags of what is in the hand and what is looked at (ITEMS / LIFE_TOOLS.uses in config), so
@@ -141,6 +142,29 @@ export function cookingActions(life) {
       return got;
     },
     consumes: 'one (count) out of the package', result: 'one new thing of its `dispense` type in the hand; an empty package stays (pkg empty)',
+  });
+
+  // #3575: one out of a package you carry. The package in the hand goes to its place in the inventory and the new thing comes into the hand.
+  // From the inventory (`c.raw.carried`, life.carriedControl) the hand is empty, and a closed package is opened on the way.
+  A.define({
+    id: 'dispenseCarried', order: 3, duration: LIFE.dispense.seconds,
+    label: (c) => `${I.def(c.target).dispenseLabel ?? `ta ${I.name({ type: I.def(c.target).dispense })}`} (${Math.floor(c.target.amount + 1e-6)} kvar)`,
+    applies: (c) => !!I.def(c.target)?.dispense && (c.target === c.held || (!!c.raw?.carried && c.target.place.at === 'pocket')),
+    check: (c) => {
+      if (c.target.amount < 1 - 1e-6) return `${cap(nm(c.target))} är tom`;
+      if (c.target === c.held ? c.target.pkg === 'closed' : false) return `Öppna ${nm(c.target)} först`;
+      if (c.target !== c.held && c.heldView) return `Lägg ifrån dig ${c.heldView.name ?? 'det du håller'} först`;
+      return handBusy({}) ? 'Alla platser är fulla' : null;
+    },
+    reserve: (c) => ({ inputs: [c.target] }),
+    commit: (c) => {
+      I.consume(c.target, 1);
+      const bag = c.target, got = I.create(I.def(bag).dispense, { at: 'hand' }, {}, { force: true });
+      I.set(bag, { pkg: I.isEmpty(bag) ? 'empty' : 'open' });
+      sfx.rustle?.(life.camera.position);
+      return got;
+    },
+    consumes: 'one (count) out of the carried package', result: 'one new thing of its `dispense` type in the hand; the package in the inventory',
   });
 
   // #1229: multiple dispense options (e.g. ice cream cone flavours)

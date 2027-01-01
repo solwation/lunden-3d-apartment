@@ -398,6 +398,7 @@ into its acceptance. Remove the row once the information is recorded in the port
 | G12 | #3545 | Möblera om: more than one of a piece. A copy is a layout entry `f-copy-<n>-<original id>` with its own pose and choices; the view Förrådet lists everything in the home with how many there are. Unreal's layout holds only the pieces that were built in, so a copy has no counterpart there. Port both with the next work on the furniture move. |
 | G12 | #3561 | Konfigurera: 6 neutrals, 19 colours and 7 patterns more in each textile family, listed under three headings. The choices reach Unreal with the next export (rugs, upholstery and curtains are read from the web's own lists); the headings in its list remain. |
 | G13 | #3540 | "Återställ" forgets the hidden tasks' discovery (`TasksManager.forgetHome`), so the hall is clean again; the score and the rest of today's set stay. By reading the code, Unreal has the same fault (not run): `LundenTasks-<id>` and its `Shown` survive `ResetHome`, and `hall_hand.py` lays the things out from `IsShown`. |
+| G13, G14 | #3575 | A package that gives one thing at a time (bread, eggs, sausages, buns, frozen meals) does so while carried, from the hand or the inventory, and its inventory box shows how many are left. A duck eats a whole slice out of a carried bread bag. Take both along with the kitchen and the duck feeding; the gamepad's use button does what E does. |
 
 ## Coverage of the topic files
 

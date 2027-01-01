@@ -2302,7 +2302,9 @@ function use(thing) {
   else if (typeof thing.opening === 'function') useDoor(thing); // a real door: sound at its opening, the cat (#1194)
   else thing.toggle?.(); // anything else with a plain toggle (e.g. the free-throw line) never reaches the door path (#1194)
 }
-actionBtn.addEventListener('click', () => { if (slideRide.active) { slideRide.cancel(); return; } if (measure.active) return; if (reading) showNote(false); else if ((focused?.kind === 'fusebox' && !power.on) || focused?.kind === 'scooterTune') return; /* held, not clicked (#604, #2229) */ else if (focused) use(focused); else if (heldItem()?.useLabel) heldItem().use(); else if (football?.controlled) football.kick(1); else if (rest.active || player.riding) standUp(); });
+/** #3575: nothing in the hand or the crosshair: one out of a package in the inventory (not while seated, where E gets you up). */
+const carriedControl = () => (rest.active || player.riding ? null : life.carriedControl());
+actionBtn.addEventListener('click', () => { if (slideRide.active) { slideRide.cancel(); return; } if (measure.active) return; if (reading) showNote(false); else if ((focused?.kind === 'fusebox' && !power.on) || focused?.kind === 'scooterTune') return; /* held, not clicked (#604, #2229) */ else if (focused) use(focused); else if (heldItem()?.useLabel) heldItem().use(); else if (football?.controlled) football.kick(1); else if (rest.active || player.riding) standUp(); else carriedControl()?.use(); });
 const standBtn = document.getElementById('stand-btn'); // touch, sitting with something in reach or in the hand: get up (#184)
 standBtn.addEventListener('click', () => { if (rest.active || player.riding) standUp(); });
 const muteBtn = document.getElementById('mute');
@@ -2421,6 +2423,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyE' && football?.controlled && football.canPlay()) {if(!e.repeat)football.release();}
   else if (e.code === 'KeyE' && heldItem()?.useLabel) heldItem().use();
   else if (e.code === 'KeyE' && rest.active) standUp();
+  else if (e.code === 'KeyE' && !e.repeat) carriedControl()?.use(); // #3575
   else if ((e.code === 'Space' || e.code === 'KeyC') && (rest.active || player.riding || slideRide.active)) { e.preventDefault(); player.keys.delete(e.code); standUp(); } // seated, C gets you up (the Space that does it is no jump, #636)
   else if (e.code === 'KeyC' && !e.repeat) player.crouch = true; // (the repeats of the C that just stood you up do not crouch)
   if (e.code === SOUNDS.bellKey && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) ringBell();
@@ -2817,7 +2820,7 @@ function updateFocus() {
     promptEl.textContent = simpleAction ? verb + named : same ? `Klicka för att ${verb}${named}${own}` : `E: ${verb}${named}`;
   }
   const seated = (rest.active || player.riding) && !reading; // sitting / lying: E with nothing in reach gets you up; Space / C always do
-  const holding = !focused ? (heldItem()?.useLabel ? heldItem() : football?.controlled&&football.canPlay() ? football.control : null) : null; // touch: the button uses what you hold (fire, wave, light); a cup or the jug has no use of its own
+  const holding = !focused ? (heldItem()?.useLabel ? heldItem() : football?.controlled&&football.canPlay() ? football.control : carriedControl()) : null; // touch: the button uses what you hold (fire, wave, light); a cup or the jug has no use of its own
   if (holding && touch.enabled) actionBtn.textContent = holding.useLabel;
   if (holding && !touch.enabled && !reading && !focused && !seated) {
     promptEl.textContent = holding.useLabel;

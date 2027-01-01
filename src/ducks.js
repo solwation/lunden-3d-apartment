@@ -6,7 +6,7 @@ import { Hearts } from './pingping.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { DuckFlock, DUCKS, heldBread, feedBread } from './duckbrain.js';
+import { DuckFlock, DUCKS, heldBread, bagWithBread, feedBread } from './duckbrain.js';
 import { duckHabitat } from './duckhabitat.js';
 import { duckModel, duckRigGeometry } from './duckmodel.js';
 import { heldItem } from './holdable.js';
@@ -72,8 +72,8 @@ export class Ducks {
       scene.add(pick);
       const target = { kind: 'duck', name: 'ankan med bröd', verb: 'mata', pickable: pick, toggle: () => this.feed(brain) };
       Object.defineProperties(target, {
-        blocked: { get: () => !heldBread(life, heldItem()) || brain.cooldown > 0 },
-        blockedText: { get: () => brain.cooldown > 0 ? 'Ankan tuggar' : 'Håll en brödskiva utan pålägg' }
+        blocked: { get: () => !(heldBread(life, heldItem()) ?? bagWithBread(life, heldItem())) || brain.cooldown > 0 },
+        blockedText: { get: () => brain.cooldown > 0 ? 'Ankan tuggar' : [heldItem()?.item, ...(life.carried?.('breadBag') ?? [])].some(it => it?.type === 'breadBag' && it.amount < 1) ? 'Brödpåsen är tom' : 'Ta med brödpåsen eller håll en brödskiva utan pålägg' }
       });
       pick.userData.door = target;
       // Own seeded behaviour stream, separate from the brain's random sequence (goals/quacks stay identical).
@@ -199,7 +199,9 @@ export class Ducks {
 
   update(dt, hidden) {
     this.quackCooldown = Math.max(0, this.quackCooldown - dt);
-    const bread = heldBread(this.life, heldItem()), p = this.camera.position;
+    // Bread in sight draws them: a slice or the bag in the hand, not a bag in the inventory (#3575).
+    const held = heldItem(), bag = held?.item?.type === 'breadBag' ? bagWithBread(this.life, held) : null;
+    const bread = heldBread(this.life, held) ?? (bag && bag === held.item ? bag : null), p = this.camera.position;
     const food = bread ? { x: p.x, z: p.z, y: p.y } : null;
     // #2126: a player rushing at a duck (not offering bread) startles it into a short take-off.
     const last = this.lastPlayer ??= p.clone(), vx = dt > 0 ? (p.x - last.x) / dt : 0, vz = dt > 0 ? (p.z - last.z) / dt : 0, T = DUCK_MOTION.takeoff;
