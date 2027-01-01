@@ -4,8 +4,7 @@
   "src/swim.js": "ebaf68ef051b4a4af419a5e564f91a48f392be69853841ea6b9de54db3c19309",
   "src/diveair.js": "0fcedf2077a4447b3e03030681a33f5ec15ddd9b80b09589275c94e93a1d595b",
   "src/divelook.js": "ea7219bc557d12d41c9489b6506e5028b1e510bcba3fb982a84b5629f8166411",
-  "src/player.js": "bcf659f143dbdceeecdd2e3999ba4e89980bff973d218d9742017c71a2d8bcb9",
-  "tools/unreal-engine/dive-contract.mjs": "254dcc6503ff87c2b4dd092773844bc9e2984e082159af3e0280bc0c71e69a35"
+  "tools/unreal-engine/dive-contract.mjs": "9c6dfc50c48dae65fab2963be6a73d9a160419432bb4c9e5bc236b0bf0d937cc"
  },
  "transcribed": {
   "diveMax": "fcb80b67a03c49dd71d09dd27fdf49956c19ccdcec01f85fd4f721890326ab8f",
@@ -17,6 +16,7 @@
   "airStep": "3602fb997064a9b86adf661e222d96f5dd921f476646aff17fa297ad017cd8f2",
   "airWarning": "c80aaeed91e146bf53e9d26d4ca1a54104c69c17c5d0503485890e75c4de8a09",
   "SWIM_dive_air": "58fb51ea01e10c832072d8649fe2fe2a07ef41169f47fd6fdb5bf0a9c47b4b93",
+  "swimStep": "8b830fa47fb7b11bdff5dd2b2b58532863bcdc72905b9414e80b7123a26b1a50",
   "diveair": "0fcedf2077a4447b3e03030681a33f5ec15ddd9b80b09589275c94e93a1d595b",
   "divelook": "ea7219bc557d12d41c9489b6506e5028b1e510bcba3fb982a84b5629f8166411",
   "airMeter": "e0c71ce19b58ff8add6af8deb32fedf6836fc8263a088e9dd394a97ad171dbae",

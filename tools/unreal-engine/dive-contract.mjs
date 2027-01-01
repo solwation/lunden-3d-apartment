@@ -30,6 +30,7 @@ const TRANSCRIBED = {
   airStep: hash(body(swim, 'export function airStep(', '\n}\n')),
   airWarning: hash(body(swim, 'export function airWarning(', '\n}\n')),
   SWIM_dive_air: hash(body(config, '  dive: {', '\n  kick: {')),
+  swimStep: hash(body(read('src/player.js'), '  swimStep(dt, ', '\n  }\n')),
   diveair: hash(read('src/diveair.js')),
   divelook: hash(read('src/divelook.js')),
   airMeter: hash(body(html, '    #air {', '#air.low .bar i { background: #e5484d; }')),
@@ -40,7 +41,8 @@ const TRANSCRIBED = {
   sounds: hash(['  swimStroke(', '  bubbles(', '  heartbeat(', '  gasp(', '  drown('].map((s) => body(audio, s, '\n  },\n')).join('')
     + body(audio, 'export function setMuffled(', '\n}\n')),
 };
-const SOURCES = ['src/swim.js', 'src/diveair.js', 'src/divelook.js', 'src/player.js', 'tools/unreal-engine/dive-contract.mjs'];
+// (src/player.js is the whole walking code: only its swimStep is the dive's business, #3498)
+const SOURCES = ['src/swim.js', 'src/diveair.js', 'src/divelook.js', 'tools/unreal-engine/dive-contract.mjs'];
 
 // the reach (export-river-swim.js): centre-line points from its east end (START) to its west end (END)
 const START = [43, 120.8], END = [33, 120.8];
