@@ -358,12 +358,13 @@ export class Ghost { // (exported for tools/ghostprops.html)
    * positions stay; only the drawn figure moves), the arms go round them. */
   poseHug(hug, amount, hands) {
     const dx = hug.toward.x - this.root.position.x, dz = hug.toward.z - this.root.position.z;
-    const direction = Math.atan2(dx, dz), shift = Math.max(0, Math.hypot(dx, dz) - HUG.gap) / 2 * amount;
+    const extra = this.avatar.human?.person ? HUG.person : 0, gap = HUG.gap + extra; // Foundry's person is deeper and holds the head further forward (#3440)
+    const direction = Math.atan2(dx, dz), shift = Math.max(0, Math.hypot(dx, dz) - gap) / 2 * amount;
     this.avatar.object.rotation.y = lerpAngle(this.avatar.object.rotation.y, direction - this.root.rotation.y, amount);
     const yaw = -this.root.rotation.y, sx = Math.sin(direction) * shift, sz = Math.cos(direction) * shift; // world → root frame
     this.avatar.object.position.set(sx * Math.cos(yaw) + sz * Math.sin(yaw), 0, -sx * Math.sin(yaw) + sz * Math.cos(yaw));
     for (const [key, side] of [['L', 1], ['R', -1]]) {
-      const from = hands[key] ?? armTarget.rest(side), to = HUG.hands[key];
+      const from = hands[key] ?? armTarget.rest(side), [x, y, z] = HUG.hands[key], to = [x, y, z + extra];
       hands[key] = { at: from.at.map((v, i) => v + (to[i] - v) * amount), pole: from.pole.map((v, i) => v + ((i ? HUG.pole[i] : side * HUG.pole[0]) - v) * amount) };
     }
   }
