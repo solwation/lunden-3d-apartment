@@ -1,3 +1,5 @@
+import { decodeExtras, encodeExtras } from './avatarextras.js'; // #3470
+
 // Everything the PDF does not tell us. Values marked "guess" should be verified
 // against Peab's drawings/photos (see GitHub issues) and adjusted here.
 // "bofakta" = Peab's fact sheet for L1002–L1007 (2024-11-08, FOJAB): BH = sill height,
@@ -8899,13 +8901,15 @@ export function encodeAvatarLook(look) {
   const f = Math.min(3, Math.max(0, Number(look.facial ?? look.facialHair) || 0));
   const ht = look.height;
   const cm = Number.isInteger(ht) && ht >= AVATAR_HEIGHT.min && ht <= AVATAR_HEIGHT.max ? String(ht).padStart(3, '0') : '';
-  return `${s}${t}${p}${sh}${h}${st}${sl}${g}${f}${cm}${compactLookExt(encodeLookExt(look))}`;
+  const extras = encodeExtras(look); // #3470
+  return `${s}${t}${p}${sh}${h}${st}${sl}${g}${f}${cm}${compactLookExt(encodeLookExt(look))}${extras && '_' + extras}`;
 }
 /** Network appearance (#1173/#1175): transmit actual build and seeded scale without migrating saved codes or
  * converting it to whole-cm proportions. Older clients ignore the optional extension tag. */
 export function encodeAvatarWireLook(look) {
   let code = encodeAvatarLook(look);
   if (!code) return code;
+  const extras = code.split('_')[1]; code = code.split('_')[0];
   if (look.olofPortrait) code = code.replace(/s8$/, '') + 's9'; // Session-only: never stored as another name’s default.
   if (Number.isInteger(look.bodyBuild)) code += `d${nearestSeededBuild(look)}`; // (#1139: older clients' nearest)
   else if (Number.isInteger(look.build) && look.build >= 0 && look.build <= 2) code += `d${look.build}`;
@@ -8914,18 +8918,20 @@ export function encodeAvatarWireLook(look) {
     if (scale >= 0) code += `s${scale}`;
   }
   const { av, ax } = splitAvatarCode(code);
-  return av + compactLookExt(ax);
+  return av + compactLookExt(ax) + (extras ? '_' + extras : '');
 }
 /** A look code split for the players' room (#1138): `av` its digits (nine, or twelve with #1136's height; every client
- * since #1136 reads them), `ax` the tagged face extension (or ''). */
+ * since #1136 reads them), `ax` the tagged face extension (or ''), `ay` the extras (#3470, src/avatarextras.js), only when there are any. */
 export function splitAvatarCode(code) {
-  const m = typeof code === 'string' ? /^([0-9]*)(.*)$/.exec(code) : null;
-  return m ? { av: m[1], ax: m[2] } : { av: '', ax: '' };
+  const m = typeof code === 'string' ? /^([0-9]*)([^_]*)(?:_(.*))?$/.exec(code) : null;
+  return m ? { av: m[1], ax: m[2], ...(m[3] ? { ay: m[3] } : {}) } : { av: '', ax: '' };
 }
+/** The code from the room's fields. */
+export const joinAvatarCode = ({ av, ax, ay }) => av ? av + (typeof ax === 'string' ? ax : '') + (typeof ay === 'string' && ay ? '_' + ay : '') : av;
 
 export function decodeAvatarLook(str, seed = 'anon') {
   const base = defaultAvatarLook(seed);
-  const m = typeof str === 'string' && /^([0-9]+)([a-z].*)?$/.exec(str); // (#1138: the digits, then the face extension)
+  const m = typeof str === 'string' && /^([0-9]+)([a-z][^_]*)?(?:_(.*))?$/.exec(str); // (#1138: the digits, then the face extension, #3470: then the extras)
   if (!m || !avatarCodeValid(m[1])) return base;
   const ext = m[2] ?? '';
   str = m[1];
@@ -8945,6 +8951,7 @@ export function decodeAvatarLook(str, seed = 'anon') {
   };
   if (str.length === 12) { lk.height = Number(str.slice(9)); lk.tall = lk.height / AVATAR_HEIGHT.base; } // (tall: name tags etc.)
   decodeLookExt(ext, lk);
+  const extras = decodeExtras(m[3]); if (extras) lk.extras = extras;
   Object.defineProperty(lk, 'figure', { get() { return this.gender; }, set(v) { this.gender = v; }, enumerable: true, configurable: true });
   Object.defineProperty(lk, 'facialHair', { get() { return this.facial; }, set(v) { this.facial = v; }, enumerable: true, configurable: true });
   return lk;

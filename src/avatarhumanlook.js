@@ -4,6 +4,7 @@
 import { SKIN_TONES, HAIR, EYES, AVATAR_SHAPE, AVATAR_BUILD, AVATAR_AGE, avatarBuildStep, avatarHeightCm, ageYears, beardCutOf,
   faceOf, greyStepOf, haircutName, isChildLook, makeupCode, noseFormOf, outerValue, patternOf, shoeModelOf, skinVarOf, socksOf, wristValue } from './config.js';
 import { outerColour } from './avataroutwear.js';
+import { extrasOptions } from './avatarextras.js';
 
 // The index in our palettes → Foundry's name. Skin and hair are the same colours; three of our eight irises take the nearest of its five.
 const SKINS = ['fair', 'light', 'tan', 'bronze', 'umber', 'porcelain', 'olive', 'golden', 'brown', 'deep'];
@@ -29,12 +30,14 @@ export function humanRecipe(look) {
   const facial = Number(look.facial ?? look.facialHair) || 0, beardCut = beardCutOf(look), pattern = patternOf(look), v = skinVarOf(look);
   gap('palette', !skin || !hair || !brows);
   gap('portrait', !!look.olofPortrait);
+  const extras = extrasOptions(look, child); // #3470
+  if (jacket !== 'none') { delete extras.jacketColour; delete extras.jacketPattern; delete extras.waistcoat; delete extras.jacket; } // the outer layer goes over a blazer
   gap('wide trousers', legs === 2);
-  gap('boots or sandals', shoeModelOf(look) === 1 || shoeModelOf(look) === 3);
-  gap('socks', legs !== 0 && legs !== 2 && socksOf(look) > 0); // (hidden under trousers)
+  gap('boots or sandals', !extras.shoeStyle && (shoeModelOf(look) === 1 || shoeModelOf(look) === 3));
+  gap('socks', legs !== 0 && legs !== 2 && !extras.tights && socksOf(look) > 0); // (hidden under trousers and tights)
   gap('makeup', makeupCode(look) > 0);
-  const hat = look.style === 3 && !(look.hat > 0) ? 'knit' : WEAR.hats[look.hat | 0] ?? 'none', phones = WEAR.phones[look.phones | 0] ?? 'none';
-  const covered = jacket !== 'none'; // a long sleeve hides the wrists
+  const hat = extras.hat ?? (look.style === 3 && !(look.hat > 0) ? 'knit' : WEAR.hats[look.hat | 0] ?? 'none'), phones = WEAR.phones[look.phones | 0] ?? 'none';
+  const covered = jacket !== 'none' || extras.jacket; // a long sleeve hides the wrists
   const options = {
     height: metres, age: ageYears(look), weight: (avatarBuildStep(look) - AVATAR_BUILD.mid) / AVATAR_BUILD.mid,
     skin, hair: haircutName(look) ?? (look.style === 3 ? 'short' : 'none'), hairColour: hair, eyebrowColour: brows, eyes: IRISES[Math.max(0, EYES.indexOf(look.eyes))],
@@ -56,7 +59,7 @@ export function humanRecipe(look) {
     gap('tall teenager', metres > 1.6);
     options.age = clamp(options.age, 4, 14); // 3 and 15 – 17 take the nearest
     options.height = clamp(metres, 1, 1.6);
-    return { kind: 'child', options, gaps };
+    return { kind: 'child', options: Object.assign(options, extras), gaps };
   }
   Object.assign(options, {
     height: clamp(metres, 1.45, 2.1), age: clamp(options.age, 25, 90), figure: Number(look.gender ?? look.figure) === 1 ? 0 : 1,
@@ -65,5 +68,5 @@ export function humanRecipe(look) {
   });
   const beard = look.beard == null ? 'followHair' : HAIRS[HAIR.indexOf(look.beard)];
   if (options.beard !== 'none') { gap('palette', !beard); options.beardColour = options.moustacheColour = beard; }
-  return { kind: 'human', options, gaps };
+  return { kind: 'human', options: Object.assign(options, extras), gaps };
 }

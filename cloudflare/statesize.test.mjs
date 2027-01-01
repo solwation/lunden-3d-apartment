@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { PLAYERS, COMBAT, cleanState } from './players.js';
 import { HELD_CATEGORIES } from '../src/heldcategory.js';
 import { AVATAR_LOOK_EXT_MAX } from '../src/config.js';
+import { EXTRAS_MAX } from '../src/avatarextras.js';
 
 const longest = (a) => a.reduce((m, s) => (s.length > m.length ? s : m), '');
 const widest = {
@@ -14,14 +15,14 @@ const widest = {
   h: longest(Object.keys(COMBAT.weapons)), hi: longest(HELD_CATEGORIES),
   c: true, pose: 3, look: [-0.3, -0.3], sp: true, jp: 2, dn: 1, am: 3, bk: -99.99,
   cat: [7, 0, false], cq: [-0.99, -0.14, 0.99],
-  av: '490374011190', ax: 'a123'.repeat(AVATAR_LOOK_EXT_MAX / 4),
+  av: '490374011190', ax: 'a123'.repeat(AVATAR_LOOK_EXT_MAX / 4), ay: 'A3'.repeat(EXTRAS_MAX / 2),
 };
 const MARGIN = 128; // bytes of headroom a future field may use before this test (and the limit) must be revisited
 
 test('the widest state is accepted whole by cleanState', () => {
   const s = cleanState(JSON.stringify(widest));
   assert.ok(s);
-  for (const k of ['h', 'hi', 'c', 'pose', 'look', 'sp', 'jp', 'dn', 'am', 'bk', 'cat', 'cq', 'av', 'ax']) assert.ok(s[k] !== undefined && s[k] !== '', `${k} dropped`);
+  for (const k of ['h', 'hi', 'c', 'pose', 'look', 'sp', 'jp', 'dn', 'am', 'bk', 'cat', 'cq', 'av', 'ax', 'ay']) assert.ok(s[k] !== undefined && s[k] !== '', `${k} dropped`);
 });
 
 test(`the widest state leaves at least ${MARGIN} bytes under PLAYERS.maxBytes`, () => {

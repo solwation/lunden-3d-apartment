@@ -8,6 +8,7 @@ import { RoomBoule, cleanBoule } from './roomboule.js';
 import {RoomFootball} from './football.js';
 import {cleanFootballCommand} from '../src/footballwire.js';
 import {FOOTBALL} from '../src/config.js';
+import { extrasValid } from '../src/avatarextras.js'; // #3470
 import {gymPoseWire} from '../src/gymposewire.js';
 import { pumpWire } from '../src/gympump.js';
 import { REST, TV_MEDIA, tvViewer, COMPUTER_MEDIA, computerViewer } from '../src/config.js';
@@ -110,7 +111,7 @@ export const PLAYERS = {
   monthlyCap: 800_000, // billed requests per calendar month; Workers Paid includes 1 000 000 (price list, verify), so the room stays below it
   msgPerRequest: 20,   // incoming WebSocket messages per billed request (price list, verify)
   maxPlayers: 30,      // sockets at once (*guess*: plenty for a family game)
-  maxBytes: 512,       // per message (#1648: was 256). A typical state is ~45 bytes, but the widest one cleanState accepts (every optional field at its maximum, ax 60 characters) is ~293, which the old limit silently dropped (the sender froze for the others); 512 keeps >200 bytes for new fields (cloudflare/statesize.test.mjs). Billing counts messages, not bytes, and perSecond bounds the traffic, so this costs nothing; an old Worker (256) still accepts every normal state
+  maxBytes: 640,       // per message (#1648: was 256; #3470: was 512, now with `ay`, at most 100 characters). A typical state is ~45 bytes, but the widest one cleanState accepts (every optional field at its maximum, ax 60 characters) is ~293, which the old limit silently dropped (the sender froze for the others); 512 keeps >200 bytes for new fields (cloudflare/statesize.test.mjs). Billing counts messages, not bytes, and perSecond bounds the traffic, so this costs nothing; an old Worker (256) still accepts every normal state
   perSecond: 6,        // messages per connection and second (the client sends at most 5)
   strikes: 5,          // seconds over perSecond (one forgiven per calm second) before the socket is closed
   idleMs: 60_000,      // no message / heartbeat for this long: closed
@@ -291,7 +292,7 @@ export function cleanState(text) {
   try { m = JSON.parse(text); } catch { return null; }
   if (!m || typeof m !== 'object' || !Array.isArray(m.p) || m.p.length !== 3 || !m.p.every((v) => fin(v, 5000)) || !fin(m.r, 100)) return null;
   const score = Number.isFinite(m.score) ? Math.min(1e7, Math.max(0, Math.floor(m.score))) : 0; // #672: existing leaderboard maximum; legacy clients show 0
-  const av = cleanAvatar(m.av), ax = av ? cleanAvatarExt(m.ax) : null; // (#1138: ax only with a valid av)
+  const av = cleanAvatar(m.av), ax = av ? cleanAvatarExt(m.ax) : null, ay = av && extrasValid(m.ay) ? m.ay : null; // (#1138, #3470: ax and ay only with a valid av)
   // #1147: bounded appearance indices only; invalid/missing cat clears the carried visual.
   const cat = Array.isArray(m.cat) && m.cat.length === 3 && Number.isInteger(m.cat[0]) && m.cat[0] >= 0 && m.cat[0] <= 7 && Number.isInteger(m.cat[1]) && m.cat[1] >= 0 && m.cat[1] < [6, 1, 1, 3, 3, 3, 1, 1][m.cat[0]] && typeof m.cat[2] === 'boolean' && !(m.cat[0] === 7 && m.cat[2]) ? { cat: m.cat } : {};
   // #878: c reports actual Player.crouched; anything except literal true is standing, including legacy clients.
@@ -300,7 +301,7 @@ export function cleanState(text) {
   const seated = m.pose === 1 || m.pose === 3 || !!gymPoseWire(m.gx);
   const pitch = seated ? REST.sit.pitch : [-Math.PI / 2, Math.PI / 2];
   const look = m.pose !== 2 && Array.isArray(m.look) && m.look.length === 2 && fin(m.look[0], seated ? REST.sit.yaw + 0.01 : 0) && Number.isFinite(m.look[1]) && m.look[1] >= pitch[0] - 0.01 && m.look[1] <= pitch[1] + 0.01 ? { look: m.look.map(r2) } : {};
-  return { ...(gymPoseWire(m.gx)?{gx:gymPoseWire(m.gx)}:{}), ...(pumpWire(m.bp) ? { bp: pumpWire(m.bp) } : {}), ...cat, ...look, p: m.p.map(r2), r: r2(m.r), score, h: typeof m.h === 'string' && Object.hasOwn(COMBAT.weapons, m.h) ? m.h : '', ...(m.c === true ? { c: true } : {}), ...(m.pose === 1 || m.pose === 2 || m.pose === 3 ? { pose: m.pose } : {}), ...(m.pose === 1 && m.cs === 1 ? { cs: 1 } : {}) /* #2273: seated in our car's front seat (rifleBoxPose's fit); anything else dropped */, ...(m.sp === true ? { sp: true } : {}), ...(m.jp === 1 || m.jp === 2 ? { jp: m.jp } : {}), ...(m.dn === 1 || m.dn === 2 ? { dn: m.dn } : {}), ...(m.am === 1 || m.am === 2 || m.am === 3 ? { am: m.am } : {}), ...(fin(m.bk, 100) ? { bk: r2(m.bk) } : {}), ...(!fin(m.bk, 100) && fin(m.sc, 100) ? { sc: r2(m.sc) } : {}), ...(fin(m.cr, 100) ? { cr: r2(m.cr) } : {}) /* #3474: thrown off, lying that way */, ...(cleanCue(m.cq) ? { cq: m.cq.map((v) => Math.round(v * 100) / 100) } : {}), ...(cleanHeldCategory(m.hi) ? { hi: m.hi } : {}), ...(cleanFloat(m.fb) ? { fb: [r2(m.fb[0]), r2(m.fb[1]), r2(m.fb[2]), m.fb[3]] } : {}), ...(av ? { av } : {}), ...(ax ? { ax } : {}) };
+  return { ...(gymPoseWire(m.gx)?{gx:gymPoseWire(m.gx)}:{}), ...(pumpWire(m.bp) ? { bp: pumpWire(m.bp) } : {}), ...cat, ...look, p: m.p.map(r2), r: r2(m.r), score, h: typeof m.h === 'string' && Object.hasOwn(COMBAT.weapons, m.h) ? m.h : '', ...(m.c === true ? { c: true } : {}), ...(m.pose === 1 || m.pose === 2 || m.pose === 3 ? { pose: m.pose } : {}), ...(m.pose === 1 && m.cs === 1 ? { cs: 1 } : {}) /* #2273: seated in our car's front seat (rifleBoxPose's fit); anything else dropped */, ...(m.sp === true ? { sp: true } : {}), ...(m.jp === 1 || m.jp === 2 ? { jp: m.jp } : {}), ...(m.dn === 1 || m.dn === 2 ? { dn: m.dn } : {}), ...(m.am === 1 || m.am === 2 || m.am === 3 ? { am: m.am } : {}), ...(fin(m.bk, 100) ? { bk: r2(m.bk) } : {}), ...(!fin(m.bk, 100) && fin(m.sc, 100) ? { sc: r2(m.sc) } : {}), ...(fin(m.cr, 100) ? { cr: r2(m.cr) } : {}) /* #3474: thrown off, lying that way */, ...(cleanCue(m.cq) ? { cq: m.cq.map((v) => Math.round(v * 100) / 100) } : {}), ...(cleanHeldCategory(m.hi) ? { hi: m.hi } : {}), ...(cleanFloat(m.fb) ? { fb: [r2(m.fb[0]), r2(m.fb[1]), r2(m.fb[2]), m.fb[3]] } : {}), ...(av ? { av } : {}), ...(ax ? { ax } : {}), ...(ay ? { ay } : {}) };
 }
 
 /** A shot from a client, or null: { t: 'a', w, o: [x, y, z] start, d: [dx, dy, dz] unit direction, s?: speed m/s, to?: id hit }

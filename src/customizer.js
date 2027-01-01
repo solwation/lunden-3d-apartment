@@ -1,3 +1,5 @@
+import { addExtras, replaced, takeBack } from './avatarextrascontrols.js'; // #3470
+import { EXTRAS, setExtra } from './avatarextras.js';
 import { faceChoices, chooseFace, randomFace, saveMirrorLook, nameGetsOlofLook } from './olofname.js';
 import { BUILD } from './version.js';
 import { numberField, sliderNumber } from './numberfield.js'; // #3479, #3480
@@ -537,6 +539,7 @@ export function randomAvatarLook(base, rnd = Math.random) {
   lk.haircut = pick(AVATAR_HAIRCUTS[lk.style].length || 1) || undefined; // #3470
   lk.beardCut = pick(4); lk.beard = rnd() < 0.15 ? HAIR[pick(HAIR.length)] : null; // #3470 (a cut only counts with a beard it fits, beardCutOf)
   if (child) Object.assign(lk, YOUNG);
+  lk.extras = undefined; for (const e of EXTRAS) if (rnd() < 0.12) lk.extras = setExtra(lk, e.key, pick(e.values.length)); // #3470: a few of the further choices
   return lk;
 }
 
@@ -587,9 +590,10 @@ function updateActiveSwatches() {
   for (const g of groups) {
     for (const select of customizerEl.querySelectorAll(`select[data-type="${g.type}"]`)) select.value = String(g.value);
     const btns = customizerEl.querySelectorAll(`button[data-type="${g.type}"]`);
+    const other = replaced(currentLook, g.type); // #3470: a further choice stands over it
     for (const b of btns) {
       const idx = Number(b.dataset.index);
-      const isSel = g.list ? (g.list[idx] === g.value) : (idx === g.value);
+      const isSel = !other && (g.list ? (g.list[idx] === g.value) : (idx === g.value));
       b.classList.toggle('sel', isSel);
       b.setAttribute('aria-pressed', isSel ? 'true' : 'false');
     }
@@ -653,12 +657,15 @@ function applyAndRefresh() {
   updateAgeField(); // #3479
   updateGreySlider(); // #3469
   for (const show of numbers) show(); // #3480
+  showExtras?.(currentLook, !!callbacks.fixedFields?.(currentLook)); // #3470
   customizerEl.classList.toggle('child-look', isChildLook(currentLook)); // #3489: no grey hair or beard for a child
   customizerEl.querySelector('[data-group="sleeves"]').hidden = Number(currentLook.cut) > 0;
   const beardColour = customizerEl.querySelector('[data-beard-colour]'); if (beardColour) beardColour.hidden = !beardChoiceOf(currentLook); // #3470
   const modeGroup = customizerEl.querySelector('[data-group="outerMode"]'); if (modeGroup) modeGroup.hidden = !outerValue(currentLook.outer); // #2147
   callbacks.setLook?.(currentLook);
 }
+
+let showExtras = null; // #3470
 
 /** #3424: keep the look before this change. A slider pulled once is one step, however many values it passed. */
 function remember() {
@@ -856,11 +863,15 @@ function organizeControls() {
         const option = document.createElement('option'); option.value = b.dataset.index;
         option.textContent = b.title || b.textContent; select.append(option);
       }
-      select.addEventListener('change', () => { currentLook[type] = Number(select.value); applyAndRefresh(); focusOn(type); });
+      select.addEventListener('change', () => { currentLook[type] = Number(select.value); takeBack(currentLook, type); applyAndRefresh(); focusOn(type); });
       label.append(span, select); section.append(label);
     }
     for (const child of [...section.children]) if (!child.matches(types.size > 1 ? 'h3, .customizer-select' : '.customizer-select')) child.remove(); // a lone list carries its own name
   }
+  showExtras = addExtras(panels, (key, index, view) => { // #3470
+    if (!currentLook) return;
+    currentLook.extras = setExtra(currentLook, key, index); applyAndRefresh(); if (view && !chosenView) setView(view);
+  });
   customizerEl.querySelectorAll('[data-preview-view]').forEach(b => b.addEventListener('click', () => { chosenView = true; setView(b.dataset.previewView); }));
   customizerEl.querySelector('#avatar-turn').addEventListener('input', (e) => turnTo(Number(e.target.value)));
   dragToTurn();
@@ -895,6 +906,7 @@ function showFreeControls() {
   for (const panel of customizerEl.querySelectorAll('[data-panel]')) {
     let any = false;
     for (const section of panel.children) {
+      if (section.dataset.extras) continue; // #3470: showExtras has them
       const inputs = [...section.querySelectorAll('[data-type], [data-shape], #avatar-age, #avatar-grey, #avatar-skin-seed')];
       for (const input of inputs) if (input.dataset.shape) input.closest('label').hidden = !!fixed?.has(input.dataset.shape);
       section.hidden = !!fixed && inputs.length > 0 && inputs.every(el => fixed.has(fieldOf(el)));
@@ -993,6 +1005,7 @@ function initCustomizerDOM() {
     if (!btn) return;
     const type = btn.dataset.type;
     const idx = Number(btn.dataset.index);
+    takeBack(currentLook, type); // #3470
 
     if (type === 'gender') {
       currentLook.gender = idx;
@@ -1259,7 +1272,7 @@ function addSkinVarSection(controls) {
     names.forEach((n, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = n; select.append(o); });
     select.addEventListener('change', () => {
       if (!currentLook) return;
-      currentLook[type] = Number(select.value);
+      currentLook[type] = Number(select.value); takeBack(currentLook, type);
       if (!Number.isInteger(currentLook.skinSeed)) currentLook.skinSeed = Math.floor(Math.random() * AVATAR_SKIN_VARIATION.seeds);
       applyAndRefresh();
     });

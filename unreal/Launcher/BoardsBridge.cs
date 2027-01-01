@@ -179,7 +179,7 @@ internal sealed class BoardsBridge : IAsyncDisposable
     internal static string Day(DateTimeOffset at) =>
         $"{at.Day.ToString(CultureInfo.InvariantCulture)} {Months[at.Month - 1]} {at.Year.ToString(CultureInfo.InvariantCulture)}";
 
-    internal static string Portrait(string? code) => AvatarWire.Valid(code) ? code! : "-";
+    internal static string Portrait(string? code) => AvatarWire.Valid(AvatarWire.Base(code)) ? AvatarWire.Base(code) : "-";
 
     static (string Text, string Looks) Lines(JsonElement lists, string key)
     {

@@ -1,4 +1,5 @@
 import { GAME_BOARDS as G, BLOCKS, avatarCodeValid } from '../src/config.js';
+import { EXTRAS_MAX, extrasValid } from '../src/avatarextras.js';
 import { rowKey } from '../src/rowkey.js';
 import { mergeScores } from './accounts.js';
 
@@ -10,9 +11,9 @@ const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 /** #1585: a complete look code (the players' room `av` digits + `ax` extension, #1136/#1138; the same rules as
  * PlayerRoom's cleanAvatar/cleanAvatarExt) or null. Top-list rows store it so clients can draw a thumbnail. */
 export function cleanLook(code) {
-  if (typeof code !== 'string' || code.length > 72) return null;
-  const m = /^([0-9]+)((?:[a-z][0-9]{1,3})*)$/.exec(code);
-  return m && avatarCodeValid(m[1]) && m[2].length <= 60 ? code : null;
+  if (typeof code !== 'string' || code.length > 73 + EXTRAS_MAX) return null;
+  const m = /^([0-9]+)((?:[a-z][0-9]{1,3})*)(?:_(.*))?$/.exec(code); // #3470: `_` and the extras last
+  return m && avatarCodeValid(m[1]) && m[2].length <= 60 && (m[3] === undefined || extrasValid(m[3])) ? code : null;
 }
 /** #1585: a stored row's public form — the one-way row key instead of the private id, plus the look code if any.
  * Old rows without a look are served without `avatar`. */

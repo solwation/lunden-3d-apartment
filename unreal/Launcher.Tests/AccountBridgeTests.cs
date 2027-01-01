@@ -157,7 +157,7 @@ public sealed class AccountBridgeTests
                 Assert.Equal(55, seen.GetProperty("score").GetInt32());
 
                 // a look from another browser waits for the next visit, also when the map starts again for the same player
-                await Web(new { look = Look2, choice = true });
+                await Web(new { look = Look2 + "_I1J0", choice = true }); // #3470: with the web's further choices, which the game does not see
                 clock.Ahead += TimeSpan.FromMinutes(6);
                 await game.Says();
                 game.Visit = Guid.NewGuid().ToString("N");
@@ -187,7 +187,7 @@ public sealed class AccountBridgeTests
                 await game.Says();
                 await game.Says();
                 var seen = await Web(new { });
-                Assert.Equal(Look3, seen.GetProperty("look").GetProperty("code").GetString());
+                Assert.Equal(Look3 + "_I1J0", seen.GetProperty("look").GetProperty("code").GetString()); // and which are still there afterwards
                 game.Place = "3900;400;0;0;0";
                 await game.Says();
                 Assert.Equal(33, (await Web(new { })).GetProperty("place").GetProperty("x").GetDouble());

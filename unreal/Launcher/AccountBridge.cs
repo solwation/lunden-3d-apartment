@@ -78,7 +78,7 @@ internal sealed class AccountBridge : IAsyncDisposable
 
     // the visit that is going on
     State? now;
-    string key = "", player = "", reply = "", givenLook = "";
+    string key = "", player = "", reply = "", givenLook = "", extras = "";
     string? sentLook;
     Place? sentPlace, givenPlace;
     bool givenChoice, answered, stood, settled; // stood: a state after the visit's first; settled: the given look was taken or replaced
@@ -177,6 +177,7 @@ internal sealed class AccountBridge : IAsyncDisposable
         {
             if (fresh || other)
             {
+                extras = "";
                 (key, player, answered, sentLook, sentPlace, sentScore) = (name, state.Id, false, null, null, 0);
                 (sentAt, scoredAt) = (DateTimeOffset.MinValue, DateTimeOffset.MinValue);
                 record = Load(state.Id, name);
@@ -217,7 +218,7 @@ internal sealed class AccountBridge : IAsyncDisposable
     {
         if (root == null) return;
         var body = new Dictionary<string, object> { ["id"] = now!.Id, ["name"] = now.Name };
-        if (look != null) (body["look"], body["choice"]) = (look, now.Choice);
+        if (look != null) (body["look"], body["choice"]) = (look + extras, now.Choice);
         if (place is { } p) body["place"] = new { x = p.X, z = p.Z, feetY = p.FeetY, yaw = p.Yaw, pitch = p.Pitch };
         using var json = await Ask("account", body, ct);
         sentAt = clock.GetUtcNow();
@@ -241,6 +242,7 @@ internal sealed class AccountBridge : IAsyncDisposable
         if (hasLook)
         {
             string code = look.TryGetProperty("code", out var v) && v.ValueKind == JsonValueKind.String ? Plain(v.GetString()!) : "";
+            (extras, code) = (AvatarWire.Extras(code), AvatarWire.Base(code)); // #3470
             if (own) record.Look = Math.Max(record.Look, t); // another visit's look is for the next visit of this one, so it stays unseen
             else if (fresh && t > record.Look && AvatarWire.Valid(code))
                 (givenLook, givenChoice, lookTime) = (code, look.TryGetProperty("choice", out var ch) && ch.ValueKind == JsonValueKind.True, t);

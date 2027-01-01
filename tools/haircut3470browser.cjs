@@ -20,7 +20,7 @@ Object.assign(window, { look: () => look, code: () => C.encodeAvatarLook(look), 
     // Every picture that reaches the canvas is noted with whether the figure's head was on.
     await page.route('**/src/avatarpreview.js*', async (r) => { const response = await r.fetch(); await r.fulfill({ response, body: (await response.text())
       .replace('this.canvas = canvas;', 'this.canvas = canvas; window.__preview = this; window.__painted = [];').replace('this.renderer.render(', '__painted.push(!!this.avatar.portrait); this.renderer.render(') }); });
-    await page.goto(origin + '/'); await page.waitForFunction(() => window.ready);
+    await page.goto(origin + '/?figur=lokal'); await page.waitForFunction(() => window.ready);
     await page.evaluate(() => U.openAvatarCustomizer());
     await page.waitForFunction(() => window.__preview?.avatar?.portrait, null, { timeout: 60000 });
     await page.getByRole('tab', { name: 'Hår', exact: true }).click();

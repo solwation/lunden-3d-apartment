@@ -20,7 +20,7 @@ import { makesSteps, strideFor } from './spatialsound.js';
 import { newPlayback, receive, playStep } from './ghostinterp.js'; // #2139
 import { GHOST_PLAYBACK as PLAY } from './config.js';
 import { sessionStartLook, playerLook } from './olofname.js';
-import { GHOSTS as G, COMBAT, AVATAR, AVATAR_CROUCH, AVATAR_MOTION as MOTION, CHAT, SWIM, encodeAvatarLook, outerValue, encodeAvatarWireLook, splitAvatarCode, playerBodySegment } from './config.js';
+import { GHOSTS as G, COMBAT, AVATAR, AVATAR_CROUCH, AVATAR_MOTION as MOTION, CHAT, SWIM, encodeAvatarLook, outerValue, encodeAvatarWireLook, splitAvatarCode, joinAvatarCode, playerBodySegment } from './config.js';
 import { Avatar, armTarget, swimLineFar } from './avatar.js';
 import { aheadSample } from './avatarjump.js'; // #2140
 const finiteOr = (h) => (Number.isFinite(h) ? h : NaN); // (no ground under the feet, e.g. in the stairwell: unknown, not infinitely high)
@@ -726,8 +726,8 @@ export class Ghost { // (exported for tools/ghostprops.html)
 
 /** Our look code on the wire (#1138): the digits as `av` (what older clients read), the extension as `ax`. */
 function avatarWire(code) {
-  const { av, ax } = splitAvatarCode(code);
-  return ax ? { av, ax } : { av };
+  const { av, ax, ay } = splitAvatarCode(code); // #3470: `ay`, the extras, which older clients do not read
+  return { av, ...(ax ? { ax } : {}), ...(ay ? { ay } : {}) };
 }
 
 export class Ghosts {
@@ -829,9 +829,9 @@ export class Ghosts {
       this.onChores?.({ welcome: true }); // #1976: say who we are; the room answers with what it remembers
       this.onThings?.({ welcome: Array.isArray(m.things) ? m.things : [] }); // #1975: the loose things that are not at home (src/thingshare.js)
       if (m.tm) this.onTime?.(m.tm, null); // the room's shared game time (#1774, src/timesync.js)
-      for (const p of m.ps ?? []) { const g = this.add(p.i, p.n, p.av && typeof p.ax === 'string' ? p.av + p.ax : p.av); if (g && p.p) g.push(p, t); }
+      for (const p of m.ps ?? []) { const g = this.add(p.i, p.n, joinAvatarCode(p)); if (g && p.p) g.push(p, t); }
     } else if (m.t === 'j') { if (this.add(m.i, m.n, m.av)) this.notice.joined(m.n); }
-    else if (m.t === 's') (this.others.get(m.i) ?? this.add(m.i, '', m.av && typeof m.ax === 'string' ? m.av + m.ax : m.av))?.push(m, t);
+    else if (m.t === 's') (this.others.get(m.i) ?? this.add(m.i, '', joinAvatarCode(m)))?.push(m, t);
     else if (m.t === 'x') { const g = this.others.get(m.i); if (g) this.notice.left(g.name === ANON ? '' : g.name, '', m.aw === 1 ? 0 : undefined); g?.dispose(); this.others.delete(m.i); } // (#2216 aw: their away time already passed: announce now)
     else if (m.t === 'hit') this.onHit(m, this.others.get(m.to));
     else if (m.t === 'life') this.onLife?.(m);

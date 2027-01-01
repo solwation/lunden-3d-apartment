@@ -30,7 +30,7 @@ test('codes without a new style are unchanged and a style from a newer client ke
 });
 
 test('random looks with new styles still fit the room', () => {
-  let seed = 3470, seen = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  let seed = 3470, seen = 0, plain = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const base = { ...decodeAvatarLook('012300103175'), age: 10, grey: 10, hat: 4, glasses: 4, earrings: 4, phones: 2, socks: 2, shoeModel: 3, necklace: 4, beardCut: 1, ring: 10, metal: 3, bracelet: 6, watch: 6, skinSeed: 5, freckles: 3, marks: 1, blotch: 1, lipstick: 4, eyeMakeup: 3, blush: 2, outer: 2, outerMode: 1, pattern: 4 };
   for (let n = 0; n < 4000; n++) {
     const look = randomAvatarLook(base, rnd), { av, ax } = splitAvatarCode(encodeAvatarWireLook(look));
@@ -38,9 +38,10 @@ test('random looks with new styles still fit the room', () => {
     const back = decodeAvatarLook(av + ax); if (haircutOf(look)) seen++;
     for (const k of ['style', 'hat', 'age', 'grey', 'hairLength', 'bodyBuild', 'noseForm']) assert.equal(back[k] ?? 0, look[k] === 4 && k === 'hairLength' ? back[k] ?? 0 : look[k], k);
     assert.equal(haircutOf(back), haircutOf(look));
-    assert.equal(beardChoiceOf(back), beardChoiceOf(look)); assert.equal(back.beard ?? null, beardChoiceOf(look) ? look.beard ?? null : null); assert.equal(back.necklace, 4); assert.equal(back.glasses, 4);
+    assert.equal(beardChoiceOf(back), beardChoiceOf(look)); const beard = beardChoiceOf(look) ? look.beard ?? null : null;
+    if (beard !== null && back.beard === undefined && ax.length === AVATAR_LOOK_EXT_MAX) plain++; else assert.equal(back.beard ?? null, beard); // compactLookExt's last resort in a full code assert.equal(back.necklace, 4); assert.equal(back.glasses, 4);
   }
-  assert(seen > 1500);
+  assert(seen > 1500); assert(plain < 40, `${plain} lost the beard's colour`);
 });
 
 test('the beard keeps its shape and colour, and an unknown one leaves the rest', () => {

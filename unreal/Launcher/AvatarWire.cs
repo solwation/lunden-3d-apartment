@@ -9,6 +9,12 @@ internal static class AvatarWire
     static readonly Regex Look = new(@"\A[0-4][0-9][0-5][0-3][0-7][0-4][01](?:[01][0-3](?:1[0-9]{2}|200)?)?(?:[a-z][0-9]{1,3})*\z",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
+    // #3470: src/avatarextras.js, the web's further choices for Foundry's person, as `_` and two characters each. The Unreal figure does
+    // not show them yet, so the game gets the code without them and the launcher puts them back when it saves the look.
+    static readonly Regex Tail = new(@"_(?:[A-Za-z][0-9a-z]){1,50}\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+    internal static string Extras(string? code) => code == null ? "" : Tail.Match(code).Value;
+    internal static string Base(string? code) => code == null ? "" : code[..^Extras(code).Length];
+
     internal static bool Valid(string? code) =>
         code is { Length: <= 72 } && Look.IsMatch(code) && code.Length - code.TakeWhile(char.IsAsciiDigit).Count() <= 60;
 

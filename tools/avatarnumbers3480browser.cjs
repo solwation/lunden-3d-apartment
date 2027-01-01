@@ -21,7 +21,7 @@ Object.assign(window, { look: () => look, U: { ...U, isChild: C.isChildLook, yea
     await page.route('**/src/avatarpreview.js*', async (r) => { const response = await r.fetch(); await r.fulfill({ response, body: (await response.text()).replace('this.canvas = canvas;', 'this.canvas = canvas; window.__preview = this;') }); });
     await page.goto(origin + '/'); await page.waitForFunction(() => window.ready);
     await page.evaluate(() => U.openAvatarCustomizer());
-    await page.waitForFunction(() => window.__preview?.avatar?.portrait, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.__preview?.avatar?.human?.person, null, { timeout: 60000 });
     const settle = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     return { page, settle, tab: async (t) => { await page.getByRole('tab', { name: t, exact: true }).click(); await settle(); }, view: () => page.evaluate(() => __preview.view),
       shot: (n) => out && page.screenshot({ type: 'jpeg', quality: 88, path: path.join(out, `${name}-${n}.jpg`) }), close: () => ctx.close() };

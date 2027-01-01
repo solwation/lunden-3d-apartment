@@ -2,6 +2,7 @@ import { drawAvatarPreview } from './customizer.js';
 import { BUILD } from './version.js';
 import { playerLook, sessionStartLook } from './olofname.js';
 import { decodeAvatarLook, avatarCodeValid } from './config.js';
+import { EXTRAS_MAX } from './avatarextras.js';
 
 // A single on-demand renderer serves all cards. The 2D preview stays
 // available during loading and on devices where another context is denied.
@@ -81,9 +82,9 @@ export function renderPlayingNow(container, list) {
 // A row without a (valid) look gets a neutral silhouette, never a seeded stranger's face or a broken image.
 const THUMBS = new Map(), THUMB_CACHE = 48;
 const CROP = { x: 40, y: 10, s: 100 }; // in the 180 × 280 preview: the head (centre ≈ 90, 59) with a little shoulder
-const LOOK = /^([0-9]+)((?:[a-z][0-9]{1,3})*)$/;
+const LOOK = /^([0-9]+)((?:[a-z][0-9]{1,3})*)(?:_[A-Za-z0-9]+)?$/; // #3470: the further choices last
 function thumbSource(code) {
-  const m = typeof code === 'string' && code.length <= 72 ? LOOK.exec(code) : null;
+  const m = typeof code === 'string' && code.length <= 73 + EXTRAS_MAX ? LOOK.exec(code) : null;
   if (!m || !avatarCodeValid(m[1]) || typeof document === 'undefined') return null;
   let c = THUMBS.get(code);
   if (c) { THUMBS.delete(code); THUMBS.set(code, c); return c; } // most recently used last

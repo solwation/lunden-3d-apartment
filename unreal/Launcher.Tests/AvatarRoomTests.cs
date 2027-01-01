@@ -7,6 +7,15 @@ namespace Lunden.Launcher.Tests;
 
 public sealed partial class PlayerBridgeTests
 {
+    // #3470: the web's further choices, which the Unreal figure does not show yet
+    [Theory]
+    [InlineData("120310101175", "120310101175", "")]
+    [InlineData("120310101175k8_I1J0", "120310101175k8", "_I1J0")]
+    [InlineData("120310101175_<b>", "120310101175_<b>", "")] // not ours: the whole is then refused
+    [InlineData(null, "", "")]
+    public void TheWebsFurtherChoicesAreTakenApart(string? code, string look, string extras) =>
+        Assert.Equal((look, extras), (AvatarWire.Base(code), AvatarWire.Extras(code)));
+
     // #3417: the game keeps its own menu/save code. Only the shared appearance
     // acquires the dimensions shown in the mirror, including old seven-digit saves.
     public static IEnumerable<object[]> AvatarCases()
