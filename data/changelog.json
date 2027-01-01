@@ -1,4 +1,10 @@
 [
+  {"id": 2622, "date": "2027-01-01", "text": "På kvällen kommer igelkottar som du kan mata med mask du gräver upp med spaden i sandlådan.", "issues": [3572]},
+  {"id": 2621, "date": "2027-01-01", "group": "avatars", "text": "Alla kläder finns i fler färger och mönster.", "issues": [3574]},
+  {"id": 2620, "date": "2027-01-01", "group": "cats", "text": "Alla katter har fått ett nytt och verkligare utseende.", "issues": [3552]},
+  {"id": 2619, "date": "2027-01-01", "group": "ducks", "text": "Änderna i ån ser nu ut som riktiga gräsänder.", "issues": [3554]},
+  {"id": 2618, "date": "2027-01-01", "text": "Hajen i ån har fått ett nytt och verkligare utseende.", "issues": [3557]},
+  {"id": 2617, "date": "2027-01-01", "text": "De mörka prickarna längs skåpens kanter är borta.", "issues": [3576]},
   {"id": 2616, "date": "2027-01-01", "platform": "unreal", "text": "Andra spelare som klättrar, flyger och svingar rör ben och armar som på webben.", "issues": [3097, 3233]},
   {"id": 2615, "date": "2027-01-01", "platform": "unreal", "text": "Spelrummet i klubbhuset har fått racingstolar med sömmar, lysande skrivbord och LED-romber på väggen.", "issues": [3096]},
   {"id": 2614, "date": "2027-01-01", "platform": "unreal", "text": "Skåp, bokhylla, skrivbord och stol i Förrådet går att ta fram, och glas ställs in bakom skåpens glasdörrar.", "issues": [3579]},
