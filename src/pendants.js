@@ -19,7 +19,7 @@ export function ceilingAt(level, x, z) {
   return LEVELS[level].floor + (s ? s.height : LEVELS[level].ceiling);
 }
 
-const NAMES = { copper3: 'kopparlamporna', paper: 'papperslampan', string: 'snörlampan', silvia: 'Silvia-lampan' };
+const NAMES = { copper3: 'kopparlamporna', paper: 'papperslampan', string: 'snörlampan', silvia: 'Silvia-lampan', spots: 'spotlampan', drum: 'den turkosa lampan' };
 
 export class Pendant {
   /** spec: its LIGHTING.pendants entry; room: its lights.js Room; hold: the group its builder filled (world
@@ -39,7 +39,7 @@ export class Pendant {
       const geo = again ?? m.geometry.clone().applyMatrix4(m.matrixWorld), pos = geo.attributes.position;
       baked.set(key, geo);
       geo.computeBoundingBox();
-      const b = geo.boundingBox, tag = m.userData.pendant ?? (b.min.y >= top ? 'top' : b.max.y < top ? 'hang' : 'cord');
+      const b = geo.boundingBox, tag = spec.flush ? 'hang' : m.userData.pendant ?? (b.min.y >= top ? 'top' : b.max.y < top ? 'hang' : 'cord');
       const split = tag === 'cord' ? (m.userData.pendant ? (b.min.y + b.max.y) / 2 : top) : 0;
       const mask = new Uint8Array(pos.count);
       for (let i = 0; i < pos.count; i++) {
@@ -72,6 +72,7 @@ export class Pendant {
       this.parts.push(part);
     }
     this.offsets = lamps.map((l) => l.pos.clone().sub(this.origin));
+    this.axes = lamps.map((l) => l.axis?.clone()); // (a spot's beam turns with the lamp, #3533)
     this.object = object;
     object.userData.pendant = this;
     const r = Math.max(-this.box.min.x, this.box.max.x, -this.box.min.y, this.box.max.y);
@@ -98,7 +99,9 @@ export class Pendant {
       if (poly.some(([px, pz]) => px > h.x0 && px < h.x1 && pz > h.z0 && pz < h.z1) || (x > h.x0 - g && x < h.x1 + g && z > h.z0 - g && z < h.z1 + g)) return null;
     }
     const ceil = Math.min(ceilingAt(level, x, z), ...poly.map(([px, pz]) => ceilingAt(level, px, pz)));
-    const lo = LEVELS[level].floor + P.minBottom - this.hangMin, hi = ceil - this.topDepth - P.ceilingGap;
+    const hi = ceil - this.topDepth - P.ceilingGap;
+    if (this.spec.flush) return { lo: hi, hi }; // (#3533: screwed to the ceiling, it does not come down)
+    const lo = LEVELS[level].floor + P.minBottom - this.hangMin;
     return hi >= lo ? { lo, hi } : null;
   }
 
@@ -144,7 +147,7 @@ export class Pendant {
       }
     }
     o.updateMatrixWorld(true);
-    this.lamps.forEach((l, i) => { l.pos.copy(this.offsets[i]).applyMatrix4(o.matrixWorld); delete l.roomName; });
+    this.lamps.forEach((l, i) => { l.pos.copy(this.offsets[i]).applyMatrix4(o.matrixWorld); if (this.axes[i]) l.axis.copy(this.axes[i]).transformDirection(o.matrixWorld); delete l.roomName; });
     this.onMove?.(this.lamps);
   }
 }

@@ -484,7 +484,7 @@ function figurePart(root, name) {
 }
 
 // src/realism-foundry-3d/skirt.js
-var skirtCuts = ["trousers", "shorts", "skirt", "dress"];
+var skirtCuts = ["trousers", "wide", "shorts", "skirt", "dress"];
 var ways = 48;
 var columns = 12;
 var tau = Math.PI * 2;
@@ -3318,7 +3318,7 @@ var smooth = (x, a, b) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly) {
+function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly, loose) {
   const g = piece.geometry, index = g.index.array, old = vertices(piece), n = old.length;
   const { skinIndex, skinWeight } = g.attributes;
   const feet = worn2.flatMap(vertices), drops = worn2.map((part) => onCloth(part).cast);
@@ -3359,7 +3359,16 @@ function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly) {
       const [x, z] = centre(base[i].y), dx = base[i].x - x, dz = base[i].z - z, r = Math.hypot(dx, dz) || 1e-9;
       rel.set(i, [dx, dz, r]);
     }
-    const spare = (y) => 8 * mm * (1 - smooth(y, knee - 60 * mm, knee + 150 * mm));
+    const spare = (y) => loose ? 0 : 8 * mm * (1 - smooth(y, knee - 60 * mm, knee + 150 * mm));
+    const wave = (ux, uz) => {
+      const a = Math.atan2(ux * side, uz);
+      return 0.55 * Math.sin(5 * a + 1.1) + 0.45 * Math.sin(8 * a + 2.6 * side);
+    };
+    const room2 = (y, ux, uz) => {
+      if (!loose) return 0;
+      const up2 = (y - calf) / (crotch - calf);
+      return (34 + 9 * wave(ux, uz) * (1 - smooth(up2, 0.35, 0.85))) * mm * (1 - smooth(up2, 0.6, 1.05));
+    };
     const sources = [...own, ...above].filter((i) => base[i].y > rimY + 75 * mm);
     const reach3 = (y, ux, uz) => {
       let most = -Infinity;
@@ -3375,7 +3384,8 @@ function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly) {
     const around = feet.filter((p) => p.x * side > 0 && p.z - hemZ < 45 * mm && p.y < rimY + 30 * mm);
     const girth = Array.from({ length: turns }, (_, k) => {
       const a = k * turn / turns, ux = Math.sin(a), uz = Math.cos(a);
-      let r = 1 / ((Math.abs(ux) / (56 * mm)) ** 2.2 + (Math.abs(uz) / (uz > 0 ? 84 * mm : 78 * mm)) ** 2.2) ** (1 / 2.2);
+      const [beside, ahead2, behind] = loose ? [112, 116, 106] : [56, 84, 78];
+      let r = 1 / ((Math.abs(ux) / (beside * mm)) ** 2.2 + (Math.abs(uz) / ((uz > 0 ? ahead2 : behind) * mm)) ** 2.2) ** (1 / 2.2) + (loose ? 9 * mm * wave(ux, uz) : 0);
       if (uz < 0.45) for (const p of around) r = Math.max(r, (p.x - hemX) * ux + (p.z - hemZ) * uz + 9 * mm);
       return r;
     });
@@ -3407,6 +3417,10 @@ function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly) {
       for (const j of own) if (Math.abs(old[j].y - y) < 22 * mm) most = Math.max(most, old[j].x * ux + old[j].z * uz);
       return most;
     };
+    const apart = (p) => {
+      const near2 = p.x * side, least2 = 7 * mm;
+      if (near2 < 4 * least2) p.x = side * least2 * (1 + 3 * Math.exp((near2 - 4 * least2) / (3 * least2)));
+    };
     const [cx, cz] = centre(calf);
     const lead = (of) => {
       const i = of.reduce((a, b) => old[b].y < old[a].y ? b : a);
@@ -3432,13 +3446,14 @@ function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly) {
       }
       if (p.y > calf) {
         const leg = (1 - smooth(p.y, crotch - 60 * mm, crotch + 20 * mm)) * free(p.y);
-        const out2 = Math.max(r - spare(p.y), reach3(p.y, ux, uz)) + 3 * mm - r;
+        const out2 = Math.max(r - spare(p.y), reach3(p.y, ux, uz)) + 3 * mm + room2(p.y, ux, uz) - r;
         next[i].x += out2 * ux * leg;
         next[i].z += out2 * uz * leg;
+        if (loose) apart(next[i]);
         continue;
       }
       const t = hemmed2.has(i) ? 1 : Math.min(1, (calf - p.y) / (calf - rimY + 4 * mm)), hem = hemAt(ux, uz);
-      const y = calf - t * (calf - hem), wide = reach3(calf, ux, uz) + 3 * mm, r1 = oval(ux, uz);
+      const y = calf - t * (calf - hem), wide = reach3(calf, ux, uz) + 3 * mm + room2(calf, ux, uz), r1 = oval(ux, uz);
       const lap = Math.max(0, uz) ** 2 * (4 * mm * Math.exp(-(((y - hem - 16 * mm) / (12 * mm)) ** 2)) - 6 * mm * Math.exp(-(((y - hem - 46 * mm) / (16 * mm)) ** 2)));
       const out = wide + (r1 - wide) * t + lap;
       let x = cx + (hemX - cx) * t + out * ux, z = cz + (hemZ - cz) * t + out * uz;
@@ -3450,6 +3465,7 @@ function* cutTrousers(piece, worn2, size, cover, stored, spent, hemOnly) {
         }
       }
       next[i].set(x, y, z);
+      if (loose) apart(next[i]);
       if (!stored && shin !== void 0) {
         const share2 = Math.round(128 * (1 - smooth(y, hem, hem + 110 * mm)));
         skinIndex.setXYZW(i, shin, share2 ? foot : 0, 0, 0);
@@ -3691,13 +3707,13 @@ function* bindRim(part, ties, piece, points, ring, { dye, detail, width, offset 
     }
   }
 }
-function* bindEdges(root, mesh, { top, sleeves, pattern, jacket, height, trousers, trouserDetail, detail, tank, shorts, shoeStyle }, stored, tucked, spent, tuckedTrousers = false) {
+function* bindEdges(root, mesh, { top, sleeves, pattern, jacket, height, trousers, trouserDetail, detail, tank, shorts, loose, shoeStyle }, stored, tucked, spent, tuckedTrousers = false) {
   const size = height / 1.75, thread = [], cuffs = [], swing = [];
   const legs = root.getObjectByName("Trousers"), shirt = root.getObjectByName("Shirt");
   const cover = shirt && !tuckedTrousers ? Math.min(...vertices(shirt).map((p) => p.y)) : Infinity;
   if (shirt) drapeShirt(shirt, size / 1e3);
   if (shirt && (jacket === "coat" || jacket === "none" && (top === "button-up" ? sleeves === "long" : top !== "t-shirt" && top !== "polo"))) taperSleeves(shirt, size / 1e3);
-  if (legs && (!tucked || shoeStyle === "leather")) yield* cutTrousers(legs, ["Shoes", "Instep", "Feet"].flatMap((name) => root.getObjectByName(name) ?? []), size, cover, stored, spent, tucked);
+  if (legs && (!tucked || shoeStyle === "leather")) yield* cutTrousers(legs, ["Shoes", "Instep", "Feet"].flatMap((name) => root.getObjectByName(name) ?? []), size, cover, stored, spent, tucked, loose);
   let front;
   const part = { position: [], colours: [], uv: [], index: [] }, ties = [];
   for (const name of ["Shirt", "Trousers", "SportsTop", "Briefs"]) {
@@ -4632,7 +4648,7 @@ function* fitShoes(o, upper, points, parts, scale, joints2, number, spent, lastS
 }
 
 // src/realism-foundry-3d/body-contact.js
-import { Box3 as Box32, BoxGeometry, CylinderGeometry, Matrix4 as Matrix44, Mesh as Mesh3, MeshStandardMaterial as MeshStandardMaterial4, TorusGeometry, Triangle, Vector3 as Vector311 } from "three";
+import { Box3 as Box32, BoxGeometry, CylinderGeometry, Line3, Matrix4 as Matrix44, Mesh as Mesh3, MeshStandardMaterial as MeshStandardMaterial4, TorusGeometry, Triangle, Vector3 as Vector311 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 // src/realism-foundry-3d/skeleton.js
@@ -4812,7 +4828,7 @@ function* crossLeg(p, size, side, where, between, spread2) {
     const step2 = yield* least(0.05 * size, 0.4 * size, function* (ahead2) {
       const at = v2(foot.x - s * 0.12 * size, foot.y, foot.z + ahead2);
       placeFoot(p, side, at, { heading: -s * 0.1, knee: v2(s * (spread2 + (between.skirted ? 0.05 : 0.25)), 1, 1) });
-      return p.place(side + "Foot").distanceTo(at) < 2e-3 && (yield* between.gap(1.1)) > 15e-4 && (yield* between.gap(0.35)) > -0.012 && between.feet() > 1e-3;
+      return p.place(side + "Foot").distanceTo(at) < 2e-3 && (yield* between.gap(1.1)) > 15e-4 - between.slack && (yield* between.gap(0.35)) > -0.012 - between.slack && between.feet() > 1e-3;
     }, 2, 7);
     return step2 === null ? "The ankles do not clear each other here. Choose another height for the seat" : "";
   }
@@ -5176,7 +5192,7 @@ function fine(faces, long = 0.03) {
   }
   return out;
 }
-function* signedDistance(coarse, spent) {
+function* signedDistance(coarse, spent, loose = false) {
   const faces = fine(coarse);
   if (spent()) yield;
   const points = /* @__PURE__ */ new Map(), sides = /* @__PURE__ */ new Map(), face2 = new Triangle(), c = new Vector311(), share2 = new Vector311(), key = (at) => at.map((x) => Math.round(x * 1e5)).join(), [u, v3] = [0, 1].map(() => new Vector311());
@@ -5265,13 +5281,13 @@ function* signedDistance(coarse, spent) {
       open = f.rim;
       out = f.normals[0].clone().multiplyScalar(share2.x).addScaledVector(f.normals[1], share2.y).addScaledVector(f.normals[2], share2.z).normalize();
     }
-    const to = q.clone().sub(on), far = Math.sqrt(best), beyond = to.dot(out) >= 0, sign7 = (far > 2e-3 && (open || far > 4e-3 && !beyond) ? !covered(q) : beyond) ? 1 : -1;
+    const to = q.clone().sub(on), far = Math.sqrt(best), beyond = to.dot(out) >= 0, sign7 = (far > 2e-3 && (open || far > 4e-3 && (!beyond || loose && box2.containsPoint(q))) ? !covered(q) : beyond) ? 1 : -1;
     return { far: sign7 * far, way: far > 2e-3 ? to.multiplyScalar(sign7 / far) : out, open };
   };
 }
-function* distances(solids, spent) {
+function* distances(solids, spent, loose) {
   const out = [];
-  for (const faces of solids) out.push(yield* signedDistance(faces, spent));
+  for (const faces of solids) out.push(yield* signedDistance(faces, spent, loose));
   return out;
 }
 function contacts(root, skeleton) {
@@ -5356,14 +5372,17 @@ function contacts(root, skeleton) {
     const hip = p.rest.get(top + "UpperLeg").y, knee = p.rest.get(top + "LowerLeg").y, shares2 = legs[0]().map(({ mesh, ids }) => ids.map((i) => (hip - mesh.geometry.attributes.position.getY(i)) / (hip - knee)));
     const upShares = legs[1]().map(({ mesh, ids }) => ids.map((i) => (hip - mesh.geometry.attributes.position.getY(i)) / (hip - knee)));
     const [shoes, others] = [top, low].map((side) => limb2(worn2(), RegExp("^" + side + "(Foot|Toes)")));
-    const solid = (parts) => signedDistance(parts.flatMap(corners2), spent);
+    const solid = (parts) => signedDistance(parts.flatMap(corners2), spent, slack > 0);
     const size = p.rest.get(top + "UpperLeg").distanceTo(p.rest.get(top + "LowerLeg")) / 0.415, round9 = legs[0]().at(-1), across2 = round9.ids.filter((_, i) => Math.abs(shares2.at(-1)[i] - 0.75) < 0.05).map((i) => round9.mesh.geometry.attributes.position.getX(i) * (top === "left" ? 1 : -1));
     const soft = Math.min(0.03, Math.max(0, 1.5 * (Math.max(...across2) - Math.min(...across2)) / size - 0.27));
+    const shin = p.rest.get(top + "LowerLeg").y, sole = p.rest.get(top + "Foot").y, below = round9.ids.map((i) => [0, 1].map((k) => round9.mesh.geometry.attributes.position.array[3 * i + k])).filter(([, y]) => y < shin - 0.25 * (shin - sole)).map(([x]) => x);
+    const hang2 = figurePart(root, "Trousers") && below.length ? (Math.max(...below) - Math.min(...below)) / size : 0, slack = hang2 > 0.2 ? hang2 - 0.155 : 0;
     let torso, other = {};
     const forearms = {};
     const between = {
       // How much of the calves may lie into each other before they flatten: cloth gives more than skin.
-      give: (figurePart(root, "Trousers") ? 0.035 : 0.02) + soft,
+      give: (figurePart(root, "Trousers") ? 0.035 : 0.02) + soft + slack,
+      slack: slack * size,
       soft,
       skirted: !!(figurePart(root, "Coattails") ?? figurePart(root, "Skirt")),
       *gap(from) {
@@ -5423,22 +5442,23 @@ function contacts(root, skeleton) {
       },
       floor: () => Math.min(...shoes().flatMap(({ position }) => position.filter((_, i) => i % 3 === 1).length ? [position.reduce((least2, y, i) => i % 3 === 1 ? Math.min(least2, y) : least2, Infinity)] : []))
     };
-    return { between, press: where === "knee" ? () => press(p, [top, low], [...["Seams", "Bindings"].map((name) => figurePart(root, name)).filter(Boolean), ...surfaces], spent) : void 0 };
+    return { between, press: where === "knee" || slack ? () => press(p, [top, low], where, slack * size, [...["Seams", "Bindings"].map((name) => figurePart(root, name)).filter(Boolean), ...surfaces], spent) : void 0 };
   }
-  function* press(p, sides, surfaces, spent) {
+  function* press(p, sides, where, loose, surfaces, spent) {
     const size = p.rest.get("leftUpperLeg").distanceTo(p.rest.get("leftLowerLeg")) / 0.415, room2 = 6e-4 * size, now = moves(), blend = new Matrix44(), q = new Vector311();
     const own = sides.map((side) => new Set(all.flatMap(({ name }, i) => RegExp("^" + side + "(Upper|Lower)Leg").test(name) ? [i] : []))), legs = [[], []], faces = [[], []];
     const cloths = yield* mapped(surfaces, (mesh) => {
       const { position, normal } = posed(mesh), { skinIndex, skinWeight } = mesh.geometry.attributes, index = mesh.geometry.index.array, points = [];
       for (let i = 0; i < position.length / 3; i++) {
-        const share2 = own.map((bones) => [0, 1, 2, 3].reduce((sum, k) => sum + (bones.has(skinIndex.array[4 * i + k]) ? skinWeight.array[4 * i + k] / 255 : 0), 0)), n = share2[0] >= share2[1] ? 0 : 1;
-        points.push({ i, n, share: share2[n], at: [...position.subarray(3 * i, 3 * i + 3)] });
+        const share3 = own.map((bones) => [0, 1, 2, 3].reduce((sum, k) => sum + (bones.has(skinIndex.array[4 * i + k]) ? skinWeight.array[4 * i + k] / 255 : 0), 0)), n = share3[0] >= share3[1] ? 0 : 1;
+        const shin = [0, 1, 2, 3].reduce((sum, k) => sum + (/LowerLeg/.test(all[skinIndex.array[4 * i + k]].name) ? skinWeight.array[4 * i + k] : 0), 0) > 127;
+        points.push({ i, n, shin, share: share3[n], at: [...position.subarray(3 * i, 3 * i + 3)] });
       }
       if (mesh === surfaces.at(-1)) for (let i = 0; i < index.length; i += 3) {
         const face2 = [0, 1, 2].map((k) => points[index[i + k]]), n = face2[0].n;
-        if (face2.every((point) => point.n === n && point.share > 0.5)) faces[n].push(face2);
+        if (face2.every((point) => point.n === n && point.share > (loose ? 0.3 : 0.5))) faces[n].push(face2);
       }
-      const cloth = { mesh, before: position, at: position.slice(), normal, moved: /* @__PURE__ */ new Set() };
+      const cloth = { mesh, points, before: position, at: position.slice(), normal, moved: /* @__PURE__ */ new Set() };
       for (const point of points) if (point.share) {
         legs[point.n].push(point);
         point.cloth = cloth;
@@ -5450,13 +5470,60 @@ function contacts(root, skeleton) {
       return x * x * (3 - 2 * x);
     }, hips = sides.map((side) => p.place(side + "UpperLeg")), ways2 = sides.map((side, n) => p.place(side + "LowerLeg").sub(hips[n]));
     for (const n of [0, 1]) legs[n] = legs[n].filter((point) => point.give = ramp((point.share - 0.15) / 0.6) * ramp((q.fromArray(point.at).sub(hips[1 - n]).dot(ways2[1 - n]) / ways2[1 - n].lengthSq() - 0.03) / 0.15));
-    const apart = ways2[1].clone().cross(ways2[0]).normalize();
-    if (apart.y < 0) apart.negate();
-    const clear = (way, n) => {
+    const worn3 = cloths.at(-1), beside = loose && worn3.points.map(() => /* @__PURE__ */ new Set()), trims = [];
+    if (loose) {
+      for (let i = 0, t = worn3.mesh.geometry.index.array; i < t.length; i++) {
+        const a = t[i], b = t[i % 3 === 2 ? i - 2 : i + 1];
+        beside[a].add(b);
+        beside[b].add(a);
+      }
+      for (const n of [0, 1]) {
+        trims.push(...legs[n].filter(({ cloth }) => cloth !== worn3));
+        legs[n] = legs[n].filter(({ cloth }) => cloth === worn3);
+      }
+    }
+    const moved = (i) => [0, 1, 2].map((k) => worn3.points[i].at[k] - worn3.before[3 * i + k]);
+    const share2 = (passes) => {
+      let by = worn3.points.map((_, i) => moved(i));
+      for (let pass = 0; pass < passes; pass++) by = by.map((own2, i) => own2.map((x, k) => {
+        let sum = 2 * x;
+        for (const j of beside[i]) sum += by[j][k];
+        return sum / (beside[i].size + 2);
+      }));
+      for (const [i, point] of worn3.points.entries()) if (Math.hypot(...by[i]) > 1e-5) {
+        point.at = by[i].map((x, k) => worn3.before[3 * i + k] + x);
+        worn3.moved.add(i);
+      }
+    };
+    const low = where === "ankle", [lower, upper] = [1, 0].map((n) => low ? p.place(sides[n] + "Foot").sub(p.place(sides[n] + "LowerLeg")) : ways2[n]);
+    const apart = lower.cross(upper.clone()).normalize();
+    if ((low ? apart.z : apart.y) < 0) apart.negate();
+    const clear = (way, n, { shin }) => {
+      if (loose && shin) return way;
       const by = way.dot(apart) * (n ? -1 : 1);
       return by < 0.45 ? way.addScaledVector(apart, (n ? -1 : 1) * (0.45 - by)).normalize() : way;
     };
-    let near = yield* distances(faces, spent);
+    if (loose) {
+      const lines = sides.map((side) => ["UpperLeg", "LowerLeg", "Foot"].map((name) => p.place(side + name))).map(([hip, knee, foot]) => [new Line3(hip, knee), new Line3(knee, foot)]), on = new Vector311();
+      const from = (n, q2) => {
+        let best;
+        for (const line of lines[n]) {
+          const at = line.closestPointToPoint(q2, true, on), far = at.distanceTo(q2);
+          if (!best || far < best.far) best = { far, at: at.clone() };
+        }
+        return best;
+      };
+      for (const n of [0, 1]) for (const point of legs[n]) {
+        if (spent()) yield;
+        q.fromArray(point.at);
+        const mine = from(n, q), down = point.shin ? 1 : ramp((lines[n][0].closestPointToPointParameter(q, true) - 0.35) / 0.35), by = down * Math.min(0.5 * loose, Math.max(0, mine.far - 0.05 * size)) * (1 - ramp((from(1 - n, q).far / size - 0.1) / 0.12)) * point.give;
+        if (by > 0) {
+          q.addScaledVector(mine.at.sub(q).normalize(), by).toArray(point.at);
+          worn3.moved.add(point.i);
+        }
+      }
+    }
+    let near = yield* distances(faces, spent, loose);
     for (const n of [0, 1]) for (const [i, point] of legs[n].entries()) {
       if (!(i & 7) && spent()) yield;
       q.fromArray(point.at);
@@ -5464,23 +5531,37 @@ function contacts(root, skeleton) {
       for (let pass = 0; pass < 24; pass++) {
         const mine = near[n](q), yours = near[1 - n](q), miss = yours.far - mine.far - 2 * room2;
         if (Math.abs(miss) < 1e-4) break;
-        const way = clear(yours.way, n).sub(mine.way), steep = Math.max(0.6, way.lengthSq());
+        const way = clear(yours.way, n, point).sub(mine.way), steep = Math.max(0.6, way.lengthSq());
         q.addScaledVector(way, -Math.max(-0.04 * size, Math.min(0.04 * size, miss)) / steep);
+      }
+      if (loose && q.distanceTo(new Vector311(...point.at)) > 0.07 * size) {
+        point.to = new Vector311(...point.at);
+        continue;
       }
       point.to = q.clone().sub(new Vector311(...point.at)).multiplyScalar(point.give).add(new Vector311(...point.at));
     }
-    for (let round9 = 0; round9 < 5; round9++) {
+    for (let round9 = 0; round9 < (loose ? 7 : 5); round9++) {
       for (const point of legs.flat()) if (point.to) {
         point.to.toArray(point.at);
         point.cloth.moved.add(point.i);
         point.to = null;
       }
-      near = yield* distances(faces, spent);
+      if (loose && round9 === 2) share2(2);
+      near = yield* distances(faces, spent, loose);
       for (const n of [0, 1]) for (const [i, point] of legs[n].entries()) {
         if (!(i & 15) && spent()) yield;
         const { far, way } = near[1 - n](q.fromArray(point.at));
-        if (far < room2) point.to = q.addScaledVector(clear(way, n), Math.min(0.02 * size, 0.6 * (room2 - far)) * point.give).clone();
+        if (far < room2) point.to = q.addScaledVector(clear(way, n, point), Math.min(0.02 * size, 0.6 * (room2 - far)) * point.give).clone();
       }
+    }
+    for (const point of trims) {
+      if (spent()) yield;
+      const round9 = [];
+      for (let i = 0; i < worn3.points.length; i++) round9.push([Math.hypot(...point.at.map((x, k) => x - worn3.before[3 * i + k])), i]);
+      const close = round9.sort((a, b) => a[0] - b[0]).slice(0, 4), sum = close.reduce((sum2, [d]) => sum2 + 1 / (d + 1e-4), 0);
+      if (close[0][0] > 0.04 * size) continue;
+      point.at = point.at.map((x, k) => x + close.reduce((by, [d, i]) => by + moved(i)[k] / (d + 1e-4) / sum, 0));
+      point.cloth.moved.add(point.i);
     }
     if (figurePart(root, "Trousers") && figurePart(root, "Shirt")) {
       if (spent()) yield;
@@ -5494,8 +5575,8 @@ function contacts(root, skeleton) {
         point.cloth.moved.add(point.i);
       }
     }
-    for (const { cloth, at, i } of legs.flat()) if (cloth.moved.has(i)) cloth.at.set(at, 3 * i);
-    for (const { mesh, before, at, normal: turn3, moved } of cloths) {
+    for (const { cloth, at, i } of loose ? [...worn3.points.map((point) => ({ ...point, cloth: worn3 })), ...trims] : legs.flat()) if (cloth.moved.has(i)) cloth.at.set(at, 3 * i);
+    for (const { mesh, before, at, normal: turn3, moved: moved2 } of cloths) {
       if (spent()) yield;
       const { position, normal, skinIndex, skinWeight } = mesh.geometry.attributes, index = mesh.geometry.index.array, key = (i) => [0, 1, 2].map((k) => Math.round(before[3 * i + k] * 1e5)).join();
       const [flat, bent] = [before, at].map((at2) => {
@@ -5512,7 +5593,7 @@ function contacts(root, skeleton) {
       for (let i = 0; i < position.count; i++) {
         if (!(i & 63) && spent()) yield;
         const a = flat(i), b = bent(i);
-        if (!moved.has(i) && a.every((v3, k) => Math.abs(v3 - b[k]) < 1e-4)) continue;
+        if (!moved2.has(i) && a.every((v3, k) => Math.abs(v3 - b[k]) < 1e-4)) continue;
         const e = blend.elements.fill(0);
         for (let k = 0; k < 4; k++) for (let j = 0; j < 16; j++) e[j] += skinWeight.array[4 * i + k] / 255 * now[skinIndex.array[4 * i + k]][j];
         blend.invert();
@@ -10215,7 +10296,7 @@ function* humanSteps({ skinMap: photo, held, ...options } = {}, spent = never) {
   if (o.shirt === "none" || o.top === "t-shirt" || o.top === "tank-top" || o.top === "long-sleeve" || o.top === "roll-neck" || o.top === "hoodie" || o.top === "christmas-jumper") o.tie = "none";
   if (o.shirt === "none") o.jacket = "none";
   if (o.jacket !== "blazer" && o.jacket !== "coat") o.pocketSquare = o.lapelFlower = "none";
-  if (o.shirt === "none" || !["trousers", "shorts"].includes(o.bottom) || o.trousers === "none") {
+  if (o.shirt === "none" || !["trousers", "wide", "shorts"].includes(o.bottom) || o.trousers === "none") {
     o.tucked = "no";
     o.braces = "none";
   }
@@ -10263,7 +10344,7 @@ function* buildPerson(o, { photo, held, isChild }, spent) {
   const dress = o.bottom === "dress", skirted = o.bottom === "skirt" || o.bottom === "dress";
   const shirt = o.shirt !== "none", trousers = isChild ? true : !skirted && o.trousers !== "none", shoes = o.shoes !== "none";
   const classic = shoes && o.shoeStyle === "classic";
-  const shorts = trousers && o.bottom === "shorts", tank = shirt && o.top === "tank-top" && o.jacket === "none", sewn = { ...o, top: o.top === "tank-top" ? "t-shirt" : o.top, tank, shorts };
+  const shorts = trousers && o.bottom === "shorts", tank = shirt && o.top === "tank-top" && o.jacket === "none", sewn = { ...o, top: o.top === "tank-top" ? "t-shirt" : o.top, tank, shorts, loose: o.bottom === "wide" };
   const chest = !shirt && o.figure >= bareChestFrom;
   const worn2 = isChild ? { skin: true, shirt: true, trousers: true, feet: true, shoulders: tank, arms: tank, legs: shorts } : {
     skin: true,

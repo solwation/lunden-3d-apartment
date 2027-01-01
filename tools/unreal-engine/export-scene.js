@@ -589,8 +589,15 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const L = new Lights(group, world, { quality: { register() {} }, lowMemory: true }); // (no quality tiers in the export)
     const stairLight = stairLampProfiles(world, L);
     const lamps = [];
-    for (const R of L.rooms.values()) for (const l of R.lamps) lamps.push({ poolLamp: l, room: R.name, level: R.level, pos: l.pos.clone(),
+    for (const R of L.rooms.values()) for (const l of R.lamps) {
+      // #3533: the spotlight bar's beams are the web's shader wash only. Unreal's lamps are point lights, and four of them
+      // against the ceiling would burn it out: export the bar as one pendant-strength light just below it (the beams themselves are not in Unreal yet).
+      if (l.beam) continue;
+      if (l.bounce) { lamps.push({ poolLamp: l, room: R.name, level: R.level, pos: l.pos.clone().setY(l.pos.y + l.bounce - 0.3), stairVisibility: stairLight.profiles.get(l),
+        intensity: C.LIGHTING.pendant.intensity, distance: l.range, color: '#' + l.color.toString(16).padStart(6, '0') }); continue; }
+      lamps.push({ poolLamp: l, room: R.name, level: R.level, pos: l.pos.clone(),
       stairVisibility: stairLight.profiles.get(l), intensity: l.intensity ?? null, distance: l.range ?? null, color: typeof l.color === 'number' ? '#' + l.color.toString(16).padStart(6, '0') : null });
+    }
     // #2285: the room switches (their room decides which lamps they switch, src/lights.js Switch / Room)
     const switches = L.switches.map((s) => ({ object: s.object, room: s.room.name, level: s.room.level, control: s }));
     const floorRooms = new Map(L.floorLamps.filter(f => f.room.lamps[0]).map(f => [f.spec, L.lampRoom(f.room.lamps[0])]));

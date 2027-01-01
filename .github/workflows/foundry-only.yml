@@ -22,4 +22,4 @@ jobs:
           node-version: 24
       - run: node --test tools/foundry-only.test.mjs
       - name: The bundles are built from the synced files, not edited by hand
-        run: for module in mug winter loft-bed sofa people curtain chest; do bash tools/build-foundry.sh "$module" --check; done
+        run: for module in mug winter bedding loft-bed sofa people curtain chest hangers spotlights lampshade; do bash tools/build-foundry.sh "$module" --check; done

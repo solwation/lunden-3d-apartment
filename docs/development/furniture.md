@@ -77,7 +77,7 @@ src/openables.js       Openable (#103): the shared helper for fronts that open w
                        (partly) open (#228)
                        furniture.js `addDrawer` / `addDoor` for furniture (NORDKISA, NORDLI, ALEX, IDANÄS foot end, the BESTÅ TV bench's six, #3493, and Tilly's NORDLI's seven, #3504)
 src/stuff.js           what is inside wardrobes and drawers (#228, STUFF): `Pack` (tinted boxes merged into one vertex-coloured
-                       mesh, no raycast; `rbox` = rounded, #240: folded stacks, garments, shoes; socks are capsules), `garment`, `stack`, `rolls`, `shoes`; `wardrobeFill` (world.js: clothes on the rod,
+                       mesh, no raycast; `rbox` = rounded, #240: folded stacks, shoes; socks are capsules; `model` = a shared model with its own colours), `garment` (#3510: Realism Foundry 3D's `onHanger` at low detail, origin = the rod's centre), `stack`, `rolls`, `shoes`; `wardrobeFill` (world.js: clothes on the rod,
                        hat shelf, shoes — by the room's person, `personFor`), `drawerFill` (addDrawer `fill`: tees, socks,
                        underwear, pyjamas, jeans, toys, crafts, nightstand). Sovrum 1: NORDLI, NORDKISA, IDANAS drawers;
                        Sovrum 2: wardrobe L, the `pictures` posters "EAT SLEEP GAME REPEAT" (#430, east wall) and "THE GULAG" (#694, west wall over the gaming desk; *guess* 42 × 59 cm); Sovrum 3: wardrobe G + ALEX drawers (#230)

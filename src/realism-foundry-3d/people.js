@@ -724,7 +724,7 @@ export function* humanSteps({ skinMap: photo, held, ...options } = {}, spent = n
   if (o.shirt === 'none' || o.top === 't-shirt' || o.top === 'tank-top' || o.top === 'long-sleeve' || o.top === 'roll-neck' || o.top === 'hoodie' || o.top === 'christmas-jumper') o.tie = 'none'
   if (o.shirt === 'none') o.jacket = 'none'
   if (o.jacket !== 'blazer' && o.jacket !== 'coat') o.pocketSquare = o.lapelFlower = 'none'
-  if (o.shirt === 'none' || !['trousers', 'shorts'].includes(o.bottom) || o.trousers === 'none') { o.tucked = 'no'; o.braces = 'none' }
+  if (o.shirt === 'none' || !['trousers', 'wide', 'shorts'].includes(o.bottom) || o.trousers === 'none') { o.tucked = 'no'; o.braces = 'none' }
   if (o.top === 'tank-top') o.braces = 'none'
   if (o.braces !== 'none') o.tucked = 'yes'
   if (o.shirt === 'none') o.scarf = 'none'
@@ -771,7 +771,7 @@ function* buildPerson(o, { photo, held, isChild }, spent) {
   const shirt = o.shirt !== 'none', trousers = isChild ? true : !skirted && o.trousers !== 'none', shoes = o.shoes !== 'none'
   const classic = shoes && o.shoeStyle === 'classic'
   // Under a jacket a tank top is a T-shirt. Nothing else of it shows.
-  const shorts = trousers && o.bottom === 'shorts', tank = shirt && o.top === 'tank-top' && o.jacket === 'none', sewn = { ...o, top: o.top === 'tank-top' ? 't-shirt' : o.top, tank, shorts }
+  const shorts = trousers && o.bottom === 'shorts', tank = shirt && o.top === 'tank-top' && o.jacket === 'none', sewn = { ...o, top: o.top === 'tank-top' ? 't-shirt' : o.top, tank, shorts, loose: o.bottom === 'wide' }
   const chest = !shirt && o.figure >= bareChestFrom
   const worn = isChild
     ? { skin: true, shirt: true, trousers: true, feet: true, shoulders: tank, arms: tank, legs: shorts }

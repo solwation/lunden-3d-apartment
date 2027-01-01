@@ -24,10 +24,10 @@ function noise(x, y, seed) {
 }
 var SILVER = [0.3, 0.293, 0.273];
 var PALE = [0.5, 0.42, 0.31];
-var knotIn = (cell, s) => ({
-  a: hash(cell, 0, s) < 0.55 ? 4e-3 + 6e-3 * hash(cell, 1, s) : 0,
-  at: (cell + 0.3 + 0.4 * hash(cell, 2, s)) * 0.7,
-  lane: (hash(cell, 3, s) - 0.5) * 0.16
+var knotIn = (cell2, s) => ({
+  a: hash(cell2, 0, s) < 0.55 ? 4e-3 + 6e-3 * hash(cell2, 1, s) : 0,
+  at: (cell2 + 0.3 + 0.4 * hash(cell2, 2, s)) * 0.7,
+  lane: (hash(cell2, 3, s) - 0.5) * 0.16
 });
 function timberAt(place, board, { grain, fade, wearWidth, wear, roughness } = timberDefaults, { fresh = [0.33, 0.16, 0.07], end = false, detail = 0 } = {}) {
   const [x, y, z] = place, s = board[3] * 16;
@@ -127,14 +127,18 @@ function batch(parent, low) {
     return geometry;
   }
   function box(material2, w, h, d, x, y, z, radius = 0) {
-    const g = radius && !low ? mergeVertices(new RoundedBoxGeometry(w, h, d, 1, radius)) : new T.BoxGeometry(w, h, d);
+    let g = radius && !low ? new RoundedBoxGeometry(w, h, d, 1, radius) : new T.BoxGeometry(w, h, d);
+    if (material2.userData.tile) metric(g, material2.userData.tile);
+    if (radius && !low) g = mergeVertices(g);
     return add2(material2, g.translate(x, y, z));
   }
-  function rod(material2, r, a, b) {
+  function rod(material2, r, a, b, sides = low ? 8 : 16) {
     const start = new T.Vector3(...a), end = new T.Vector3(...b);
     const axis = end.clone().sub(start), mid = start.lerp(end, 0.5);
     const turn = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), axis.clone().normalize());
-    return add2(material2, new T.CylinderGeometry(r, r, axis.length(), low ? 8 : 16).applyQuaternion(turn).translate(...mid));
+    const g = new T.CylinderGeometry(r, r, axis.length(), sides), { uv } = g.attributes, { tile } = material2.userData;
+    if (tile) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(1, Math.round(2 * Math.PI * r / tile)), uv.getY(i) * axis.length() / tile);
+    return add2(material2, g.applyQuaternion(turn).translate(...mid));
   }
   function join() {
     for (const [material2, list] of pieces) {
@@ -142,6 +146,50 @@ function batch(parent, low) {
     }
   }
   return { add: add2, box, rod, join };
+}
+function metric(geometry, tile) {
+  const { position: p, normal: n, uv } = geometry.attributes, flat = geometry.index ? 1 : 3;
+  for (let i = 0; i < p.count; i += flat) {
+    let [x, y, z] = [0, 0, 0];
+    for (let k = i; k < i + flat; k++) {
+      x += n.getX(k);
+      y += n.getY(k);
+      z += n.getZ(k);
+    }
+    const side = Math.abs(x) >= Math.max(Math.abs(y), Math.abs(z)) ? [p.getZ, p.getY] : Math.abs(y) >= Math.abs(z) ? [p.getX, p.getZ] : [p.getX, p.getY];
+    for (let k = i; k < i + flat; k++) uv.setXY(k, side[0].call(p, k) / tile, side[1].call(p, k) / tile);
+  }
+  return geometry;
+}
+function sweep(w, d, radius, profile, { along = 1, corner = 5, caps = [true, true] } = {}) {
+  const position = [], uv = [], index = [], turns = 2 * (2 * corner + along + 1), half = turns / 2;
+  let far = 0;
+  for (const [k, [inset, y]] of profile.entries()) {
+    if (k) far += Math.hypot(inset - profile[k - 1][0], y - profile[k - 1][1]);
+    const r = Math.max(radius - inset, 1e-5), x = w / 2 - inset - r, z = d / 2 - inset - r, line = [];
+    for (let i = 0; i <= corner; i++) line.push([-x - r * Math.cos(i * Math.PI / 2 / corner), z + r * Math.sin(i * Math.PI / 2 / corner)]);
+    for (let i = 1; i < along; i++) line.push([x * (2 * i / along - 1), z + r]);
+    for (let i = corner; i >= 0; i--) line.push([x + r * Math.cos(i * Math.PI / 2 / corner), z + r * Math.sin(i * Math.PI / 2 / corner)]);
+    for (const [px, pz] of [...line, ...line.toReversed().map(([a, b]) => [a, -b])]) {
+      position.push(px, y, pz);
+      uv.push(px, far + pz);
+    }
+    if (!k || Math.hypot(inset - profile[k - 1][0], y - profile[k - 1][1]) < 1e-9) continue;
+    for (let i = 0; i < turns; i++) {
+      const a = (k - 1) * turns + i, b = (k - 1) * turns + (i + 1) % turns;
+      index.push(a, b, a + turns, b, b + turns, a + turns);
+    }
+  }
+  for (const [k, at] of [0, (profile.length - 1) * turns].entries()) for (let i = 0; caps[k] && i < half - 1; i++) {
+    const a = at + i, b = a + 1, c = at + turns - 1 - i, e = c - 1;
+    index.push(...k ? [a, b, c, b, e, c] : [a, c, b, b, c, e]);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(position, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
 }
 function pixels(w, h, sample) {
   const data = new Uint8Array(4 * w * h);
@@ -159,10 +207,6 @@ function colourMap(data, w, h) {
   map.generateMipmaps = map.needsUpdate = true;
   return map;
 }
-
-// src/realism-foundry-3d/bedding.js
-import * as T2 from "three";
-import { RoundedBoxGeometry as RoundedBoxGeometry2 } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 // src/realism-foundry-3d/finishes.ts
 import * as THREE from "three";
@@ -349,6 +393,176 @@ function textileTangents(geometry, channel) {
 }
 
 // src/realism-foundry-3d/bedding.js
+import * as T2 from "three";
+import { RoundedBoxGeometry as RoundedBoxGeometry2 } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+// src/realism-foundry-3d/bedding-leaves.js
+var ground = [246, 246, 244];
+var inks = {
+  sand: [[202, 185, 150], [190, 172, 138]],
+  grey: [[208, 208, 209], [194, 194, 197]],
+  pale: [[166, 190, 194], [138, 168, 176]],
+  deep: [[72, 109, 111], [57, 73, 102]],
+  cut: [ground, ground]
+};
+var cover = [
+  ["grey", [[2, 23, 6], [3, 41, 6], [1, 62, 3]]],
+  ["pale", [[-2, 7, 4], [13, 5, 3.4], [25, 3, 1]]],
+  ["sand", [[44, 9, 3], [30, 18, 10], [16, 41, 9.5], [12, 66, 6]], [[21, 79, 7], [22, 100, 7], [21, 115, 2.5]]],
+  ["cut", [[39, 14, 2.6], [38, 26, 2.8], [33, 39, 1.6]], [[21, 27, 3], [20, 39, 3.6], [23, 47, 3]], [[53, 18, 2], [50, 26, 2.5], [51, 33, 2]]],
+  ["sand", [[63, 15, 3], [82, 20, 5.5], [103, 36, 7], [128, 41, 7], [150, 40, 4]]],
+  ["cut", [[82, 13, 2], [89, 21, 2.2], [97, 23, 1.4]], [[112, 47, 1.8], [117, 39, 2], [124, 37, 1.2]], [[134, 47, 1.6], [139, 40, 1.8]]],
+  [
+    "grey",
+    [[57, 26, 3.5], [34, 39, 3], [15, 66, 2.8], [8, 92, 2.3], [15, 121, 2.1], [20, 147, 1.9], [14, 175, 0.8]],
+    [[46, 32, 6], [65, 35, 9.5], [85, 43, 6]]
+  ],
+  ["pale", [[18, 64, 1.4], [34, 54, 6.5], [50, 56, 4.5], [64, 51, 1.4]]],
+  ["cut", [[50, 36, 2.2], [57, 46, 3], [61, 53, 2]]],
+  ["pale", [[53, 38, 1.5], [60, 48, 2.6], [70, 51, 1.4]]],
+  ["grey", [[35, 77, 2.6], [49, 71, 5.4], [66, 65, 3.4], [83, 66, 0.8]]],
+  [
+    "deep",
+    [[26, 147, 1.5], [30, 128, 6], [45, 121, 6.5], [60, 106, 6.5], [78, 98, 3.5], [87, 84, 4.6], [98, 85, 0.8]],
+    [[67, 83, 2.6], [64, 100, 3]],
+    [[50, 98, 2], [51, 113, 2.6]],
+    [[36, 102, 2], [34, 119, 3.4]]
+  ],
+  [
+    "grey",
+    [[104, 132, 0.6], [105, 104, 1.7], [97, 85, 3.4], [80, 77, 6], [57, 81, 7], [38, 92, 5.5]],
+    [[32, 96, 3], [28, 107, 3.4], [26, 118, 2.5]],
+    [[44, 90, 3.4], [41, 104, 3.8], [44, 117, 2.7]],
+    [[57, 85, 4], [55, 100, 3.8], [56, 112, 2.7]],
+    [[71, 81, 4], [72, 94, 3.4], [73, 102, 2.5]]
+  ],
+  ["grey", [[54, 133, 1.7], [38, 147, 7], [27, 168, 8], [13, 191, 7], [8, 202, 6]]],
+  ["pale", [[7, 118, 1.5], [5, 143, 3.8], [4, 157, 3.8], [6, 172, 0.8]]],
+  ["deep", [[1, 81, 1.8], [1, 96, 0.9]], [[1, 157, 1.8], [2, 191, 0.8]]],
+  [
+    "pale",
+    [[88, 96, 3.4], [82, 104, 7], [72, 126, 10.5], [63, 143, 12.5], [55, 168, 9], [51, 191, 5.5]],
+    [[88, 100, 6], [97, 107, 3.8], [99, 126, 1.2]],
+    [[74, 181, 6], [90, 172, 3.8], [107, 172, 1.2]]
+  ],
+  ["grey", [[69, 198, 3], [86, 196, 3], [103, 196, 1.2]]],
+  ["sand", [[25, 200, 3.8], [34, 189, 4.6], [39, 184, 1.7]], [[107, 200, 3.4], [116, 191, 3.8], [120, 186, 1]], [[145, 98, 3], [150, 104, 2.4]]],
+  ["grey", [[128, 153, 3.4], [115, 138, 3.8], [120, 117, 6], [131, 102, 6], [139, 113, 7], [145, 143, 7], [148, 172, 4.2]]],
+  ["cut", [[140, 126, 1.9], [139, 145, 2.1], [142, 157, 1.5]]],
+  ["deep", [[131, 104, 2.1], [128, 121, 3.8], [124, 143, 3.4], [124, 155, 1.7]]],
+  ["deep", [[95, 56, 4.6], [99, 66, 5.5], [107, 79, 3.4], [109, 92, 0.8]], [[105, 51, 3], [112, 62, 3.4], [115, 73, 1.2]]],
+  ["cut", [[97, 59, 1.5], [103, 71, 1.5], [106, 83, 0.6]]],
+  ["pale", [[120, 58, 3], [135, 60, 4.6], [150, 58, 3.4]], [[120, 74, 3], [133, 73, 3.4], [150, 71, 3]], [[118, 93, 2.5], [133, 91, 4.6], [150, 85, 4.6]]],
+  ["sand", [[117, 62, 2.5], [116, 83, 2.1], [113, 104, 1.3], [110, 118, 0.4]], [[116, 82, 1.7], [128, 80, 2], [150, 78, 1.9]], [[117, 66, 2], [134, 66, 1.3], [150, 66, 2.4]]],
+  [
+    "deep",
+    [[101, 148, 2.5], [120, 157, 3], [137, 168, 2.5], [150, 183, 1.7]],
+    [[86, 107, 3], [88, 126, 5], [97, 140, 3.8], [103, 149, 2.5]],
+    [[58, 152, 3.2], [74, 154, 5.5], [93, 148, 4.6], [116, 157, 2.5]],
+    [[57, 184, 3.4], [69, 175, 5.5], [90, 164, 5], [112, 164, 4.2], [128, 168, 1.7]],
+    [[97, 198, 3], [107, 181, 5.5], [124, 172, 4.2], [139, 172, 1.7]],
+    [[120, 200, 3], [128, 185, 5], [143, 177, 2.5]],
+    [[141, 200, 4.6], [150, 191, 3]]
+  ]
+];
+var sham = [
+  ["pale", [[2, 9, 4], [14, 9, 4]], [[2, 23, 5], [15, 23, 4.5]], [[2, 38, 5], [10, 43, 5]]],
+  ["sand", [[20, -2, 3], [22, 20, 2.6], [19, 38, 3], [13, 50, 2.4]], [[0, 15, 1.6], [12, 15, 1.8], [21, 11, 2]], [[0, 30, 1.6], [12, 31, 1.8], [21, 27, 2]]],
+  [
+    "deep",
+    [[27, 8, 2.4], [29, 20, 3.6], [35, 32, 5.5], [44, 38, 5.5]],
+    [[32, 4, 2], [41, 13, 3.4], [49, 25, 5], [45, 38, 5.5]],
+    [[30, 8, 2], [37, 20, 5], [42, 31, 7]],
+    [[15, 51, 2.6], [19, 41, 1]],
+    [[27, 50, 3], [25, 38, 1.8], [25, 27, 0.8]]
+  ],
+  ["cut", [[29, 7, 0.9], [32, 20, 1.5], [39, 33, 1.6]], [[33, 6, 0.9], [41, 18, 1.6], [45, 29, 1.5]], [[26, 26, 0.7], [29, 36, 1.2], [36, 44, 1]]],
+  ["grey", [[42, 7, 1.2], [53, 15, 3.4], [62, 23, 5]], [[52, 47, 3], [61, 44, 4.6]]],
+  ["deep", [[42, 5, 1.4], [52, 5, 2.8], [62, 3, 2.6]]]
+];
+var reverse = [
+  ["sand", [[-4, 8, 3], [14, 9, 6], [38, 15, 7], [66, 11, 7], [92, 14, 6], [118, 8, 3]]],
+  ["cut", [[10, 1, 1.6], [16, 9, 2], [25, 11, 1.2]], [[44, 24, 1.6], [47, 14, 1.9], [54, 10, 1.2]], [[74, 2, 1.6], [77, 11, 1.9], [85, 14, 1.1]]]
+];
+function strokes(list) {
+  return list.map(([ink, ...lines]) => {
+    const pieces = [];
+    for (const line of lines) {
+      let last = line[0];
+      for (let i = 0; i + 1 < line.length; i++) {
+        const around2 = [line[Math.max(i - 1, 0)], line[i], line[i + 1], line[Math.min(i + 2, line.length - 1)]];
+        for (let step2 = 1; step2 <= 7; step2++) {
+          const t = step2 / 7;
+          const next = [0, 1, 2].map((k) => {
+            const [a, b, c, d] = around2.map((p) => p[k]);
+            return b + t * (c - a) / 2 + t * t * (a - 2.5 * b + 2 * c - d / 2) + t ** 3 * (1.5 * b - a / 2 - 1.5 * c + d / 2);
+          });
+          next[2] = Math.max(next[2], 0.3);
+          pieces.push([...last, ...next]);
+          last = next;
+        }
+      }
+    }
+    return { ink, pieces };
+  }).reverse();
+}
+var gap = 1.1;
+var art = { cover: strokes(cover), sham: strokes(sham), reverse: strokes(reverse) };
+var cell = 3;
+var near = /* @__PURE__ */ new Map();
+function around(name, x, y) {
+  const i = Math.floor(x / cell), j = Math.floor(y / cell);
+  const key = `${name} ${i} ${j}`;
+  if (!near.has(key)) {
+    const cx = (i + 0.5) * cell, cy = (j + 0.5) * cell;
+    near.set(key, art[name].map(({ ink, pieces }) => ({ ink, pieces: pieces.filter(([ax, ay, ar, bx, by, br]) => {
+      const reach = Math.max(ar, br) + gap + 1 + cell / 2;
+      return cx > Math.min(ax, bx) - reach && cx < Math.max(ax, bx) + reach && cy > Math.min(ay, by) - reach && cy < Math.max(ay, by) + reach;
+    }) })).filter((layer) => layer.pieces.length));
+  }
+  return near.get(key);
+}
+function outside(pieces, x, y) {
+  let best = 9;
+  for (const [ax, ay, ar, bx, by, br] of pieces) {
+    const dx = bx - ax, dy = by - ay;
+    const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    const ox = x - ax - t * dx, oy = y - ay - t * dy;
+    best = Math.min(best, Math.sqrt(ox * ox + oy * oy) - ar - t * (br - ar));
+  }
+  return best;
+}
+function paint(name, x, y, blur) {
+  const colour = [0, 0, 0];
+  let left = 1;
+  const lay = (rgb, amount) => {
+    for (let k = 0; k < 3; k++) colour[k] += rgb[k] * left * amount;
+    left *= 1 - amount;
+  };
+  const wash = 0.5 + 0.3 * Math.sin(x * 0.11 + 1.7 * Math.sin(y * 0.07)) + 0.2 * Math.sin(y * 0.19 - x * 0.05);
+  const mottle = 1 + 0.012 * (Math.sin(x * 0.83 + 2 * Math.sin(y * 0.31)) + Math.sin(y * 0.67 + 2 * Math.sin(x * 0.29)));
+  for (const { ink, pieces } of around(name, x, y)) {
+    const d = outside(pieces, x, y);
+    const cover2 = Math.min(1, Math.max(0, 0.5 - d / blur));
+    if (cover2) {
+      const [light, dark] = inks[ink];
+      lay(light.map((c, k) => (c + (dark[k] - c) * wash) * (ink === "cut" ? 1 : mottle)), cover2);
+    }
+    if (ink !== "cut") lay(ground, Math.min(1, Math.max(0, 0.5 - (d - gap) / blur)));
+    if (left < 4e-3) break;
+  }
+  lay(ground, 1);
+  return colour;
+}
+function cutLeaves(x, z, cuff, isCase, pixel) {
+  const scale = 100 / 0.8;
+  if (isCase) return paint("sham", z / 0.672 * 60, (0.412 - x) / 0.412 * 50, pixel * 110);
+  if (cuff) return paint("reverse", z * scale, (1.442 - x) * 100, pixel * scale);
+  return paint("cover", 75 + (z - 0.432) * scale, 20 + (1.442 - x) * scale, pixel * scale);
+}
+
+// src/realism-foundry-3d/bedding.js
+import { mergeGeometries as mergeGeometries2 } from "three/addons/utils/BufferGeometryUtils.js";
 function shell(nx, nz, sample) {
   const pos = [], uv = [], index = [], top = [], bottom = [];
   function point(x, y, z, u, v) {
@@ -358,10 +572,10 @@ function shell(nx, nz, sample) {
   }
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const u = i / nx, v = j / nz;
-    const [x, high, low, z] = sample(u, v);
-    const a = point(x, high, z, u, v);
+    const [x, high, low, z, s = u, t = v] = sample(u, v);
+    const a = point(x, high, z, s, t);
     top.push(a);
-    bottom.push(i && j && i < nx && j < nz ? point(x, low, z, u, v) : a);
+    bottom.push(i && j && i < nx && j < nz ? point(x, low, z, s, t) : a);
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
@@ -376,8 +590,8 @@ function shell(nx, nz, sample) {
   geo.computeVertexNormals();
   return geo;
 }
-function pillow(low) {
-  return shell(low ? 10 : 24, low ? 14 : 32, (u, v) => {
+function pillow() {
+  return shell(10, 14, (u, v) => {
     const s = -Math.cos(Math.PI * u), t = -Math.cos(Math.PI * v);
     const x = 0.607 + 0.206 * s * (1 - 0.055 * (1 - t * t)), z = 0.336 * t * (1 - 0.04 * (1 - s * s));
     const fill = (1 - Math.abs(s) ** 3.2) * (1 - Math.abs(t) ** 3.2);
@@ -386,8 +600,8 @@ function pillow(low) {
     return [x, 0.028 + rise * fill, 0.028 * (1 - fill), z];
   });
 }
-function quilt(low, rumpled) {
-  return shell(low ? 36 : 68, low ? 18 : 32, (u, v) => {
+function quilt(rumpled) {
+  return shell(36, 18, (u, v) => {
     const edge = Math.min(1, 25 * u, 25 * (1 - u), 17 * v, 17 * (1 - v));
     const round = Math.sqrt(edge * (2 - edge));
     const puff = Math.abs(Math.sin(u * 8 * Math.PI)) * Math.abs(Math.sin(v * 5 * Math.PI));
@@ -405,6 +619,65 @@ function quilt(low, rumpled) {
     return [x, mid + rise * round, mid - rise * round, z];
   });
 }
+var step = (a, b, x) => T2.MathUtils.smoothstep(x, a, b);
+var bump = (x) => Math.exp(-x * x);
+var fold = (turn, sharp) => (0.5 + 0.5 * Math.sin(turn)) ** sharp;
+var gathered = (t) => t - 0.11 * Math.sin(2 * Math.PI * t);
+function filledQuilt(rumpled) {
+  return shell(92, 48, (i, j) => {
+    const u = gathered(i), v = gathered(j), m = 1.442 * u, n = 0.864 * v;
+    const side = Math.min(m, 1.442 - m, n, 0.864 - n), round = Math.sqrt(1 - (1 - Math.min(1, side / 0.034)) ** 2);
+    const seam = Math.min(Math.abs(m / 0.24 - Math.round(m / 0.24)) * 0.24, Math.abs(n / 0.216 - Math.round(n / 0.216)) * 0.216);
+    const puff = 1 - Math.exp(-((seam / 0.045) ** 2));
+    const drift = 0.5 * Math.sin(5.1 * m + 3.7 * n) + 0.5 * Math.sin(3.3 * m - 8.3 * n + 1);
+    const crease = 45e-4 * fold(31 * m + 24 * n + 2.4 * drift, 3) * step(-0.3, 0.6, drift) + 4e-3 * fold(38 * n - 17 * m + 3 * drift, 3) * step(0.2, -0.7, drift);
+    const back = 0.011 * step(0.836, 0.85, u) + 6e-3 * bump((u - 0.862) / 0.018);
+    let rise = 0.019 + 9e-3 * puff + 3e-3 * drift + crease + back;
+    let x = -1.083 + m, z = n - 0.432, lift = 0;
+    if (rumpled) {
+      const pull = u * u * (1.5 - 0.5 * u), wave = 19 * u + 4.2 * v + 1.3 * Math.sin(7 * v) + 0.7 * drift;
+      const big = fold(wave, 1.5), small = fold(2.3 * wave - 9 * v + 2 * drift, 2.5);
+      x -= u * (0.42 + 0.13 * Math.cos(4 * v)) + 0.028 * pull * Math.sin(wave + 0.9);
+      z = z * (1 - 0.24 * u) + 0.059 * u * Math.sin(10 * u + 2 * v);
+      lift = pull * (0.066 * big * (0.75 + 0.25 * Math.sin(9 * v + 1)) + 0.017 * small + 0.025 * fold(15 * v - 5 * u, 2));
+      rise += 6e-3 * pull * small;
+    }
+    const mid = rise + lift;
+    return [x, mid + rise * round, mid - rise * round, z, u, v];
+  });
+}
+function filledPillow() {
+  const outline = (s, t) => [0.607 + 0.206 * s * (1 - 0.05 * (1 - t * t)), 0.336 * t * (1 - 0.035 * (1 - s * s))];
+  const body = shell(32, 44, (u, v) => {
+    const s = -Math.cos(Math.PI * u), t = -Math.cos(Math.PI * v), [x, z] = outline(s, t);
+    const fill = (1 - Math.abs(s) ** 3.4) * (1 - Math.abs(t) ** 3.4);
+    const near2 = Math.min(0.206 * (1 - Math.abs(s)), 0.336 * (1 - Math.abs(t)));
+    const along = 0.206 * (1 - Math.abs(s)) < 0.336 * (1 - Math.abs(t)) ? z : x;
+    const pleat = 6e-3 * fold(118 * along + 2 * Math.sin(31 * along), 2) * bump((near2 - 0.028) / 0.024);
+    const dent = 0.03 * bump(Math.hypot(s + 0.1, 0.85 * t) / 0.42);
+    const crease = 5e-3 * fold(9 * s + 15 * t * s + 4 * t, 3) * bump(Math.hypot(s, t) / 0.8);
+    const rise = 0.112 + 5e-3 * Math.cos(s * 4 + t * 3) - dent - crease;
+    return [x, 0.028 + rise * fill - pleat, 0.028 * (1 - fill), z];
+  });
+  const line = [];
+  for (const [from, to] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]]) for (let i = 0; i < 12; i++) {
+    const k = 0.5 - 0.5 * Math.cos(Math.PI * (i + 0.5) / 12), [x, z] = outline(from[0] + k * (to[0] - from[0]), from[1] + k * (to[1] - from[1]));
+    line.push(new T2.Vector3(x, 0.028, z));
+  }
+  const cord = new T2.TubeGeometry(new T2.CatmullRomCurve3(line, true), 96, 32e-4, 6, true), { uv } = cord.attributes;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0, 0.5);
+  return mergeGeometries2([body, cord]);
+}
+function filledMattress(thickness) {
+  const t = thickness / 2, body = [[0.03, -t], [0.012, -t + 2e-3], [5e-3, -t + 8e-3], [5e-3, -t + 8e-3]];
+  for (let i = 0; i <= 6; i++) body.push([45e-4 - 35e-4 * Math.sin(i * Math.PI / 6), (i / 3 - 1) * (t - 9e-3)]);
+  body.push([5e-3, t - 8e-3], [5e-3, t - 8e-3], [0.012, t - 25e-4], [0.026, t - 6e-4], [0.05, t]);
+  const cord = (y) => {
+    const round = Array.from({ length: 9 }, (_, i) => [38e-4 - 38e-4 * Math.sin(i * Math.PI / 4), y - 38e-4 * Math.cos(i * Math.PI / 4)]);
+    return sweep(2, 0.9, 0.05, round, { caps: [false, false] });
+  };
+  return mergeGeometries2([sweep(2, 0.9, 0.05, body), cord(t - 85e-4), cord(85e-4 - t)]);
+}
 function peach(isCase) {
   return pixels(isCase ? 96 : 256, 128, (u, v) => {
     const stripe = (n) => n % 1 < 0.35;
@@ -416,6 +689,14 @@ function peach(isCase) {
     if (u > 0.834 || u < 0.012 || v < 0.013 || v > 0.987) return [232, 183, 142];
     return [176 * shade, 98 * shade, 69 * shade];
   });
+}
+var dusk = [[189, 175, 215], [200, 182, 221], [222, 194, 227], [242, 202, 224], [244, 191, 199], [245, 181, 174], [244, 177, 165], [221, 173, 168], [188, 180, 188], [169, 180, 194], [164, 176, 190]];
+function duskFade(x, z, inside, isCase) {
+  const wave = Math.sin(5 * z + 1) + 0.6 * Math.sin(13 * z + 4 * x);
+  if (inside || isCase) return [190, 175, 217].map((c) => c + 2 * Math.sin(7 * x + wave));
+  const at = Math.min(Math.max((1.442 - x) / 1.442 + 6e-3 * wave, 0), 0.9999) * (dusk.length - 1);
+  const i = Math.floor(at), t = at - i, soft = t * t * (3 - 2 * t);
+  return dusk[i].map((c, k) => c + (dusk[i + 1][k] - c) * (t + soft) / 2);
 }
 var prints = {
   pineCheck(x, z, cuff) {
@@ -441,7 +722,9 @@ var prints = {
     if (r < 0.031 + 9e-3 * Math.cos(8 * Math.atan2(dz, dx))) return [239, 157, 48];
     if (Math.abs(dx) + 1.8 * Math.abs(dz) < 0.091 && Math.abs(dx - dz) > 0.052) return [102, 137, 96];
     return cuff ? [247, 215, 171] : [133, 52, 57];
-  }
+  },
+  cutLeaves,
+  duskFade
 };
 var fabrics = ["peach", "mist", ...Object.keys(prints)];
 function fabric(name, isCase, low) {
@@ -455,6 +738,7 @@ function fabric(name, isCase, low) {
     const x = u * w, z = v * h;
     const edge = Math.min(x, w - x, z, h - z);
     const cuff = isCase ? 0.35 : 1.218;
+    if (name === "cutLeaves" || name === "duskFade") return prints[name](x, z, !isCase && x > cuff, isCase, 1 / density);
     if (edge < 9e-3 || Math.abs(x - cuff) < 5e-3) return [242, 222, 187];
     if (name === "mist") return x > cuff ? [115, 145, 153] : [156, 174, 179];
     return prints[name](x, z, x > cuff);
@@ -467,13 +751,13 @@ function setBedding(root, state) {
 }
 function dress(root, centre2, top, low, { duvetCover = "peach", pillowcase = "mist", bedding: bedding2 = "made" }) {
   if (!fabrics.includes(duvetCover) || !fabrics.includes(pillowcase)) throw RangeError("Check duvet cover and pillowcase");
-  const cushion = part(root, "Pillow", pillow(low), fabric(pillowcase, true, low));
+  const cushion = part(root, "Pillow", low ? pillow() : filledPillow(), fabric(pillowcase, true, low));
   if (cushion.material.map) {
     const uv = cushion.geometry.attributes.uv;
     const cut = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);
     for (let i = 0; i < uv.count; i++) uv.setXY(i, cut(uv.getX(i)), cut(uv.getY(i)));
   }
-  const made = quilt(low, false), loose = quilt(low, true);
+  const sew = low ? quilt : filledQuilt, made = sew(false), loose = sew(true);
   made.morphTargetsRelative = true;
   for (const name of ["position", "normal"]) {
     const delta = loose.attributes[name], base = made.attributes[name];
@@ -493,8 +777,9 @@ function dress(root, centre2, top, low, { duvetCover = "peach", pillowcase = "mi
 }
 function bedding(root, centre2, deck2, thickness, low, options = {}) {
   const sheet = finish("Sheet", 15656921, 0.92);
-  const mattress = new RoundedBoxGeometry2(2, thickness, 0.9, low ? 1 : 3, 0.025);
-  part(root, "Mattress", mattress.translate(centre2, deck2 + thickness / 2, 0), sheet);
+  const mattress = low ? new RoundedBoxGeometry2(2, thickness, 0.9, 1, 0.025) : filledMattress(thickness);
+  const mesh = part(root, "Mattress", mattress.translate(centre2, deck2 + thickness / 2, 0), sheet);
+  if (!low) textile(mesh, "plain");
   dress(root, centre2, deck2 + thickness, low, options);
 }
 
@@ -504,10 +789,10 @@ import * as T3 from "three";
 // src/realism-foundry-3d/lamp.js
 import * as THREE2 from "three";
 import { RoundedBoxGeometry as RoundedBoxGeometry3 } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries as mergeGeometries2 } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries as mergeGeometries3 } from "three/addons/utils/BufferGeometryUtils.js";
 
 // src/realism-foundry-3d/materials.js
-import { Float32BufferAttribute as Float32BufferAttribute3, MeshStandardMaterial as MeshStandardMaterial4, MeshPhysicalMaterial as MeshPhysicalMaterial2 } from "three";
+import { Float32BufferAttribute as Float32BufferAttribute4, MeshStandardMaterial as MeshStandardMaterial4, MeshPhysicalMaterial as MeshPhysicalMaterial2 } from "three";
 var finishes = {
   brass: { color: 12948050, metalness: 1, roughness: 0.34, detail: brassDetail },
   walnut: { color: 7356710, metalness: 0, roughness: 0.4, detail: lacquerDetail },
@@ -532,7 +817,7 @@ function material(name, { resolution = 0, polish, ...options } = {}) {
 }
 
 // src/realism-foundry-3d/metalwork.js
-import { BufferGeometry as BufferGeometry3, Float32BufferAttribute as Float32BufferAttribute4, LatheGeometry, Vector2 } from "three";
+import { BufferGeometry as BufferGeometry4, Float32BufferAttribute as Float32BufferAttribute5, LatheGeometry, Vector2 } from "three";
 var TAU = 2 * Math.PI;
 var unit = (x, y) => {
   const l = Math.hypot(x, y) || 1;
@@ -662,7 +947,7 @@ function pendant(root, metal, sides, colour, glow, drop, low) {
     [0.05, -4e-3]
   ], sides, low).translate(0, ceiling, 0);
   const plate = new THREE2.CylinderGeometry(0.055, 0.055, 4e-3, sides).translate(0, ceiling - 2e-3, 0);
-  add(root, "Canopy", mergeGeometries2([canopy, plate]), metal);
+  add(root, "Canopy", mergeGeometries3([canopy, plate]), metal);
   const hanging = new THREE2.Group();
   hanging.name = "Pendant";
   hanging.position.y = ceiling - 0.035;
@@ -678,7 +963,7 @@ function pendant(root, metal, sides, colour, glow, drop, low) {
     [0, 0.132]
   ], sides, low).translate(0, centre2, 0);
   const finial = spun([[0, -0.12], [8e-3, -0.114, 4e-3], [6e-3, -0.104, 3e-3], [0.016, -0.099, 2e-3], [0.014, -0.094]], sides / 2, low).translate(0, centre2, 0);
-  add(hanging, "Suspension", mergeGeometries2([rod, crown, finial]), metal);
+  add(hanging, "Suspension", mergeGeometries3([rod, crown, finial]), metal);
   const steps = sides / 2;
   const arc = Array.from({ length: steps + 1 }, (_, i) => {
     const angle = -Math.PI / 2 + i * (Math.PI / 2 + Math.asin(0.07 / 0.098)) / steps;
@@ -702,10 +987,10 @@ function sconce(root, metal, sides, colour, glow, drop, low) {
     new THREE2.CylinderGeometry(8e-3, 8e-3, 0.07, sides / 2).rotateX(Math.PI / 2).translate(0, 0.14, -0.035),
     new THREE2.SphereGeometry(0.011, sides / 2, 8).translate(0, 0.14, -0.022)
   ];
-  add(root, "Bracket", mergeGeometries2(bracket.map((g) => g.index ? g.toNonIndexed() : g)), metal);
+  add(root, "Bracket", mergeGeometries3(bracket.map((g) => g.index ? g.toNonIndexed() : g)), metal);
   const stem = spun([[0, -0.36], [0.014, -0.36, 2e-3], [0.025, -0.2, 0.05], [0.067, -0.156, 6e-3], [0.067, -0.13, 2e-3], [0, -0.13]], sides, low);
   const cap = spun([[0, 0.13], [0.064, 0.13, 1e-3], [0.067, 0.15, 4e-3], [0.023, 0.16, 0.02], [7e-3, 0.2, 3e-3], [0, 0.2]], sides, low);
-  add(root, "Sconce", mergeGeometries2([stem, cap, ...bars(10, 0.0554, 0.0596, 5e-3, 0.27, 0)]), metal).position.y = 0.36;
+  add(root, "Sconce", mergeGeometries3([stem, cap, ...bars(10, 0.0554, 0.0596, 5e-3, 0.27, 0)]), metal).position.y = 0.36;
   const shade = turned([[0.054, -0.13], [0.058, 0.13]], sides);
   const glass = diffuser(colour, glow, 1.3, 8609849, emission([0.32, 0.68, 0.9, 1, 1, 0.9, 0.68, 0.32]));
   const pane = add(root, "Glass", shade, glass);
@@ -716,12 +1001,12 @@ function pleats(sides) {
   const shade = turned([[0.139, 0.294], [0.119, 0.36], [0.093, 0.445], [0, 0.445]], sides);
   const { position, uv } = shade.attributes;
   for (let i = 0; i < position.count; i++) {
-    const fold = Math.floor(i / 4) % 2;
-    if (fold) {
+    const fold2 = Math.floor(i / 4) % 2;
+    if (fold2) {
       position.setX(i, position.getX(i) * 0.966);
       position.setZ(i, position.getZ(i) * 0.966);
     }
-    uv.setXY(i, 0.25 + fold * 0.5, (i % 4 + 0.5) / 4);
+    uv.setXY(i, 0.25 + fold2 * 0.5, (i % 4 + 0.5) / 4);
   }
   return shade;
 }
@@ -751,7 +1036,7 @@ function table(root, metal, sides, colour, glow, drop, low) {
   for (const [r, h] of [[0.14, 0.294], [0.094, 0.445]]) {
     hardware.push(turned([[r - 4e-3, h - 3e-3], [r, h - 3e-3], [r, h + 4e-3], [r - 4e-3, h + 4e-3], [r - 4e-3, h - 3e-3]], sides));
   }
-  add(root, "Stand", mergeGeometries2(hardware), metal);
+  add(root, "Stand", mergeGeometries3(hardware), metal);
   add(root, "Sleeve", turned([[0.014, 0.085], [0.014, 0.219]], sides / 2), material("mahogany", { color: 2496792 }));
   const folds = [1.16, 1.98, 0.83, 0.4].flatMap((level) => [level / 1.98, 0.52 * level / 1.98]);
   const silk = diffuser(colour, glow, 1.98, 6041365, emission(folds, 2));
@@ -763,7 +1048,7 @@ function table(root, metal, sides, colour, glow, drop, low) {
 function votive(root, metal, sides, colour, glow, drop, low) {
   const base = spun([[0, 0], [0.045, 0, 2e-3], [0.047, 7e-3, 3e-3], [0.043, 0.012, 3e-3], [0.041, 0.018, 1e-3], [0, 0.018]], sides, low);
   const lip = turned([[0.038, 0.078], [0.041, 0.078], [0.041, 0.083], [0.038, 0.084], [0.038, 0.078]], sides);
-  add(root, "Holder", mergeGeometries2([base, lip, ...bars(20, 0.0389, 0.0402, 3e-3, 0.064, 0.048)]), metal);
+  add(root, "Holder", mergeGeometries3([base, lip, ...bars(20, 0.0389, 0.0402, 3e-3, 0.064, 0.048)]), metal);
   const cup = turned([[0.038, 0.018], [0.0395, 0.079], [0.037, 0.081], [0, 0.079]], sides);
   const glass = diffuser(colour, glow, 0.61, 11354379, emission([0.19, 0.45, 0.79, 1, 0.94, 0.8, 0.84, 1]));
   add(root, "Votive", cup, glass);
@@ -1028,18 +1313,78 @@ function woodPanel(length, thickness, width, offset = 0) {
   }
   return box;
 }
+function powder(name, color, roughness, metalness) {
+  const size = 128, height = new Float32Array(size * size);
+  const waves = Array.from({ length: 26 }, (_, i) => {
+    const turn = i * 2.399, k = 9 + i * 7 % 15;
+    return [Math.round(k * Math.cos(turn)), Math.round(k * Math.sin(turn)), i * i];
+  });
+  for (let i = 0; i < height.length; i++) for (const [a, b, shift] of waves) height[i] += Math.sin(2 * Math.PI * (a * (i % size) + b * Math.floor(i / size)) / size + shift);
+  const at = (x, y) => height[(y + size) % size * size + (x + size) % size], n = new T4.Vector3();
+  const map = pixels(size, size, (u, v) => {
+    const x = Math.floor(u * size), y = Math.floor(v * size);
+    n.set(7e-3 * (at(x - 1, y) - at(x + 1, y)), 7e-3 * (at(x, y - 1) - at(x, y + 1)), 1).normalize();
+    return [127.5 + 127.5 * n.x, 127.5 + 127.5 * n.y, 127.5 + 127.5 * n.z];
+  });
+  map.colorSpace = T4.NoColorSpace;
+  map.wrapS = map.wrapT = T4.RepeatWrapping;
+  const material2 = finish(name, color, roughness, metalness, { normalMap: map });
+  material2.userData.tile = 0.05;
+  return material2;
+}
+function bead(r, from, to) {
+  const a = new T4.Vector3(...from), axis = new T4.Vector3(...to).sub(a), long = axis.length(), points = [];
+  for (const [out, k] of [[34e-4, 0], [27e-4, 0.45], [0, 1]]) points.push(new T4.Vector2(r + out, k * long));
+  const g = new T4.LatheGeometry(points, 12), { position: p } = g.attributes;
+  for (let i = 0; i < p.count; i++) {
+    const turn = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.045 * Math.sin(5 * turn + 900 * (a.x + a.y)) + 0.03 * Math.sin(3 * turn);
+    if (i % 3 < 2) p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k);
+  }
+  g.applyQuaternion(new T4.Quaternion().setFromUnitVectors(new T4.Vector3(0, 1, 0), axis.normalize())).translate(...a);
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, Math.max(p.getX(i), -1.1374), p.getY(i), T4.MathUtils.clamp(p.getZ(i), -0.4749, 0.4749));
+  g.computeVertexNormals();
+  return metric(g, 0.05);
+}
+function screw() {
+  const points = [[75e-4, 0], [72e-4, 17e-4], [54e-4, 34e-4], [34e-4, 4e-3], [34e-4, 4e-3], [31e-4, 12e-4], [31e-4, 12e-4], [1e-5, 1e-3]];
+  return new T4.LatheGeometry(points.map(([x, y]) => new T4.Vector2(x, y)), 12);
+}
+function melange() {
+  const size = 256, light = new Float32Array(size * size).fill(0.8), random = noise2(218);
+  for (let n = 0; n < 15e3; n++) {
+    let x = random() * size, y = random() * size, turn = random() * 2 * Math.PI;
+    const tone = (random() - 0.5) * 0.2;
+    for (let k = 0; k < 12; k++) {
+      const i = (Math.floor(y) & 255) * size + (Math.floor(x) & 255);
+      light[i] += tone * (1 - Math.abs(k / 6 - 1));
+      turn += (random() - 0.5) * 0.2;
+      x += Math.cos(turn);
+      y += Math.sin(turn);
+    }
+  }
+  const map = pixels(size, size, (u, v) => Array(3).fill(255 * Math.min(1, Math.max(0.35, light[Math.floor(v * size) * size + Math.floor(u * size)]))));
+  map.wrapS = map.wrapT = T4.RepeatWrapping;
+  return map;
+}
 function frame(root, low) {
-  const steel = finish("Powdercoat", 2368553, 0.42, 0.52);
+  const steel = low ? finish("Powdercoat", 2368553, 0.42, 0.52) : powder("Powdercoat", 2368553, 0.46, 0.4);
   const bolt = finish("Fasteners", 4606026, 0.37, 0.82);
   const wood = laminate(low);
   const { add: add2, box, rod, join } = batch(root, low);
   const [left, right, end] = [-1.1125, 0.8775, 1.1225];
+  const cap = finish("Plastic", 1513499, 0.72);
+  const weld = (r, from, to) => low || add2(steel, bead(r, from, to));
+  const seam = (from, to) => low || rod(steel, 26e-4, from, to, 6);
   for (const side of [-1, 1]) {
     const z2 = 0.4625 * side;
     for (const x of [left, right, end]) {
-      box(steel, x === end ? 0.03 : 0.05, 1.8, 0.021, x, 0.9, side * 0.4605, 2e-3);
-      if (!low) for (const y of [0.123, 0.703, 1.432, 1.745]) {
-        rod(bolt, 5e-3, [x, y, z2], [x, y, side * 0.475]);
+      const wide = x === end ? 0.03 : 0.05;
+      if (low) box(steel, wide, 1.8, 0.021, x, 0.9, side * 0.4605, 2e-3);
+      else {
+        box(steel, wide, 1.782, 0.021, x, 0.903, side * 0.4605, 2e-3);
+        box(cap, wide - 2e-3, 65e-4, 0.019, x, 1.79675, side * 0.4605, 2e-3);
+        box(cap, wide, 0.0125, 0.024, x, 625e-5, side * 0.4605, 3e-3);
+        for (const y of [0.123, 0.703, 1.432, 1.745]) add2(bolt, screw().rotateX(side * Math.PI / 2).translate(x, y, side * 0.471));
       }
     }
     box(steel, 1.94, 0.058, 0.025, centre, deck - 0.029, z2, 2e-3);
@@ -1048,21 +1393,42 @@ function frame(root, low) {
     box(steel, 0.025, 0.016, 0.9, left, side < 0 ? 0.26 : 0.705, 0);
     rod(steel, 7e-3, [centre + side * 0.095, 0.71, -0.4625], [centre + side * 0.58, 1.412, -0.4625]);
     rod(steel, 7e-3, [left, 0.705, side * 0.05], [left, 1.412, side * 0.34]);
+    for (const s of [-1, 1]) seam([centre + s * 0.971, deck - 0.058, side * 0.4715], [centre + s * 0.971, deck, side * 0.4715]);
+    for (const y of [1.79, 1.698]) for (const x of [0.9015, 1.1085]) seam([x, y - 0.01, side * 0.4715], [x, y + 0.01, side * 0.4715]);
+    weld(7e-3, [centre + side * 0.5655, 1.3942, -0.4625], [centre + side * 0.5606, 1.387, -0.4625]);
+    weld(7e-3, [centre + side * 0.0975, 0.7136, -0.4625], [centre + side * 0.1024, 0.7207, -0.4625]);
   }
   box(steel, 0.025, 0.016, 0.9, right, 0.705, 0);
   const stile = -0.77, z = 0.461;
-  box(steel, 0.022, 1.735, 0.022, stile, 0.8675, z, 2e-3);
-  for (let n = 0; n < 5; n++) box(steel, 0.3065, 0.017, 0.024, -0.93425, 0.234 + n * 0.256, z, 3e-3);
+  box(steel, 0.022, low ? 1.735 : 1.725, 0.022, stile, low ? 0.8675 : 0.8725, z, 2e-3);
+  if (!low) box(cap, 0.024, 0.0125, 0.024, stile, 625e-5, z, 3e-3);
+  for (let n = 0; n < 5; n++) {
+    const y = 0.234 + n * 0.256;
+    box(steel, 0.3065, 0.017, 0.024, -0.93425, y, z, 3e-3);
+    for (const x of [-1.0875, -0.781]) for (const s of [-1, 1]) seam([x, y + s * 85e-4, z - 0.011], [x, y + s * 85e-4, z + 0.0115]);
+  }
+  weld(0.011, [stile, 1.735, z], [stile, 1.741, z]);
   const bend = new T4.TorusGeometry(0.05, 0.011, low ? 5 : 10, low ? 6 : 12, Math.PI / 2);
   add2(steel, bend.rotateZ(Math.PI / 2).translate(stile + 0.05, 1.735, z));
-  rod(steel, 0.011, [stile + 0.05, 1.785, z], [right, 1.785, z]);
+  rod(steel, 0.011, [stile + 0.05, 1.785, z], [low ? right : right - 0.02, 1.785, z]);
+  weld(0.011, [right - 0.025, 1.785, z], [right - 0.031, 1.785, z]);
   for (const x of [-0.49, -0.15, 0.31, 0.75]) rod(steel, x === -0.15 || x === 0.75 ? 0.01 : 3e-3, [x, deck, z], [x, 1.783, z]);
   for (const x of [left, right, centre]) rod(steel, 9e-3, [x, deck, -z], [x, 1.785, -z]);
   for (const y of [1.53, 1.615, 1.7, 1.785]) {
     if (y < 1.785) rod(steel, 8e-3, [stile, y, z], [right, y, z]);
     rod(steel, 8e-3, [left, y, -z], [right, y, -z]);
     rod(steel, 8e-3, [-1.1275, y, -z], [-1.1275, y, z]);
+    if (low) continue;
+    if (y < 1.785) for (const [x, s] of [[stile + 0.011, 1], [right - 0.025, -1]]) weld(8e-3, [x, y, z], [x + s * 5e-3, y, z]);
+    for (const [x, s] of [[left + 0.025, 1], [right - 0.025, -1]]) weld(8e-3, [x, y, -z], [x + s * 5e-3, y, -z]);
+    for (const s of [-1, 1]) weld(8e-3, [-1.1275, y, s * 0.45], [-1.1275, y, s * 0.445]);
+    const under = y < 1.785 ? 65e-4 : 95e-4;
+    for (const [x, at, r] of [[-0.49, z, 3e-3], [-0.15, z, 0.01], [0.31, z, 3e-3], [0.75, z, 0.01], [centre, -z, 9e-3]]) {
+      for (const s of y < 1.785 ? [-1, 1] : [-1]) weld(r, [x, y + s * (r < 8e-3 ? under : 4e-3), at], [x, y + s * (under + 55e-4), at]);
+    }
+    for (const s of y < 1.785 ? [-1, 1] : [-1]) weld(4e-3, [-1.1275, y + s * 65e-4, 0], [-1.1275, y + s * 0.0115, 0]);
   }
+  for (const [x, at, r] of [[-0.49, z, 3e-3], [-0.15, z, 0.01], [0.31, z, 3e-3], [0.75, z, 0.01], [centre, -z, 9e-3], [-1.1275, 0, 4e-3]]) weld(r, [x, deck, at], [x, deck + 6e-3, at]);
   rod(steel, 4e-3, [-1.1275, deck, 0], [-1.1275, 1.785, 0]);
   for (const x of [left, right]) box(steel, 0.04, 0.058, 0.9, x, deck - 0.029, 0);
   for (let i = 0; i <= 30; i++) box(steel, 0.027, 0.015, 0.9, centre + (i - 15) * 0.063, deck - 75e-4, 0);
@@ -1070,6 +1436,7 @@ function frame(root, low) {
   box(steel, 1.99, 0.024, 0.023, centre, 0.699, -0.16);
   box(steel, 1.94, 0.024, 0.048, centre, 0.699, -0.451);
   part(root, "Desktop", woodPanel(1.94, 0.019, 0.3).translate(centre, 0.7205, -0.295), wood);
+  const thread = finish("Thread", 9276554, 0.9);
   for (const y of [0.105, 0.29, 0.478, 1.617]) {
     for (const s of [-1, 1]) box(steel, 0.205, 0.021, 0.024, 1.005, y, s * 0.4625);
     box(steel, 0.02, 0.021, 0.9, 1.1225, y, 0);
@@ -1082,20 +1449,33 @@ function frame(root, low) {
   rod(steel, 6e-3, [end, 1.08, -0.45], [end, 1.08, 0.45]);
   for (const s of [-1, 1]) rod(steel, 8e-3, [0.995, 1.548, s * 0.423], [0.995, 1.628, s * 0.423]);
   rod(bolt, 0.011, [0.995, 1.548, -0.423], [0.995, 1.548, 0.423]);
-  const fibre = pixels(256, 96, (u, v) => {
+  const fibre = low ? pixels(256, 96, (u, v) => {
     const n = Math.sin(911 * u + 337 * v) * 4521;
     const light = 176 + (n - Math.floor(n)) * 79;
     return [light, light, light];
-  });
+  }) : melange();
   const felt = finish("Felt", 7960699, 0.94, 0, { map: fibre });
   for (const y of [0.1175, 0.3025]) {
     box(steel, 0.018, 0.016, 0.9, 0.8775, y - 8e-3, 0);
     for (const z2 of [-0.42, 0, 0.42]) box(steel, 0.245, 0.014, 0.04, 1, y - 7e-3, z2);
   }
   for (const z2 of [-0.224, 0.224]) for (const y of [0.201, 0.386]) {
-    box(felt, 0.238, 0.167, 0.435, 0.977, y, z2, 6e-3);
-    box(steel, 8e-3, 0.015, 0.14, 1.128, y, z2, 3e-3);
-    for (const s of [-1, 1]) box(steel, 0.028, 0.015, 0.012, 1.11, y, z2 + s * 0.064);
+    if (low) {
+      box(felt, 0.238, 0.167, 0.435, 0.977, y, z2, 6e-3);
+      box(steel, 8e-3, 0.015, 0.14, 1.128, y, z2, 3e-3);
+      for (const s of [-1, 1]) box(steel, 0.028, 0.015, 0.012, 1.11, y, z2 + s * 0.064);
+      continue;
+    }
+    const front = sweep(0.435, 0.167, 0.012, [[0, -0.119], [6e-4, 0.02], [0, 0.104], [2e-3, 0.112], [8e-3, 0.1168], [0.02, 0.1186], [0.06, 0.1195]]);
+    const place = (g) => g.rotateZ(-Math.PI / 2).rotateX(Math.PI / 2).translate(0.977, y, z2);
+    add2(felt, metric(place(front), 0.16));
+    add2(felt, metric(place(sweep(0.438, 0.012, 4e-3, [[0, -0.119], [0, 0.117], [3e-3, 0.1205]], { corner: 2 })).translate(0, 0.0785, 0), 0.16));
+    for (let i = 0; i < 30; i++) box(thread, 12e-4, 11e-4, 85e-4, 1.0965, y + 0.0665, z2 + (i - 14.5) * 0.0138);
+    add2(steel, metric(new T4.CapsuleGeometry(55e-4, 0.129, 4, 10).rotateX(Math.PI / 2).translate(1.1265, y, z2), 0.05));
+    for (const s of [-1, 1]) {
+      rod(steel, 4e-3, [1.094, y, z2 + s * 0.056], [1.1265, y, z2 + s * 0.056]);
+      add2(steel, metric(new T4.CylinderGeometry(85e-4, 95e-4, 24e-4, 16).rotateZ(-Math.PI / 2).translate(1.0975, y, z2 + s * 0.056), 0.05));
+    }
   }
   const holes = pixels(32, 32, (u, v) => [255, 255, 255, Math.hypot(u - 0.5, v - 0.5) < 0.205 ? 0 : 255]);
   holes.wrapS = holes.wrapT = T4.RepeatWrapping;
@@ -1122,11 +1502,14 @@ function frame(root, low) {
   }
   power.join();
   join();
+  if (!low) root.traverse(({ material: material2, geometry }) => {
+    if (material2?.normalMap) textileTangents(geometry, 0);
+  });
 }
 function bounds(root, object) {
   const box = new T4.Box3();
   object.traverseVisible((mesh) => {
-    if (!mesh.isMesh) return;
+    if (!mesh.isMesh || mesh.name === "Cable") return;
     const toBed = new T4.Matrix4();
     for (let part2 = mesh; part2 !== root; part2 = part2.parent) {
       part2.updateMatrix();
