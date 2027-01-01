@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { duckNight, duckCall, duckSleepPose, DUCK_LIFE as L } from '../src/ducklife.js';
+import { duckNight, duckCall, DUCK_LIFE as L } from '../src/ducklife.js';
 import { DuckFlock } from '../src/duckbrain.js';
 import { duckHabitat } from '../src/duckhabitat.js';
 import { riverGround } from '../src/riverbridge.js';
-import { DuckActivity, duckPose } from '../src/duckmotion.js';
+import { DuckActivity } from '../src/duckmotion.js';
 import { VoiceCap } from '../src/spatialsound.js';
 test('smooth dusk, night, dawn and distinct descending female / low drake phrases, bounded shared voices',()=>{
  assert.equal(duckNight(12),0);assert.equal(duckNight(18),0);assert.equal(duckNight(19),.5);assert.equal(duckNight(23),1);assert.equal(duckNight(5),1);assert.equal(duckNight(6),.5);assert.equal(duckNight(7),0);assert.equal(duckNight(25),1);assert.equal(duckNight(NaN),0);
@@ -43,9 +43,8 @@ test('a steep bank does not leave either daytime pair standing still', () => {
     assert.equal(bird.y, habitat.surface(bird.x, bird.z).y);
   }
 });
-test('night quack clock is slower, food and alert cancel sleep, hidden pairs freeze; pose tucks neck without a new mesh',()=>{
+test('night quack clock is slower, food and alert cancel sleep, hidden pairs freeze',()=>{
  const h=duckHabitat((x,z)=>riverGround(x,z,0)),f=new DuckFlock(h),b=f.brains[0];b.quack=10;f.update(.1,null,()=>true,1);assert(Math.abs(b.quack-(10-.1*L.quiet))<1e-9);
  b.restAlert=1;f.update(.1,null,()=>true,1);assert(!b.roosting);b.restAlert=0;b.eating=1;f.update(.1,null,()=>true,1);assert(!b.roosting);
  const frozen=f.brains.map(b=>[b.x,b.z,b.seed]);for(let i=0;i<10;i++)f.update(.1,null,()=>false,1);assert.deepEqual(f.brains.map(b=>[b.x,b.z,b.seed]),frozen);
- const p=duckSleepPose(duckPose({},null),1,0);assert.equal(p.neckY,L.neckYaw);assert.equal(p.headX,L.headPitch);assert(p.ty<0);assert.equal(p.flap,false);assert(p.neckDown<-.1);assert(p.neckBack<-.1);
 });

@@ -162,7 +162,7 @@ the later green harness result. No player-visible change or result image applies
 
 ## Mallard calls and shore sleep (#2202)
 
-`node --test tools/ducklifetest.mjs tools/duckrangetest.mjs tools/duckkisstest.mjs tools/duckrewardtest.mjs`,
+`node --test tools/duckfiguretest.mjs tools/ducklifetest.mjs tools/duckrangetest.mjs tools/duckkisstest.mjs tools/duckrewardtest.mjs`,
 `node tools/ducktest.mjs` and `node tools/duckmotiontest.mjs` cover the night ramp, both sex-call recipes/voice cap,
 real-river supported pair rest, no sleeping quacks, bread/alert/day wake-up, distance freeze and retained feeding/pairs/motion.
 `BEFORE_DIR=/private/baseline PLAYWRIGHT_MODULE=… tools/browsertest.sh node tools/ducklife2202browser.cjs GAME OUT`
@@ -9272,7 +9272,7 @@ steps earn six points; stopped music earns none. [Evidence and limits](../verifi
 
 ## River duck pairs (#1839)
 
-`node --test tools/duckrangetest.mjs tools/duckrewardtest.mjs` covers seed-selected stable pairs, female leadership, group formation/dissolution, river bounds, distance gating, identical male/female topology and unchanged feeding limits/rewards. `node tools/ducktest.mjs` preserves the existing finite-food/autonomous behavior contracts. `tools/browsertest.sh node tools/duckrangebrowser.cjs GAME docs/verification/1839` checks actual rendered-terrain rays, two river locations, a naturally simulated group, native pantry-to-duck feeding and component draw/triangle deltas in one actual app route. [Evidence](../verification/1839/README.md).
+`node --test tools/duckrangetest.mjs tools/duckrewardtest.mjs` covers seed-selected stable pairs, female leadership, group formation/dissolution, river bounds, distance gating and unchanged feeding limits/rewards. `node tools/ducktest.mjs` preserves the existing finite-food/autonomous behavior contracts. `tools/browsertest.sh node tools/duckrangebrowser.cjs GAME docs/verification/1839` checks actual rendered-terrain rays, two river locations, a naturally simulated group, native pantry-to-duck feeding and component draw/triangle deltas in one actual app route. [Evidence](../verification/1839/README.md).
 
 ## Larger outdoor-cat patrols (#1840)
 

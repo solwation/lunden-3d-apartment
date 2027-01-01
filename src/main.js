@@ -4387,6 +4387,7 @@ const warm = new WarmUp({ renderer, scene, camera, mirrorTarget,
   prepare: (root = scene) => { lights.wash?.patch(root); visitLights.wash?.patch(root); }, // (#668: both lamp washes' periodic patch, now; #1514: one late object)
   skip: skipWarmUp, lazyHidden: true, compileActiveOnly: true, rest: !appleTouch, sliced: lowMemory, log: perfEl ? (t) => console.log(t) : null,
   onSlowFrame: () => clock.getDelta() }); // (a slow warm-up frame is no reason to lower the resolution)
+ducks.onBuilt = (duck) => warm.add(duck); // #3554: made when somebody comes near the river
 posters.onBuilt = (p) => warm.add(p.mesh); // #1514: saved drawings arrive from IndexedDB during/after the compile stages
 freeSceneGeometryCopies(scene, renderer); // normals / uv / colours leave the CPU after the first upload (#628 phones, #3320 desktops)
 detail.buildProxies(scene, things, blinds.curtains); // phone (#1540, #1545): whole furnishings, the bottles / glasses at home and each curtain seen from outside, merged; before the first upload

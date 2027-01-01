@@ -1,8 +1,8 @@
 // #2126: mallard body language and V wake — behaviour distribution, precedence of food/kiss/eating, wake only while swimming.
 // node tools/duckmotiontest.mjs
 import assert from 'node:assert/strict';
-import { DuckBrain, DUCKS } from '../src/duckbrain.js';
-import { DuckActivity, duckPose, wakeVertices, wakeVertexCount, DUCK_MOTION as M } from '../src/duckmotion.js';
+import { DuckBrain } from '../src/duckbrain.js';
+import { DuckActivity, wakeVertices, wakeVertexCount, DUCK_MOTION as M } from '../src/duckmotion.js';
 
 // Same stub as tools/ducktest.mjs: water south of z=-1, shore rising north of it.
 const habitat = { surface: (x, z) => ({ y: Math.max(0, -z - 1), water: z > -1 }), goal: (mode, a) => ({ x: (a - .5) * 4, z: mode === 'swim' ? 1 : -3 }), contains: (x, z) => Math.abs(x) < 5 && Math.abs(z) < 5 };
@@ -63,30 +63,10 @@ console.log('PASS wake only while swimming forward');
   a.next = 0; a.update(dt, b); assert.equal(a.kind, null, 'nothing starts while lured');
   b.lured = false; b.eating = 1; a.update(dt, b, { disturbed: true }); assert.equal(a.kind, null, 'eating bird does not flee');
   b.eating = 0; a.start('dabble'); b.kissing = true; a.update(dt, b); assert.equal(a.kind, null, 'kiss cancels');
-  assert.deepEqual(duckPose(b, a), duckPose({ kissing: true }, null), 'kissing pose is neutral (bill contact unchanged)');
   b.kissing = false; a.update(dt, b, { disturbed: true }); assert.equal(a.kind, 'takeoff');
   a.stop(); a.next = 1e9; a.update(dt, b, { disturbed: true }); assert.equal(a.kind, null, 'take-off cooldown');
 }
 console.log('PASS food/eating/kiss precedence and take-off cooldown');
-
-// Poses: dabbling tips the head under the waterline and the tail up; take-off lifts and lands; strokes bob the head.
-{
-  const sink = DUCKS.habitat.sink, b = { swimming: true, moving: false, phase: 0 }, a = new DuckActivity(1);
-  a.start('dabble'); a.dur = 4; a.t = 2;
-  const o = duckPose(b, a), c = Math.cos(o.pitch), s = Math.sin(o.pitch), at = (y, z) => ({ y: y * c - z * s + o.ty, z: y * s + z * c + o.tz });
-  const bill = at(.58, .5), tail = at(.35, -.52), pivot = at(...M.dabble.pivot);
-  assert.ok(bill.y < sink - .05, `bill under water (${bill.y.toFixed(2)} < ${sink})`); assert.ok(tail.y > .6, 'tail up');
-  assert.ok(Math.abs(pivot.y - M.dabble.pivot[0]) < 1e-9 && Math.abs(pivot.z - M.dabble.pivot[1]) < 1e-9, 'tips about the waterline pivot');
-  a.start('takeoff'); a.dur = 2; const lifts = [];
-  for (let i = 0; i <= 40; i++) { a.t = i * .05; lifts.push(duckPose(b, a).lift); }
-  assert.ok(Math.max(...lifts) > M.takeoff.lift * .95 && lifts[0] === 0 && lifts.at(-1) < 1e-3, 'short flight up and back down');
-  a.t = .3; assert.equal(duckPose(b, a).flap, true);
-  a.stop(); const sw = { swimming: true, moving: true }, neck = [];
-  for (let ph = 0; ph < 7; ph += .5) neck.push(duckPose({ ...sw, phase: ph }, a).neckX);
-  assert.ok(Math.max(...neck) > M.stroke.neck * .9 && Math.min(...neck) < -M.stroke.neck * .9, 'head bobs with the strokes');
-  assert.equal(duckPose({ swimming: false, moving: true, phase: 1 }, a).neckX, 0, 'no swim bob ashore');
-}
-console.log('PASS dabble/take-off/stroke poses');
 
 // V wake geometry: two arms behind the breast at the Kelvin angle, fading, zero alpha over the bank.
 {

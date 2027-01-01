@@ -1,61 +1,28 @@
-import { modelURL } from './modelurl.js';
 import { discoverCreature } from './bestiaryevents.js';
 import { creature } from './bestiarymetadata.js';
-import { DuckKiss, duckBill } from './duckkiss.js';
+import { DuckKiss } from './duckkiss.js';
 import { Hearts } from './pingping.js';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { DuckFlock, DUCKS, heldBread, bagWithBread, feedBread } from './duckbrain.js';
 import { duckHabitat } from './duckhabitat.js';
-import { duckModel, duckRigGeometry } from './duckmodel.js';
+import { duckSteps } from './foundry-duck.js';
+import { DuckFigure } from './duckfigure.js';
+import { DUCK_MODEL } from './config.js';
+import { lowMemory } from './lowmemory.js';
 import { heldItem } from './holdable.js';
 import { sfx } from './audio.js';
-import { DuckActivity, duckPose, wakeVertices, wakeVertexCount, DUCK_MOTION } from './duckmotion.js';
+import { DuckActivity, wakeVertices, wakeVertexCount, DUCK_MOTION } from './duckmotion.js';
 import { waterYAt } from './riverbridge.js';
-import { duckNight, duckSleepPose, duckLureNear, DUCK_LIFE } from './ducklife.js';
-
-// #2126: bones given additive pose offsets after the mixer; reset to rest first so unanimated bones never accumulate.
-const POSE_BONES = ['Joint_Neck', 'Joint_Head', 'Joint_Tail', 'Joint_Wing_L', 'Joint_Wing_R'];
-const poseEuler = new THREE.Euler(), poseQuat = new THREE.Quaternion();
-const turnBone = (bone, x, y, z) => { if (bone && (x || y || z)) bone.quaternion.multiply(poseQuat.setFromEuler(poseEuler.set(x, y, z))); };
-
-
-// Rigged GLB loader; rounded anatomical forms and original colours restored in #1909.
-let riggedDuckModelPromise = null;
-let riggedDuckData = null;
-
-export function loadRiggedDuckModel() {
-  if (riggedDuckData) return Promise.resolve(riggedDuckData);
-  if (riggedDuckModelPromise) return riggedDuckModelPromise;
-  const loader = new GLTFLoader();
-  const modelUrl = modelURL('../models/duck-rigged.glb', import.meta.url).href;
-  riggedDuckModelPromise = new Promise((resolve, reject) => {
-    loader.load(
-      modelUrl,
-      (gltf) => {
-        riggedDuckData = gltf;
-        resolve(gltf);
-      },
-      undefined,
-      (err) => {
-        console.warn('Failed to load rigged duck model, fallback to procedural duck:', err);
-        reject(err);
-      }
-    );
-  });
-  return riggedDuckModelPromise;
-}
+import { duckNight, duckLureNear, DUCK_LIFE } from './ducklife.js';
 
 export class Ducks {
   constructor({ scene, camera, life, ground, say, hour = () => 12 }) {
     Object.assign(this, { camera, life, ground, say, hour, quackCooldown: 0, quacks: 0, feeds: 0 });
     this.habitat = duckHabitat(ground);
     this.flock = new DuckFlock(this.habitat);
-    const geometries = [duckModel(false), duckModel(true)], mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
     this.kiss = new DuckKiss({
       config: DUCKS.kiss,
-      bill: duckBill(geometries[0].attributes.position),
+      bill: DUCK_MODEL.bill,
       habitat: this.habitat,
       seen: b => this.kissVisible(b),
       burst: p => {
@@ -64,7 +31,7 @@ export class Ducks {
       }
     });
     this.animals = this.flock.brains.map(brain => {
-      const mesh = new THREE.Mesh(geometries[brain.female ? 1 : 0], mat);
+      const mesh = new THREE.Group(); // the model joins it when somebody comes near (build)
       mesh.name = brain.female ? 'river-duck-female' : 'river-duck-male';
       scene.add(mesh);
       const pick = new THREE.Mesh(new THREE.BoxGeometry(...DUCKS.pick.size), new THREE.MeshBasicMaterial());
@@ -77,53 +44,26 @@ export class Ducks {
       });
       pick.userData.door = target;
       // Own seeded behaviour stream, separate from the brain's random sequence (goals/quacks stay identical).
-      return { brain, mesh, pick, target, activity: new DuckActivity(brain.seed * 31 + brain.id + 2126), pose: null };
+      return { brain, mesh, pick, target, activity: new DuckActivity(brain.seed * 31 + brain.id + 2126), figure: new DuckFigure(brain.seed), duck: null };
     });
 
     this.wake = this.buildWake(scene);
-    loadRiggedDuckModel().then(gltf => {
-      for (const a of this.animals) {
-        this.setupRigged(a, gltf);
-      }
-    }).catch(() => {
-      // Procedural fallback remains visible if GLB fails
-    });
-
     this.update(0, false);
   }
 
-  setupRigged(a, gltf) {
-    if (a.riggedScene) return;
-    a.riggedScene = SkeletonUtils.clone(gltf.scene);
-    a.riggedScene.name = a.mesh.name + '-rigged';
-    a.bones = {};
-    a.riggedScene.traverse(obj => {
-      if (obj.isSkinnedMesh) {
-        a.skinnedMesh = obj;
-        obj.geometry=duckRigGeometry(a.brain.female);
-        obj.material = new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
-      }
-      if (obj.isBone || obj.type === 'Bone' || (obj.name && obj.name.startsWith('Joint'))) {
-        a.bones[obj.name] = obj;
-      }
-    });
-
-    if (gltf.animations && gltf.animations.length > 0) {
-      a.mixer = new THREE.AnimationMixer(a.riggedScene);
-      a.actions = {};
-      for (const clip of gltf.animations) {
-        a.actions[clip.name] = a.mixer.clipAction(clip);
-      }
-      if (a.actions['idle']) {
-        a.activeAction = a.actions['idle'];
-        a.activeAction.play();
-      }
-    }
-
-    a.rest = POSE_BONES.map(n => a.bones[n] && [a.bones[n], a.bones[n].quaternion.clone(), a.bones[n].position.clone()]).filter(Boolean);
-    a.mesh.add(a.riggedScene);
-    // Hide procedural geometry so only the single SkinnedMesh renders
-    a.mesh.material = new THREE.MeshBasicMaterial({ visible: false });
+  /** Make the next bird's model, DUCK_MODEL.buildMs of each frame. The two of a kind share shape and plumage. */
+  build() {
+    const a = this.animals.find(a => !a.duck);
+    if (!a) return;
+    this.buildEnd = performance.now() + DUCK_MODEL.buildMs;
+    this.making ??= duckSteps({ bird: a.brain.female ? 'hen' : 'drake', size: DUCK_MODEL.size, detail: lowMemory ? 'light' : 'full' }, () => performance.now() > this.buildEnd);
+    const { done, value } = this.making.next();
+    if (!done) return;
+    this.making = null;
+    a.duck = value;
+    value.root.traverse(o => { o.castShadow = false; });
+    a.mesh.add(value.root);
+    this.onBuilt?.(value.root);
   }
 
   /** One shared transparent ribbon batch for all V wakes; hidden (no draw) whenever no bird leaves a wake. */
@@ -226,54 +166,21 @@ export class Ducks {
       if (hidden || !this.kiss.pair) this.kissHearts.points.visible = false;
       else this.kissHearts.update(dt);
     }
+    let near = false;
     for (const a of this.animals) {
       const b = a.brain, d = Math.hypot(p.x - b.x, p.z - b.z);
       a.mesh.visible = !hidden && d < DUCKS.draw;
-      const o = a.pose = duckPose(b, a.activity, a.pose ?? undefined);
-      const busy=b.kissing||b.eating||b.lured||a.activity.airborne;
-      if(busy)a.sleepWeight=0; // Feeding/flight and exact kiss bill contact take precedence immediately.
-      const sleep=b.sleeping&&!busy?1:0;
-      a.sleepWeight=(a.sleepWeight??0)+(sleep-(a.sleepWeight??0))*Math.min(1,dt*DUCK_LIFE.poseEase);
-      if(a.sleepWeight>1e-4) duckSleepPose(o,a.sleepWeight,a.activity.time,b.female?1:-1);
-      const fwd = o.surge + o.tz;
-      a.mesh.position.set(b.x + Math.sin(b.yaw) * fwd, b.y + (b.swimming && !b.kissing ? DUCKS.bob * Math.sin(b.phase) : 0) + o.lift + o.ty, b.z + Math.cos(b.yaw) * fwd);
-      if (a.riggedScene) {
-        a.mesh.rotation.set(o.pitch, b.yaw, o.roll, 'YXZ');
-      } else {
-        a.mesh.rotation.set((b.eating ? Math.sin(b.eating * DUCKS.eatPhase) * DUCKS.eatNod : 0) + o.pitch, b.yaw, (!b.kissing && !b.swimming && b.moving ? Math.sin(b.phase) * DUCKS.waddle : 0) + o.roll, 'YXZ');
-      }
+      if (d < DUCKS.draw + DUCK_MODEL.ahead) near = true;
+      const pose = a.figure.update(dt, b, a.activity);
+      a.mesh.position.set(b.x, b.y + a.figure.lift, b.z);
+      a.mesh.rotation.y = b.yaw;
+      if (a.duck && a.mesh.visible) a.duck.setPose(pose);
       a.pick.position.set(b.x, b.y + DUCKS.pick.height, b.z);
       a.pick.rotation.y = b.yaw;
       a.mesh.updateMatrixWorld();
       a.pick.updateMatrixWorld();
-
-      if (a.mixer) {
-        let targetName = 'idle';
-        if (o.flap) {
-          targetName = 'flap';
-        } else if (b.eating > 0) {
-          targetName = 'eat';
-        } else if (b.swimming) {
-          targetName = b.moving ? 'swim' : 'idle';
-        } else {
-          targetName = b.moving ? 'waddle' : 'idle';
-        }
-        if (a.actions && a.actions[targetName]) {
-          const nextAction = a.actions[targetName];
-          if (a.activeAction !== nextAction) {
-            if (a.activeAction) a.activeAction.fadeOut(0.18);
-            nextAction.reset().fadeIn(0.18).play();
-            a.activeAction = nextAction;
-          }
-        }
-        for (const [bone, q, p] of a.rest) { bone.quaternion.copy(q); bone.position.copy(p); }
-        a.mixer.update(dt);
-        const B = a.bones;
-        if(B.Joint_Neck){ B.Joint_Neck.position.x+=o.neckSide; B.Joint_Neck.position.y+=o.neckDown; B.Joint_Neck.position.z+=o.neckBack; }
-        turnBone(B.Joint_Neck, o.neckX, o.neckY, 0); turnBone(B.Joint_Head, o.headX, 0, 0); turnBone(B.Joint_Tail, 0, o.tailY, 0);
-        turnBone(B.Joint_Wing_L, 0, 0, -o.wing); turnBone(B.Joint_Wing_R, 0, 0, o.wing);
-      }
     }
+    if (near && !hidden) this.build();
     this.updateWake(dt, hidden);
   }
 }
@@ -284,7 +191,7 @@ for (const [female, no] of [[false, 48], [true, 49]]) {
     no,
     name: female ? 'Gräsand · hona' : 'Gräsand · hane',
     family: 'ducks',
-    modelVersion: 2,
+    modelVersion: 3,
     variant: female ? 'Brunspräcklig dräkt' : 'Grönt huvud',
     model: { kind: 'duck', female },
     info: {

@@ -1380,8 +1380,8 @@ free outdoor spot with all lives, the shared shark's bite, its unchanged drawing
 The original fixed-reach description below is historical; #1839 expands the habitat and adds mixed pairs as documented in the following section.
 
 `duckbrain.js` owns a four-duck local flock's pure walking/swimming, food approach, eating pause,
-distance-driven waddle phase and seeded occasional quacks. `ducks.js` draws one shared 640-triangle,
-vertex-coloured model per duck, with no lights, shadow casters or material textures. The guessed home
+distance-driven waddle phase and seeded occasional quacks. `ducks.js` draws one model per duck
+([#3554](#realism-foundry-3ds-mallards-3554)), with no lights or shadow casters. The guessed home
 reach is centred near (-160, 207), west of the timber bridge ramps. Shore goals are on the northern
 bank, clear of the paddock fence. Existing river shape, terrain, water and shore levels are unchanged.
 Surface contact uses the actual supplied park ground and `waterYAt`; 3D stride length slows the duck
@@ -1495,7 +1495,7 @@ browser `tools/outdoorcathuntbrowser.cjs` ([evidence](../verification/1885/)).
 
 `src/duckkiss.js` lends one existing mixed pair a short local pose/approach pause; it never changes pair id, mate id, home, goal, normal mode or random seed. Only available nearby birds inside the camera image on the same nearly level water/land surface can start, outside a flock-grouping interval. `DUCKS.kiss` contains explicit guesses: 10 s scan, 12% chance, 180 s per-pair-member cooldown, 12 m visual reach and five reusable Hearts at scale 2.5. The ordinary 65 m brain / 100 m body distance rules are not extended.
 
-The female first moves a little forward if turning space is needed; both turn toward their mate, approach the actual merged model's bill fronts and pause for contact. `duckBill` measures the existing vertex positions, including the low-poly front's vertical interval, rather than treating a guessed sphere radius as the model tip. A brief withdrawal creates room before restoring their previous headings and ordinary female-led following. Position follows the existing habitat surface throughout; bob/waddle is damped during the greeting to keep contact steady. Normal walk/swim animation resumes unchanged afterwards.
+The female first moves a little forward if turning space is needed; both turn toward their mate, approach bill to bill and pause for contact. `DUCK_MODEL.bill` is measured on the actual model (`tools/duckfiguretest.mjs`). A brief withdrawal creates room before restoring their previous headings and ordinary female-led following. Position follows the existing habitat surface throughout; bob/waddle is damped during the greeting to keep contact steady. Normal walk/swim animation resumes unchanged afterwards.
 
 Ducks pauses only those two brains through the existing flock active-pair gate. Food lures, feeding/eating cooldown, lost view, hidden state, invalid surface or timeout release both immediately; successful real feeding still consumes one normal finite bread bite and fires its unchanged `onFeed` once. No social score, medal, new sound, interaction button, storage or network call is created. A single lazy Hearts pool expires or hides on abort, adding one visible Points draw with five particles, zero triangles/lights.
 
@@ -1511,41 +1511,31 @@ A 0.75 s observer considers actual visible near instances, including shader-driv
 
 CaughtFish uses `SharedFish` for authoritative stable-ID pickup/drop/consume; foreign world views cannot independently feed cats, and transfer never calls onCatch. Existing cooking/eating/cat callbacks run for the confirmed custodian, final consumption after durable ACK. Natural nut spawning/animal snapshots remain near-gated; explicit three-dimensional nut drops use the room's bounded persistent list. They are excluded from autonomous ground foraging (including a pending fetch/eat), but ordinary hand-feeding uses the original actual feeder callback after committed F. [Implementation, limits and checked table contacts](../verification/1855/README.md).
 
-### Rounded rigged mallards (#1909)
+### Realism Foundry 3D's mallards (#3554)
 
-The GLB export now uses the established `duckModel` form and anatomical vertex colours,
-with folded wings, a white drake collar, smaller eyes, short legs and a tapered low tail.
-`duckRigGeometry` preserves the original bill coordinates; idle leaves them still for
-DuckKiss. Runtime selects the correct male/female geometry rather than a generic atlas.
-The correctly world-bound14-joint rig has idle/swim/waddle/flap/eat clips. One draw/bird,
-960/896 male/female triangles; this restores visual quality without claiming a saving.
-[Checks, whole-model and actual consumer views](../verification/1909/README.md).
+The birds are Foundry's `duck` module (`src/foundry-duck.js`, built by `tools/build-foundry.sh duck`); the local model, its
+GLB and the #1909/#1921 recipes are gone. Shape, plumage, skeleton and movements are changed in Foundry, never here.
+`src/duckfigure.js` is the only translation: `figureTarget` picks one of Foundry's movements from the brain and
+`DuckActivity`, and `DuckFigure` eases every pose value, so a bird never jumps between two things it does. Steps follow the
+distance walked. A greeting bird holds its head still, and `DUCK_MODEL.bill` says where the two bills meet.
+Half of the dabbling birds tip the whole body (`upend`), the shake is a stretch with beating wings, and the take-off is
+Foundry's take-off and landing in one.
 
-### Mallard surface refinement (#1921)
-
-`duckModel` now lofts central `DUCK_SURFACE` profiles for an elongated body,
-tapered head/bill, neck seated in the breast, low folded wings/tail and webbed feet.
-Male/female plumage remains vertex colour, with a collar, eye stripe, subdued
-feather variation and blue wing patch. The same indexed surface recipe serves
-live rigged geometry, fallback and collection thumbnails (modelVersion 2).
-Bill z/y/half-height remain exactly unchanged. Existing rig/clips/brain/rewards
-are retained. One draw/bird, 1,312 triangles; four actual loaded birds submit
-5,248 triangles. Full retained raw geometry, including the decoded unused GLB
-template, increases 206,016→224,328 bytes; download falls 62,808→60,324 bytes.
-These remain stylised mallards, with visible part joins and broad colour patches.
-[Matched views, costs and limitations](../verification/1921/README.md).
+`Ducks.build` makes the models `DUCK_MODEL.buildMs` of a frame at a time, when somebody comes within `DUCKS.draw` +
+`DUCK_MODEL.ahead` m; nothing is made or loaded at start. The two of a kind share shape, pictures and material. One draw
+per bird: 12,000 triangles and 3 x 1024 px pictures on a computer, 2,400 and 3 x 512 px on a phone (`lowMemory`), no shadow.
+`size` 1.2 gives a 63 cm drake; the birds before were over a metre long. The bestiary's card uses the light model.
+Checks: `tools/duckfiguretest.mjs` (bills, size, waterline, every behaviour without a jump).
+[Before and after](../verification/3554/README.md).
 
 ### Mallard body language and V wake (#2126)
 
-`src/duckmotion.js` is a pure, seeded layer over `DuckBrain`. Swimming birds get a small forward surge, roll and
-neck/head bob tied to the existing stroke phase. Every 7–21 s a resting behaviour may start: dabbling (water only; the
-model tips about a waterline pivot so the bill goes under and the tail up), preening (neck turned back, nibbling) or a
-short shake. These set `brain.hold`, which pauses wandering but never a bread lure; eating, a lure or a DuckKiss
+`src/duckmotion.js` is a pure, seeded layer over `DuckBrain`. Every 7–21 s a resting behaviour may start: dabbling
+(water only), preening or a shake; `src/duckfigure.js` shows them (#3554). These set `brain.hold`, which pauses wandering but never a bread lure; eating, a lure or a DuckKiss
 cancels them and a kissing bird keeps an exact neutral pose. A player running at a duck (within 2.6 m, over 2.2 m/s
-toward it, no bread) starts a 2–2.6 s take-off: lift to 0.75 m with the existing `flap` clip, 25 s cooldown. Each bird
+toward it, no bread) starts a 2–2.6 s take-off: lift to 0.75 m and down again, 25 s cooldown. Each bird
 has its own seed stream, so goals/quacks, feeding, rewards and sync are unchanged and no network field is added.
-Rigged poses are added to the mixer result after resetting the touched bones to rest; the procedural fallback gets the
-body-level pitch/roll/lift. A faint V wake (Kelvin half-angle, fading ribbons with travelling ripple alpha) follows
+A faint V wake (Kelvin half-angle, fading ribbons with travelling ripple alpha) follows
 real swim speed only, never still/ashore/airborne birds, and is clipped where the drawn bank rises above the water
 (mask refreshed every 0.2 s). All four wakes share one transparent DoubleSide Lambert batch (112 vertices, 96
 triangles), hidden when no bird leaves a wake; #2082's water surface is untouched. Cost: one extra draw while any
@@ -1555,11 +1545,10 @@ wake shows, one extra program, zero textures. Tunables: `DUCK_MOTION` in `src/co
 ### Mallard calls and shore sleep (#2202)
 
 `ducklife.js` supplies a smooth fixed local-hour night weight (settle 18–20, wake 05–07; artistic guesses, not a seasonal
-sunrise model), a four-note fading female quack, a shorter/lower drake rasp and a tucked-neck sleeping pose. `main.js` passes
+sunrise model), a four-note fading female quack, a shorter/lower drake rasp. `main.js` passes
 `day.hour` to `Ducks`; `DuckFlock` sends each stable pair to two cached dry-bank points within its original territory at dusk.
 The normal habitat waypoints/slope checks get it there; no teleport, new brain range, mesh, light or render pass. At arrival
-wandering stops and the existing rig's idle mix receives additive neck/head offsets and a slight low breathing body. The
-procedural asset-failure fallback retains its whole-body rest but has no neck bones to tuck. Morning resumes existing goals.
+wandering stops and the bird lies down with its bill on its back (#3554). Morning resumes existing goals.
 Nearby valid bread, eating and a rushing visitor wake the pair; take-off holds it awake for 15 seconds. Kisses cannot start
 while roosting and their exact neutral bill pose, feeding/rewards, pair ids, distance freeze and network protocol are retained.
 The original quack clock runs at eight percent at full night and sleeping birds emit no ambient quack; a feeding response
