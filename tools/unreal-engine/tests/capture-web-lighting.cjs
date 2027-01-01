@@ -40,7 +40,6 @@ async function capture(page, shot, view, out) {
       room.toggle();
     }
     visitLights.setAll(all);
-    if (patio.strings) { patio.strings.forced = all; patio.setStringLights(patio.strings, all); }
     if (shot.lamps === 'dusk') lights.dark = undefined; // the next updateAuto is a first reading: the dusk lamps at once
     if (shot.coverings) { // #2751: blinds and curtains at a position 0 (open) ... 1 (drawn), the room's dim at once
       const {blinds} = window.__app.world;
@@ -88,9 +87,11 @@ async function capture(page, shot, view, out) {
     }
     renderer.shadowMap.needsUpdate = true;
     frame(1 / 60);
+    const {settlePatioStrings} = await import('/tools/unreal-engine/capture-patio.mjs');
+    settlePatioStrings(patio, shot.lamps, day.daylight);
     // On the first dusk frame the automatic small lamps can enter the pool *after* lights.update.
     // Settle the slots at the final pose before rendering their measured contribution.
-    if (facade) {
+    if (facade || patio.strings) {
       for (let i = 0; i < 3; i++) lights.update(level, player.pos, LIGHTING.poolFade, dir);
     }
     // Compare both skies at the initial tile phase, independent of the time needed to load each renderer.
@@ -102,6 +103,7 @@ async function capture(page, shot, view, out) {
       day: [day.year, day.month, day.date, day.hour, day.paused], daylight: day.daylight, overcast: day.overcast, weather: weather.force,
       sky: {procedural: day.uniforms.uSkyCl.value.toArray(), deck: Object.values(day.uniforms.cloudShadowA.value),
         zenith: day.uniforms.uZenith.value.toArray(), horizon: day.uniforms.uHorizon.value.toArray()},
+      patioGlow: patio.strings?.glow ?? null,
       pool: lights.slots.filter(slot => slot.lamp).map(({lamp, f}) => ({position: lamp.pos.toArray(), level: lamp.level, share: f})),
       dark: lights.dark ?? null, smallLampsOn: lights.floorLamps.filter((f) => f.room.on).map((f) => f.name), forced: lights.forced,
       moon: {illum: day.moon.illum, elong: day.moon.elong, dir: day.moonDir.toArray()}, sun: day.sunDir.toArray()};

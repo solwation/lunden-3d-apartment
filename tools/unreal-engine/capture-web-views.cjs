@@ -65,15 +65,13 @@ async function capture(page, view, base, out, axes) {
     lights.forced = light.lampsOn;
     lights.setAll(light.lampsOn);
     visitLights.setAll(light.lampsOn);
-    if (patio.strings) {
-      patio.strings.forced = light.lampsOn;
-      patio.setStringLights(patio.strings, light.lampsOn);
-    }
     // Update the light pools, sun, visibility and LOD at the new camera before reading its frame.
     step(0);
     step(0);
     renderer.shadowMap.needsUpdate = true;
     frame(1 / 60);
+    const {settlePatioStrings} = await import('/tools/unreal-engine/capture-patio.mjs');
+    settlePatioStrings(patio, light.lampsOn ? 'all' : 'none', day.daylight);
     // Settle the point-light slots at the final pose without advancing the rest of the scene.
     const {LIGHTING} = await import('/src/config.js');
     const dir = camera.getWorldDirection(camera.position.clone());
@@ -88,6 +86,7 @@ async function capture(page, view, base, out, axes) {
       verticalFov: camera.fov, aspect: camera.aspect, quality: quality.level,
       day: [day.year, day.month, day.date, day.hour, day.paused], lights: lights.forced, weather: weather.force,
       snowCover: snowState.cover, snowSource: snowState.source, frostCover: frostCover.shown,
+      patioGlow: patio.strings?.glow ?? null,
       pool: lights.slots.filter(slot => slot.lamp).map(({lamp, f}) => ({position: lamp.pos.toArray(), level: lamp.level, share: f})),
       desktop: !isPhoneDevice() && !testMode, contextLost: gl.isContextLost(), draws: renderer.info.render.calls};
     return {state, image: renderer.domElement.toDataURL('image/jpeg', 0.92).split(',')[1]};

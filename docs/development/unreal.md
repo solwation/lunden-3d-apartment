@@ -5213,6 +5213,13 @@ PLAYWRIGHT_MODULE=… THREE_DIR=node_modules/three tools/browsertest.sh node too
 PLAYWRIGHT_MODULE=… node tools/unreal-engine/tests/crop-stats.cjs <out> <crops.json>
 ```
 
+**Patio string lights in web captures (#3095, #2580).** Both web capture scripts call
+`capture-patio.mjs` after the last simulation step and before settling the point-light slots.
+A frozen clock otherwise leaves the previous view's bulb colour and pool lights behind.
+The helper advances only the string fade. In a dusk shot it uses the game's daylight thresholds
+from a fresh switch state. The capture records `patioGlow` alongside the pool.
+[Daylight comparison and replay](../verification/3095/patio-2580/README.md).
+
 **Capture shadows (#2745).** Lighting, streamed lighting and vegetation captures use the game's virtual shadow maps
 and the shadow quality of Hög (`sg.ShadowQuality 3`, the level in `build_ui.QUALITY_NAMES`). The rest of the capture
 profile, including exposure and resolution, stays unchanged. Use `--shadows=cascades` for an explicit CSM comparison.
