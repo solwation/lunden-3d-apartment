@@ -237,9 +237,9 @@ def lamp_rows(m):
         if l.get("sourceEmissive"):
             lamp_emissive.validate(l["sourceEmissive"])
         rows.append({"id": l["id"], "kind": l["kind"], "level": l["level"], "room": l.get("room"), "name": l.get("name"), **({"unit": l["unit"]} if "unit" in l else {}),
-                     "stairVisibility": l.get("stairVisibility"), "washVisibility": l.get("washVisibility"), "seasonTags": season_tags({}, l), "patioBulbs": l.get("patioBulbs"), "patioDusk": l.get("patioDusk"),
+                     "stairVisibility": l.get("stairVisibility"), "washVisibility": l.get("washVisibility"), **({"beams": l["beams"]} if "beams" in l else {}), "seasonTags": season_tags({}, l), "patioBulbs": l.get("patioBulbs"), "patioDusk": l.get("patioDusk"),
                      "sourceEmissive": l.get("sourceEmissive"),
-                     "xyz": l["position"]["unreal"], "candela": visit_candela(l) if l.get("washVisibility") else patio_tone.lamp_candela(l, EXPOSURE_BIAS, CANDELA_PER_WEB),
+                     "xyz": l["position"]["unreal"], "candela": visit_candela(l) if l.get("washVisibility") else patio_tone.lamp_candela(l, EXPOSURE_BIAS, CANDELA_PER_WEB) * stair_lamp.candela_scale(l),
                      "radius": 100.0 * (l.get("distance") or LAMP_RANGE), "colour": l.get("color") or LAMP_COLOUR,
                      # the ceiling lamps (the room switches) are by hand only; a small lamp follows the dusk unless `auto: false`
                      "auto": l["kind"] == "lamp" and l.get("auto", True)})

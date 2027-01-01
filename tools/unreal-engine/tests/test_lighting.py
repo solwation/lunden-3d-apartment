@@ -107,7 +107,7 @@ for lamp_id, row in want.items():
     component = actor.get_component_by_class(u.PointLightComponent)
     mask = component.get_editor_property("light_function_material")
     expected_mask = "/Game/Lunden/Generated/Lighting/StairLightFunctions/M_" + lamp_id
-    if row.get("stairVisibility"):
+    if row.get("stairVisibility") or row.get("beams"):
         if not mask or mask.get_path_name().split(".")[0] != expected_mask:
             raise RuntimeError("Existing exported stair light function missing: " + lamp_id)
     before = component.get_editor_property("light_color")

@@ -574,6 +574,14 @@ function glbBase64(buffer) {
  * already uses for it: web id (rearrange.js) → node id. */
 const STABLE_FURNITURE_IDS = { 'f-xmastree-0-0.82-8.45-0-0': 'furn_xmastree_l0_x82_z846' }; // #3444
 
+/** #3533: a spotlight bar's spots for stair_lamp.py, in metres on Unreal's axes (plan x, plan z, height). `inner`/`outer` = the cosines
+ * between which a beam fades, the web's own. */
+function spotBeams(spots) {
+  const axes = (v) => [r4(v.x), r4(v.z), r4(v.y)];
+  const { inner, outer } = spots[0].shade;
+  return { inner, outer, spots: spots.map((s) => ({ origin: axes(s.pos), axis: axes(s.axis) })) };
+}
+
 export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null, furnitureOnly = false } = {}) {
   const plan = await fetch(new URL('../../data/plan.json', import.meta.url)).then((r) => r.json());
   const planCopy = JSON.parse(JSON.stringify(plan)); // buildWorld applies CABINET_FIXES to the plan it gets
@@ -590,10 +598,11 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const stairLight = stairLampProfiles(world, L);
     const lamps = [];
     for (const R of L.rooms.values()) for (const l of R.lamps) {
-      // #3533: the spotlight bar's beams are the web's shader wash only. Unreal's lamps are point lights, and four of them
-      // against the ceiling would burn it out: export the bar as one pendant-strength light just below it (the beams themselves are not in Unreal yet).
+      // #3533: the spotlight bar is one light just below the ceiling in Unreal (four point lights against it would burn it out).
+      // Its `beams` say where each spot sits and points, and stair_lamp.py's light function gives the light their cones (#3095).
       if (l.beam) continue;
       if (l.bounce) { lamps.push({ poolLamp: l, room: R.name, level: R.level, pos: l.pos.clone().setY(l.pos.y + l.bounce - 0.3), stairVisibility: stairLight.profiles.get(l),
+        beams: spotBeams(R.lamps.filter((b) => b.beam && b.pos.distanceTo(l.pos) < 1)),
         intensity: C.LIGHTING.pendant.intensity, distance: l.range, color: '#' + l.color.toString(16).padStart(6, '0') }); continue; }
       lamps.push({ poolLamp: l, room: R.name, level: R.level, pos: l.pos.clone(),
       stairVisibility: stairLight.profiles.get(l), intensity: l.intensity ?? null, distance: l.range ?? null, color: typeof l.color === 'number' ? '#' + l.color.toString(16).padStart(6, '0') : null });
@@ -2741,7 +2750,7 @@ function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, m
   }
   for (const l of lightsInfo.lamps) {
     const row = { id: null, kind: 'room', name: null, level: l.level, room: l.room, position: P(l.pos.x, l.pos.y, l.pos.z),
-      intensity: l.intensity, distance: l.distance, color: l.color, ...(l.stairVisibility ? { stairVisibility: [l.stairVisibility] } : {}) };
+      intensity: l.intensity, distance: l.distance, color: l.color, ...(l.stairVisibility ? { stairVisibility: [l.stairVisibility] } : {}), ...(l.beams ? { beams: l.beams } : {}) };
     lights.push(row);
     lightsInfo.exportedPoolLamps?.set(l.poolLamp, row);
   }

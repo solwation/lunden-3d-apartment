@@ -2,12 +2,16 @@
 
 L1007's lamps (`stairVisibility`: since #2732 everywhere, as the web's wash lights only what a lamp sees in the plan;
 before it applied only inside the stair's `stair.lightBounds`, so light went through the flat's other walls) and the
-visit flats' lamps (#2634, `washVisibility`: the flat's own wash box, 0 outside it as the web's wash)."""
+visit flats' lamps (#2634, `washVisibility`: the flat's own wash box, 0 outside it as the web's wash).
+A spotlight bar (#3533, #3095) also has `beams`: its one light is bright in each spot's cone and weak everywhere else."""
 import hashlib
 import math
 
 FOLDER = "/Game/Lunden/Generated/Lighting/StairLightFunctions"
 VISIT_FOLDER = "/Game/Lunden/Generated/Lighting/VisitLightFunctions"
+# A bar's light is exported at a pendant's strength. In a cone it is BEAM_PEAK times that, outside BEAM_REST of the cone's
+# light (what the spots' own housings and lenses spread). Both are *guesses*: a light function only dims.
+BEAM_PEAK, BEAM_REST = 5.0, 0.1
 
 
 def number(value):
@@ -15,6 +19,24 @@ def number(value):
     if not math.isfinite(value):
         raise ValueError("Non-finite stair lamp coefficient")
     return format(value, ".10f").rstrip("0").rstrip(".") or "0"
+
+
+def candela_scale(row):
+    return BEAM_PEAK if row.get("beams") else 1.0
+
+
+def beam_code(beams):
+    """A factor 0-1 for the receiver P: 1 inside a spot's cone, BEAM_REST outside them all."""
+    inner, outer, spots = float(beams["inner"]), float(beams["outer"]), beams["spots"]
+    if not (0 < outer < inner <= 1) or not spots:
+        raise ValueError("A spotlight bar needs spots and 0 < outer < inner <= 1")
+    code = ["float beams = 0.0;"]
+    for spot in spots:
+        if abs(math.hypot(*spot["axis"]) - 1) > 0.01:
+            raise ValueError("A spot's axis needs to have the length 1")
+        origin, axis = (", ".join(number(n) for n in spot[key]) for key in ("origin", "axis"))
+        code.append(f"beams += smoothstep({number(outer)}, {number(inner)}, dot(normalize(P - float3({origin})), float3({axis})));")
+    return "\n".join([*code, f"float spot = lerp({number(BEAM_REST)}, 1.0, saturate(beams));"])
 
 
 def mask_of(row, stair_bounds):
@@ -27,14 +49,16 @@ def mask_of(row, stair_bounds):
         if wash.get("outside") != 0 or not wash.get("bounds"):
             raise ValueError(f"{row['id']}: a wash visibility profile needs its box and outside 0")
         return wash["bounds"], wash["profiles"], 0.0
+    if row.get("beams"):
+        return [], [{"weight": 1}], 1.0
     return None
 
 
 def row_shader(row, stair_bounds):
-    return shader(*mask_of(row, stair_bounds))
+    return shader(*mask_of(row, stair_bounds), row.get("beams"))
 
 
-def shader(bounds, profiles, outside=1.0):
+def shader(bounds, profiles, outside=1.0, beams=None):
     """LightFunctionCommon.ush reconstructs the receiver's world position. Unreal XY = plan x/z, Z = web height."""
     if outside not in (0.0, 1.0):
         raise ValueError("A light function is 0 or 1 outside its bounds")
@@ -81,6 +105,11 @@ def shader(bounds, profiles, outside=1.0):
     bool direct = {str(profile["canPool"]).lower()} && seen[1] && ((C.z > {number(profile["viewerSplit"])}) == {str(bool(profile["level"])).lower()});
     visible += (direct || (onFloor && seen[0])) ? {weight} : 0.0;
 }}""")
+    if beams:
+        if bounds:
+            raise ValueError("A spotlight bar has no bounds")
+        code += [beam_code(beams), "return visible * spot;"]
+        return "\n".join(code)
     code.append(f"return lerp({edge}, visible, shaft);" if bounds else "return visible;")
     return "\n".join(code)
 

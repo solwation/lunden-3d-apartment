@@ -49,7 +49,20 @@ def expected(boxes, row, point, eye):
             return (p[2] > profile["split"]) == bool(profile["level"])
         if (profile["canPool"] and (eye[2] > profile["viewerSplit"]) == bool(profile["level"]) and seen(eye)) or (floor(point) and seen(point)):
             weights += w
-    return outside + (1-outside)*weights/total
+    return (outside + (1-outside)*weights/total) * spots(row, point)
+
+
+def spots(row, point):
+    """#3095: a spotlight bar's cones, 1 inside and BEAM_REST outside."""
+    if not row.get("beams"):
+        return 1
+    light = 0
+    for spot in row["beams"]["spots"]:
+        d = [a-b for a, b in zip(point, spot["origin"])]
+        t = (math.sumprod(d, spot["axis"])/math.hypot(*d) - row["beams"]["outer"]) / (row["beams"]["inner"]-row["beams"]["outer"])
+        t = min(1, max(0, t))
+        light += t*t*(3-2*t)
+    return stair_lamp.BEAM_REST + (1-stair_lamp.BEAM_REST)*min(1, light)
 
 
 def run(folder, row, bounds, cases, dxc, runner):

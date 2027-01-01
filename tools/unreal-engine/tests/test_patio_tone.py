@@ -18,6 +18,7 @@ from unittest.mock import patch
 PYTHON = Path(__file__).resolve().parents[1]/'python'
 sys.path.insert(0,str(PYTHON))
 import patio_tone as tone
+import stair_lamp
 
 
 class PatioTone(unittest.TestCase):
@@ -137,7 +138,7 @@ while(std::cin>>s0>>s1>>s2>>e0>>e1>>e2>>n>>sd>>cd>>st>>ex) {
                     if isinstance(target,ast.Name)and target.id in {'EXPOSURE_BIAS','CANDELA_PER_WEB'}:
                         constants[target.id]=ast.literal_eval(node.value)
         rows=next(n for n in tree.body if isinstance(n,ast.FunctionDef)and n.name=='lamp_rows')
-        env={**constants,'patio_tone':tone,'season_tags':lambda *args:[],'LAMP_RANGE':5.,'LAMP_COLOUR':'#ffd59a'}
+        env={**constants,'patio_tone':tone,'stair_lamp':stair_lamp,'season_tags':lambda *args:[],'LAMP_RANGE':5.,'LAMP_COLOUR':'#ffd59a'}
         exec(compile(ast.Module(body=[rows],type_ignores=[]),'actual-lamp-rows','exec'),env)
         base=2**constants['EXPOSURE_BIAS']
         source=[{'id':key,'kind':'lamp','level':0,'position':{'unreal':[0,0,0]},
