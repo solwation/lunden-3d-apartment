@@ -47,6 +47,7 @@ const result = { scenes: {}, errors: [] }, save = () => fs.writeFileSync(path.jo
         c.on = job.on ? ['', 'sit', 'lie', 'table'][job.on] : null;
         c.rugY = c.on ? null : 0;
         c.object.visible = true; c.door = door; c.closedSince = false; c.ignored = 0; c.t = 1;
+        c.ensureBody(); await c.figure.want('full', { first: true, whole: true }); // (#3552: its body, all at once)
         for (let i = 0; i < 20; i++) a.step(0.05);
         // the eye exactly in the doorway (the visitor's collision may have nudged it off the line the spot is seen along)
         a.camera.position.set(job.stand[0], a.camera.position.y, job.stand[2]);
