@@ -51,13 +51,13 @@ The remaining beer colour difference is visible with the opaque control. It is t
 
 | View | Web | Unreal game viewport |
 |---|---|---|
-| Bestå crystal | [Full frame](web-besta.png) | [Full frame](unreal-besta.png) |
-| Entrance pane | [Full frame](web-entry-glass.png) | [Full frame](unreal-entry-glass.png) |
-| Frosted shower glass | [Full frame](web-shower-glass.png) | [Full frame](unreal-shower-glass.png) |
-| Patio pint glasses | [Full frame](web-patio.png) | [Full frame](unreal-patio.png) |
+| Bestå crystal | [Full frame](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2459/web-besta.png) | [Full frame](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2459/unreal-besta.png) |
+| Entrance pane | [Full frame](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2459/web-entry-glass.png) | [Full frame](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2459/unreal-entry-glass.png) |
+| Frosted shower glass | [Full frame](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2459/web-shower-glass.png) | [Full frame](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2459/unreal-shower-glass.png) |
+| Patio pint glasses | [Full frame](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2459/web-patio.png) | [Full frame](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2459/unreal-patio.png) |
 
-[Shower with direct light disabled](unreal-shower-direct-off.png) and
-[the same shot with its glass hidden](unreal-shower-direct-off-no-glass.png).
+[Shower with direct light disabled](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2459/unreal-shower-direct-off.png) and
+[the same shot with its glass hidden](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2459/unreal-shower-direct-off-no-glass.png).
 [Volume control for Bestå](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0d2f7fc63910e93163d230e0b5f71f4246189979/docs/verification/2459/before/unreal-besta-volume.png),
 [volume control for the entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0d2f7fc63910e93163d230e0b5f71f4246189979/docs/verification/2459/before/unreal-entry-glass-volume.png) and
 [volume control for the shower](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0d2f7fc63910e93163d230e0b5f71f4246189979/docs/verification/2459/before/unreal-shower-glass-volume.png).

@@ -10,10 +10,10 @@ Båda apparna använder de två fastställda kamerorna i [#2448](https://github.
 
 | Vy | Webb | Windows med Nanite | Windows med Nanite av |
 | --- | --- | --- | --- |
-| Södra muren kl. 14 | [Helbild](web-retaining-wall-day.png) | [Helbild](windows-retaining-wall-day.png) | [Helbild](windows-fallback-retaining-wall-day.png) |
-| Södra muren kl. 23 | [Helbild](web-retaining-wall-dusk.png) | [Helbild](windows-retaining-wall-dusk.png) | [Helbild](windows-fallback-retaining-wall-dusk.png) |
-| Norra muren kl. 14 | [Helbild](web-box-wall-b-day.png) | [Helbild](windows-box-wall-b-day.png) | [Helbild](windows-fallback-box-wall-b-day.png) |
-| Norra muren kl. 23 | [Helbild](web-box-wall-b-dusk.png) | [Helbild](windows-box-wall-b-dusk.png) | [Helbild](windows-fallback-box-wall-b-dusk.png) |
+| Södra muren kl. 14 | [Helbild](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2456/web-retaining-wall-day.png) | [Helbild](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2456/windows-retaining-wall-day.png) | [Helbild](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2456/windows-fallback-retaining-wall-day.png) |
+| Södra muren kl. 23 | [Helbild](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2456/web-retaining-wall-dusk.png) | [Helbild](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2456/windows-retaining-wall-dusk.png) | [Helbild](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2456/windows-fallback-retaining-wall-dusk.png) |
+| Norra muren kl. 14 | [Helbild](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2456/web-box-wall-b-day.png) | [Helbild](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2456/windows-box-wall-b-day.png) | [Helbild](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2456/windows-fallback-box-wall-b-day.png) |
+| Norra muren kl. 23 | [Helbild](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2456/web-box-wall-b-dusk.png) | [Helbild](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2456/windows-box-wall-b-dusk.png) | [Helbild](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2456/windows-fallback-box-wall-b-dusk.png) |
 
 ### Kontroller
 

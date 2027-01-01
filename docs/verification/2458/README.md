@@ -50,4 +50,4 @@ One NullRHI CLI setup was rejected before native launch because `--shader-reserv
 
 | Current web original | Current Unreal original |
 | --- | --- |
-| ![Web Hus C west plinth, 640×360](web-box-wall-west.png) | ![Unreal Hus C west plinth, 640×360](unreal-box-wall-west.png) |
+| ![Web Hus C west plinth, 640×360](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2458/web-box-wall-west.png) | ![Unreal Hus C west plinth, 640×360](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2458/unreal-box-wall-west.png) |

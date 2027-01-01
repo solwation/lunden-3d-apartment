@@ -32,8 +32,8 @@ Headless Chromium 145.0.7632.6 rendered the published app with software WebGL
 and logged no page exceptions in either profile. The probes disabled cloud
 sync and used the lazy test profile at quality 0, with fresh browser storage.
 
-- Desktop at 1100 × 700, no touch input. The welcome screen offered “Mus & tangentbord”. [Screenshot](pages-desktop.png)
-- iPhone 13 emulation in Chromium at 844 × 390, one touch point. The iOS home-screen prompt opened and its close button returned to the welcome screen with “Börja”. [Prompt](pages-mobile-install.png) · [Welcome screen](pages-mobile.png)
+- Desktop at 1100 × 700, no touch input. The welcome screen offered “Mus & tangentbord”. [Screenshot](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2364/pages-desktop.png)
+- iPhone 13 emulation in Chromium at 844 × 390, one touch point. The iOS home-screen prompt opened and its close button returned to the welcome screen with “Börja”. [Prompt](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2364/pages-mobile-install.png) · [Welcome screen](https://github.com/solwation/lunden-3d-apartment/blob/d669125cabf4539c4b817454dbc6063c9192a467/docs/verification/2364/pages-mobile.png)
 
 Browser coverage here comprises startup and the first-run controls. A physical
 mobile device and Safari were outside this probe.
