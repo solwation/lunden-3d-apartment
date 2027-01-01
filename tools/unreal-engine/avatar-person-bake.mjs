@@ -112,8 +112,9 @@ export const boneMoves = (avatar) => {
  * `look` as meshes on the skeleton: { parts: { name: { pos, nor, joints, weights, geometry, material } }, moves: { morph: { name: { pos, nor } } } }.
  * `names`: the parts; `live`: also the morph targets of face, gaze and grips.
  */
-export function bake(look, { names, live = false, options } = {}) {
+export function bake(look, { names, live = false, options, add } = {}) {
   const { avatar, person, root, recipe } = dress(look, options), head = avatar.bones.head.scale.y;
+  add?.(root); // more meshes on the person's own skeleton (avatar-person-pieces.mjs)
   stand(avatar);
   const meshes = Object.fromEntries(names.map((name) => [name, root.getObjectByName(name)]).filter(([, m]) => m));
   const tied = Object.fromEntries(Object.entries(meshes).map(([name, mesh]) => [name, ties(mesh)]));

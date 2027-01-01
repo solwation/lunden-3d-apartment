@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE / "python"))
 import avatar_person  # noqa: E402
 
-data, cases = avatar_person.load(), 0
+data, pieces, cases = avatar_person.load(), avatar_person.load(avatar_person.PIECES), 0
 for name, figure in data["figures"].items():
     for case in figure["cases"]:
         got, want = avatar_person.weights(figure, case["fields"], data["sliderMid"]), case["weights"]
@@ -21,6 +21,23 @@ for name, figure in data["figures"].items():
         assert avatar_person.figure_of(case["fields"]["gender"], name == "child") == name
         cases += 1
     assert avatar_person.weights(figure, figure["base"], data["sliderMid"]) == {}
+
+
+def same(a, b):
+    """Equal, with a little room for the last figures of a number."""
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(map(same, a, b))
+    return a == b if isinstance(a, str) else abs(a - b) < 1e-9
+
+
+for case in pieces["cases"]:  # whole looks: figure, pieces, morphs and colours, where the generator has checked them against the web's own recipe
+    got = avatar_person.wear(data, pieces, case["fields"])
+    assert same(got, case["wear"]), (case["code"], got, case["wear"])
+    cases += 1
+for row in pieces["pieces"]:
+    assert row["slots"][0] in ("M_LundenHair", "M_LundenLook") and set(row["slots"][1:]) <= {"M_LundenPersonSkin", "M_LundenLookLens"}, row
 
 
 class Node:
@@ -42,21 +59,22 @@ u.Paths.convert_relative_path_to_full.return_value = str(HERE.parents[1] / "unre
 sys.modules["unreal"] = u
 import build_avatar_person as build  # noqa: E402
 
-build.material(build.SKIN, avatar_person.skin_hlsl(), {"Skin": (1, 1, 1), "Brow": (0, 0, 0)}, 0.58, MagicMock(), MagicMock())
-build.material(build.EYES, avatar_person.eyes_hlsl(), {"Iris": (1, 1, 1)}, 0.24, MagicMock())
+build.material(build.SKIN, avatar_person.skin_hlsl(), {"Skin": (1, 1, 1), "Brow": (0, 0, 0), **build.SKIN_VECTORS}, 0.58, build.skin_pictures(data, pieces, "man", MagicMock()), ("Old",), avatar_person.relief_hlsl())
+build.material(build.EYES, avatar_person.eyes_hlsl(), {"Iris": (1, 1, 1)}, 0.24, {"Picture": (MagicMock(), None)})
 build.material(build.PLAIN, avatar_person.plain_hlsl(), {}, 0.85, two_sided=True)
+assert len(set(build.packages(data, pieces))) == len(build.packages(data, pieces))
 custom = [n for n in nodes if n.kind == "Custom"]
-assert len(custom) == 3 and len(outputs) == 7, (len(custom), len(outputs))
-types = {"UV1": "float2", "UV2": "float2", "Picture": "float4", "Skin": "float4", "Brow": "float4", "Iris": "float4"}
+assert len(custom) == 4 and len(outputs) == 7, (len(custom), len(outputs))
+types = {"UV1": "float2", "UV2": "float2", "Old": "float", "Relief": "float3", "OldRelief": "float3"}
 spec = importlib.util.spec_from_file_location("check_without_editor", HERE / "check-without-editor.py")
 checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)
 for node in custom:
     names = [i.props["input_name"] for i in node.props["inputs"]]
-    assert sorted(names) == sorted(node.links), names
+    assert names and sorted(names) == sorted(node.links), names
     assert all(n in node.props["code"] for n in names), names
     if tool := shutil.which("glslangValidator"):
-        head = "".join(f"static {types[n]} {n};\n" for n in names)
+        head = "".join(f"static {types.get(n, 'float4')} {n};\n" for n in names)
         ok, message = checker.compiles(tool, f"{head}float3 node() {{\n{node.props['code']}\n}}\nfloat4 main() : SV_Target {{ return float4(node(), 1); }}\n")
         assert ok, message
 print(f"AVATAR_PERSON_OK {cases} cases, {len(custom)} materials" + ("" if shutil.which("glslangValidator") else " (no glslangValidator: the code was not compiled)"))

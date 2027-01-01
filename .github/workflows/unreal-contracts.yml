@@ -35,3 +35,15 @@ jobs:
           node-version: 22
       - run: npm install --prefix . --no-save --no-package-lock --no-audit --no-fund --ignore-scripts three@0.170.0
       - run: node tools/unreal-engine/check-contracts.mjs
+  person: # #3530: what the players' person wears, a few minutes of its own
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --prefix . --no-save --no-package-lock --no-audit --no-fund --ignore-scripts three@0.170.0
+      - run: node tools/unreal-engine/avatar-person-pieces.mjs --check

@@ -35,6 +35,7 @@ const USERS = {
   'tools/foundry-people-entry.js': 'what the people bundle contains',
   'tools/unreal-engine/avatar-hair.mjs': 'export to Unreal',
   'tools/unreal-engine/avatar-person-bake.mjs': 'export to Unreal',
+  'tools/unreal-engine/avatar-person-pieces.mjs': 'export to Unreal',
   'tools/unreal-engine/avatar-person.html': 'the export to Unreal beside the web\'s person',
   'tools/unreal-engine/avatar-person.mjs': 'export to Unreal',
   'tools/unreal-engine/avatar-whiskers.mjs': 'export to Unreal',

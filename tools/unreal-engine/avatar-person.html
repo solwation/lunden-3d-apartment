@@ -2,47 +2,59 @@
 <html><head><meta charset="utf-8"><title>Foundry's person: the web's and Unreal's (#3530)</title><link rel="icon" href="data:,">
 <script type="importmap">{ "imports": { "three": "../../node_modules/three/build/three.module.js", "three/addons/": "../../node_modules/three/examples/jsm/" } }</script></head>
 <body><script type="module">
-// #3530: the web's own person (upper row of each pair) and the GLBs of avatar-person.mjs (lower) on the looks' 15 bones with the JSON's morph weights.
+// #3530: the web's own person (upper row of each pair) and the GLBs of avatar-person.mjs and avatar-person-pieces.mjs (lower) on the looks' 15 bones,
+// with the pieces, morph weights and colours of the look's fields (avatar-person-rules.mjs wear).
 // window.__sheet(DIR) draws them in the same pose and light; DIR is where the GLBs are served. capture-avatar-person.cjs saves the picture.
-// The material below follows python/avatar_person.py. Hair and brow hairs are not in the GLBs yet.
+// The materials below follow python/avatar_person.py and avatar_hair.py. Grey is one colour here, where M_LundenHair greys a beard hair by hair.
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { dress, stand } from './avatar-person-bake.mjs';
-import { weightsOf, plain } from './avatar-person-rules.mjs';
+import { fieldsOf, plain, wear } from './avatar-person-rules.mjs';
 import { NAMES, poseOlof, seatedPose } from '../../src/olof.js';
 import { SKIN_TONES, HAIR, EYES } from '../../src/config.js';
-import { skirtHanger } from '../../src/foundry-people.js';
+import { strandTexture } from '../../src/realism-foundry-3d/hair.js';
 
-const data = await (await fetch('./avatar-person.json')).json();
-const LOOKS = [['man', {}], ['woman', { skin: 3, hair: 0, eyes: 5, top: 0xb5372f }], ['child', { skin: 2, eyes: 3, top: 0xe0a82e }], ['man', { height: 192, bodyBuild: 7, years: 60, jaw: 7, noseSize: 7, skin: 9, hair: 7, top: 0x2f6db5 }],
-  ['woman', { height: 152, bodyBuild: 6, years: 78, noseForm: 2, skin: 5, hair: 5, top: 0x3c7a4e }], ['child', { height: 102, years: 4, headWidth: 6, hair: 4, top: 0xa5382f }]];
+const data = await (await fetch('./avatar-person.json')).json(), items = await (await fetch('./avatar-person-pieces.json')).json();
+const LOOKS = [{ haircut: 4, freckles: 2, sleeves: 1 }, { gender: 1, height: 166, style: 1, hair: 4, legs: 1, skin: 3, eyes: 5, top: 0xb5372f, glasses: 1 }, { height: 125, years: 9, style: 4, skin: 2, eyes: 3, top: 0xe0a82e, legs: 1 },
+  { height: 192, bodyBuild: 7, years: 62, jaw: 7, noseSize: 7, facial: 3, grey: 5, skin: 9, hair: 7, top: 0x2f6db5, cut: 2, hairLength: 8 }, { gender: 1, height: 152, bodyBuild: 6, years: 78, noseForm: 2, style: 2, skin: 5, hair: 5, top: 0x3c7a4e, sleeves: 1, glasses: 2, shoeModel: 2, browThick: 8 },
+  { height: 102, years: 4, style: 1, haircut: 6, hair: 4, top: 0xa5382f, hat: 1 }, { height: 181, facial: 1, beardCut: 3, hat: 4, style: 1, haircut: 2, hair: 6, cut: 1, legs: 1, glasses: 3, skin: 1, top: 0x40618a }, { gender: 1, height: 171, bodyBuild: 2, style: 1, haircut: 8, cut: 2, hat: 3, hair: 2, skin: 7, top: 0xd8d3c4, marks: 1, freckles: 3 },
+  { height: 174, years: 45, style: 0, haircut: 7, facial: 2, glasses: 4, hair: 1, skin: 0, top: 0x6b4a86, shoeModel: 2 }, { gender: 1, height: 180, years: 35, style: 1, haircut: 4, hair: 0, skin: 4, top: 0xe9e4da, cut: 1, headWidth: 8 }];
 const picture = async (url) => { const b = await createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d'); g.drawImage(b, 0, 0); return g.getImageData(0, 0, b.width, b.height); };
 const texture = (image, color) => Object.assign(new T.DataTexture(new Uint8Array(image.data), image.width, image.height), { magFilter: T.LinearFilter, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true, colorSpace: color ? T.SRGBColorSpace : T.NoColorSpace, needsUpdate: true });
 const lin = (v) => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, srgb = (v) => 255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055);
 
-async function unreal(dir, id, look, fields) {
-  const f = data.figures[id], group = new T.Group(), P = data.palette, skin = P.skin[SKIN_TONES.findIndex((t) => t.c === look.skin)], iris = P.iris[EYES.indexOf(look.eyes)], brow = P.brow[HAIR.indexOf(look.hair)];
-  const image = await picture(`${dir}/${f.skin}.png`), fade = 1 - .45 * (skin[0] * .21 + skin[1] * .72 + skin[2] * .07), weights = weightsOf(f, fields), meshes = [];
-  for (let i = 0; i < image.data.length; i += 4) { const cover = 1 - image.data[i + 3] / 255; for (let c = 0; c < 3; c++) image.data[i + c] = srgb(Math.min(1, lin(image.data[i + c]) * (1 + cover * (Math.min(1.25, brow[c] / skin[c]) - 1)))); image.data[i + 3] = 255; }
-  const dye = { 1: look.top, 2: look.pants, 5: look.shoes };
-  for (const kind of ['body', 'clothes']) {
-    const { scene } = await new GLTFLoader().loadAsync(`${dir}/${f.meshes[kind].name}.glb`);
+const fourth = (image) => { for (let i = 3; i < image.data.length; i += 4) image.data[i] = 1.275 * (255 - image.data[i]); return image; };
+async function unreal(dir, look, fields) {
+  const worn = wear(data, items, fields), { skin: S, eyes, hair: H } = worn, f = data.figures[worn.figure], group = new T.Group(), meshes = [], old = S.Old > 0, { Skin: skin } = S, fade = 1 - .45 * (skin[0] * .21 + skin[1] * .72 + skin[2] * .07);
+  if (worn.lacks) throw new Error('lacks ' + worn.lacks);
+  const grown = `T_LundenPersonSkin_${worn.figure}_old` in items.textures, relief = await picture(`${dir}/${f.relief}.png`), relief2 = grown && old ? await picture(`${dir}/T_LundenPersonRelief_old.png`) : relief;
+  const image = await picture(`${dir}/${f.skin}.png`), aged = grown && old ? await picture(`${dir}/T_LundenPersonSkin_${worn.figure}_old.png`) : image, beard = fourth(await picture(`${dir}/T_LundenPersonBeard.png`)), marks = fourth(await picture(`${dir}/T_LundenPersonMarks.png`)), hue = (c) => c.map((v, k) => Math.min(1.25, v / skin[k])), brow = hue(S.Brow), chin = hue(S.Beard);
+  for (let i = 0; i < image.data.length; i += 4) {
+    const cover = 1 - (image.data[i + 3] + (aged.data[i + 3] - image.data[i + 3]) * S.Old) / 255, by = Math.min(1, Math.max(...[0, 1, 2, 3].map((k) => beard.data[i + k] / 255 * S.BeardPaint[k]))), specks = [0, 1, 2].reduce((s, k) => s + marks.data[i + k] / 255 * S.Marks[k], 0), mole = marks.data[i + 3] / 255 * S.Marks[3];
+    for (let c = 0; c < 3; c++) image.data[i + c] = srgb(Math.min(1, (lin(image.data[i + c]) * (1 - S.Old) + lin(aged.data[i + c]) * S.Old) * (1 + cover * (brow[c] - 1)) * (1 + by * (chin[c] - 1)) * Math.exp(-.5 * (specks * [.775, 1.615, 1.892][c] + mole * [.875, 1.395, 1.54][c]))));
+    image.data[i + 3] = 255; for (let c = 0; c < 3; c++) relief.data[i + c] += (relief2.data[i + c] - relief.data[i + c]) * S.Old;
+  }
+  const dye = { 1: look.top, 2: look.pants, 5: look.shoes }, silver = new T.Color(0xc4beb4).toArray(), mixed = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t), base = mixed(H.Hair, silver, H.Grey), top = new T.Color(look.top).toArray();
+  for (const name of [f.meshes.body.name, ...worn.pieces]) {
+    const { scene } = await new GLTFLoader().loadAsync(`${dir}/${name}.glb`);
     const found = []; scene.traverse((o) => { if (o.isSkinnedMesh) found.push(o); });
     for (const mesh of found) {
-      const g = mesh.geometry, { uv1, uv2, uv, position } = g.attributes, colour = new Float32Array(3 * position.count), slot = mesh.material.name;
+      const g = mesh.geometry, { uv1, uv2, uv, position } = g.attributes, colour = new Float32Array(3 * position.count), slot = mesh.material.name; let strands = false;
       for (let i = 0; i < position.count; i++) {
         const [a, b, c, d] = [uv1.getX(i), uv1.getY(i), uv2.getX(i), uv2.getY(i)];
         let v;
         if (slot === 'M_LundenPersonSkin') v = [skin[0] * a * (1 + .05 * b), skin[1] * a * (1 - 1.3 * b * fade), skin[2] * a * (1 - .64 * b * fade)];
-        else if (kind === 'body') v = [a, b, c].map((x, k) => x + d * iris[k]);
+        else if (slot.startsWith('M_LundenPerson')) v = [a, b, c].map((x, k) => x + d * eyes.Iris[k]);
+        else if (slot === 'M_LundenHair') { if (c < 1.5) strands = true; v = c > 1.5 ? mixed(c > 2.5 ? H.Brow : H.Beard, silver, .25 * fields.grey / 10 + .65 * (fields.grey / 10 > ((i / (c > 2.5 ? 5 : 3) | 0) * .618) % 1)).map((x) => x * a) : c > .5 ? top : mixed(base.map((x) => x * a * 1.35), skin, b); }
         else { const r = Math.round(uv.getX(i)); v = r === 4 ? [a, b, c] : new T.Color(dye[r]).multiplyScalar(a).toArray(); }
         colour.set(v, 3 * i);
       }
       g.setAttribute('color', new T.BufferAttribute(colour, 3));
-      mesh.material = new T.MeshStandardMaterial({ vertexColors: true, side: kind === 'clothes' || slot.endsWith('Plain') ? T.DoubleSide : T.FrontSide, roughness: slot.endsWith('Skin') ? .58 : slot.endsWith('Eyes') ? .24 : .85,
-        ...slot.endsWith('Skin') ? { map: texture(image, true), normalMap: texture(await picture(`${dir}/${f.relief}.png`)) } : slot.endsWith('Eyes') ? { map: texture(await picture(`${dir}/${f.iris}.png`), true) } : {} });
+      const [end] = slot.match(/[A-Z][a-z]+$/);
+      mesh.material = new T.MeshStandardMaterial({ vertexColors: true, side: end === 'Skin' || end === 'Eyes' ? T.FrontSide : T.DoubleSide, roughness: { Skin: .58, Eyes: .24, Hair: .56, Lens: .08 }[end] ?? .85, ...end === 'Lens' ? { transparent: true, opacity: .15 } : {},
+        ...end === 'Skin' ? { map: texture(image, true), normalMap: texture(relief) } : end === 'Eyes' ? { map: texture(await picture(`${dir}/${f.iris}.png`), true) } : strands ? { map: strandTexture(), alphaTest: .4 } : {} });
       mesh.frustumCulled = false;
-      for (const [name, w] of Object.entries(weights)) if (name in (mesh.morphTargetDictionary ?? {})) mesh.morphTargetInfluences[mesh.morphTargetDictionary[name]] = w;
+      for (const [m, w] of Object.entries(worn.morphs)) if (m in (mesh.morphTargetDictionary ?? {})) mesh.morphTargetInfluences[mesh.morphTargetDictionary[m]] = w;
       meshes.push(mesh);
     }
     group.add(scene);
@@ -52,21 +64,21 @@ async function unreal(dir, id, look, fields) {
 }
 
 window.__sheet = async (dir) => {
-  const w = 230, renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), scene = new T.Scene(), rows = [['stand', 440], ['sit', 300], ['face', 250], ['smile', 250], ['blink', 250]];
+  const w = 210, renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), scene = new T.Scene(), rows = [['stand', 440], ['sit', 300], ['face', 250], ['smile', 250], ['back', 250]];
   scene.background = new T.Color(0xbfc6cc); scene.add(new T.HemisphereLight(0xffffff, 0x8a7f72, 1.6)); const sun = new T.DirectionalLight(0xfff2e0, 2.2); sun.position.set(2, 4, 3); scene.add(sun);
   const sheet = document.createElement('canvas'); sheet.width = w * LOOKS.length; sheet.height = 2 * rows.reduce((s, [, h]) => s + h, 0); const g = sheet.getContext('2d'), sizes = [];
-  for (const [x, [id, set]] of LOOKS.entries()) {
-    const fields = { ...data.figures[id].base, ...set }, look = plain({ ...fields, skin: SKIN_TONES[set.skin ?? 1].c, hair: HAIR[set.hair ?? 1], eyes: EYES[set.eyes ?? 0] }), web = dress(look), mine = await unreal(dir, id, look, fields), { avatar, root } = web;
+  for (const [x, set] of LOOKS.entries()) {
+    const look = plain({ gender: 0, height: 178, bodyBuild: 4, years: 25, ...set.years < 18 ? {} : { adult: true }, ...set, skin: SKIN_TONES[set.skin ?? 1].c, hair: HAIR[set.hair ?? 1], eyes: EYES[set.eyes ?? 0] }), web = dress(look), mine = await unreal(dir, look, fieldsOf(look)), { avatar, root } = web;
     avatar.mesh.geometry.setDrawRange(0, 0); avatar.object.rotation.set(0, 0, 0); scene.add(avatar.object, mine.group); let y = 0;
     for (const [pose, h] of rows) {
       const close = h === 250, k = avatar.object.scale.y, sit = pose === 'sit';
       if (sit) poseOlof(avatar, seatedPose(.45 / k)); else stand(avatar);
-      web.person.sync(); const live = pose === 'smile' ? { smile: 1, speech: .5 } : pose === 'blink' ? { blink: 1 } : pose === 'face' ? { gaze_left: .8 } : {};
+      web.person.sync(); const live = pose === 'smile' ? { smile: 1, speech: .5 } : pose === 'back' ? { blink: 1 } : pose === 'face' ? { gaze_left: .8 } : {};
       web.person.face.set({ smile: 0, speech: 0, blink: 0, pucker: 0, ...Object.fromEntries(Object.entries(live).filter(([n]) => !n.startsWith('gaze'))) }); web.person.face.look(pose === 'face' ? .24 : 0, 0);
       mine.set(live); mine.pose(avatar); avatar.object.updateMatrixWorld(true);
-      const high = close ? .36 : sit ? 1.55 : 2.05, wide = high * w / h, cam = new T.OrthographicCamera(-wide / 2, wide / 2, high / 2, -high / 2, .01, 20), at = avatar.bones.head.getWorldPosition(new T.Vector3());
-      if (close) at.y += .09 * k * avatar.bones.head.scale.y; else at.set(0, sit ? .68 : .95, sit ? .3 * k : 0);
-      cam.position.copy(at).add(sit ? new T.Vector3(3, .4, 1.5) : new T.Vector3(close ? .8 : 1.1, .15, 3)); cam.lookAt(at); renderer.setSize(w, h);
+      const high = close ? .44 : sit ? 1.55 : 2.05, wide = high * w / h, cam = new T.OrthographicCamera(-wide / 2, wide / 2, high / 2, -high / 2, .01, 20), at = avatar.bones.head.getWorldPosition(new T.Vector3());
+      if (close) at.y += .07 * k * avatar.bones.head.scale.y; else at.set(0, sit ? .68 : .95, sit ? .3 * k : 0);
+      cam.position.copy(at).add(sit ? new T.Vector3(3, .4, 1.5) : pose === 'back' ? new T.Vector3(1.6, .3, -2.6) : new T.Vector3(close ? .8 : 1.1, .15, 3)); cam.lookAt(at); renderer.setSize(w, h);
       for (const on of [0, 1]) { avatar.object.visible = !on; mine.group.visible = !!on; renderer.render(scene, cam); g.drawImage(renderer.domElement, x * w, y); y += h; }
     }
     avatar.object.removeFromParent(); mine.group.removeFromParent();

@@ -2,8 +2,8 @@
 
 Runs as capture_avatar_looks.py does (PIE with a GPU and no window): copy this file to unreal/Lunden/Content/Python/test_avatar_person_capture.py
 (untracked; delete afterwards) and run the automation test Editor.Python.Lunden.test_avatar_person_capture with -RenderOffScreen. Build
-build_avatar_looks.py and build_avatar_person.py first. Per case of avatar-person.json it writes
-Saved/AvatarPersonCapture/<figure>-<n>[-walk|-sit|-face].png. The person follows the earlier figure's bones (leader pose), so its feet, hands
+build_avatar_looks.py and build_avatar_person.py first. For three whole looks per figure (the cases of avatar-person-pieces.json, with their hair,
+beard, clothes and accessories) it writes Saved/AvatarPersonCapture/<figure>-<n>[-walk|-sit|-face|-back].png. The person follows the earlier figure's bones (leader pose), so its feet, hands
 and head show whether the skeleton, scale and weights are right. Logs LUNDEN_AVATAR_PERSON_CAPTURE_OK."""
 from pathlib import Path
 import sys
@@ -20,9 +20,11 @@ import save_isolation  # noqa: E402
 
 AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"
 FOLDER, OUT = "/Game/Lunden/Avatar/Person/", PROJECT / "Saved/AvatarPersonCapture"
-DATA = avatar_person.load()
-ROWS = [(f"{name}-{n}{way}", name, case, way) for name, figure in DATA["figures"].items() for n, case in enumerate(figure["cases"])
-        for way in (("", "-walk", "-sit", "-face") if n == 0 else ("", "-face"))]
+DATA, PIECES = avatar_person.load(), avatar_person.load(avatar_person.PIECES)
+CASES = {name: [c for c in PIECES["cases"] if c["wear"]["figure"] == name and "lacks" not in c["wear"]][:3] for name in DATA["figures"]}
+ROWS = [(f"{name}-{n}{way}", name, case, way) for name, cases in CASES.items() for n, case in enumerate(cases)
+        for way in (("", "-walk", "-sit", "-face", "-back") if n == 0 else ("", "-face"))]
+SLOTS = {p["mesh"]: p["slots"] for p in PIECES["pieces"]}
 SPACING, BESIDE = 1000.0, 90.0  # cm between the rows, and from the earlier figure to the person
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -42,13 +44,13 @@ for i, (row, name, case, way) in enumerate(ROWS):
     x = SPACING * (i + 1)
     avatar = actors.spawn_actor_from_class(cls, u.Vector(x - BESIDE / 2, 0, 0), u.Rotator(roll=0, pitch=0, yaw=-90))  # faces -Y
     avatar.tags = [f"shot:{row}"]
-    for kind, mesh in DATA["figures"][name]["meshes"].items():
+    for n, mesh in enumerate([DATA["figures"][name]["meshes"]["body"]["name"]] + case["wear"]["pieces"]):
         part = actors.spawn_actor_from_class(u.SkeletalMeshActor, u.Vector(x + BESIDE / 2, 0, 0))
-        part.skeletal_mesh_component.set_skeletal_mesh_asset(u.EditorAssetLibrary.load_asset(FOLDER + mesh["name"]))
-        part.tags = [f"{kind}:{row}"]
+        part.skeletal_mesh_component.set_skeletal_mesh_asset(u.EditorAssetLibrary.load_asset(FOLDER + mesh))
+        part.tags = [f"part:{row}:{n}"]
     tall = case["fields"]["height"]
-    close = way == "-face"
-    cam = actors.spawn_actor_from_class(u.SceneCapture2D, u.Vector(x, -170 if close else -420, tall * 0.93 if close else 95), u.Rotator(roll=0, pitch=0, yaw=90))
+    close, behind = way in ("-face", "-back"), way == "-back"
+    cam = actors.spawn_actor_from_class(u.SceneCapture2D, u.Vector(x, (170 if behind else -170) if close else -420, tall * 0.93 if close else 95), u.Rotator(roll=0, pitch=0, yaw=-90 if behind else 90))
     cam.tags = [f"cam:{row}"]
 saved_slot = save_isolation.isolate()
 
@@ -68,7 +70,9 @@ def capture():
             game = editor.get_game_world()
             yield
         avatars, cams = tagged(game, cls, "shot:"), tagged(game, u.SceneCapture2D, "cam:")
-        parts = {kind: tagged(game, u.SkeletalMeshActor, kind + ":") for kind in ("body", "clothes")}
+        parts = {}
+        for name, actor in tagged(game, u.SkeletalMeshActor, "part:").items():
+            parts.setdefault(name.split(":")[0], []).append(actor)
         figures = {}
         for row, name, case, way in ROWS:
             look = [c for c in avatars[row].get_components_by_class(u.ActorComponent) if c.get_name() == "Look"][0]
@@ -76,20 +80,31 @@ def capture():
                 raise RuntimeError("ApplyLook refused " + case["code"])
             avatars[row].call_method("SetMotion", (160.0 if way == "-walk" else 0.0, 0.0, False, 1 if way == "-sit" else 0))
             figures[row] = look.get_editor_property("Figure")
-            for kind in parts:
-                comp = parts[kind][row].skeletal_mesh_component
+            worn = case["wear"]
+            for part in parts[row]:
+                comp = part.skeletal_mesh_component
                 comp.set_leader_pose_component(figures[row], True)
-                for morph, weight in case["weights"].items():
+                for morph, weight in worn["morphs"].items():
                     comp.set_morph_target(morph, weight)
                 comp.set_bounds_scale(16.0)
-            parts["clothes"][row].skeletal_mesh_component.set_material(0, look.get_editor_property("Mat"))
+                slots = SLOTS.get(comp.get_skeletal_mesh_asset().get_name(), DATA["slots"])
+                for index, slot in enumerate(slots):
+                    if slot in ("M_LundenLook", "M_LundenHair"):
+                        comp.set_material(index, look.get_editor_property("Mat" if slot == "M_LundenLook" else "HairMat"))
+                    elif slot in ("M_LundenPersonSkin", "M_LundenPersonEyes"):
+                        mat = comp.create_dynamic_material_instance(index)
+                        for name2, value in worn["skin" if slot.endswith("Skin") else "eyes"].items():
+                            if isinstance(value, list):
+                                mat.set_vector_parameter_value(name2, u.LinearColor(*(value + [1.0])[:4]))
+                            else:
+                                mat.set_scalar_parameter_value(name2, value)
         for _ in range(45):
             yield
         for row, *_ in ROWS:
             at = figures[row].get_world_location()
-            for kind in parts:
-                parts[kind][row].set_actor_scale3d(figures[row].get_world_scale())
-                parts[kind][row].set_actor_location_and_rotation(u.Vector(at.x + BESIDE, at.y, at.z), figures[row].get_world_rotation(), False, True)
+            for part in parts[row]:
+                part.set_actor_scale3d(figures[row].get_world_scale())
+                part.set_actor_location_and_rotation(u.Vector(at.x + BESIDE, at.y, at.z), figures[row].get_world_rotation(), False, True)
         OUT.mkdir(parents=True, exist_ok=True)
         for row, *_ in ROWS:
             comp = cams[row].capture_component2d

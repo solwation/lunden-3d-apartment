@@ -54,7 +54,7 @@ function steps({ base, axes }) {
 }
 
 /** The mesh without the points no triangle uses (the foot inside the shoe), for its file. */
-function used(mesh) {
+export function used(mesh) {
   const at = new Int32Array(mesh.n).fill(-1), from = [];
   for (const i of mesh.index) if (at[i] < 0) at[i] = 0;
   for (let i = 0; i < mesh.n; i++) if (at[i] === 0) { at[i] = from.length; from.push(i); }
@@ -64,8 +64,8 @@ function used(mesh) {
     ...Object.fromEntries([['col', 4], ['uv', 2], ['uv1', 2], ['uv2', 2], ['uv3', 2], ['jo', 4], ['we', 4]].map(([k, size]) => [k, take(mesh[k], size)])) };
 }
 
-const r6 = (v) => Math.round(v * 1e6) / 1e6, sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
-const linear = (hex) => new T.Color(hex), rgb = (c) => [c.r, c.g, c.b];
+export const r6 = (v) => Math.round(v * 1e6) / 1e6, sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+export const linear = (hex) => new T.Color(hex), rgb = (c) => [c.r, c.g, c.b];
 
 /** Foundry's eyes end with a wet rim whose points follow the shape of the lids, so only the eyeballs keep their vertices. */
 function keep(name, mesh) {
@@ -78,8 +78,8 @@ function keep(name, mesh) {
 const taken = (array, ids, size) => ids ? Float64Array.from({ length: ids.length * size }, (_, k) => array[ids[(k / size) | 0] * size + k % size]) : array;
 
 /** One build of a figure as plain arrays per part, the same vertices whatever the look. */
-export function build(look, names, live = false) {
-  const made = bake(look, { names, live, options: BARE }), out = { scale: made.scale, head: made.head, rise: made.rise, parts: {}, moves: {} };
+export function build(look, wanted, live = false, { options, add } = {}) {
+  const made = bake(look, { names: wanted, live, options: { ...BARE, ...options }, add }), names = wanted.filter((name) => made.parts[name]), out = { scale: made.scale, head: made.head, rise: made.rise, parts: {}, moves: {} };
   const ids = {};
   for (const name of names) {
     const p = made.parts[name], fake = { geometry: p.geometry, skeleton: made.skeleton };
@@ -97,7 +97,7 @@ export function build(look, names, live = false) {
 }
 
 // --- pictures -----------------------------------------------------------------------------------------------------------
-function png(data, width, height) {
+export function png(data, width, height) {
   const rows = Buffer.alloc(height * (4 * width + 1));
   for (let y = 0; y < height; y++) Buffer.from(data.buffer, data.byteOffset + 4 * width * y, 4 * width).copy(rows, y * (4 * width + 1) + 1);
   const chunk = (type, body) => { const head = Buffer.alloc(4), tail = Buffer.alloc(4), named = Buffer.concat([Buffer.from(type), body]); head.writeUInt32BE(body.length); tail.writeUInt32BE(zlib.crc32(named) >>> 0); return Buffer.concat([head, named, tail]); };
@@ -141,17 +141,17 @@ function irisShare(a, b, [ia, ib]) {
   return out;
 }
 /** Which of the look's colours a garment's vertex takes, and how much of it. `dyed`: the same build in other colours, one at a time. */
-function region(colour, dyed, i) {
+export function region(colour, dyed, i, least = .5) {
   const at = (p) => [0, 1, 2].map((c) => p[3 * i + c]), now = at(colour);
   for (const [name, { to, from, colour: other }] of Object.entries(dyed)) {
     const moved = at(other).map((v, c) => (v - now[c]) / (to[c] - from[c])), share = moved.reduce((s, v) => s + v, 0) / 3;
-    if (share > .5) return [REGION[name], share, 0, 0];
+    if (share > least) return [REGION[name], share, 0, 0];
   }
   return [REGION.fixed, ...now];
 }
 
 // --- the figures --------------------------------------------------------------------------------------------------------
-function meshOf(name, parts, base, morphs, fill, slotOf) {
+export function meshOf(name, parts, base, morphs, fill, slotOf) {
   const order = [...parts].sort((a, b) => slotOf(a) - slotOf(b)), n = parts.reduce((t, p) => t + base.parts[p].pos.length / 3, 0);
   const pos = new Float32Array(3 * n), nor = new Float32Array(3 * n), col = new Float32Array(4 * n), uv = new Float32Array(2 * n), uv1 = new Float32Array(2 * n), uv2 = new Float32Array(2 * n), uv3 = new Float32Array(2 * n), jo = new Uint16Array(4 * n), we = new Float32Array(4 * n);
   const index = [], cuts = [], spans = {}, shaped = Object.keys(morphs).map((m) => ({ name: m, pos: new Float32Array(3 * n), nor: new Float32Array(3 * n) }));
@@ -169,6 +169,14 @@ function meshOf(name, parts, base, morphs, fill, slotOf) {
   return { spans, mesh: { name, n, pos, nor, col, uv, uv1, uv2, uv3, jo, we, lensFrom: index.length, morphs: shaped.filter(moves), index: Uint32Array.from(index), cuts } };
 }
 
+/** The skin's picture of a look without its brows, with their cover in alpha, and its relief. */
+export function skinPictures(base) {
+  const brows = [0, 4].map((i) => C.HAIR[i]), colour = brows.map((hair) => rgb(linear(hairColours[humanRecipe(plain({ hair })).options.hairColour])));
+  const made = brows.map((hair) => dress(plain({ ...base, hair }), BARE)), [a, b] = made.map((d) => d.root.getObjectByName('Skin').material), tone = rgb(made[0].root.getObjectByName('Instep').material.color), { width, height } = a.map.image;
+  for (const d of made) d.avatar.dispose();
+  return { skin: { data: bareBrows(a.map.image.data, b.map.image.data, tone, colour), width, height }, relief: a.normalMap.image };
+}
+
 export function figure(id) {
   const spec = FIGURES[id], all = [...BODY, ...CLOTHES], look = plain(spec.base), base = build(look, all, true), { one, corners } = steps(spec), morphs = { ...base.moves }, rise = {};
   const less = (now, ...from) => Object.fromEntries(all.map((p) => {
@@ -178,6 +186,13 @@ export function figure(id) {
   const shape = (name, set, from = []) => { const now = build(plain({ ...spec.base, ...set }), all); morphs[name] = less(now, ...from); rise[name] = now.rise - base.rise - from.reduce((s, f) => s + rise[f], 0); };
   for (const [name, set] of Object.entries(one)) shape(name, set);
   for (const { name, of } of corners) shape(name, { ...one[of[0]], ...one[of[1]] }, of);
+
+  // a long sleeve hides the arm in it on the web (dropHidden), so here that much of the arm draws in, half way to its own middle (*guess*)
+  const skin = base.parts.Skin, thin = new Float64Array(skin.pos.length), sleeved = [{ sleeves: 1 }, { cut: 2 }].map((set) => new Set(build(plain({ ...spec.base, ...set }), ['Skin']).parts.Skin.index)), arm = ['shoulder', 'elbow', 'hand'].flatMap((n) => ['L', 'R'].map((s) => NAMES.indexOf(n + s)));
+  const rings = new Map(), ring = (i) => `${skin.pos[3 * i] > 0} ${Math.round(skin.pos[3 * i + 1] / .02)}`, hidden = [...new Set(skin.index)].filter((i) => !sleeved.some((seen) => seen.has(i)) && arm.includes(skin.joints[4 * i]));
+  for (const i of hidden) { const r = rings.get(ring(i)) ?? [9, -9, 9, -9]; [0, 2].forEach((c, k) => { const v = skin.pos[3 * i + c]; r[2 * k] = Math.min(r[2 * k], v); r[2 * k + 1] = Math.max(r[2 * k + 1], v); }); rings.set(ring(i), r); }
+  for (const i of hidden) { const r = rings.get(ring(i)); [0, 2].forEach((c, k) => { thin[3 * i + c] = ((r[2 * k] + r[2 * k + 1]) / 2 - skin.pos[3 * i + c]) / 2; }); }
+  morphs.under_sleeves = { Skin: { pos: thin, nor: new Float64Array(thin.length) } };
 
   // colours: the skin's shade and flush, the iris's share, and which of the look's colours each garment takes
   const tone = base.parts.Instep.colour.slice(0, 3), flush = shadeAndFlush(base.parts.Skin.colour, tone, id);
@@ -195,9 +210,7 @@ export function figure(id) {
     const [r, a, b, c] = region(base.parts[part].colour, Object.fromEntries(Object.entries(dyed).map(([name, d]) => [name, { ...d, colour: d.made.parts[part].colour }])), i);
     col.set([0, 0, 0, 1], 4 * at); uv.set([r, base.parts[part].pos[3 * i + 2]], 2 * at); uv1.set([a, b], 2 * at); uv2.set([c, 0], 2 * at);
   }, () => 0);
-  const brows = [0, 4].map((i) => C.HAIR[i]), colour = brows.map((hair) => rgb(linear(hairColours[humanRecipe(plain({ hair })).options.hairColour])));
-  const pictures = brows.map((hair) => dress(plain({ ...spec.base, hair }), BARE)).map((d) => { const m = d.root.getObjectByName('Skin').material; d.avatar.dispose(); return m; });
-  const { width, height } = pictures[0].map.image;
+  const pictures = skinPictures(spec.base);
   const axes = spec.axes.map(({ field, at }) => ({ field, at: at.map((v) => ({ v: v ?? spec.base[field], morph: v === null ? null : `person_${field.toLowerCase()}_${v}` })) }));
   const has = new Set([...body.mesh.morphs, ...clothes.mesh.morphs].map((m) => m.name)), named = (m) => has.has(m) ? m : null;
   return { id, base, body, clothes, tone,
@@ -205,7 +218,7 @@ export function figure(id) {
       noseForms: [null, ...C.AVATAR_NOSE_FORMS.names.slice(1).map((_, n) => named('person_noseform_' + (n + 1)))],
       // how much higher Foundry's hips stand than the game's, in metres before the height scale: a seated figure comes down by it
       rise: { base: r6(base.rise), ...Object.fromEntries(Object.entries(rise).filter(([, v]) => Math.abs(v) > 1e-4).map(([k, v]) => [k, r6(v)])) } },
-    skin: { data: bareBrows(pictures[0].map.image.data, pictures[1].map.image.data, tone, colour), width, height }, relief: pictures[0].normalMap.image, iris: base.parts.Eyes.material.map.image };
+    ...pictures, iris: base.parts.Eyes.material.map.image };
 }
 
 /** A figure's vertices for morph weights: { part: positions }, in the bind pose. */

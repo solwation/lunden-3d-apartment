@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const SKIP = {
   'avatar-parts': 'its own workflow (avatar-parts.yml)',
+  'avatar-person-pieces': 'takes minutes: its own job in unreal-contracts.yml',
   'swim-pose': 'swim-pose-check.mjs, without the whole-file hashes',
   'check-contracts': 'this script',
   'check-import': 'needs an export', 'export-curtain-wind': 'needs an export',
