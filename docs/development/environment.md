@@ -1356,5 +1356,5 @@ The pure helpers and production batch are checked by `tools/roofsteamtest.mjs`;
 Ryde-style rental e-scooters (generic teal, no logo) stand along Sankt Lars väg's two pavements round the block (`src/scooters.js`,
 `scootermotion.js scooterSpots`, `SCOOTER` in config.js, all *guess*): deterministic spots on the pavement (`onWalk` with a 0.35 m
 inset), clear of carriageways (`onVehicle` with 0.6 m), within 200 m of the block, at least 16 m apart; 22 of them (8 with `lowMemory`),
-along the road either way. One instanced draw call plus one shadow call; parked scooters are solid. Riding, tuning, jumps and statistics:
+along the road either way. One instanced draw call plus one shadow call, of Foundry's shared model (#3527); parked scooters are solid. Riding, tuning, jumps and statistics:
 [interactions](interactions.md#e-scooters-2229). Not for the public downstream (game mechanics).

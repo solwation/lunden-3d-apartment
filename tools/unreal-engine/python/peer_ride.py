@@ -11,7 +11,7 @@ none, 1 bicycle, 2 e-scooter, and the heading as an Unreal yaw; unreal/Launcher/
   * RideStep(Seconds), every tick after SwimStep: vehicle and body face the vehicle's heading (ghosts.js: `this.body =
     this.bikeYaw`); on the bicycle the figure sits (pose 1), leaned forward as a whole by bikeSeat's torso lean and placed so that
     its hips come to bikeSeat's place over the saddle (#3526, bicycle-contract.json peer.figureCm / leanDeg; the figure and the
-    bicycle share the figure's size, as on the web), on the scooter it stands still (no gait) on the deck (SCOOTER.deck). The
+    bicycle share the figure's size, as on the web), on the scooter it stands still (no gait) on the deck (scooters.js scooterModel). The
     name tag goes up with it.
   * Motion: a rider's legs do not walk; a cyclist sits.
 
@@ -67,7 +67,7 @@ def spec():
     try:
         return json.loads(MEASUREMENTS.read_text(encoding="utf-8"))["interaction"]["peerRides"]
     except (OSError, KeyError, ValueError):
-        return {"bike": {"liftCm": 54.0}, "scooter": {"liftCm": 14.0}}
+        return {"bike": {"liftCm": 54.0}, "scooter": {"liftCm": 15.75}}
 
 
 def turn_spec():

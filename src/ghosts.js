@@ -15,7 +15,7 @@ import { updateBreath, BreathPuffs } from './avatarbreath.js'; // #2037
 import * as THREE from 'three';
 import { PLAYER, CUE_ARM, FALL, SELF_STAND, TOAST, SOUNDS, KISS, HUG, REACT, REST, SEAT_LEGS } from './config.js';
 import { chooseGazeTarget } from './avatargaze.js';
-import { AVATAR_GAZE, SCOOTER, SCOOTER_GHOST, RIDE_CRASH, AVATAR_KNOCK } from './config.js';
+import { AVATAR_GAZE, SCOOTER_GHOST, RIDE_CRASH, AVATAR_KNOCK } from './config.js';
 import { makesSteps, strideFor } from './spatialsound.js';
 import { newPlayback, receive, playStep } from './ghostinterp.js'; // #2139
 import { GHOST_PLAYBACK as PLAY } from './config.js';
@@ -54,6 +54,7 @@ import { knockPair, nearestShooter, knockPose, KNOCK_TOTAL } from './avatarknock
 import { flinch, hitDir } from './avatarhit.js';
 import { stepBikeRide, bikeFoot, bikeGrip, bikeSeat } from './bikeride.js';
 import { acquireMirrorTyping, releaseMirrorTyping } from './mirrortyping.js'; // #743
+import { scooterModel } from './scooters.js';
 import { ghostProp, ghostJetpack, ghostBike, ghostScooter, ghostItem } from './ghostprops.js'; // what an armed player holds: their weapon's own model (#667, #1126)
 
 // Other players as ghosts (#666): a WebSocket to the Worker's players' room (cloudflare/players.js, one Durable Object for
@@ -332,10 +333,10 @@ export class Ghost { // (exported for tools/ghostprops.html)
   /** #2235: standing on an e-scooter's deck, the hands on the grips, the feet planted one behind the other, the body along the
    * direction of travel. Legs and arms stay still (no gait): the scooter carries the rider. */
   poseScooter() {
-    const D = SCOOTER_GHOST, G = SCOOTER.grip, o = this.avatar.object;
-    o.rotation.set(0, o.rotation.y, 0, 'XYZ'); o.position.y = SCOOTER.deck;
+    const D = SCOOTER_GHOST, { deck, grip: G } = scooterModel().hold, o = this.avatar.object, k = 1 / o.scale.y; // (the scooter keeps its size, whoever rides it)
+    o.rotation.set(0, o.rotation.y, 0, 'XYZ'); o.position.y = deck;
     poseOlof(this.avatar, { hip: D.hip, lean: D.lean, head: -0.05 + (this.look?.[1] ?? 0), turn: 0, feet: D.feet, knee: D.knee,
-      hands: [1, -1].map((s) => ({ at: [s * G.z, G.y - SCOOTER.deck, G.x], pole: [s, 0, -0.5] })), can: null });
+      hands: [1, -1].map((s) => ({ at: [s * G.z * k, (G.y - deck) * k, G.x * k], pole: [s, 0, -0.5] })), can: null });
   }
 
   /** Seated on the saddle (or standing on a steep climb), the hands on the turned handlebar, the feet on the cranks, which turn
@@ -1357,7 +1358,7 @@ export class Ghosts {
     g.air = m.am; g.vy = m.vy;
     g.react = this.myReact ?? null;
     g.root.position.copy(m.p);
-    if (m.sc != null) g.root.position.y += SCOOTER.deck; // #2229: standing on an e-scooter's deck (`sc`: the scooter's heading, which the peers get as the prop; the own scooter stands in the world, so the mirror draws no second one)
+    if (m.sc != null) g.root.position.y += scooterModel().hold.deck; // #2229: standing on an e-scooter's deck (`sc`: the scooter's heading, which the peers get as the prop; the own scooter stands in the world, so the mirror draws no second one)
     this.light.apply(g.avatar, g.lightSt ??= {}, m.p.x, m.p.y, m.p.z, performance.now()); // #2017
     g.root.rotation.y = m.r;
     g.bikeAt({ bk: m.bk }, { bk: m.bk }, 1);

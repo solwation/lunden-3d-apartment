@@ -36,6 +36,7 @@ Choose the checks the change can reasonably affect. The release runs everything.
 | Launcher | `dotnet test unreal/Launcher.Tests/Lunden.Launcher.Tests.csproj` | launcher logic against the local worker | Windows windows, signing |
 | Calculation | a small test such as [`wand_spark_test.py`](../../tools/unreal-engine/tests/wand_spark_test.py) | colour and brightness through the game's tonemapper | shadows, GI, reflections, anti-aliasing |
 | The figure's material | `python3 tools/unreal-engine/tests/avatar_material_test.py` | `M_LundenLook`'s Custom nodes: every input linked and used, the code compiles (#3499; copy it for another material built in a function) | the picture |
+| A bicycle's moving parts | `python3 tools/unreal-engine/tests/bicycle_parts_test.py` | the cut into wheels, crank, pedals and steering against the web model's own labels, the pivots against the web's matrices, another player's hips and grips at three body sizes (#3526) | the built meshes, the look |
 | Shader picture | `node tools/unreal-engine/shader-picture.mjs FILE out.png --shown` | a Custom node's HLSL drawn as it looks through the game's exposure and curve | lights, textures, TSR, bloom, code that calls Unreal's own functions |
 | TV programmes | `node tools/unreal-engine/tests/home_tv_picture.mjs out.png` | all seven programmes beside the web's, with a limit on the difference | the room's light from the TV |
 | Web picture | a web capture from the same camera ([debug parameters](local-development.md)) | the target | Unreal's own result |

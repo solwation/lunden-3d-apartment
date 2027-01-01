@@ -39,7 +39,7 @@ STAMP = "Lunden.Scooters"
 CONTRACT = REPO / "tools/unreal-engine/scooter-contract.json"
 LEVEL = yb.LEVEL
 ASSETS, LOADER = u.EditorAssetLibrary, u.EditorLoadingAndSavingUtils
-PICK_HALF = (40, 40, 40)  # cm (#3040: covers the hatch 37 cm ahead, 80 cm up, in any heading; the web's pick is 115 x 110 x 50 cm)
+PICK_HALF = (40, 40, 40)  # cm (#3040: covers the hatch 30 cm ahead, 88 cm up, in any heading; the web's pick is 115 x 110 x 50 cm)
 
 
 def model(spec):

@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scooterSpeed, scooterTakeoff, kmh, tuneStep, newJump, trackJump, jumpCm, newSlowMo, slowMoStep, chaseCamera, scooterSpots } from '../src/scootermotion.js';
+import { scooterModel } from '../src/scooters.js';
 import { bicycleSpeed } from '../src/bikemotion.js';
 import { SCOOTER as S, BICYCLE, SITE } from '../src/config.js';
 import { samples, onWalk, onVehicle } from '../src/roads.js';
@@ -122,4 +123,13 @@ test('statistics are accepted by the Worker catalogue and give medals and a top 
   assert(COUNTERS.scooterTopKmh.start >= 90);
   assert(BOARD_LISTS.some((l) => l.counter === 'scooterJumpCm' && l.kind === 'most'));
   for (const c of ['scooterMetres', 'scooterJumps', 'scooterTunes']) assert(MEDALS.some((m) => m.counter === c), c);
+});
+
+test('the model is Foundry\'s, one draw within budget, with the hatch and grips where a rider meets them (#3527)', () => {
+  const { geometry, hold, hatch } = scooterModel(), box = geometry.computeBoundingBox() ?? geometry.boundingBox;
+  assert(geometry.index.count / 3 <= 624, `no more triangles than the model it replaced: ${geometry.index.count / 3}`);
+  assert(Math.abs(box.min.y) < 1e-4, 'on the ground');
+  assert(Math.abs(box.min.x + box.max.x - BICYCLE.wheelRear - BICYCLE.wheelFront) < 0.1, 'over the contacts it rides on');
+  assert(hold.deck > 0.1 && hold.deck < 0.2 && hold.grip.y - hold.deck > 0.8 && hold.grip.z > 0.1 && hold.grip.z < box.max.z);
+  assert(hatch[0] > hold.grip.x && hatch[1] > 0.7 && hatch[1] < 1 && hatch[2] === 0, 'the hatch faces forward under the handlebar');
 });

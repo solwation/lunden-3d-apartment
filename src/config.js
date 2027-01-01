@@ -9188,7 +9188,8 @@ export const BICYCLE = {
 
 // #2229: Ryde-style rental e-scooters (src/scooters.js, src/scootermotion.js). Generic teal rental scooters, no logo; every value is a game
 // *guess*, not a surveyed scooter. They ride through the bicycle's Player path (support, hull, curbs, crests, landing): the contact/hull
-// geometry stays BICYCLE's (wheelbase -.50/.42), only the speed profile and the eye are the scooter's (`grip`: the model's handlebar). `untuned`/`tuned`: the
+// geometry stays BICYCLE's (wheelbase -.50/.42), only the speed profile and the eye are the scooter's. `model` (#3527): Foundry's shared e-scooter with its
+// options, `x` and `metal` as in BIKE_MODEL; where its deck, grips and hatch are comes from the model (scooters.js scooterModel). `untuned`/`tuned`: the
 // profiles for bikemotion.js bicycleSpeed (speed = the motor's target m/s, maxSpeed the hard cap: 20 km/h, tuned 90 km/h; pedal = the
 // motor's acceleration m/s²; drag low enough that 90 km/h is reachable) and bicycleTakeoff (launchSpeed lower than the bicycle's so a
 // 20 km/h scooter still hops a kerb, maxLift caps the take-off m/s). `tune`: the screwdriver at the hatch, held `time` s in all
@@ -9200,10 +9201,8 @@ export const BICYCLE = {
 // frame needs about as many substeps as a bicycle at its 11 m/s (~4); still far below the 0.66 m a wall (radius .31 + margin) could be skipped by.
 export const SCOOTER = {
   count: 22, lowMemoryCount: 8, area: { x: 15, z: 40, r: 200 }, spacing: 16, step: 7, inset: .62, lift: .008, seed: 2229,
-  deck: .14, eye: 1.72, cameraBack: .02, pitch: -.32,
-  grip: { x: .34, y: 1.02, z: .22, radius: .018, length: .09 },
-  hatch: { x: .392, y: .8, aim: .4 },
-  colors: { body: 0x16a88f, dark: 0x24292d, tyre: 0x161616, metal: 0x8f969c, hatch: 0x30363b, screen: 0x0d1f1a, light: 0xf3f0e4, rear: 0xb3221c },
+  eye: 1.72, cameraBack: .02, pitch: -.32,
+  model: { options: { colour: 'teal', grips: 1.1, detail: 'low' }, x: -.04, metal: .4 }, hatch: { aim: .4 },
   untuned: { speed: 20 / 3.6, reverse: 1.5, motion: { ...BICYCLE.motion, pedal: 2.2, brake: 6, rolling: .2, coast: 1.2, drag: .002, maxSpeed: 20 / 3.6, launchSpeed: 3.5, maxLift: 4 } },
   tuned: { speed: 90 / 3.6, reverse: 2, step: .12, motion: { ...BICYCLE.motion, pedal: 6, brake: 8, rolling: .2, coast: 1.2, drag: .002, maxSpeed: 90 / 3.6, launchSpeed: 3.5, maxLift: 5.5 } },
   tune: { time: 10, tinker: .8 },
@@ -9218,9 +9217,9 @@ export const SCOOTER = {
  * message this often per connection; `max`: scooter numbers the room accepts (SCOOTER.count and a margin). Our picks. */
 export const SCOOTER_TUNING = { ms: 30 * 60_000, every: 5 * 60_000, gap: 100, max: 40 };
 
-/** #2235: how a peer's figure stands on an e-scooter (figure frame: x left, y up, z forward; the deck's top is SCOOTER.deck, lifted by the pose).
+/** #2235: how a peer's figure stands on an e-scooter (figure frame: x left, y up, z forward; lifted by the pose to the model's deck).
  * All *guess*: the hips a little forward and low, a slight forward lean, the front foot ahead of the back foot, the knees soft. */
-export const SCOOTER_GHOST = { hip: [0.86, 0.02], lean: 0.1, feet: [[0.06, 0, 0.12], [-0.06, 0, -0.2]], knee: [0.3, 0.9, 1] };
+export const SCOOTER_GHOST = { hip: [0.86, -0.04], lean: 0.1, feet: [[0.05, 0, 0.01], [-0.05, 0, -0.24]], knee: [0.3, 0.9, 1] };
 
 let rifleNoseTriangles;
 export function rifleNoseProfile() {

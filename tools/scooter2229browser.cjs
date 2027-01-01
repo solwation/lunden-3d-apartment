@@ -159,6 +159,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     }
     console.log('kerb run: highest clearance', air.toFixed(3), 'm; jumps', hop.before, '→', jumps);
     check(jumps > hop.before, 'riding up a kerb at speed hops and counts as a scooter jump', { air, jumps });
+    // (at this speed the kerb run may end in a wall, which throws the rider off, #3474: up again and back on)
+    if (!await page.evaluate(() => !!window.__app.player.riding)) { await sleep(8000); await ride(pick.i, 0); await page.keyboard.up('KeyW'); }
     // 6. a big flight (the launch set by the test: 1.4 m up, 2.5 m/s up, at speed): slow motion + chase camera, back on landing
     await page.evaluate(async () => {
       const A = window.__app, R = await import('/src/roads.js'), { SITE } = await import('/src/config.js'), road = SITE.roads.find((r) => r.name === 'Sankt Lars väg'), S = R.samples(road);

@@ -2,12 +2,12 @@
  "formatVersion": 1,
  "what": "#2703: the web e-scooter's speed profile, view and words for the Unreal port (the mount, hull and dismount: bicycle-contract.json)",
  "transcribed": {
-  "buildScooters": "2fed097d451746a26195926b7038d5682d1dd0d4a1d793cc6c32e3250929e0a9",
-  "scooterGeometry": "9e8222a46a40d2d064055ebc52e1cfab9ad9832822fbbb3bbdb3c6b587e928cf",
+  "buildScooters": "633a27cdc163c7d3e78ee38bc1bbb1ccb90e127dd8cf9fa840aff906ea05f56b",
+  "scooterModel": "8732e7b385537f162eff63fdfc1d8f2c65779c236083fc0e748ec7660cca1aca",
   "scooterSpots": "adc7952d02e25ae8aaad235c8d90eb65ff8c0ffe59c89343851d98fa2d04e818",
   "scooterProfile": "2e018635c8df8fffb085b63f74d69d574f75430705e25068ef4b6d4b4865c6a9",
   "bicycleSpeed": "4009afd7a7548babf5a4028439cfffb4d82c111ae1c1b2a313c35514fb52b4ef",
-  "SCOOTER": "9d472d74f1856a6ccf0782dfe0373aabdcbaad7fb4198f0b1e8a90278801b76e",
+  "SCOOTER": "396db442cd3bf012f5ee799ad8b03fe85df7d0390a8a4366b91a97e043fc4a8b",
   "scooterTakeoff": "ec2acb9407e42dadf67cb63e9e3e6510d0ba209fdcd17eecd436f99d784e21bb",
   "bicycleTakeoff": "3d6dd45f9e519a7a571927adb1358d47a074cfe2291b6b83f11bfedd72d829f9",
   "slowMoStep": "9aab558ef3df6adcb9f10e0a82b86bb74901f010704b660747311879cc322602",
@@ -15,12 +15,11 @@
   "buildSpeedo": "831675d57b3726fda6f63d2f50fe70fc7bd7e850c927edd3d2f0ffb0b498cd9e",
   "scooterFrame": "ee82dfcbb0a0146ef76a665c65b3379983a848c6e471d33ff37e9d7dc1b52ecd",
   "scooterChase": "467364c164b4697e68fbe6c1b83ccf96826aedcdfe535774053be00e094f0059",
-  "hatchLocal": "f13e8da5ba76ff4eb831862b2c0eccc1bd0b85b714170965f001bd06c9c21b53",
   "tuneStep": "6b467caa133565aa5c82734d80f1e4b4c8da7860419ac72fbd1405fbbbc9a046",
   "Tuner": "1dc79c6d567038a3fdbe967b8fa45022e96f6107b3c44ed43b0965949dd4c1c4",
   "ScooterTuning": "a6614e731aac9564b4355d32934300dcd6470bf8a0313e41ba3dc67744d38c6a",
-  "poseScooter": "d2c5fd9697c2c71840f12d35a2de9eccfa97da1b5d066853f23d21bebce06da5",
-  "SCOOTER_GHOST": "158d40d9479c70871bfe97e5729f822bb720b71002141825341b0487d905eff4"
+  "poseScooter": "16357870ab622aa823b9e8964a6a11705f7652edaf097ae68875fa30736dbb6c",
+  "SCOOTER_GHOST": "8bc8a8f92f42a1a9c1470f09ec33e8177d853d4a306b11b691138e4afc327e47"
  },
  "profile": {
   "speedCm": 555.6,
@@ -192,16 +191,16 @@
   "everyS": 300
  },
  "hatch": {
-  "forwardCm": 37,
-  "upCm": 80,
+  "forwardCm": 29.7,
+  "upCm": 87.8,
   "aimCm": 40,
   "reachCm": 220
  },
  "peerHands": {
   "left": [
-   22,
-   34,
-   88
+   18.2,
+   19.5,
+   94.3
   ],
   "poleL": [
    120,
@@ -209,9 +208,9 @@
    145
   ],
   "right": [
-   -22,
-   34,
-   88
+   -18.2,
+   19.5,
+   94.3
   ],
   "poleR": [
    -120,

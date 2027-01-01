@@ -1,12 +1,13 @@
 // #2703: the web's rental e-scooters (src/scooters.js buildScooters, src/scootermotion.js scooterSpots) for the Unreal port.
-// The model is one mesh (scooterGeometry, vertex colours) in its own small zone; every scooter's place is computed by the
+// The model is one mesh (#3527: Foundry's, scooterModel; vertex colours and its finish map) in its own small zone; every scooter's place is computed by the
 // web's own placement with main.js's arguments (the pavements within SCOOTER.area, not on a road or a parked vehicle,
 // SCOOTER.spacing apart, the first SCOOTER.count). Each row: id, home and yaw in Unreal units, the pick point, and the
 // shared handling (SCOOTER.untuned: the bicycle's rule with the scooter's motor, cap and drag; the bicycle's wheel base
 // and hull, which the web scooter rides with) in centimetres.
 import * as THREE from 'three';
 import { BICYCLE, SCOOTER, SITE } from '../../src/config.js';
-import { scooterGeometry, Screwdriver } from '../../src/scooters.js';
+import { scooterModel as webModel, Screwdriver } from '../../src/scooters.js';
+import { parkedMaterial } from './export-parked-vehicles.js';
 import { wateringRandom } from './export-watering.js';
 import { scooterSpots } from '../../src/scootermotion.js';
 import { onWalk, onVehicle, samples as roadSamples } from '../../src/roads.js';
@@ -28,18 +29,20 @@ export function exportScrewdriver() {
 
 const cm = ([x, y, z]) => [x * 100, z * 100, y * 100].map(value => +value.toFixed(3));
 
-/** The model zone: one node, the web geometry with its vertex colours. */
+/** The model zone: one node, the web model with its vertex colours and finish map. */
 export function scooterModel(formatVersion, nameMaterial) {
   const root = new THREE.Group();
   root.name = SCOOTER_ZONE;
   root.userData = { id: SCOOTER_ZONE, zone: SCOOTER_ZONE, kind: 'zone', formatVersion };
-  const material = nameMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 }), `${SCOOTER_NODE}_vc`);
-  const geometry = scooterGeometry();
+  const web = webModel(), geometry = new THREE.BufferGeometry();
+  for (const key of ['position', 'normal', 'uv', 'color']) geometry.setAttribute(key, web.geometry.attributes[key].clone()); // (the turning parts stay web-only)
+  geometry.setIndex(web.geometry.index.clone());
+  const material = nameMaterial(parkedMaterial(new THREE.Mesh(geometry, web.material)).clone(), `${SCOOTER_NODE}_vc`);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = SCOOTER_NODE;
   mesh.userData = { id: SCOOTER_NODE, zone: SCOOTER_ZONE, kind: 'interactive', name: SCOOTER_NODE, materialKeys: [material.name], noCollision: true };
   root.add(mesh);
-  return { root, triangles: geometry.attributes.position.count / 3 };
+  return { root, triangles: geometry.index.count / 3 };
 }
 
 /** The places and handling (main.js: ground = max(groundY, renderedTerrainY), ok = onWalk(-0.35) and not onVehicle(0.6)). */

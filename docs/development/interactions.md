@@ -2859,9 +2859,10 @@ helpers and the real `Santa`; `tools/santalifeapp.cjs BASE OUT` captures the rea
 ## E-scooters (#2229)
 
 Ryde-style rental e-scooters (generic teal, no logo or text) stand on the pavements round the block. `src/scooters.js` builds them as one
-`InstancedMesh` (one draw call plus one shadow call; `frustumCulled` off because the instances are spread over the area) from a merged
-vertex-coloured model (deck, wheels, mudguard, stem, handlebar with grips, display, headlight and the **tuning hatch**: a dark plate with
-four screws on the front of the stem). `SCOOTER` in `src/config.js` holds every value, all *guess*. Placement (`scootermotion.js
+`InstancedMesh` (one draw call plus one shadow call; `frustumCulled` off because the instances are spread over the area) from
+Foundry's shared e-scooter (#3527: `scooterModel()`, `src/realism-foundry-3d/escooter.js` at its `low` level, 620 triangles, vertex colours
+and one small finish map). The **tuning hatch** is the lid on the box on the stem. Where the deck, the grips and the hatch are comes from the
+model, never from a number here. `SCOOTER` in `src/config.js` holds every value, all *guess*. Placement (`scootermotion.js
 scooterSpots`, pure, deterministic): candidates every `SCOOTER.step` m along each road with `walks` (today Sankt Lars väg's two pavements),
 `inset` of the pavement width out from the kerb, kept when `roads.js onWalk(x, z, -0.35)` and not `onVehicle(x, z, 0.6)`, inside
 `SCOOTER.area` round the block, picked in a seeded order at least `spacing` apart: `count` 22, `lowMemoryCount` 8 on phones.
@@ -2902,9 +2903,9 @@ med elsparkcykel", kind `most` on the best jump in cm). Medals: `scooter-km` (fi
 no `bk` is sent then, so an older client simply sees a standing figure and ignores `sc`). Worker `cleanState` keeps a finite |sc| ≤ 100,
 rounded, only when no `bk` came; `cloudflare/trails.js` lays no footprints while `sc` is present (as for `bk`). `Ghosts.push` takes `sc`
 into the snapshot slot `bk` uses (so `bikeWire`, the interpolation, the send-throttle and every riding gate behave as for a bicycle) plus a
-`sc` 1 flag; `Ghost.setBike(on, scooter)` / `bikeAt` swap in `ghostprops.js ghostScooter` (the same baked `scooterGeometry`, one draw call,
-one `MeshLambertMaterial` shared by every peer) and `poseScooter` stands the figure on the deck (`SCOOTER.deck` lift, `SCOOTER_GHOST` hip /
-lean / feet / knees in config.js, *guess*; hands on `SCOOTER.grip`, legs still, body along the heading). Cost: +1 draw call per remote
+`sc` 1 flag; `Ghost.setBike(on, scooter)` / `bikeAt` swap in `ghostprops.js ghostScooter` (the same `scooterModel()` geometry, one draw call,
+one `MeshLambertMaterial` shared by every peer) and `poseScooter` stands the figure on the deck (the model's `hold.deck` lift, `SCOOTER_GHOST` hip /
+lean / feet / knees in config.js, *guess*; hands on the model's `hold.grip` for a rider of any height, legs still, body along the heading). Cost: +1 draw call per remote
 scooter rider. The own mirror (`Ghosts.mirrorAt`) stands on the deck from the local `mine.sc` but draws no second scooter (the real one is in
 the world). Real app, two clients: `tools/browsertest.sh node tools/ghostscootertest.cjs GAME WORKER` (images [`docs/verification/2235/`](https://github.com/solwation/lunden-3d-apartment/tree/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2235)).
 

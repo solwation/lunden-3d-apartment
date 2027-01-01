@@ -7521,10 +7521,10 @@ The web places its Ryde-style rental e-scooters on the pavements round the block
 vehicles) and rides them through the bicycle's Player path with their own speed profile (SCOOTER.untuned: 20 km/h,
 the motor's acceleration, brake and drag in `bikemotion.js` bicycleSpeed). In Unreal:
 
-- **Export.** `export-scooters.js` writes the model zone `scooter-model` (one node, `scooterGeometry` with its vertex
-  colours) and `interaction.scooters`: every scooter's home, yaw and pick by the web's own placement, the rider's view
+- **Export.** `export-scooters.js` writes the model zone `scooter-model` (one node, Foundry's model from
+  `scooterModel` with its vertex colours and finish map, named `cycle-trim-surface` as the bicycles') and `interaction.scooters`: every scooter's home, yaw and pick by the web's own placement, the rider's view
   and the profile with the bicycle's hull, in centimetres.
-- **Contract.** `scooter-contract.mjs` (`--check`) hashes `buildScooters`, `scooterGeometry`, `scooterSpots`,
+- **Contract.** `scooter-contract.mjs` (`--check`) hashes `buildScooters`, `scooterModel`, `scooterSpots`,
   `scooterProfile`, `bicycleSpeed` and SCOOTER, and writes the web's own speed fixtures (W from rest, letting go, S to a
   stop at 60 steps a second) that the PIE test compares with the game.
 - **Game.** `build_scooters.py` builds `BP_LundenScooter` with the bicycle's ride (`build_yard_bicycle.py`

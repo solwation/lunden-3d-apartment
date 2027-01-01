@@ -200,7 +200,7 @@ def tuning(bp, contract):
     hand_path = pp.class_path(pp.HAND)
     prompt = pp.class_path(PROMPT)
 
-    # HatchPoint(): hatchLocal in the world (the scooter's pose: x forward, z up)
+    # HatchPoint(): the model's hatch (scooters.js hatchLocal) in the world (the scooter's pose: x forward, z up)
     g, _ = pp.function(bp, "HatchPoint", [], [("Point", pp.VEC)])
     g.branch(ride.valid(g, g.get("Bike")))
     frame = g.pure("Actor:GetTransform", g.get("Bike"))

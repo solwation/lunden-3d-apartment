@@ -9,7 +9,7 @@ import { rifleModel } from './rifle.js';
 import { buildSaber } from './saber.js';
 import { bowGeometry } from './bow.js';
 import { packGeometry, flameGeometry } from './jetpack.js';
-import { scooterGeometry } from './scooters.js'; // #2235
+import { scooterModel } from './scooters.js'; // #2235
 import { blasterModel, wandModel } from './toys.js';
 
 // What an armed player carries, seen by the others (#667, #1126): the same models the player holds in first person,
@@ -119,13 +119,12 @@ export function ghostBike() {
   return m;
 }
 
-let scooterGeo = null, scooterMat = null;
-/** An e-scooter under a riding avatar (#2235): the same baked geometry as the pavement scooters (scooters.js scooterGeometry, forward +x,
+let scooterMat = null;
+/** An e-scooter under a riding avatar (#2235): the same model as the pavement scooters (scooters.js scooterModel, forward +x,
  * the ground at y 0), one draw call, one material shared by every peer's scooter. Origin at the scooter, like ghostBike. */
 export function ghostScooter() {
-  scooterGeo ??= scooterGeometry();
   scooterMat ??= new THREE.MeshLambertMaterial({ vertexColors: true });
-  const m = new THREE.Mesh(scooterGeo, scooterMat);
+  const m = new THREE.Mesh(scooterModel().geometry, scooterMat);
   m.raycast = () => {}; m.name = 'ghost-scooter'; m.frustumCulled = false; m.userData.scooter = true;
   return m;
 }

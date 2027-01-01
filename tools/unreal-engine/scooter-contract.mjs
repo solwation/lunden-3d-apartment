@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { SCOOTER as S, SCOOTER_TUNING, BICYCLE, HOLD } from '../../src/config.js';
 import { bicycleSpeed } from '../../src/bikemotion.js';
+import { scooterModel } from '../../src/scooters.js';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
@@ -16,7 +17,7 @@ const body = (text, start, end = '\n}\n') => { const i = text.indexOf(start); if
 const scooters = read('src/scooters.js'), motion = read('src/scootermotion.js'), bike = read('src/bikemotion.js'), config = read('src/config.js'), main = read('src/main.js'), ghosts = read('src/ghosts.js');
 const TRANSCRIBED = {
   buildScooters: hash(body(scooters, 'export function buildScooters(')),
-  scooterGeometry: hash(body(scooters, 'export function scooterGeometry() {')),
+  scooterModel: hash(body(scooters, 'export function scooterModel() {')),
   scooterSpots: hash(body(motion, 'export function scooterSpots(')),
   scooterProfile: hash(body(motion, 'export const scooterProfile', '\n')),
   bicycleSpeed: hash(body(bike, 'export function bicycleSpeed(')),
@@ -30,7 +31,6 @@ const TRANSCRIBED = {
   scooterFrame: hash(body(main, 'function scooterFrame(dt) {')),
   scooterChase: hash(body(main, 'function scooterChase() {')),
   // the tuned profile and the hold-to-tune at the hatch with the screwdriver (#3040, part 3)
-  hatchLocal: hash(body(scooters, 'export function hatchLocal() {')),
   tuneStep: hash(body(motion, 'export function tuneStep(')),
   Tuner: hash(body(scooters, 'export class Tuner {')),
   ScooterTuning: hash(read('src/scootertuning.js')), // #3473
@@ -58,15 +58,15 @@ braking.push([brakeSteps / 60, r1(brakeDistance)]);
 // #3040: the tuned scooter (S.tuned): W held from rest until it no longer gains, at 60 steps a second
 const T = S.tuned; let tv = 0; const tunedPedalling = [];
 for (let i = 1; i <= 360; i++) { tv = bicycleSpeed(tv, 1, 0, false, dt, T); if (i % 60 === 0) tunedPedalling.push([i / 60, r1(tv)]); }
-// the screwdriver's hatch (hatchLocal): on the front of the stem, in the scooter's frame (x forward, y up)
-const G = S.grip, H = S.hatch, xf = BICYCLE.wheelFront - 0.02, b = [xf - 0.06, 0.17], d = [G.x - b[0], G.y - b[1]];
-const hatch = { forwardCm: r1(b[0] + d[0] * ((H.y - b[1]) / d[1]) + 0.03), upCm: r1(H.y), aimCm: r1(H.aim), reachCm: r1(HOLD.reach) };
+// #3527: where the model's hatch, deck and grips are. The screwdriver's hatch, in the scooter's frame (x forward, y up)
+const { hatch: lid, hold: { deck, grip } } = scooterModel();
+const hatch = { forwardCm: r1(lid[0]), upCm: r1(lid[1]), aimCm: r1(S.hatch.aim), reachCm: r1(HOLD.reach) };
 // #3040: another player's hands on the grips (ghosts.js poseScooter: at [s * grip.z, grip.y - deck, grip.x], pole [s, 0, -.5] in the
 // figure's frame over the deck), in the figure's component space as gym-contract.json's hands (cm: X = the web's x, Y = its z,
 // Z = its y over the feet; the elbow's pole beside the standing shoulder, SK_LundenLook's shoulder 20 cm out and 145 cm up)
 const SHOULDER = [20, 0, 145];
 const peerHands = Object.fromEntries([['left', 1], ['right', -1]].flatMap(([side, s]) => [
-  [side, [s * S.grip.z, S.grip.x, S.grip.y - S.deck].map(r1)],
+  [side, [s * grip.z, grip.x, grip.y - deck].map(r1)],
   [`pole${side === 'left' ? 'L' : 'R'}`, [s * (SHOULDER[0] + 100), -50, SHOULDER[2]]]]));
 const contract = {
   formatVersion: 1, what: '#2703: the web e-scooter\'s speed profile, view and words for the Unreal port (the mount, hull and dismount: bicycle-contract.json)',

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SCOOTER as S, BICYCLE, LEVELS } from './config.js';
 import { Holdable } from './holdable.js';
+import { escooterFleet } from './realism-foundry-3d/escooter.js';
 import { scooterProfile, scooterSpots, tuneStep, kmh } from './scootermotion.js';
 import { sfx } from './audio.js';
 
@@ -20,54 +21,18 @@ const paint = (g, hex) => {
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
   return g;
 };
-const box = (sx, sy, sz, x, y, z, hex) => paint(new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z), hex);
-/** A cylinder from a to b ([x, y, z]), radius r. */
-function rod(a, b, r, hex, seg = 8) {
-  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r, r, d.length(), seg);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
-  g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
-  return paint(g, hex);
+let model = null;
+/** #3527: Foundry's shared e-scooter as one draw: { geometry, material, hold, hatch }. Its frame is the bicycle's: forward +x, up +y,
+ * right +z, the ground at y 0. `hold`: the deck's top and the middle of the right grip, `hatch`: the lid on the stem. Shared. */
+export function scooterModel() {
+  return model ??= (() => {
+    const { options, x: dx, metal } = S.model, { layers: [{ geometry, material }], places: { deck, hands, hatch } } = escooterFleet(options), [x, y, z] = hands.right;
+    geometry.translate(dx, 0, 0); material.metalness *= metal;
+    return { geometry, material, hold: { deck: deck.y, grip: { x: x + dx, y, z } }, hatch: [hatch[0] + dx, hatch[1], hatch[2]] };
+  })();
 }
-/** A wheel (axle along z) at x, radius r. */
-const wheel = (x, r, w, hex) => paint(new THREE.CylinderGeometry(r, r, w, 14).rotateX(Math.PI / 2).translate(x, r, 0), hex);
-
-/** The scooter in its own frame: forward +x, up +y, right +z (the bicycle's), the ground at y 0, the wheels at BICYCLE's wheelbase. */
-export function scooterGeometry() {
-  const C = S.colors, G = S.grip, H = S.hatch, xr = BICYCLE.wheelRear + 0.02, xf = BICYCLE.wheelFront - 0.02, r = 0.115;
-  const stemBase = [xf - 0.06, 0.17, 0], stemTop = [G.x, G.y, 0];
-  const parts = [
-    wheel(xr, r, 0.05, C.tyre), wheel(xf, r, 0.05, C.tyre),
-    wheel(xr, r * 0.55, 0.056, C.metal), wheel(xf, r * 0.55, 0.056, C.metal), // the hubs
-    box(0.78, 0.055, 0.17, -0.06, S.deck - 0.028, 0, C.body),                 // the deck (battery inside)
-    box(0.7, 0.008, 0.15, -0.07, S.deck + 0.004, 0, C.dark),                  // its grip tape
-    box(0.06, 0.05, 0.12, xr + 0.02, 0.1, 0, C.body),                          // the rear dropout
-    paint(new THREE.CylinderGeometry(r + 0.025, r + 0.025, 0.07, 12, 1, true, Math.PI * 0.05, Math.PI * 0.95).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).translate(xr, r, 0), C.body), // the rear mudguard
-    box(0.02, 0.025, 0.06, xr - 0.13, 0.14, 0, C.rear),                        // the rear light
-    rod(stemBase, stemTop, 0.026, C.body, 10),                                  // the stem
-    rod([xf - 0.06, 0.2, 0.035], [xf, r, 0.035], 0.016, C.metal), rod([xf - 0.06, 0.2, -0.035], [xf, r, -0.035], 0.016, C.metal), // the fork
-    rod([xr + 0.35, 0.115, 0], stemBase, 0.03, C.body),                       // the neck from the deck to the stem
-    rod([G.x, G.y, -G.z - G.length / 2], [G.x, G.y, G.z + G.length / 2], 0.014, C.dark), // the handlebar
-    rod([G.x, G.y, G.z - G.length / 2], [G.x, G.y, G.z + G.length / 2], G.radius + 0.006, C.tyre), // the grips
-    rod([G.x, G.y, -G.z - G.length / 2], [G.x, G.y, -G.z + G.length / 2], G.radius + 0.006, C.tyre),
-    box(0.07, 0.03, 0.1, G.x - 0.01, G.y + 0.03, 0, C.dark),                   // the display's housing
-    box(0.05, 0.004, 0.075, G.x - 0.012, G.y + 0.047, 0, C.screen),            // its screen
-    box(0.03, 0.04, 0.07, G.x + 0.02, G.y - 0.07, 0, C.light),                 // the headlight
-  ];
-  // the tuning hatch: a darker plate with a screw at each corner on the front of the stem (S.hatch, model frame)
-  const dirStem = new THREE.Vector3(stemTop[0] - stemBase[0], stemTop[1] - stemBase[1], 0).normalize(), along = (H.y - stemBase[1]) / dirStem.y;
-  const hx = stemBase[0] + dirStem.x * along + 0.022, hy = H.y;
-  const tilt = Math.atan2(dirStem.x, dirStem.y);
-  const plate = new THREE.BoxGeometry(0.012, 0.11, 0.05).rotateZ(-tilt).translate(hx, hy, 0);
-  parts.push(paint(plate, C.hatch));
-  for (const [dy, dz] of [[-0.045, -0.018], [-0.045, 0.018], [0.045, -0.018], [0.045, 0.018]]) parts.push(box(0.006, 0.008, 0.008, hx + 0.007 + dy * Math.sin(tilt), hy + dy * Math.cos(tilt), dz, C.metal));
-  return mergeGeometries(parts);
-}
-
 /** The hatch's centre in the scooter's own frame (the aim test). */
-export function hatchLocal() {
-  const G = S.grip, H = S.hatch, xf = BICYCLE.wheelFront - 0.02, b = [xf - 0.06, 0.17], d = [G.x - b[0], G.y - b[1]], t = (H.y - b[1]) / d[1];
-  return new THREE.Vector3(b[0] + d[0] * t + 0.03, H.y, 0);
-}
+export const hatchLocal = () => new THREE.Vector3(...scooterModel().hatch);
 
 /**
  * Build the scooters. `ground(x, z)`: the drawn ground height; `ok(x, z)`: a pavement spot clear of carriageways (roads.js);
@@ -76,8 +41,8 @@ export function hatchLocal() {
 export function buildScooters({ scene, ground, ok, roads, samples, lowMemory = false }) {
   const spots = scooterSpots(roads, samples, ok, lowMemory ? S.lowMemoryCount : S.count);
   const group = new THREE.Group(); group.name = 'scooters';
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 });
-  const mesh = new THREE.InstancedMesh(scooterGeometry(), mat, Math.max(1, spots.length));
+  const { geometry, material } = scooterModel();
+  const mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, spots.length));
   mesh.name = 'scooters'; mesh.count = spots.length; mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.frustumCulled = false; // (spread over the whole area: one call, never culled as a whole)
   mesh.userData.moving = true;
