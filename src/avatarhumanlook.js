@@ -9,11 +9,11 @@ import { outerColour } from './avataroutwear.js';
 const SKINS = ['fair', 'light', 'tan', 'bronze', 'umber', 'porcelain', 'olive', 'golden', 'brown', 'deep'];
 const HAIRS = ['espresso', 'brown', 'chestnut', 'honey', 'blond', 'grey', 'auburn', 'black'];
 const IRISES = ['brown', 'brown', 'hazel', 'green', 'green', 'blue', 'blue', 'grey'];
-const SLIDERS = { headWidth: 'headWidth', headLength: 'headLength', jaw: 'jaw', eyeSize: 'eyeSize', eyeShape: 'eyeOpening', noseSize: 'noseSize', noseWidth: 'noseWidth', ears: 'ears', browThick: 'brows', browY: 'browHeight', neck: 'neck' };
+const SLIDERS = { headWidth: 'headWidth', headLength: 'headLength', jaw: 'jaw', eyeSize: 'eyeSize', eyeShape: 'eyeOpening', noseSize: 'noseSize', noseWidth: 'noseWidth', ears: 'ears', browThick: 'brows', browY: 'browHeight', neck: 'neck', hairLength: 'hairLength' };
 const NOSES = [{}, { noseBridge: 1, noseTip: -.6 }, { noseBridge: -1, noseTip: 1 }, { noseWidth: .5 }]; // straight, convex, upturned, broad. *guess*
 const FINGERS = ['thumb', 'index', 'middle', 'ring', 'little'], WEAR = { glasses: ['none', 'round', 'square', 'square', 'aviator'],
   earrings: ['none', 'studs', 'hoops', 'drops', 'pearl-studs'], necklace: ['none', 'chain', 'pearls', 'pendant', 'gold-chain'], phones: ['none', 'over-ear', 'neck'],
-  hats: ['none', 'cap', 'cap-back', 'knit', 'felt-plain'], bottoms: ['trousers', 'shorts', 'trousers', 'skirt', 'dress'],
+  hats: ['none', 'cap', 'cap-back', 'knit', 'felt-plain'], bottoms: ['trousers', 'shorts', 'wide', 'skirt', 'dress'],
   bracelet: ['band', 'braided', 'cuff'], watch: ['classic', 'square', 'sport'], metal: ['gold', 'silver', 'copper', 'titanium'] };
 
 const hex = (c) => '#' + (Number(c) & 0xffffff).toString(16).padStart(6, '0');
@@ -24,47 +24,44 @@ const wrist = (v, names) => { const n = wristValue(v); return n ? `${n > 3 ? 'ri
 /** `look` (already with its outer layer on, src/avataroutwear.js wornLook) → { kind: 'human' | 'child', options, gaps: [names] }. */
 export function humanRecipe(look) {
   const child = isChildLook(look), gaps = [], gap = (name, on) => { if (on) gaps.push(name); };
-  const cut = look.cut | 0, legs = look.legs | 0, jacket = cut > 2 && outerValue(look.outer) === 1, metres = avatarHeightCm(look) / 100;
+  const cut = look.cut | 0, legs = look.legs | 0, jacket = cut <= 2 ? 'none' : outerValue(look.outer) === 1 ? 'zip' : 'coat', metres = avatarHeightCm(look) / 100;
   const skin = SKINS[SKIN_TONES.findIndex((t) => t.c === look.skin)], hair = HAIRS[HAIR.indexOf(look.hair)], brows = look.brows == null ? 'followHair' : HAIRS[HAIR.indexOf(look.brows)];
   const facial = Number(look.facial ?? look.facialHair) || 0, beardCut = beardCutOf(look), pattern = patternOf(look), v = skinVarOf(look);
   gap('palette', !skin || !hair || !brows);
   gap('portrait', !!look.olofPortrait);
-  gap('hair length', step(look, 'hairLength') !== 0);
-  gap('coat', cut > 2 && !jacket);
   gap('wide trousers', legs === 2);
   gap('boots or sandals', shoeModelOf(look) === 1 || shoeModelOf(look) === 3);
   gap('socks', legs !== 0 && legs !== 2 && socksOf(look) > 0); // (hidden under trousers)
   gap('makeup', makeupCode(look) > 0);
   const hat = look.style === 3 && !(look.hat > 0) ? 'knit' : WEAR.hats[look.hat | 0] ?? 'none', phones = WEAR.phones[look.phones | 0] ?? 'none';
+  const covered = jacket !== 'none'; // a long sleeve hides the wrists
   const options = {
     height: metres, age: ageYears(look), weight: (avatarBuildStep(look) - AVATAR_BUILD.mid) / AVATAR_BUILD.mid,
     skin, hair: haircutName(look) ?? (look.style === 3 ? 'short' : 'none'), hairColour: hair, eyebrowColour: brows, eyes: IRISES[Math.max(0, EYES.indexOf(look.eyes))],
     shirt: hex(look.top), trousers: hex(look.pants), shoes: hex(look.shoes), pattern: ['plain', 'stripes', 'checks', 'marl', 'two-tone'][pattern] ?? 'plain',
     bottom: WEAR.bottoms[legs] ?? 'trousers', skirt: hex(look.pants), glasses: WEAR.glasses[look.glasses | 0] ?? 'none', lenses: look.glasses >= 3 ? 'dark' : 'clear',
-    jacket: jacket ? 'zip' : 'none', jacketColour: jacket ? hex(outerColour(look)) : 'navy',
+    jacket, jacketColour: jacket === 'none' ? 'navy' : hex(outerColour(look)),
     top: cut === 1 ? 'tank-top' : cut === 2 ? 'hoodie' : look.sleeves && cut === 0 ? 'long-sleeve' : 't-shirt',
     hat, hatColour: hex(look.top), headphones: hat !== 'none' && phones !== 'none' ? 'neck' : phones, // (in the top's colour; the band does not fit over it)
     shoeStyle: shoeModelOf(look) === 2 ? 'leather' : 'trainers',
+    earrings: WEAR.earrings[look.earrings | 0] ?? 'none', necklace: WEAR.necklace[look.necklace | 0] ?? 'none',
+    ring: look.ring > 0 && look.ring <= 10 ? `${look.ring > 5 ? 'right' : 'left'}-${FINGERS[(look.ring - 1) % 5]}` : 'none',
+    bracelet: covered ? 'none' : wrist(look.bracelet, WEAR.bracelet), watch: covered ? 'none' : wrist(look.watch, WEAR.watch),
+    metal: WEAR.metal[look.metal | 0] ?? WEAR.metal[0],
     seed: 1 + 97 * v.skinSeed + 11 * faceOf(look), freckles: v.freckles / 3, moles: v.marks ? 7 : child ? 0 : 1, blotches: v.blotch ? .9 : .3,
   };
   for (const [ours, theirs] of Object.entries(SLIDERS)) options[theirs] = step(look, ours);
   for (const [name, value] of Object.entries(NOSES[noseFormOf(look)])) options[name] = clamp((options[name] ?? 0) + value, -1, 1);
   if (child) {
     gap('tall teenager', metres > 1.6);
-    gap('jewellery on a child', !!(look.earrings || look.necklace || look.ring || look.bracelet || look.watch));
     options.age = clamp(options.age, 4, 14); // 3 and 15 – 17 take the nearest
     options.height = clamp(metres, 1, 1.6);
     return { kind: 'child', options, gaps };
   }
-  const covered = jacket; // a long sleeve hides the wrists
   Object.assign(options, {
     height: clamp(metres, 1.45, 2.1), age: clamp(options.age, 25, 90), figure: Number(look.gender ?? look.figure) === 1 ? 0 : 1,
     grey: greyStepOf(look) / (AVATAR_AGE.steps - 1),
     beard: beardCut === 3 ? 'goatee' : !facial ? 'none' : facial === 2 ? 'moustache' : beardCut === 1 ? 'stubble' : beardCut === 2 ? 'short' : facial === 1 ? 'full-no-moustache' : 'full',
-    earrings: WEAR.earrings[look.earrings | 0] ?? 'none', necklace: WEAR.necklace[look.necklace | 0] ?? 'none',
-    ring: look.ring > 0 && look.ring <= 10 ? `${look.ring > 5 ? 'right' : 'left'}-${FINGERS[(look.ring - 1) % 5]}` : 'none',
-    bracelet: covered ? 'none' : wrist(look.bracelet, WEAR.bracelet), watch: covered ? 'none' : wrist(look.watch, WEAR.watch),
-    metal: WEAR.metal[look.metal | 0] ?? WEAR.metal[0],
   });
   const beard = look.beard == null ? 'followHair' : HAIRS[HAIR.indexOf(look.beard)];
   if (options.beard !== 'none') { gap('palette', !beard); options.beardColour = options.moustacheColour = beard; }

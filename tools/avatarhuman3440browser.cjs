@@ -16,18 +16,18 @@ async function sheet([phone, only]) {
   const still = { motionFrame: [0, 0, 0] }, hold = { at: [-.13, 1.16, .33], pole: [-.9, -.5, -.3] };
   const run = (a, n, o) => { for (let i = 0; i < n; i++) a.update(1 / 30, typeof o === 'function' ? o(i) : o); };
   const walk = (v) => (i) => ({ speed: v, groundSpeed: v, motionFrame: [0, i * v / 30, 0] });
-  const worn = [{ hat: 1, cut: 2, legs: 1, neck: 8 }, { hat: 2, cut: 1, legs: 1, gender: 1, style: 1, height: 168 }, { style: 3, sleeves: 1, facial: 1 }, { hat: 4, sleeves: 1, pattern: 4, gender: 1, style: 1, height: 170, legs: 3, neck: 0 }, { height: 120, hat: 1, sleeves: 1, legs: 1, phones: 1 }, { height: 135, cut: 2, style: 3, shoeModel: 2 }];
+  const worn = [{ hat: 1, cut: 2, legs: 1, neck: 8 }, { hat: 2, cut: 1, legs: 1, gender: 1, style: 1, height: 168 }, { style: 3, sleeves: 1, facial: 1 }, { hat: 4, sleeves: 1, pattern: 4, gender: 1, style: 1, height: 170, legs: 3, neck: 0 }, { height: 120, hat: 1, sleeves: 1, legs: 1, phones: 1 }, { height: 135, cut: 2, style: 3, shoeModel: 2 }, { cut: 4, outer: 2, sleeves: 1 }, { cut: 4, outer: 2, sleeves: 1, gender: 1, style: 1, hairLength: 8, height: 168, legs: 3 }, { sleeves: 1, hairLength: 0, haircut: 0 }, { gender: 1, style: 1, hairLength: 0, height: 166 }, { height: 125, cut: 4, outer: 2, sleeves: 1 }, { height: 130, style: 1, hairLength: 8, earrings: 1, necklace: 1 }];
   let poses = [...worn.map((o) => ['worn', base(o), (a) => run(a, 30, still)]), ['stand', man, (a) => run(a, 30, still)], ['stand', woman, (a) => run(a, 30, still)], ['stand', jacket, (a) => run(a, 30, still)], ['stand', child, (a) => run(a, 30, still)],
     ['walk', man, (a) => run(a, 47, walk(1.4))], ['run', woman, (a) => run(a, 52, walk(4))],
     ['hold', man, (a) => { a.setGrip('R', 'cylinder'); run(a, 30, { ...still, hands: { R: hold } }); }],
     ['crouch', man, (a) => run(a, 40, { ...still, crouch: 1 })], ['sit', woman, (a) => { run(a, 9, still); poseOlof(a, seatedPose(.45 / a.object.scale.y)); }], ['sit', child, (a) => { run(a, 9, still); poseOlof(a, seatedPose(.45 / a.object.scale.y)); }],
     ['phone', man, (a) => { a.setPhone(1, .1); run(a, 30, { ...still, pitch: -.4, hands: { R: { at: [-.08, 1.22, .28], pole: [-.9, -.5, -.3] } } }); }], ['swim', man, (a) => run(a, 60, { swim: true, speed: 1 })], ['dance', woman, (a) => run(a, 50, { ...still, dance: 1 })], ['suit', man, (a) => { a.setSuit(true); run(a, 9, still); }]];
   if (only) poses = poses.filter(([name]) => only.split(',').includes(name));
-  const w = only ? 300 : 200, h = 2 * w, canvas = document.createElement('canvas'); canvas.width = w * poses.length; canvas.height = h * 4;
+  const w = only ? 240 : 200, h = 2 * w, canvas = document.createElement('canvas'); canvas.width = w * poses.length; canvas.height = h * 4;
   const g = canvas.getContext('2d'), cost = []; R.setPixelRatio(1); R.setSize(w, h);
   for (const on of [false, true]) for (const [i, [name, look, pose]] of poses.entries()) {
     PEOPLE.on = on;
-    const a = new Avatar(look, undefined, { closeUp: on && !phone && (i < 2 || i > 5 && i < 9) }); a.noIdle = true; a.object.rotation.y = .45; scene.add(a.object);
+    const a = new Avatar(look, undefined, { closeUp: on && !phone && (i < 2 || i > 11 && i < 15) }); a.noIdle = true; a.object.rotation.y = .45; scene.add(a.object);
     pose(a); await a.ensurePortrait(); a.human?.sync();
     for (const [row, [y, high]] of [[.87, 2.05], [null, .42]].entries()) {
       const at = a.bones.head.getWorldPosition(new T.Vector3()); if (y === null) at.y += .07 * a.object.scale.y; else at.set(at.x / 2, name === 'swim' ? at.y - .6 : y, at.z / 2);

@@ -16,7 +16,7 @@ const KINDS = { human, child };
 test('a look the release can show has no gaps, and Foundry takes its options', () => {
   let seed = 7; const pick = (list) => list[(seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) % list.length];
   for (let i = 0; i < 14; i++) {
-    const style = pick([0, 1, 2, 3, 4]), slider = Object.fromEntries(Object.keys(AVATAR_SHAPE.fields).filter((k) => k !== 'hairLength').map((k) => [k, pick([0, 4, 8])]));
+    const style = pick([0, 1, 2, 3, 4]), slider = Object.fromEntries(Object.keys(AVATAR_SHAPE.fields).map((k) => [k, pick([0, 4, 8])]));
     const look = plain({ ...slider, style, haircut: pick([0, ...AVATAR_HAIRCUTS[style].keys()]), skin: pick(SKIN_TONES).c, hair: pick(HAIR), eyes: pick(EYES), top: pick(TOPS), pants: pick(PANTS), shoes: pick(SHOES),
       height: pick([145, 170, 200]), adult: true, gender: pick([0, 1]), bodyBuild: pick([0, 4, 8]), facial: pick([0, 1, 2, 3]), beardCut: pick([0, 1, 2, 3]), noseForm: pick([0, 1, 2, 3]), legs: pick([0, 1, 3, 4]), cut: pick([0, 1, 2]), sleeves: pick([0, 1]), hat: pick([0, 0, 1, 2, 3, 4]), pattern: pick([0, 1, 2, 3, 4]),
       glasses: pick([0, 1, 2, 3, 4]), phones: pick([0, 1, 2]), necklace: pick([0, 1, 2, 3, 4]), earrings: pick([0, 1, 2, 3, 4]), ring: pick([0, 1, 10]), bracelet: pick([0, 1, 6]), watch: pick([0, 3, 4]), metal: pick([0, 3]), shoeModel: pick([0, 2]) });
@@ -24,7 +24,7 @@ test('a look the release can show has no gaps, and Foundry takes its options', (
     assert.deepEqual([kind, gaps], ['human', []]);
     assert.ok(human({ ...options, detail: 'low', meshes: 'merged' }).root);
   }
-  const small = humanRecipe(plain({ height: 120, legs: 3, phones: 1, hat: 1, shoeModel: 2, neck: 0 }));
+  const small = humanRecipe(plain({ height: 120, legs: 3, phones: 1, hat: 1, shoeModel: 2, neck: 0, hairLength: 8, earrings: 1, necklace: 1, watch: 1 }));
   assert.deepEqual([small.kind, small.gaps], ['child', []]);
   assert.ok(child({ ...small.options, detail: 'low', meshes: 'merged' }).root);
 });
@@ -36,6 +36,8 @@ test('headwear, tops and legs are the ones the player chose', () => {
   assert.deepEqual([of({ phones: 1 }).headphones, of({ phones: 1, hat: 3 }).headphones], ['over-ear', 'neck']); // the knitted cap among the hairstyles
   assert.deepEqual([of({}).top, of({ sleeves: 1 }).top, of({ cut: 1 }).top, of({ cut: 2 }).top], ['t-shirt', 'long-sleeve', 'tank-top', 'hoodie']);
   assert.deepEqual([of({ legs: 1 }).bottom, of({ pattern: 4 }).pattern, of({ facial: 1 }).beard, of({ facial: 3 }).beard], ['shorts', 'two-tone', 'full-no-moustache', 'full']);
+  assert.deepEqual([of({ legs: 2 }).bottom, of({ cut: 3, outer: 1, sleeves: 1 }).jacket, of({ cut: 4, outer: 2, sleeves: 1, watch: 1 }).jacket, of({ cut: 4, outer: 2, watch: 1 }).watch], ['wide', 'zip', 'coat', 'none']);
+  assert.deepEqual([of({ hairLength: 0 }).hairLength, of({ hairLength: 8, height: 120 }).hairLength, of({ height: 120, earrings: 1 }).earrings], [-1, 1, 'studs']);
   assert.deepEqual([of({ neck: 8 }).neck, of({ browY: 0 }).browHeight], [1, -1]);
 });
 
@@ -44,8 +46,8 @@ test('every new player can be drawn by it', () => {
 });
 
 test('what it cannot show is named, so that the figure stays local', () => {
-  for (const [o, name] of [[{ cut: 4, outer: 2 }, 'coat'], [{ legs: 2 }, 'wide trousers'],
-    [{ shoeModel: 3 }, 'boots or sandals'], [{ legs: 1, socks: 1 }, 'socks'], [{ ...makeupFromCode(1) }, 'makeup'], [{ hairLength: 8 }, 'hair length'], [{ olofPortrait: true }, 'portrait']]) {
+  for (const [o, name] of [[{ legs: 2 }, 'wide trousers'],
+    [{ shoeModel: 3 }, 'boots or sandals'], [{ legs: 1, socks: 1 }, 'socks'], [{ ...makeupFromCode(1) }, 'makeup'], [{ olofPortrait: true }, 'portrait']]) {
     assert.ok(humanRecipe(plain(o)).gaps.includes(name), name);
   }
   assert.deepEqual(humanRecipe(plain({ cut: 3, outer: 1, sleeves: 1 })).gaps, []); // the jacket
