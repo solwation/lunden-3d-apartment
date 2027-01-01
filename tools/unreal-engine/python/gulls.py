@@ -8,7 +8,7 @@ All of it is a pure function of the page's clock, so gull-day.mjs (export-small-
 of one day (measurements.json site.smallBirds.gulls), and BP_LundenGull evaluates the same formulas at BP_LundenSky.Hour x 3600:
 every Windows player, and one who joins later, sees each gull at the same place. A standing gull flies up when the eye comes
 within the web's flush distance (GullRoost.flush: away from it, back into the circle over BIRD_LIFE.gull.takeoff s), locally, as on
-the web. The bird is the web's gull model (gullGeometry, near) with M_LundenSmallBird (small_birds.py), its wing flapping with
+the web. The bird is the web's gull model (src/birdmodel.js, every feather) with M_LundenSmallBird (small_birds.py), its wing flapping with
 the circle's glide gate or the landing's flap. Shown as the web's Birds.update: BIRDS.day daylight, below BIRDS.rain, no snow, the
 eye within BIRDS.far of the centre; the high ones only under a clear sky (SKYLAYER.cloudy). Logs LUNDEN_GULLS_OK.
 Deviations: no fade in or out (they appear and go at once); the near/far model switch (GULL_SURFACE.lodNear) is not ported, the

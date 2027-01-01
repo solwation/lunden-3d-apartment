@@ -973,14 +973,30 @@ unchanged (the observer reads a landed gull's real position via `Birds.gullPoint
 optional hook for stalking cats (#2125), not used yet. Tunables: `BIRD_LIFE` (*guess*). Browser: `tools/birds2129browser.cjs`;
 [evidence](../verification/2129/README.md).
 
+### The birds' model (#3555)
+
+Gull, sparrow, jackdaw, hooded crow and magpie are Realism Foundry 3D's birds (`src/realism-foundry-3d/bird.js`, updated only with Foundry's
+`sync.js`). `src/birdmodel.js` `birdBody(species, near)` bakes two of Foundry's poses into one geometry: wings spread with the feet tucked up
+(`position`) and sitting with folded wings on its own legs (`aSit`), and says what each point belongs to (`aPart`: body, arm and hand of the
+wing, leg). The shader in `src/birds.js` goes between them with the flock's `fold`, beats the wing about the shoulder with the hand following
+(`GULL_SURFACE.wristFlap`, `wristLag`), keeps a standing bird's feet still while its body pecks, and swings the legs of a walking crow or
+jackdaw (`CORVIDS.step`). `standY` in `BIRD_LIFE` and `CORVIDS` is the real height on those legs.
+
+- **Light**, 227–235 triangles: every small bird and corvid by default, and always on phones; gulls beyond `GULL_SURFACE.lodNear`.
+- **Every feather**, 2,711–2,735 triangles: gulls within `lodNear`, and a batch of small birds or corvids while one of its birds is within
+  `GULL_SURFACE.feathers` m of the eye. The batch switches body over the same instances, so it stays one draw.
+
+Checks: `node --test tools/birdmodel.test.mjs tools/gullsurfacetest.mjs tools/corvidtest.mjs`; browser `tools/bird3555browser.cjs` (every
+pose), `tools/birds2129browser.cjs`, `tools/corvids2196browser.cjs`. Images: [docs/verification/3555](../verification/3555/).
+
 ### Corvids all year (#2196)
 
 Jackdaws, hooded crows and magpies (`CORVIDS` in config.js, all *guesses*) live in the same two home areas as the #2129 flocks and use the same perches
 (`collectPerches` groups are shared) and the same `SmallFlock` rules; `src/corvids.js` (no three.js; `tools/corvidtest.mjs`) adds `corvidCount`
 (species x home x month: jackdaws gather in winter and pair off while nesting, crows stay a pair, phones keep only courtyard jackdaws and crows at half
 the number) and `CorvidFlock`, which overrides the ground behaviour: jackdaw and crow STRIDE (`walkSpeed` m/s, `stride` legs, body rock per step,
-pauses, pecks), the magpie hops and flicks its tail (a short pitch kick of the whole body; there is no separate tail bone). Drawing: `corvidGeometry(kind)`
-(gullmodel.js, ~150 triangles each, legs included) on the gull shader, ONE instanced mesh per species (three draws at most, none on phones for the
+pauses, pecks), the magpie hops and flicks its tail (a short pitch kick of the whole body; there is no separate tail bone). Drawing: `birdBody(kind)`
+(#3555, below) on the gull shader, ONE instanced mesh per species (three draws at most, none on phones for the
 magpie) with a CLONE of the gull material (same shader source, so no new program) whose `uFade`/`uTime` are the corvids' own: they are shown by
 daylight in the area whatever the weather or snow (the gulls and small birds stay gated by rain/snowfall and the cloud whiteout). Cats stalk their ground
 birds and chatter at their perched ones through the existing `groundBirds()` / `perchedBirds()`. Calls: `corvidCall(species)` (birdsong.js; jackdaw

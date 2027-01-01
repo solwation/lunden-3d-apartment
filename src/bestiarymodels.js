@@ -17,7 +17,7 @@ export async function createBestiaryModel(recipe) {
    object=new THREE.InstancedMesh(g,ponyMaterial(),1);object.setMatrixAt(0,new THREE.Matrix4()); break; }
   case 'butterfly': object=mesh(butterflyGeometry(),hingeButterfly(new THREE.MeshLambertMaterial({color:recipe.color,side:THREE.DoubleSide})));break;
   case 'magicButterfly': { const {TEXTURES}=await import('./marks.js'); object=mesh(butterflyGeometry({magic:true}),hingeButterfly(new THREE.MeshBasicMaterial({map:TEXTURES.butterfly(),transparent:true,side:THREE.DoubleSide}),{magic:true}));ownTextures=true;break; }
-  case 'gull': { const {gullGeometry}=await import('./gullmodel.js');object=mesh(gullGeometry(true),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide}));sharedGeometry=true;break; }
+  case 'gull': { const {birdBody}=await import('./birdmodel.js');object=mesh(birdBody('gull',true),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide}));sharedGeometry=true;break; }
   case 'santa': object=(await import('./santa.js')).santaPortrait();ownTextures=true;break;
   case 'olof': { const {buildOlof}=await import('./olof.js'); object=buildOlof().object;break; }
   case 'pingping': object=(await import('./pingping.js')).pingpingModel();break; // immutable cushion maps are shared, not owned by a thumbnail

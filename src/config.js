@@ -5433,22 +5433,13 @@ export const BIRDS = { center: { x: -30, z: 30 }, count: 10, lowMemoryCount: 5, 
 // distant birds retain2x visibility scaling, without the former additional1.8x high-flock enlargement.
 // Motion seeds/circle paths and weather gates remain BIRDS's established values.
 export const GULL_SURFACE = {
-  lodNear: 45, farScale: 2, scaleFrom: 25, scaleTo: 75,
+  lodNear: 20, farScale: 2, scaleFrom: 25, scaleTo: 75,
   highScale: 1, bobHz: .31, bobAmplitude: 2.5, seedPhase: 3,
   flapAngle: .65, glideRate: .43, glideGate: [.25,.7], bankSway: .07, bankRate: .4,
   light: [.25,.8,.4], shade: [.58,.42],
-  colors: { body: 0xe9e9df, wing: 0xb9c1c7, tip: 0x303941, bill: 0xd5ac45, eye: 0x202629 },
-  sides: 8, rings: 5, eyeSides: 4, eyeRings: 3, billSides: 4,
-  body: { scale: [.053,.053,.18], at: [0,0,-.02] },
-  head: { scale: [.039,.044,.051], at: [0,.039,.153] },
-  eye: { radius: .006, at: [.035,.051,.168] },
-  bill: { radius: .014, length: .075, at: [0,.028,.226] },
-  wingRoot: .025, wingThickness: .006, wingCamber: .012,
-  wing: [[.025,.095],[.20,.075],[.35,.015],[.50,-.09],[.43,-.115],[.33,-.075],[.17,-.045],[.025,-.085]],
-  tail: [[-.04,-.16],[-.07,-.29],[0,-.28],[.07,-.29],[.04,-.16]],
-  farBody: [[-.04,.13],[0,.29],[.04,.13],[.055,-.15],[0,-.29],[-.055,-.15]],
-  farWing: [[.025,.095],[.25,.035],[.50,-.09],[.32,-.105],[.025,-.085]],
-  farTail: [[-.03,-.16],[-.07,-.29],[.07,-.29],[.03,-.16]],
+  // #3555: the hand of the wing beats `wristFlap` as far as the arm, `wristLag` rad behind it; `wingRoot`: Unreal's folding. Within `feathers` m
+  // of the eye a flock of small birds or corvids is drawn with every feather (about 2700 triangles a bird against 230; not on phones)
+  wristFlap: .6, wristLag: .9, wingRoot: .025, feathers: 7,
 };
 
 // #2129 bird life (src/birdflock.js, src/birds.js): small birds (sparrow-like) in flocks and gulls that land. All numbers *guess*
@@ -5473,14 +5464,14 @@ export const BIRD_LIFE = {
       lawns: [{ x0: -12.5, x1: 11, z0: 19.6, z1: 25 }, { x0: -22, x1: -10.5, z0: 34.5, z1: 55 }] },
     { name: 'parken', x: -100, z: 150, r: 75, n: 8, lowMemory: false, lowMemoryN: 0, seed: 2130, glades: true, lawns: [] },
   ],
-  wake: 110, size: 0.24, standY: 0.035, farEnlarge: 0.5,
+  wake: 110, size: 0.24, standY: 0.058, farEnlarge: 0.5,
   crownOut: 0.88, crownUp: 0.3, minCrown: 1.2, edgeIn: 0.35, perGroup: 10, gap: 0.35, maxGroups: { tree: 8, roof: 8, rail: 4, ground: 5 },
   speed: [5, 8], accel: 14, cohesion: 0.6, align: 0.5, separate: 3, sep: 0.7, lift: 2.5, landDist: 3.2, flare: 2.5,
   burst: [0.25, 0.5], glide: [0.12, 0.25], flapHz: 13, maxBank: 0.9,
   dwell: { tree: [25, 70], roof: [20, 55], rail: [15, 40], ground: [12, 35] },
   hop: [0.08, 0.28], hopTime: 0.22, hopHeight: 0.05, hopEvery: [0.7, 2.6], peckEvery: [0.4, 1.6], peckTime: 0.28, peckPitch: 0.75, turnEvery: [1.5, 5],
   flush: { ground: 7, rail: 5.5, roof: 3.5, tree: 3 }, flushUp: 5, flee: 14, react: 0.3,
-  gull: { minRoofY: 8, area: 115, period: [150, 320], glide: 7, stand: [35, 90], takeoff: 9, flush: 9, standY: 0.07, perRoof: 2, spots: 24, flapHz: 2.6 },
+  gull: { minRoofY: 8, area: 115, period: [150, 320], glide: 7, stand: [35, 90], takeoff: 9, flush: 9, standY: 0.224, perRoof: 2, spots: 24, flapHz: 2.6 },
 };
 
 // #2196: corvids all year (jackdaw, hooded crow, magpie), drawn as their own instanced batches (one draw per species) with the gull
@@ -5493,14 +5484,14 @@ export const BIRD_LIFE = {
 // magpie's tail flick (a pitch kick of the whole body, there is no separate tail bone), `pause` [min, max] s standing between legs.
 export const CORVIDS = {
   species: {
-    jackdaw: { name: 'kaja', gait: 'walk', size: 0.36, standY: 0.1, flapHz: 6.5, base: { gården: 4, parken: 3 }, season: [1.5, 1.5, 1.2, 0.5, 0.5, 0.5, 0.75, 1, 1.2, 1.5, 1.5, 1.5], phone: true, seed: 11,
+    jackdaw: { name: 'kaja', gait: 'walk', size: 0.36, standY: 0.125, flapHz: 6.5, base: { gården: 4, parken: 3 }, season: [1.5, 1.5, 1.2, 0.5, 0.5, 0.5, 0.75, 1, 1.2, 1.5, 1.5, 1.5], phone: true, seed: 11,
       life: { speed: [7, 10], burst: [0.8, 1.8], glide: [0.08, 0.2], flush: { ground: 7, rail: 5, roof: 4, tree: 3 }, dwell: { tree: [30, 80], roof: [40, 120], rail: [25, 60], ground: [25, 70] } } },
-    crow: { name: 'gråkråka', gait: 'walk', size: 0.47, standY: 0.13, flapHz: 4.5, base: { gården: 2, parken: 2 }, season: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], phone: true, seed: 23,
+    crow: { name: 'gråkråka', gait: 'walk', size: 0.47, standY: 0.163, flapHz: 4.5, base: { gården: 2, parken: 2 }, season: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], phone: true, seed: 23,
       life: { speed: [8, 11], burst: [1, 2.2], glide: [0.1, 0.25], flush: { ground: 9, rail: 6, roof: 5, tree: 4 }, dwell: { tree: [30, 90], roof: [30, 90], rail: [25, 60], ground: [30, 80] } } },
-    magpie: { name: 'skata', gait: 'hop', size: 0.46, standY: 0.12, flapHz: 5.5, base: { gården: 2, parken: 2 }, season: [1.5, 1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1.5, 1.5], phone: false, seed: 37,
+    magpie: { name: 'skata', gait: 'hop', size: 0.46, standY: 0.159, flapHz: 5.5, base: { gården: 2, parken: 2 }, season: [1.5, 1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1.5, 1.5], phone: false, seed: 37,
       life: { speed: [7, 9.5], burst: [0.6, 1.4], glide: [0.1, 0.25], hop: [0.2, 0.55], hopTime: 0.3, hopHeight: 0.1, hopEvery: [0.6, 2], flush: { ground: 8, rail: 5.5, roof: 4.5, tree: 3.5 }, dwell: { tree: [25, 70], roof: [25, 70], rail: [20, 50], ground: [25, 60] } } },
   },
-  walkSpeed: 0.55, stride: [0.8, 2.6], rock: 0.14, stepHz: 2.4, pause: [0.6, 2.2], flick: 0.5, flickEvery: [1.2, 3.5], flickTime: 0.22,
+  walkSpeed: 0.55, stride: [0.8, 2.6], rock: 0.14, stepHz: 2.4, step: 0.5, pause: [0.6, 2.2], flick: 0.5, flickEvery: [1.2, 3.5], flickTime: 0.22,
   fadeIn: 1.5,
 };
 

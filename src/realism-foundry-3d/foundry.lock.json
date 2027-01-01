@@ -5,6 +5,7 @@
   "modules": [
     "bedLinen",
     "bicycle",
+    "bird",
     "bookcase",
     "bottle",
     "chest",
@@ -33,6 +34,7 @@
     "bedding-leaves.js": "0b8a66b19a454373bb48d35ae31b82c7e8367ec951be2b127d9ab3d240f6ed9c",
     "bedding.js": "2222b6b7f606c8cbaf7aa59eacdaf82c0beebbbf5aa9e2b6e028a05d67827123",
     "bicycle.js": "c7b559454be37350b77751bab91a00c3b8aca90c3ae166bfab457e5eff4cd863",
+    "bird.js": "5a1222febc552e51524dcb001071a28cac3e03d1d4fe7ef13321308f047644a2",
     "body-contact.js": "54608bb7c2e58757f945957020587b6f0c33416383ad8f5c04b3d022f29d6185",
     "body-pack.js": "286c27ee65f362cf859ecf8ecf3f1b79273558d474eb3f6792bc4a3f220f102f",
     "body-shape.js": "3b0f2186d6b75941e0491d72ddc042f8c9a8df4cbdf7b0097c353da98a775f6d",

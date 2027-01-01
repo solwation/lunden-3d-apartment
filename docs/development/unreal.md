@@ -12386,14 +12386,13 @@ The web's small-bird flocks and corvids (`src/birdflock.js` SmallFlock, `src/cor
 come from `export-small-birds.js` (zone `small-birds`, exported with `omgivning`) and live on the derived `SiteWorld` level
 (`small_birds.py`, called by `build_site.py`):
 
-- **Models:** one static mesh per kind, the web's own geometry at unit size (`sparrowGeometry`; `corvidGeometry` for the
-  jackdaw, the hooded crow and the magpie) with its vertex colours and UV0.x = 1 on the wing vertices (the web's `aWing`;
-  its side is the sign of x). `M_LundenSmallBird` is lit (#2952: the web's look is the gull shader's flat two-tone shade) and
+- **Models:** one static mesh per kind, Foundry's bird with every feather through the web's `birdBody` (#3555) at unit size, with
+  spread wings, standing legs, its vertex colours and UV0.x = 1 on the wing vertices (the side is the sign of x). `M_LundenSmallBird` is lit (#2952: the web's look is the gull shader's flat two-tone shade) and
   does the gull shader's wing as a World Position Offset in the mesh's frame: the folded wing pulled in and swept back
   (`fold`), the wingbeat about the wing root (`flap` × `flapAngle` × sin(time × `flapHz` × 2π + phase)) and the far
   enlargement (`farScale` × the bird's enlarge from `scaleFrom` to `scaleTo` m); flap, fold, phase, `flapHz` and the enlarge
   are custom primitive data 0–4 (the enlarge defaults to the small birds' `farEnlarge`; the gulls set 1, as `writePose`).
-  The actor's scale is the kind's `size`. The gull is one more kind (`gullGeometry`, the near model).
+  The actor's scale is the kind's `size`. The gull is one more kind (near level).
 - **Loops:** `small-birds-day.mjs` builds the web's flocks as `Birds.setupLife` does, on the perches `collectPerches` finds
   with main.js `birdSources` on the export's site (tree crowns, the built world's roofs, the pergola beams and the park
   bridge's handrails, the courtyard's gravel and lawns, the park's glades): per home area of `BIRD_LIFE.flocks` the small

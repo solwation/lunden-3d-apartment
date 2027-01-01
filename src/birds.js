@@ -1,7 +1,7 @@
 import { creature } from './bestiarymetadata.js';
 import * as THREE from 'three';
 import { BIRDS, SKYLAYER, GULL_SURFACE as S, BIRD_LIFE as L, CORVIDS as CV } from './config.js';
-import { gullGeometry, sparrowGeometry, corvidGeometry } from './gullmodel.js';
+import { birdBody } from './birdmodel.js';
 import { collectPerches, gullSpots, SmallFlock, GullRoost } from './birdflock.js';
 import { CorvidFlock, CORVID_KINDS, corvidCount, corvidCapacity } from './corvids.js';
 
@@ -10,9 +10,12 @@ import { CorvidFlock, CORVID_KINDS, corvidCount, corvidCapacity } from './corvid
 // #2129: an instance with aMode.x = 1 takes an explicit pose from the CPU instead (aPose = x, y, z, yaw; aMode = on, flap 0…1,
 // fold 0…1, size m; aTurn = bank, pitch, flap Hz, far enlargement 0…1): a landing gull (birdflock.js GullRoost) and the small
 // birds (SmallFlock, their own instanced mesh with the sparrow geometry and THIS material, so no new program).
+// #3555: the bodies are Foundry's (src/birdmodel.js) in two poses, spread and sitting, which `fold` goes between. A posed bird uses aSeed as
+// (step of the legs rad, the feet's depth under the body, -, -). The standing foot stays put while the body pecks or the far bird is enlarged.
 const num = x => Number(x).toFixed(6);
 const vert = /* glsl */`
-  attribute float aWing;
+  attribute vec3 aSit, aSitNormal;
+  attribute vec4 aPart;
   attribute vec4 aSeed;
   attribute vec2 aSeed2;
   attribute vec4 aPose, aMode, aTurn;
@@ -22,30 +25,38 @@ const vert = /* glsl */`
   vec3 roll(vec3 v,float a){float c=cos(a),s=sin(a);return vec3(v.x*c-v.y*s,v.x*s+v.y*c,v.z);}
   vec3 tip(vec3 v,float a){float c=cos(a),s=sin(a);return vec3(v.x,v.y*c-v.z*s,v.y*s+v.z*c);}
   void main(){
-    vec3 pos,fwd;float flap,bank,size,enlarge=1.,fold=0.,pitch=0.;
+    vec3 pos,fwd;float wing=abs(aPart.x)<2.5?sign(aPart.x):0.,leg=abs(aPart.x)>2.5?sign(aPart.x):0.;
+    float beat,flap,lag=0.,bank,size,enlarge=1.,fold=0.,pitch=0.,step_=0.,stand=0.;
     if(aMode.x>.5){
       pos=aPose.xyz;fwd=vec3(sin(aPose.w),0.,cos(aPose.w));
-      flap=sin(uTime*aTurn.z*6.2831853+aSeed2.x)*${num(S.flapAngle)}*aMode.y*aWing;
+      beat=uTime*aTurn.z*6.2831853+aSeed2.x;flap=aMode.y;step_=aSeed.x;stand=aSeed.y;
       bank=aTurn.x;pitch=aTurn.y;fold=aMode.z;size=aMode.w;enlarge=aTurn.w;
     }else{
       float a=aSeed.x+uTime*aSeed.w;
       pos=uCenter+vec3(cos(a)*aSeed.y,aSeed.z+sin(uTime*${num(S.bobHz)}+aSeed.x*${num(S.seedPhase)})*${num(S.bobAmplitude)},sin(a)*aSeed.y);
       fwd=vec3(-sin(a)*sign(aSeed.w),0.,cos(a)*sign(aSeed.w));
       float glide=smoothstep(${num(S.glideGate[0])},${num(S.glideGate[1])},sin(uTime*${num(S.glideRate)}+aSeed2.x));
-      flap=sin(uTime*uFlap*6.2831853+aSeed2.x)*${num(S.flapAngle)}*glide*aWing;
+      beat=uTime*uFlap*6.2831853+aSeed2.x;flap=glide;
       bank=-sign(aSeed.w)*uBank+sin(uTime*${num(S.bankRate)}+aSeed.x)*${num(S.bankSway)};
       size=uSpan;
     }
     vec3 right=vec3(-fwd.z,0.,fwd.x);
-    vec3 local=position;
-    // folded: the wing lies swept back along the body (its span shrinks to a few cm, the tip goes back over the tail)
-    float out_=max(0.,local.x*aWing-${num(S.wingRoot)});local.x-=aWing*out_*(1.-mix(1.,.14,fold));local.z-=out_*.7*fold;local.y+=out_*.12*fold;
-    local.x-=aWing*${num(S.wingRoot)};local=roll(local,flap);local.x+=aWing*${num(S.wingRoot)};
-    local=roll(tip(local,pitch),bank);
-    vec3 n=roll(tip(roll(normal,flap),pitch),bank);n=right*n.x+vec3(0.,n.y,0.)+fwd*n.z;
+    flap*=${num(S.flapAngle)}*wing*(1.-fold);lag=flap*sin(beat-${num(S.wristLag)})*${num(S.wristFlap)};flap*=sin(beat);
+    // spread or sitting; the legs come down only to stand, and then stay under the hip while the body tips
+    float down=smoothstep(.9,1.,fold),to=leg==0.?fold:down;
+    vec3 local=mix(position,aSit,to),n=normalize(mix(normal,aSitNormal,to)+vec3(0.,1e-5,0.));
+    if(wing!=0.){
+      vec2 root=vec2(wing*aPart.y,aPart.z),wrist=vec2(wing*aPart.w,aPart.z);
+      if(abs(aPart.x)>1.5){local.xy-=wrist;local=roll(local,lag);local.xy+=wrist;n=roll(n,lag);}
+      local.xy-=root;local=roll(local,flap);local.xy+=root;n=roll(n,flap);
+    }
+    vec3 tipped=tip(local,pitch);
+    if(leg!=0.){vec3 hip=vec3(0.,aPart.y,aPart.z);tipped=mix(tipped,tip(hip,pitch)+tip(local-hip,leg*step_),down);}
+    local=roll(tipped,bank);
+    n=roll(tip(n,leg==0.?pitch:0.),bank);n=right*n.x+vec3(0.,n.y,0.)+fwd*n.z;
     float scale=size*mix(1.,mix(1.,${num(S.farScale)},enlarge),smoothstep(${num(S.scaleFrom)},${num(S.scaleTo)},distance(pos,cameraPosition)));
     scale*=mix(1.,${num(S.highScale)},aSeed2.y)*uFade*mix(1.,uHigh,aSeed2.y);
-    vec3 world=pos+(right*local.x+vec3(0.,local.y,0.)+fwd*local.z)*scale;
+    vec3 world=pos+(right*local.x+vec3(0.,local.y,0.)+fwd*local.z)*scale;world.y+=stand*(scale-size)*down;
     vColor=color*(${num(S.shade[0])}+${num(S.shade[1])}*max(0.,dot(normalize(n),normalize(vec3(${S.light.map(num).join(',')})))));
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
   }`;
@@ -67,9 +78,10 @@ function writePose(t,k,p,size,hz,enlarge){
   t.turn[q]=p.bank;t.turn[q+1]=p.pitch;t.turn[q+2]=hz;t.turn[q+3]=enlarge;
 }
 
-export function birdGeometry(count,seeds,near=false,base=gullGeometry(near)){
+export function birdGeometry(count,seeds,near=false,base=birdBody('gull',near)){
   const g=new THREE.InstancedBufferGeometry(),n=seeds.a.length/4;
   for(const [name,attribute]of Object.entries(base.attributes))g.setAttribute(name,attribute);
+  g.setIndex(base.index);g.userData.stand=base.userData.stand;
   g.setAttribute('aSeed',new THREE.InstancedBufferAttribute(seeds.a,4).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('aSeed2',new THREE.InstancedBufferAttribute(seeds.b,2).setUsage(THREE.DynamicDrawUsage));
   // #2129: the explicit pose (all zero = the circling gull of before)
@@ -117,8 +129,8 @@ export class Birds {
     const smallMax=L.flocks.reduce((a,f)=>a+(lowMemory?(f.lowMemory?f.lowMemoryN:0):f.n),0);
     this.smallSeeds={a:new Float32Array(smallMax*4),b:new Float32Array(smallMax*2)};
     for(let i=0;i<smallMax;i++)this.smallSeeds.b[i*2]=rnd()*6.283;
-    this.smallMesh=small&&smallMax?new THREE.Mesh(birdGeometry(0,this.smallSeeds,false,sparrowGeometry()),material):null;
-    this.smallMesh&&(this.smallMesh.name='small-birds');
+    this.smallMesh=small&&smallMax?new THREE.Mesh(birdGeometry(0,this.smallSeeds,false,birdBody('sparrow')),material):null;
+    if(this.smallMesh){this.smallMesh.name='small-birds';this.levels(this.smallMesh,'sparrow',this.smallSeeds);}
     // #2196: corvids, one instanced mesh per species (own geometry colours), a CLONE of the material so the gulls' fade/time uniforms do not
     // drive them (they stay when snow hides the gulls); the clone has the same shader source, so it reuses the same program
     this.corvidMeshes=[];this.ctime=0;this.cfade=0;
@@ -129,7 +141,7 @@ export class Birds {
         const cap=L.flocks.reduce((a,f)=>a+corvidCapacity(kind,f.name,lowMemory),0);if(!cap)continue;
         const seeds={a:new Float32Array(cap*4),b:new Float32Array(cap*2)};
         for(let i=0;i<cap;i++)seeds.b[i*2]=rnd()*6.283;
-        const mesh=new THREE.Mesh(birdGeometry(0,seeds,false,corvidGeometry(kind)),this.corvidMaterial);
+        const mesh=new THREE.Mesh(birdGeometry(0,seeds,false,birdBody(kind)),this.corvidMaterial);this.levels(mesh,kind,seeds);
         mesh.name='corvids-'+kind;mesh.userData.kind=kind;mesh.userData.seeds=seeds;this.corvidMeshes.push(mesh);
       }
     }
@@ -137,6 +149,18 @@ export class Birds {
       mesh.frustumCulled=false;mesh.visible=false;mesh.raycast=()=>{};
       mesh.userData.warmDraw=true;mesh.userData.noDetail=true;scene.add(mesh);
     }
+  }
+
+  /** #3555: a batch's two bodies over the same instances: every feather while one of its birds is within GULL_SURFACE.feathers m (not on phones). */
+  levels(mesh, kind, seeds) {
+    const light = mesh.userData.light = mesh.geometry;
+    let full = null; // (made the first time somebody comes that near)
+    Object.defineProperty(mesh.userData, 'full', { get() { if (!full) { full = birdGeometry(0, seeds, true, birdBody(kind, true)); for (const n of DYNAMIC) full.setAttribute(n, light.attributes[n]); } return full; } });
+  }
+  drawn(mesh, k, closest) {
+    if (this.lowMemory || closest > S.feathers * 1.2) mesh.geometry = mesh.userData.light; else if (closest < S.feathers) mesh.geometry = mesh.userData.full;
+    mesh.geometry.instanceCount = k; mesh.visible = k > 0;
+    if (k) for (const name of DYNAMIC) mesh.geometry.attributes[name].needsUpdate = true;
   }
 
   /** #2129: the perches and gull spots, built once from `sources` (the trees, roofs and rails exist by then). */
@@ -236,6 +260,7 @@ export class Birds {
       const key=close?'near':'far',k=close?near++:far++,target=this.batches[key];
       for(let c=0;c<4;c++)target.a[k*4+c]=a[j+c];
       target.b[k*2]=b[i*2];target.b[k*2+1]=b[i*2+1];this.lodIDs[key][k]=i;
+      if(p.on){target.a[k*4]=0;target.a[k*4+1]=this.mesh.geometry.userData.stand;}
       writePose(target,k,p,B.span,L.gull.flapHz,1);
     }
     this.lodCounts.far=far;this.lodCounts.near=near;
@@ -262,24 +287,24 @@ export class Birds {
     for (const f of flocks) { f.visible = Math.hypot(cam.x - f.home.x, cam.z - f.home.z) < f.home.r + L.wake; if (f.visible) f.step(dt, threats); }
     for (const m of this.corvidMeshes) {
       const kind = m.userData.kind, s = m.userData.seeds, spec = CV.species[kind], q = this.smallPose ??= { on: true };
-      let k = 0;
+      let k = 0, closest = Infinity; const stand = m.userData.light.userData.stand;
       for (const f of flocks) {
         if (f.kind !== kind || !f.visible) continue;
         for (const bird of f.birds) {
           if (k * 4 >= s.a.length) break;
           q.x = bird.x; q.y = bird.y + spec.standY; q.z = bird.z; q.yaw = bird.yaw; q.flap = bird.flap; q.fold = bird.fold; q.bank = bird.bank; q.pitch = bird.pitch;
+          s.a[k * 4] = bird.legRem > 0 ? CV.step * Math.sin(bird.phase / 2) : 0; s.a[k * 4 + 1] = stand; closest = Math.min(closest, cam.distanceTo(q));
           writePose(s, k++, q, spec.size, spec.flapHz, L.farEnlarge);
         }
       }
-      m.geometry.instanceCount = k; m.visible = k > 0;
-      if (k) for (const name of DYNAMIC) m.geometry.attributes[name].needsUpdate = true;
+      this.drawn(m, k, closest);
     }
   }
 
   /** #2129: step the flocks near the eye and pack their birds into the small-bird batch. */
   updateSmall(dt, threats) {
     const m = this.smallMesh; if (!m) return;
-    let k = 0;
+    let k = 0, closest = Infinity; const stand = m.userData.light.userData.stand;
     const cam = this.camera.position, s = this.smallSeeds;
     for (const f of this.life?.flocks ?? []) {
       f.visible = Math.hypot(cam.x - f.home.x, cam.z - f.home.z) < f.home.r + L.wake;
@@ -288,12 +313,12 @@ export class Birds {
       for (const bird of f.birds) {
         const q = this.smallPose ??= { on: true };
         q.x = bird.x; q.y = bird.y + L.standY; q.z = bird.z; q.yaw = bird.yaw; q.flap = bird.flap; q.fold = bird.fold; q.bank = bird.bank; q.pitch = bird.pitch;
+        s.a[k * 4] = 0; s.a[k * 4 + 1] = stand; closest = Math.min(closest, cam.distanceTo(q));
         writePose(s, k++, q, L.size, L.flapHz, L.farEnlarge);
       }
     }
-    m.geometry.instanceCount = k; m.visible = k > 0;
-    if (k) for (const name of DYNAMIC) m.geometry.attributes[name].needsUpdate = true;
+    this.drawn(m, k, closest);
   }
 }
 
-creature({id:'bird:gull',interactive:false,no:50,name:'Mås',family:'birds',modelVersion:2,model:{kind:'gull'},info:{size:`${BIRDS.span??1} m modellvingbredd`,weight:'0,3–0,5 kg (uppskattning)',where:'Himlen över kvarteret',when:'Ljust och uppehåll',likes:'Att glidflyga'},facts:['Flockens vingar och rörelser räknas i samma shader.','De höga fåglarna är samma fågelform, inte en ny art.','Bara sedd: måsen har ingen egen spelarinteraktion.']});
+creature({id:'bird:gull',interactive:false,no:50,name:'Mås',family:'birds',modelVersion:3,model:{kind:'gull'},info:{size:`${BIRDS.span??1} m modellvingbredd`,weight:'0,3–0,5 kg (uppskattning)',where:'Himlen över kvarteret',when:'Ljust och uppehåll',likes:'Att glidflyga'},facts:['Flockens vingar och rörelser räknas i samma shader.','De höga fåglarna är samma fågelform, inte en ny art.','Bara sedd: måsen har ingen egen spelarinteraktion.']});

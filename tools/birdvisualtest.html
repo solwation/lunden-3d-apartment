@@ -1,0 +1,19 @@
+<!doctype html><html lang="sv"><meta charset="utf-8"><title>Fåglarna</title><style>body{margin:0}</style><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><script type="module">
+// The real bird batches (src/birds.js) with poses written by hand (#3555): show(kind, 'sit' | 'walk' | 'peck' | 'fly' | 'glide', [metres])
+import * as T from 'three'; import { Birds } from '../src/birds.js'; import { BIRDS, BIRD_LIFE as L, CORVIDS } from '../src/config.js';
+const scene = new T.Scene(); scene.background = new T.Color(0xbcd3e4); const ground = new T.Mesh(new T.PlaneGeometry(60, 60), new T.MeshBasicMaterial({ color: 0x7f9a5c })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const camera = new T.PerspectiveCamera(30, 1.6, .02, 500), renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.toneMapping = T.ACESFilmicToneMapping; document.body.append(renderer.domElement);
+const day = { daylight: 1, above: 0, overcast: 0, month: 6, uniforms: { uWhite: { value: 0 } } }, b = new Birds({ scene, camera, day, center: { x: 0, z: 0 } });
+const mesh = (kind, away) => kind === 'gull' ? (away ? b.mesh : b.nearMesh) : kind === 'sparrow' ? b.smallMesh : b.corvidMeshes.find((m) => m.userData.kind === kind);
+function show(kind, pose, away = 0) {
+  const gull = kind === 'gull', size = gull ? BIRDS.span : kind === 'sparrow' ? L.size : CORVIDS.species[kind].size, stand = gull ? L.gull.standY : kind === 'sparrow' ? L.standY : CORVIDS.species[kind].standY;
+  for (const m of [b.mesh, b.nearMesh, b.smallMesh, ...b.corvidMeshes]) m.visible = false;
+  const m = mesh(kind, away), up = ['fly', 'glide'].includes(pose), q = (n) => m.geometry.attributes[n]; if (m.userData.full) m.geometry = away ? m.userData.light : m.userData.full;
+  q('aSeed').array.set([pose === 'walk' ? .45 : 0, m.geometry.userData.stand ?? 0, 0, 0]); q('aSeed2').array.set([0, 0]);
+  q('aPose').array.set([0, up ? .6 : stand, 0, .9]); q('aMode').array.set([1, pose === 'fly' ? 1 : 0, up ? 0 : 1, size]); q('aTurn').array.set([0, pose === 'peck' ? .8 : 0, 1, 0]);
+  for (const n of ['aSeed', 'aSeed2', 'aPose', 'aMode', 'aTurn']) q(n).needsUpdate = true;
+  m.geometry.instanceCount = 1; m.visible = true; m.material.uniforms.uTime.value = .25; m.material.uniforms.uFade.value = 1; m.material.uniforms.uCol.value.setRGB(.97, .97, .95);
+  const s = size * (gull ? .62 : up ? (kind === 'sparrow' ? 1.1 : 1.7) : 1), y = up ? .6 : stand, k = away || s * 2.6; camera.position.set(.55 * k, y + (up ? .38 : .18) * k, .75 * k); camera.lookAt(0, y, 0); camera.fov = away ? 30 * s * 2.6 / away : 30; camera.updateProjectionMatrix(); renderer.render(scene, camera);
+}
+window.birdVisual = { show, renderer, camera, ready: true };
+</script></html>

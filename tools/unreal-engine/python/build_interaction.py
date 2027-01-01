@@ -1346,7 +1346,7 @@ def warn_later_builders():
     clubhouse and its BIO, the cats, the notes ...) are gone until those builders run again: a standalone run that stops
     here leaves a checkout whose PIE has no clubhouse floor. Names them in sync-import.ps1's own order."""
     text = (PROJECT.parents[1] / "tools/unreal-engine/sync-import.ps1").read_text(encoding="utf-8")
-    steps = re.search(r"foreach \(\$b in ('build_l1007'[^)]*)\)", text)
+    steps = re.search(r"Invoke-Builders @\(('build_l1007'[^)]*)\)", text)
     names = re.findall(r"'(build_[a-z0-9_]+)'", steps.group(1)) if steps else []
     later = names[names.index("build_interaction") + 1:] if "build_interaction" in names else []
     u.log_warning("LUNDEN_INTERACTION_RERUN the interaction levels were rebuilt without the later builders' actors: run "

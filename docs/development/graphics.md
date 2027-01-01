@@ -822,14 +822,14 @@ src/balloon.js         hot-air balloon above the cloud deck (#1646, `BALLOON`, a
                        deck, a ~10 px hazy dot from the ground) and was up only 75 %. Now `radius` 100 (circles over the houses, ≤ ~150 m from the start spot) and
                        `window` 2160 of 2400 s (90 %), both *guess*; `tools/balloontest.cjs` checks it drawn and ≥ 0.2 % of the picture from a hover at 260 m.
 src/birds.js           gulls (#1252, refined #1924; BIRDS/GULL_SURFACE, artistic guesses): exclusive near/far instanced batches, at most two draws, no lights/textures/sound/shadows/raycast.
-                       src/gullmodel.js shares the240-triangle near body/head/bill/eye/wing recipe with the collection; far is12tri/bird. Ten birds (five low-memory), immutable seeded circles and
-                       GPU glide/flap/bank. A bounded allocation-free CPU pass packs each source seed into exactly one LOD at45m, and skips work while fully hidden. Retained raw buffers31,040B
-                       for ten/30,640B for five include both recipes, source/packed seeds and IDs; these are not total heap/GPU memory. Model span1.6m near, smoothly2x visibility scaling at75m,
+                       The bodies are Foundry's (#3555, src/birdmodel.js; animals-audio.md "The birds' model"): 2,711 triangles near, 227 far. Ten birds (five low-memory), immutable seeded circles and
+                       GPU glide/flap/bank. A bounded allocation-free CPU pass packs each source seed into exactly one LOD at `lodNear` m, and skips work while fully hidden.
+                       Model span1.6m near, smoothly2x visibility scaling at75m,
                        no extra high-flock enlargement. Existing day/rain-snow/whiteout/underground/far/cloud-deck gates remain, as do warmDraw/noDetail flags. BestiaryObserver reads original
                        seeds once across both LODs. The gull-only modelVersion2 refreshes derived thumbnails. Whole/motion/normal views, real draws, timing and limits: docs/verification/1924/README.md.
                        #2129: small birds and landing gulls (src/birdflock.js, BIRD_LIFE): an instance with aMode.x = 1 takes an explicit CPU pose (aPose/aMode/aTurn:
                        position, yaw, flap, folded wings, size, bank, pitch). Low gulls land now and then on roof tops (≥ 8 m) or river-bank spots (GullRoost: a pure
-                       function of time plus a flush). The sparrow flocks (`smallMesh`, sparrowGeometry ≈120 tri, kept out of `meshes`) share THIS material: +1 draw,
+                       function of time plus a flush). The sparrow flocks (`smallMesh`, kept out of `meshes`) share THIS material: +1 draw,
                        no new program. Details: animals-audio.md "Small birds and landing gulls"; evidence docs/verification/2129/README.md.
 src/blinds.js          pleated blinds, bottom-up (BLINDS, #273): one per window in the reveal on the room side of the frame
                        (the living room's split window: two), `blind: 'dark' | 'light'` per WINDOWS entry; the fabric (a

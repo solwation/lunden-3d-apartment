@@ -1,11 +1,11 @@
-// The small birds and corvids for Unreal (#2945, part of #2663): one static mesh per kind (src/gullmodel.js sparrowGeometry and
-// corvidGeometry: jackdaw, crow, magpie, at unit length, their vertex colours; UV0.x marks the wing vertices the gull shader flaps
-// and folds, its `aWing` side is the sign of x), and loops of the web's own flocks (small-birds-day.mjs) on the perches
+// The small birds and corvids for Unreal (#2945, part of #2663): one static mesh per kind (#3555: Foundry's
+// birds with every feather through src/birdmodel.js, at unit length, their vertex colours; spread wings, standing legs; UV0.x marks the
+// wing vertices small_birds.py flaps and folds, the side is the sign of x), and loops of the web's own flocks (small-birds-day.mjs) on the perches
 // main.js birdSources gives them on the export's site. small_birds.py plays the loops by the shared sky hour.
-// The gulls (#2945): the web's gull model (gullGeometry, near) as one more kind, and gull-day.mjs's circles and landing cycles.
+// The gulls (#2945): the web's gull model as one more kind, and gull-day.mjs's circles and landing cycles.
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
-import { sparrowGeometry, corvidGeometry, gullGeometry } from '../../src/gullmodel.js';
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
+import { birdBody } from '../../src/birdmodel.js';
 import { COURTYARD, SITE } from '../../src/config.js';
 import { aoTrees, parkGround } from '../../src/surroundings.js';
 import { onRoad } from '../../src/roads.js';
@@ -47,13 +47,16 @@ export function birdSources(roofs) {
       ...(f.glades ? SITE.riverPark.glades.map((g) => ({ kind: 'grass', poly: g.polygon })) : [])] };
 }
 
-/** A kind's web geometry with its vertex colours and UV0.x = 1 on the wing vertices (as export-outdoor-cats' butterflies). */
+/** A kind's web body with its vertex colours and UV0.x = 1 on the wing vertices (as export-outdoor-cats' butterflies). The legs are the
+ *  standing ones: Unreal folds the wings itself (small_birds.py), and a bird on the ground needs its feet. */
 function kindGeometry(kind) {
-  const g = (kind === 'sparrow' ? sparrowGeometry() : kind === 'gull' ? gullGeometry(true) : corvidGeometry(kind)).clone();
-  const w = g.attributes.aWing, uv = new Float32Array(w.count * 2);
-  for (let i = 0; i < w.count; i++) uv[i * 2] = w.getX(i) ? 1 : 0;
-  g.setAttribute('uv', new BufferAttribute(uv, 2));
-  g.deleteAttribute('aWing');
+  const web = birdBody(kind, true), part = web.attributes.aPart, g = new BufferGeometry(), uv = new Float32Array(part.count * 2);
+  for (const k of ['position', 'normal', 'color']) g.setAttribute(k, web.attributes[k].clone());
+  for (let i = 0; i < part.count; i++) {
+    const is = Math.abs(part.getX(i)); uv[i * 2] = is === 1 || is === 2 ? 1 : 0;
+    if (is === 3) { g.attributes.position.copyAt(i, web.attributes.aSit, i); g.attributes.normal.copyAt(i, web.attributes.aSitNormal, i); }
+  }
+  g.setAttribute('uv', new BufferAttribute(uv, 2)); g.setIndex(web.index); g.normalizeNormals();
   return g;
 }
 
@@ -69,7 +72,7 @@ export async function smallBirdExport(roofs, formatVersion) {
     const mesh = new Mesh(geometry, material);
     mesh.name = id; mesh.userData = { id, zone: BIRD_ZONE, kind: 'part', name: id, noCollision: true };
     root.add(mesh);
-    triangles += geometry.attributes.position.count / 3;
+    triangles += geometry.index.count / 3;
   }
   const model = await new GLTFExporter().parseAsync(root, { binary: true, trs: true });
   const t0 = performance.now();
