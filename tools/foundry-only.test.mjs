@@ -9,15 +9,16 @@ const root = new URL('../', import.meta.url), read = (p) => readFileSync(new URL
 const RULE = 'Read AGENTS.md "Improve models in Foundry, never here".';
 
 // Files that may use Foundry's code, and why. A file belongs here when it chooses, places, moves, lights or exports the
-// shared model. One that changes its shape, fit, material or detail does that work in Foundry instead.
+// shared model. One that changes its shape, fit, material or detail does that work in Foundry instead. Where that is still
+// done here, the reason names the issue that moves it; never add to that part.
 const USERS = {
   'src/avatarbuild.js': 'the figure code\'s height and build as body-shape options',
-  'src/avatarfootik.js': 'the ground under the game\'s feet for foot-contact',
-  'src/avatarhaircut.js': 'the chosen hairstyle, colour and length on the game\'s own head',
-  'src/avatarhuman.js': 'the game\'s pose, light and fading on the shared person',
+  'src/avatarfootik.js': 'the ground under the game\'s feet for foot-contact (its stair-edge rule moves to Foundry: #3519)',
+  'src/avatarhaircut.js': 'the chosen hairstyle, colour and length on the game\'s own head (its dye and hat fitting move to Foundry: #3518)',
+  'src/avatarhuman.js': 'the game\'s pose, light and fading on the shared person (its body solving moves to Foundry: #3519)',
   'src/avatarhumanlook.js': 'a player\'s look as Foundry\'s options, and what the release lacks',
-  'src/avatarwhiskers.js': 'the chosen beard and brows on the game\'s own head',
-  'src/bottles.js': 'the home\'s bottles: sizes, colours, labels and places',
+  'src/avatarwhiskers.js': 'the chosen beard and brows on the game\'s own head (growing them moves to Foundry: #3518)',
+  'src/bottles.js': 'the home\'s bottles: sizes, colours, labels and places (stretching them moves to Foundry: #3520)',
   'src/cups.js': 'the home\'s cups: colours, coffee and places',
   'src/furniture.js': 'the home\'s sofa and armchair: options and place',
   'src/loftmodel.js': 'the loft bed\'s options, bedding state and place',

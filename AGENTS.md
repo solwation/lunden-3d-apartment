@@ -76,7 +76,7 @@ is made there too**. This project helps improve Foundry's models all the time. I
 - **Unsure?** If another project could want it, it belongs in Foundry.
 
 `node --test tools/foundry-only.test.mjs` fails when a synced file has been edited or a new file starts using Foundry's
-code without a reason in its list. The reviewer checks the rest against the table before delivery.
+code without a reason in its list. CI also rebuilds the bundles. It cannot see a new model built from scratch here, so the reviewer checks the rest against the table before delivery.
 
 At startup, resume, before touching a shared asset and on a stable release notification,
 check [DOWNSTREAM.md](https://github.com/solwation/realism-foundry-3d/blob/main/DOWNSTREAM.md)
