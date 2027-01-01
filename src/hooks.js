@@ -346,7 +346,7 @@ const GARMENTS = { gown, hoodie, cap, tote, towel };
  * (`garments`: [{ kind, on, scale?, dz?, ... }], `on` = the hook, 0 = local −x; the other hooks stay empty). */
 export function hookrail(item) {
   const c = { ...HOOKS, ...(item.set ? KID_HOOKS[item.set] : {}), ...item };
-  const g = new THREE.Group();
+  const g = new THREE.Group(); g.userData.wallOrigin = c.y; // #3550: on a wall, its origin this far below where it is held
   const oak = new THREE.MeshStandardMaterial({ color: c.board, roughness: 0.6 });
   const black = new THREE.MeshStandardMaterial({ color: c.hook ?? 0x1c1c1e, roughness: 0.45, metalness: c.hookMetal ?? 0.5 });
   const t = 0.018;
@@ -378,7 +378,7 @@ export function hookrail(item) {
  * round rose, a short cylindrical pin with a flat end, brushed steel; a hand towel on each (`towels`, one per hook). */
 export function towelhooks(item) {
   const c = { ...TOWEL_HOOKS, ...item }, H = c.hook;
-  const g = new THREE.Group();
+  const g = new THREE.Group(); g.userData.wallOrigin = c.y; // (#3550, as the hook rail)
   const steel = new THREE.MeshStandardMaterial({ color: H.color, metalness: H.metalness, roughness: H.roughness });
   const xs = c.towels.map((_, i) => (i - (c.towels.length - 1) / 2) * c.gap);
   for (const x of xs) {

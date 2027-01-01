@@ -4198,7 +4198,7 @@ export function placePiece(item, lists, ids = new Map()) {
   for (const [i, object] of (obj.userData.frames ?? [obj]).entries()) {
     const suffix = item.type === 'kposters' ? 'poster-' + object.userData.posterId : i;
     movable.push({ id: `${baseId}-${serial}-${suffix}`, item, object, level: item.level, part: !!obj.userData.frames, // (part: one of several pictures)
-      picture: ['pictures', 'painting', 'kposters', 'pineapple', 'winerack', 'besta', 'stringshelf', 'walllamp', 'nestmini'].includes(item.type), name: item.type === 'pictures' ? 'tavlan' : obj.userData.interact?.name ?? item.type });
+      picture: ['pictures', 'painting', 'kposters', 'pineapple', 'winerack', 'besta', 'stringshelf', 'walllamp', 'nestmini', 'hookrail', 'towelhooks'].includes(item.type), name: item.type === 'pictures' ? 'tavlan' : obj.userData.interact?.name ?? item.type });
   }
   // Decorative wall mirrors are independent of the furniture below them (#479).
   for (const [i, m] of (obj.userData.wallMirrors ?? []).entries()) {

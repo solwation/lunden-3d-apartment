@@ -316,11 +316,13 @@ this.belongs = this.homesOnPieces();
       valid = !!hit?.normal && Math.abs(hit.normal.y) < 0.1;
       if (valid) {
         this.facing = hit.normal.clone().setY(0).normalize(); this.ahead = hit.point.distanceTo(this.ray.ray.origin);
-        pos.copy(hit.point).addScaledVector(hit.normal, 0.008);
-        q.setFromUnitVectors(new V(0, 0, 1), hit.normal).multiply(new Q().setFromAxisAngle(new V(0, 0, 1), this.turn));
+        const below = piece.object.userData.wallOrigin; // #3550: hooks have their origin on the floor (saved places count on it), and hang level
+        pos.copy(hit.point).addScaledVector(hit.normal, below ? 0 : 0.008);
+        q.setFromUnitVectors(new V(0, 0, 1), hit.normal).multiply(new Q().setFromAxisAngle(new V(0, 0, 1), below ? 0 : this.turn));
         destination = crossesLevels(piece) ? levelAt(pos.y) : piece.level;
         const level = LEVELS[destination];
         valid = !!level && destination === this.player.level && pos.y > level.floor + 0.2 && pos.y < level.floor + level.ceiling - 0.2;
+        if (below) pos.y -= below;
       }
     } else {
       const floor = LEVELS[piece.level].floor;
@@ -370,9 +372,9 @@ this.belongs = this.homesOnPieces();
         }
       }
       worldPose(this.ghost, this.candidate);
-      if (piece.item.type === 'besta' || piece.item.type === 'stringshelf' || crossesLevels(piece)) {
+      if (piece.item.type === 'besta' || piece.item.type === 'stringshelf' || piece.object.userData.wallOrigin || crossesLevels(piece)) {
         const box = new THREE.Box3().setFromObject(this.ghost), level = LEVELS[destination];
-        valid = box.min.y >= level.floor + .02 && box.max.y <= level.floor + level.ceiling - .02;
+        valid &&= box.min.y >= level.floor + .02 && box.max.y <= level.floor + level.ceiling - .02;
       }
     }
     if (!valid) this.showInvalid(placed && (piece.picture || hang || supportHit));
@@ -394,8 +396,9 @@ this.belongs = this.homesOnPieces();
       else if (!this.facing || this.facing.dot(ahead) > -0.2) this.facing = ahead.lengthSq() > 1e-6 ? ahead.normalize().negate() : new V(0, 0, 1); // (that of the wall it came from, until one looks elsewhere)
       if (hit?.point) this.ahead = hit.point.distanceTo(origin);
       pos.copy(hit?.point ?? origin.clone().addScaledVector(direction, this.ahead ?? REARRANGE.ahead)).addScaledVector(this.facing, 0.008);
-      pos.y = THREE.MathUtils.clamp(pos.y, floor + 0.2, ceiling - 0.2);
-      q.setFromUnitVectors(new V(0, 0, 1), this.facing).multiply(new Q().setFromAxisAngle(new V(0, 0, 1), this.turn));
+      const below = piece.object.userData.wallOrigin;
+      pos.y = THREE.MathUtils.clamp(pos.y, floor + 0.2, ceiling - 0.2) - (below ?? 0);
+      q.setFromUnitVectors(new V(0, 0, 1), this.facing).multiply(new Q().setFromAxisAngle(new V(0, 0, 1), below ? 0 : this.turn));
     } else {
       const flat = Math.hypot(direction.x, direction.z), drop = origin.y - (piece.pendant && direction.y > 0.02 ? ceiling : floor);
       const aimed = drop * direction.y < 0 ? -drop * flat / direction.y : Infinity; // where the aim meets the floor (a lamp: or the ceiling)
