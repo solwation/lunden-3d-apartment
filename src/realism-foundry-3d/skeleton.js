@@ -219,7 +219,7 @@ function* crossLeg(p, size, side, where, between, spread) {
     const step = yield* least(.05*size, .4*size, function* (ahead) {
       const at = v(foot.x - s*.12*size, foot.y, foot.z + ahead)
       placeFoot(p, side, at, { heading: -s*.1, knee: v(s*(spread + (between.skirted ? .05 : .25)), 1, 1) })
-      return p.place(side + 'Foot').distanceTo(at) < .002 && (yield* between.gap(1.1)) > .0015 && (yield* between.gap(.35)) > -.012 && between.feet() > .001
+      return p.place(side + 'Foot').distanceTo(at) < .002 && (yield* between.gap(1.1)) > .0015 - between.slack && (yield* between.gap(.35)) > -.012 - between.slack && between.feet() > .001
     }, 2, 7)
     return step === null ? 'The ankles do not clear each other here. Choose another height for the seat' : ''
   }

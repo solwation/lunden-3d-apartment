@@ -375,7 +375,7 @@ function taperSleeves(shirt, mm) {
 // Under a shirt and at the waistband the cloth stays where it was fitted:
 // `cover` is the height of the shirt's hem.
 const smooth = (x, a, b) => { const t = Math.min(1, Math.max(0, (x-a)/(b-a))); return t*t*(3 - 2*t) }
-function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly) {
+function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly, loose) {
   const g = piece.geometry, index = g.index.array, old = vertices(piece), n = old.length
   const { skinIndex, skinWeight } = g.attributes
   const feet = worn.flatMap(vertices), drops = worn.map(part => onCloth(part).cast)
@@ -419,7 +419,14 @@ function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly) {
     // from above comes in slowly, what is held up from below more steeply.
     // The fitted cloth stood 18 mm off the calf and 13 mm off the knee, so
     // 8 mm of that can go. Then the leg runs straight from thigh to calf.
-    const spare = y => 8*mm*(1 - smooth(y, knee - 60*mm, knee + 150*mm))
+    const spare = y => loose ? 0 : 8*mm*(1 - smooth(y, knee - 60*mm, knee + 150*mm))
+    // Wide legs are let out from the thigh to the knee and hang on from there in a few soft folds.
+    const wave = (ux, uz) => { const a = Math.atan2(ux*side, uz); return .55*Math.sin(5*a + 1.1) + .45*Math.sin(8*a + 2.6*side) }
+    const room = (y, ux, uz) => {
+      if (!loose) return 0
+      const up = (y - calf)/(crotch - calf)
+      return (34 + 9*wave(ux, uz)*(1 - smooth(up, .35, .85)))*mm*(1 - smooth(up, .6, 1.05))
+    }
     const sources = [...own, ...above].filter(i => base[i].y > rimY + 75*mm)
     const reach = (y, ux, uz) => {
       let most = -Infinity
@@ -437,7 +444,8 @@ function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly) {
     const around = feet.filter(p => p.x*side > 0 && p.z - hemZ < 45*mm && p.y < rimY + 30*mm)
     const girth = Array.from({ length: turns }, (_, k) => {
       const a = k*turn/turns, ux = Math.sin(a), uz = Math.cos(a)
-      let r = 1/((Math.abs(ux)/(56*mm))**2.2 + (Math.abs(uz)/(uz > 0 ? 84*mm : 78*mm))**2.2)**(1/2.2)
+      const [beside, ahead, behind] = loose ? [112, 116, 106] : [56, 84, 78]
+      let r = 1/((Math.abs(ux)/(beside*mm))**2.2 + (Math.abs(uz)/((uz > 0 ? ahead : behind)*mm))**2.2)**(1/2.2) + (loose ? 9*mm*wave(ux, uz) : 0)
       if (uz < .45) for (const p of around) r = Math.max(r, (p.x - hemX)*ux + (p.z - hemZ)*uz + 9*mm)
       return r
     })
@@ -470,6 +478,8 @@ function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly) {
       for (const j of own) if (Math.abs(old[j].y - y) < 22*mm) most = Math.max(most, old[j].x*ux + old[j].z*uz)
       return most
     }
+    // Wide legs keep to their own side of the middle.
+    const apart = p => { const near = p.x*side, least = 7*mm; if (near < 4*least) p.x = side*least*(1 + 3*Math.exp((near - 4*least)/(3*least))) }
     const [cx, cz] = centre(calf)
     // Which bones carry the cuff and the cloth over the calf.
     const lead = of => { const i = of.reduce((a, b) => old[b].y < old[a].y ? b : a); return skinIndex?.getX(i) }
@@ -498,13 +508,14 @@ function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly) {
       }
       if (p.y > calf) {
         const leg = (1 - smooth(p.y, crotch - 60*mm, crotch + 20*mm))*free(p.y)
-        const out = Math.max(r - spare(p.y), reach(p.y, ux, uz)) + 3*mm - r
+        const out = Math.max(r - spare(p.y), reach(p.y, ux, uz)) + 3*mm + room(p.y, ux, uz) - r
         next[i].x += out*ux*leg
         next[i].z += out*uz*leg
+        if (loose) apart(next[i])
         continue
       }
       const t = hemmed.has(i) ? 1 : Math.min(1, (calf - p.y)/(calf - rimY + 4*mm)), hem = hemAt(ux, uz)
-      const y = calf - t*(calf - hem), wide = reach(calf, ux, uz) + 3*mm, r1 = oval(ux, uz)
+      const y = calf - t*(calf - hem), wide = reach(calf, ux, uz) + 3*mm + room(calf, ux, uz), r1 = oval(ux, uz)
       // The break: the cloth is a little long in front, so it rolls out over the
       // shoe and folds in above that.
       const lap = Math.max(0, uz)**2*(4*mm*Math.exp(-(((y - hem - 16*mm)/(12*mm))**2)) - 6*mm*Math.exp(-(((y - hem - 46*mm)/(16*mm))**2)))
@@ -516,6 +527,7 @@ function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly) {
         if (short > 0) { x += short*ux; z += short*uz }
       }
       next[i].set(x, y, z)
+      if (loose) apart(next[i])
       // Without the stored shape the hem is shared out by its own height.
       if (!stored && shin !== undefined) {
         const share = Math.round(128*(1 - smooth(y, hem, hem + 110*mm)))
@@ -773,13 +785,13 @@ export function* bindRim(part, ties, piece, points, ring, { dye, detail, width, 
 // Fold back each raw opening onto the garment along its local tangent plane.
 // Use a single draw for all turned edges. The duplicated last column closes
 // the stitch repeat without changing the source cut or splitting its weights.
-export function* bindEdges(root, mesh, { top, sleeves, pattern, jacket, height, trousers, trouserDetail, detail, tank, shorts, shoeStyle }, stored, tucked, spent, tuckedTrousers = false) {
+export function* bindEdges(root, mesh, { top, sleeves, pattern, jacket, height, trousers, trouserDetail, detail, tank, shorts, loose, shoeStyle }, stored, tucked, spent, tuckedTrousers = false) {
   const size = height/1.75, thread = [], cuffs = [], swing = []
   const legs = root.getObjectByName('Trousers'), shirt = root.getObjectByName('Shirt')
   const cover = shirt && !tuckedTrousers ? Math.min(...vertices(shirt).map(p => p.y)) : Infinity
   if (shirt) drapeShirt(shirt, size/1000)
   if (shirt && (jacket === 'coat' || jacket === 'none' && (top === 'button-up' ? sleeves === 'long' : top !== 't-shirt' && top !== 'polo'))) taperSleeves(shirt, size/1000)
-  if (legs && (!tucked || shoeStyle === 'leather')) yield* cutTrousers(legs, ['Shoes', 'Instep', 'Feet'].flatMap(name => root.getObjectByName(name) ?? []), size, cover, stored, spent, tucked)
+  if (legs && (!tucked || shoeStyle === 'leather')) yield* cutTrousers(legs, ['Shoes', 'Instep', 'Feet'].flatMap(name => root.getObjectByName(name) ?? []), size, cover, stored, spent, tucked, loose)
   let front
   const part = { position: [], colours: [], uv: [], index: [] }, ties = []
   for (const name of ['Shirt', 'Trousers', 'SportsTop', 'Briefs']) {

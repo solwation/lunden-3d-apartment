@@ -642,14 +642,17 @@ src/ao.js              baked ambient occlusion: distance field → multiply over
                        preventing shadow cutoffs and unshaded rectangular gaps in the stairwell (#1273)
                        (tools/wallaotest.cjs, tools/stairwallaotest.mjs)
 src/lights.js          room switches (E), ceiling lamps/pendants (`LIGHTING.pendants` styles copper3 #307, silvia #1105,
-                       paper #134, string #174)/spots/LED (by hand only), small lamps (FloorLamp:
+                       paper #134, string #174, spots #3533, drum #3534)/spots/LED (by hand only), small lamps (FloorLamp:
                        E, and they switch themselves with the dusk, #234); a pool of 4 point lights goes to the lit
                        lamps that matter (own room, in sight, nearest), fading when it moves
 src/pendants.js        movable pendants (#1106): every LIGHTING.pendants lamp is built into its own group and becomes a
                        Möblera om piece; parts within `pendantMove.band` of the ceiling stay there, cords stretch (vertex
                        rewrite on a move only), the pool-light anchors and lamp washes (`wash.relocate`) follow; no new
                        draw calls at home (the string lamp's cord shows only when lowered). Visited flats' bare-bulb
-                       outlets (visitlights.js) are not pendants and stay fixed. tools/pendanttest.html
+                       outlets (visitlights.js) are not pendants and stay fixed. tools/pendanttest.html. `flush: true` (the spotlight
+                       bar, #3533) keeps a lamp on the ceiling: it moves and turns, never down. A lamp anchor's `axis` turns with it.
+                       The bar has one anchor per spot (`axis` = its beam, `shades.spot`, `beam`, no halo) and one bare `bounce`
+                       anchor for what the lit walls throw back; the export to Unreal turns the five into one point light.
 src/weather.js         weather (WEATHER, #248): a seeded draw per date (`showersOn`, `rainAt`): showers in spring/autumn (a little
                        in summer, none Dec–Feb), thunderstorms 20 Jul – 31 Aug; follows the clock/calendar. Rain = one
                        LineSegments of streaks around the eye ending on the ground or a roof (`roofAt`: the house boxes of
@@ -870,7 +873,7 @@ src/indoorhalo.js      indoor lamps' soft evening halos (#2203, `LIGHTING.halo`,
                        checks in `tools/indoorhalo2203browser.cjs`; [evidence](../verification/2203/README.md).
 src/lampshade.js       shaded lamps throw light up and down (#2191): a lamp carries `shade` (a `LIGHTING.shades` profile: `inner`/`outer` cosines,
                        `up`, `leak`, `boost`, *guesses* by eye) and `axis` (a Vector3, default straight down; NYMÅNE's follows its shade's tilt and
-                       the item's rotation, rearrange.js turns it with a move). `shadeGain(cos, shade)` (mirrored in lampwash.js's GLSL, lamp data
+                       the item's rotation, rearrange.js turns it with a move; until #3535 row 4 never reached the shader and every lamp was bare). `shadeGain(cos, shade)` (mirrored in lampwash.js's GLSL, lamp data
                        texture rows 3-4) = a lobe along the axis, a weaker one the other way, a leak between: a table cone with a soft edge, a pool
                        on the ceiling, a darker band beside. Copper pendants, the Silvia, the paper lamp, the cone pendant and the NYMÅNE reading
                        lamps; the string lamp and everything else stay bare. A shaded lamp is lit by the wash alone (never a pool-light candidate:

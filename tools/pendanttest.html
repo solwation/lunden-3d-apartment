@@ -50,14 +50,20 @@ try {
   check(Math.abs(a1.x-anchor0.x-(at.x-h0.x))<1e-4&&Math.abs(a1.y-anchor0.y-(at.y-h0.y))<1e-4,`${st}: pool-light anchor follows the lamp`);
   const data=A.lights.wash.data,n=A.lights.wash.n;
   check(Math.abs(data[washIdx*4]-a1.x)<1e-4&&Math.abs(data[washIdx*4+1]-a1.y)<1e-4&&Math.abs(data[(2*n+washIdx)*4]-a1.x)<1e-4,`${st}: lamp wash moved with it`);
+  for(const l of lampsOf(p))if(l.axis){ // a spot's beam turns with the lamp (#3533)
+   const old=p.object.matrix.clone(),was=l.axis.clone();
+   p.object.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI/2));p.object.updateMatrix();p.pendant.fit();
+   check(Math.abs(l.axis.x-was.z)<1e-4&&Math.abs(l.axis.y-was.y)<1e-4&&Math.abs(l.axis.z+was.x)<1e-4,`${st}: its beam turns with it`);
+   old.decompose(p.object.position,p.object.quaternion,p.object.scale);p.object.updateMatrix();p.pendant.fit();
+  }
   // highest / lowest bound
   R.begin(p);aim(lv,[at.x+0.8,at.z+0.6],new T.Vector3(at.x,LV[lv].floor+LV[lv].ceiling,at.z));
   for(let i=0;i<60;i++)R.raise(-1);R.update();
   const lo=R.candidate.elements[13];
   for(let i=0;i<120;i++)R.raise(1);R.update();
   const hi=R.candidate.elements[13];
-  check(R.valid&&hi>lo,`${st}: height range ${(lo-LV[lv].floor).toFixed(2)}…${(hi-LV[lv].floor).toFixed(2)} (origin above floor)`);
-  check(/Lampan hänger/.test(R.message),`${st}: status says the height (${R.message})`);
+  check(R.valid&&(spec.flush?Math.abs(hi-lo)<1e-6&&Math.abs(hi-ceil)<1e-6:hi>lo),`${st}: height range ${(lo-LV[lv].floor).toFixed(2)}…${(hi-LV[lv].floor).toFixed(2)} (origin above floor)`);
+  check((spec.flush?/sitter fast i taket/:/Lampan hänger/).test(R.message),`${st}: status says the height (${R.message})`);
   R.cancel();
   // a wall / another room is refused
   aim(lv,[at.x,at.z],new T.Vector3(at.x,LV[lv].floor+LV[lv].ceiling,at.z));

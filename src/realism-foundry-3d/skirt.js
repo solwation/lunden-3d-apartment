@@ -12,7 +12,7 @@ import { mapped } from './steps.js'
 //
 // Metres in the figure's own frame, +X to its left, +Y up and +Z forward.
 
-export const skirtCuts = ['trousers', 'shorts', 'skirt', 'dress']
+export const skirtCuts = ['trousers', 'wide', 'shorts', 'skirt', 'dress']
 const ways = 48, columns = 12, tau = Math.PI*2
 /** Shares of the way from the hip to the knee where the joints lie. The first go with the hips as fitted cloth does. */
 const shares = [-.05, .08, .24, .45, .66, .86], rows = shares.length, fitted = 3

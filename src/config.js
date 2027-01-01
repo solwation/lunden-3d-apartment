@@ -4201,7 +4201,7 @@ export const HAND_SURFACE = {
 // `size` (1 adult, ~0.65 a child), garment colours, what hangs on the rod, folded colours, shoes, socks, underwear.
 // Who sleeps where: CLAUDE.md. Our picks.
 export const STUFF = {
-  hanger: 0xc9a77c, hook: 0x9a9ea3, sole: 0x2a2a2a,
+  sole: 0x2a2a2a,
   boxes: [0xd9cbb5, 0xf2f2f2, 0xb7c9d6],
   socks: [0x222222, 0xf2f2f2, 0x7a8a99, 0x3b5f94, 0xc0392b],
   under: [0x222222, 0xf2f2f2, 0x5b6b7c, 0x9aa8b6],
@@ -6128,15 +6128,14 @@ export const CONTENTS = {
     album: { n: 8, t: 0.042, h: 0.33, d: 0.31, colours: [0xd8c8a8, 0x2c3e50, 0x7b241c, 0x1e5631, 0x5d6d7e, 0xb9770e] },
     napkins: { w: 0.17, h: 0.045, colours: [0xf4f1e8, 0xc0392b, 0x7fb3d5, 0xf7dc6f, 0xf4f1e8] },
   },
-  // the hall wardrobe "G": coats on the rod from the left (len = from the shoulders down, w across, t thick), the
-  // grown-ups' long ones first, the kids' short ones after (hem ≥ ~0.7 m: the cat fits under them)
+  // the hall wardrobe "G": coats on the rod from the left (#3510: Foundry's cut and size; a coat is 1.05 m, a jacket 0.8 and a
+  // hooded parka 0.78 at size 1), the grown-ups' first, the kids' short ones after (hem ≥ ~0.7 m: the cat fits under them)
   wardrobe: {
     coats: [
-      { len: 0.95, w: 0.44, t: 0.08, colour: 0x2c3e50 }, { len: 0.9, w: 0.44, t: 0.07, colour: 0xa0785a },
-      { len: 0.8, w: 0.46, t: 0.1, colour: 0x1c1c1c, hood: true }, { len: 0.75, w: 0.44, t: 0.09, colour: 0x556b2f, hood: true },
-      { len: 0.85, w: 0.42, t: 0.07, colour: 0x7b241c }, { len: 0.62, w: 0.36, t: 0.08, colour: 0xe84393, kid: true, hood: true },
-      { len: 0.6, w: 0.36, t: 0.08, colour: 0x2e86c1, kid: true, hood: true }, { len: 0.58, w: 0.34, t: 0.08, colour: 0xf1c40f, kid: true, hood: true },
-      { len: 0.56, w: 0.34, t: 0.07, colour: 0x27ae60, kid: true }, { len: 0.52, w: 0.32, t: 0.08, colour: 0x8e44ad, kid: true, hood: true },
+      { cut: 'coat', size: 0.9, colour: 0x2c3e50 }, { cut: 'coat', size: 0.86, colour: 0xa0785a },
+      { cut: 'parka', size: 1, colour: 0x1c1c1c }, { cut: 'parka', size: 0.96, colour: 0x556b2f }, { cut: 'coat', size: 0.81, colour: 0x7b241c },
+      { cut: 'parka', size: 0.79, colour: 0xe84393 }, { cut: 'parka', size: 0.77, colour: 0x2e86c1 }, { cut: 'parka', size: 0.74, colour: 0xf1c40f },
+      { cut: 'jacket', size: 0.7, colour: 0x27ae60 }, { cut: 'parka', size: 0.67, colour: 0x8e44ad },
     ],
     // a slanted shoe rack along the back: heel rail height/depth from the back, the toes up at `tilt`°
     rack: { tilt: 70, heelY: 0.012, heelZ: 0.12, pitch: 0.19 },
@@ -6493,6 +6492,10 @@ export const LIGHTING = {
   ceiling: { intensity: 2.4, range: 6, color: 0xffe2b8 },
   spots: { intensity: 2.0, range: 4, color: 0xfff0dc },
   pendant: { intensity: 2.2, range: 5, color: 0xffd9a8 },
+  // #3533: each of the bar's four spots, warm white, and `bounce`: what the lit walls throw back into the room, `down` m
+  // below the ceiling. By eye.
+  spot: { intensity: 1, range: 5, color: 0xffcf98 },
+  bounce: { intensity: 1.15, range: 5, color: 0xffd9ae, down: 1.25 },
   floorLamp: { intensity: 1.6, range: 5, color: 0xffd59a },
   // Lit mirrors (#339, the user: their light and mirror images were too strong): the Badrum's Slot 50 LED, Tilly's
   // Hollywood mirror (VANITY) and the Klk's LED mirror (KLK). `shade` scales the LED / bulbs' emissive colour (they
@@ -6535,6 +6538,8 @@ export const LIGHTING = {
     silvia: { inner: 0.8, outer: 0.35, leak: 0.05, up: 0.7, boost: 1.9, pool: { floor: [1.2, 0.2], ceiling: [1.0, 0.3] } },
     paper: { inner: 0.8, outer: 0.3, leak: 0.12, up: 0.9, boost: 1.7, pool: { floor: [1.0, 0.18], ceiling: [0.8, 0.28] } },
     cone: { inner: 0.85, outer: 0.4, leak: 0.04, up: 0.3, boost: 2.0, pool: { floor: [0.9, 0.14] } },
+    drum: { inner: 0.72, outer: 0.5, leak: 0.1, up: 0.22, boost: 1.9, pool: { floor: [0.9, 0.16], ceiling: [0.7, 0.08] } }, // #3534: open at the top and bottom, a little through the cuts
+    spot: { inner: 0.97, outer: 0.77, leak: 0, up: 0, boost: 9 }, // #3533: a GU10 beam (about 36°) with a soft edge; nothing leaks out behind
     reading: { inner: 0.95, outer: 0.7, leak: 0.02, up: 0, boost: 2.6 },
   },
   // #2199 (src/screenspill.js): a TV that is on throws its picture's colour into the room as a lamp-wash entry (no light): a lobe along the
@@ -6562,12 +6567,21 @@ export const LIGHTING = {
     // room's ceiling dome.
     { level: 0, room: 'Vardagsrum', x: 3.64, z: 10.56, style: 'silvia', d: 0.5, h: 0.41, bottom: 1.6, rows: 7,
       cup: 0.1, cord: 0xf2f2f0, copper: 0xc98a66, inner: 0xf3ede6, replaces: true },
-    // the folded white paper pendant (#134, docs/taklampa-vit-veckad-papper.png; Le Klint style), moved from the living
-    // room to Walter & Kian's room (#1105): in the free floor between the door, the gaming desk (z ≥ 10.75), the bunk
-    // (x ≥ 4.55, z ≥ 10.05) and the MALM (x ≥ 4.65) — the room's own dome hung 0.4 m from the bunk. 45 × 32 cm are
-    // *guesses*; the 40 cm cord (*guess*, shorter than the living room's 55 cm under this 2.8 m ceiling) puts the shade's
-    // bottom ~2.08 m up. It replaces the room's ceiling dome.
-    { level: 1, room: 'Sovrum 2', x: 3.7, z: 9.6, drop: 0.4, style: 'paper', w: 0.45, h: 0.32, cord: 0xf2f2f0, replaces: true },
+    // Walter & Kian's spotlight bar (#3533, docs/taklampa-denver-mio-svart.jpg): Mio's Denver in black, L 80 × B 12.5 × H 17 cm,
+    // four GU10 spots that turn and tilt. The model is Foundry's `spotlights`. The bar runs along the room (z) over the
+    // free floor between the west wall, the bunk (x ≥ 4.55, z ≥ 10.05) and the wardrobe (z ≤ 8.5). `aim` = where each
+    // spot points, from the lamp's middle: [m east, m above the floor, m south], north spot first: the wardrobe's doors,
+    // the wall over the MALM, the west wall and the curtain by the gaming desk. Place and aim are ours, by eye. It sits on the ceiling
+    // (`flush`: it moves and turns in Möblera om, never down) and replaces the room's ceiling dome.
+    { level: 1, room: 'Sovrum 2', x: 3.65, z: 9.8, style: 'spots', drop: 0, flush: true, yaw: -90, length: 0.8, metal: 'black',
+      aim: [[0.75, 1.5, -1.35], [1.85, 1.5, -0.35], [-0.9, 1.6, 0.35], [-0.65, 1.4, 2.35]], replaces: true },
+    // Livia's turquoise drum shade with copper inside (#3534, docs/taklampa-livia-turkos-koppar.jpg, a second-hand IKEA shade): the
+    // size of a NYMÖ 44 cm, Ø 44 × H 33 cm (ikea.com 003.772.10, docs/lampskarm-nymo-44-svart.jpg). The model is Foundry's
+    // `lampshade`. In the free floor south of the lowered ceiling (z 1.96) and the bed; `bottom` m above the floor, so that
+    // nobody hits their head (the user). The place, the height and the white cord are ours. `light` = the copper's warm
+    // light. It replaces the room's ceiling dome.
+    { level: 1, room: 'Sovrum 3', x: 1.6, z: 2.75, style: 'drum', drop: 0, d: 0.44, h: 0.33, bottom: 2.1, colour: 'teal', lining: 'copper',
+      cord: 'white', light: 0xffb878, glow: 0xff8a3c, replaces: true },
     // Sovrum 1's black string ceiling lamp (#174, docs/taklampa-sovrum1-svart-snore.jpg): a short black cup under a
     // white ceiling plate, a truncated cone of vertical black strings, a clear filament globe inside. All sizes are
     // *guesses* from the photo (bottom Ø 55, top Ø 35, 28 high, cup 10 cm); in the middle of the room, south of the
