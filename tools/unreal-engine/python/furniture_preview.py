@@ -19,7 +19,7 @@ HAND = "/Game/Lunden/Player/BPC_LundenHand"
 RUG_SLACK = 2.0  # cm, src/rugs.js rugSupport margin 0.02 m (a rug laid up to a wall carries the headboard against it)
 REST = "/Game/Lunden/Player/BPC_LundenRest"
 FUNCTIONS = ("ShowPreview", "ShowGroup", "PlaceMembers", "CancelPreview", "RotatePreview", "Aim", "RectsFit", "FloorSpot", "WallSpot",
-             "AimedSpot", "TintPreview",
+             "AimedSpot", "TintParts", "TintPreview",
              "RefreshPreview", "Busy", "GatherMembers", "RugLift", "AddRugRows", "BeginPiece", "PlacePiece", "RestorePiece", "UseFurniture",
              "TryFurniture")
 VARIABLES = {
@@ -291,19 +291,21 @@ def aimed_spot(bp):
 
 def tint_preview(bp):
     """TintPreview(Fits): white where it can stand, red where it cannot (#3521), for the piece and what it carries."""
-    g, p = pp.function(bp, "TintPreview", [("Fits", pp.BOOL)])
+    g, p = pp.function(bp, "TintParts", [("Fits", pp.BOOL)])
     state = g.op("SelectInt", A=1, B=2, bPickA=p["Fits"])
     g.branch(g.op("NotEqual_IntInt", A=g.get("Tinted"), B=state))
     g.set("Tinted", state)
     (r1, g1, b1), (r2, g2, b2) = tint(GOOD), tint(BAD)
     colour = g.op("SelectVector", A=g.op("MakeVector", X=r1, Y=g1, Z=b1), B=g.op("MakeVector", X=r2, Y=g2, Z=b2), bPickA=p["Fits"])
-    part, _, done = g.loop(g.get("PreviewParts"))
+    part, _, _ = g.loop(g.get("PreviewParts"))
     mesh = g.pure("Actor:GetComponentByClass", target=part, ComponentClass="/Script/Engine.StaticMeshComponent")
     g.branch(g.pure(K + "IsValid", Object=mesh))
     g.run("MeshComponent:SetVectorParameterValueOnMaterials", target=mesh, ParameterName="Colour", ParameterValue=colour)
-    g = g.fork(done, 500)
+
+    g, p = pp.function(bp, "TintPreview", [("Fits", pp.BOOL)])
+    g.run(ME + "TintParts", Fits=p["Fits"])
     member, _, _ = g.loop(g.get("Members"))
-    g.run(ME + "TintPreview", target=member, Fits=p["Fits"])
+    g.run(ME + "TintParts", target=member, Fits=p["Fits"])
 
 
 def floor_spot(bp):

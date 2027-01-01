@@ -66,7 +66,8 @@ class Graph:
         return self.get(name, owner)
 
     def run(self, path, target=None, **args):
-        self.bp.calls.append((self.name, path, frozenset(args), path.rsplit(":", 1)[-1] in self.bp.functions))
+        name = path.rsplit(":", 1)[-1]  # (player_parts.function compiles before it makes a function, so none can call itself, #3521)
+        self.bp.calls.append((self.name, path, frozenset(args), name in self.bp.functions and name != self.name))
         return MagicMock()
 
     def pure(self, path, target=None, result="ReturnValue", **args):
