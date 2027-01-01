@@ -79,6 +79,14 @@ test('in the arms the chest lies at arm height, whatever its size', async () => 
   }
 });
 
+test('a ray finds the cat, and what E offers on it', async () => {
+  const cat = createCatPuppet(house, house.coats[0]), offer = { kind: 'cat' };
+  Object.assign(cat.figure, { raycast: true, target: offer }); // (as the cat behind the doors, CatSpawner)
+  await cat.figure.want('light'); cat.pose(0); cat.object.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(new THREE.Vector3(0, 1.6, .9), new THREE.Vector3(0, .15, 0).sub(new THREE.Vector3(0, 1.6, .9)).normalize());
+  const hits = ray.intersectObject(cat.object, true);
+  assert.equal(hits[0]?.object.userData.door, offer);
+});
 test('two noses meet and follow each other', async () => {
   const cats = [];
   for (const b of [house, BREEDS.find((x) => x.name === 'perser')]) { const p = await made(b, b.coats[0]); settle(p, (c) => { c.wantStand = 1; }); cats.push({ puppet: p, group: new THREE.Group() }); }

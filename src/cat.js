@@ -286,7 +286,7 @@ export class CatSpawner {
     // `released` = just put down: she looks at you, then walks off
     Object.assign(this, { mieleLock: false, forceMiele: false, seen: false, held: false, released: null, hugging: false });
     this.mieleDaily = null; // MieleDaily (#1134): the main cat's daily guarantee (main.js); null = only her BREEDS weight
-    cat.traverse((o) => { o.userData.door = this.interact; });
+    cat.traverse((o) => { o.userData.door = this.interact; }); this.figure.target = this.interact;
     this.stars = buildStars(); // only for rare cats while they are petted
     cat.add(this.stars);
     this.petT = 0;            // seconds of petting left
