@@ -62,9 +62,8 @@ def tree(wbp, data, fresh=True):
         widget = ui.add(u.SpinBox, name, parent, pad=(6, 2, 4, 2), v=m.CENTER_V)
         widget.set_min_value(spec["min"] if whole else 0)
         widget.set_max_value(spec["max"] if whole else 100)
-        widget.set_delta(1)
-        widget.set_min_fractional_digits(0)
-        widget.set_max_fractional_digits(0)
+        for key, value in {"delta": 1.0, "min_fractional_digits": 0, "max_fractional_digits": 0}.items():  # (Python has these setters only as properties)
+            widget.set_editor_property(key, value)
         style = widget.get_editor_property("widget_style")
         plain, over = (m.box_brush(m.css("#263747"), 6, m.css(edge), 1) for edge in ("#7f99b0", "#81c5ff"))
         for key, brush in (("background_brush", plain), ("hovered_background_brush", over), ("active_fill_brush", plain), ("inactive_fill_brush", plain)):
