@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { DetailCuller, DETAIL_HIDDEN_LAYER } from '../src/detail.js';
-import { avatarLook } from '../src/config.js';
+import { avatarLook, AVATAR_CROUCH, SELF_STAND } from '../src/config.js';
 // Ghost's browser events are inert here; imported statistics timers must not keep the Node worker alive.
 globalThis.location ??= { search: '' };
 globalThis.addEventListener ??= () => {};
@@ -49,6 +49,12 @@ test('mirror passes preserve the standing and crouching main-camera body (#2263)
     ghosts.track({ p: [1, 0, 2], r: 0.3, look: [0, -0.7], pose: 0, c: crouch, h: '', hi: '' }, performance.now());
     g.mirrorAt = -Infinity; // settle the test's new crouch pose immediately
     ghosts.showStandBody();
+    // WebGLRenderer uploads our skeleton while collecting the main draw list. A nested
+    // reflector collects it again at the real feet, but the outer list is not rebuilt (#3509).
+    const skeleton = g.mesh.skeleton;
+    g.root.updateMatrixWorld(true);
+    skeleton.update();
+    const mainBones = skeleton.boneMatrices.slice();
     const offset = g.root.position.clone(), mask = g.avatar.material.userData.u.uSelfView.value;
     assert.ok(Math.abs(offset.distanceTo(ghosts.mine.p) - (crouch ? .3 : .2)) < 1e-6);
     for (const mirrored of [true, false]) {
@@ -59,15 +65,40 @@ test('mirror passes preserve the standing and crouching main-camera body (#2263)
       if (mirrored) {
         assert.deepEqual(g.root.position.toArray(), ghosts.mine.p.toArray());
         assert.ok(accessory.visible, 'the unclipped mirror body includes its accessories');
+        skeleton.update();
+        assert.notDeepEqual(skeleton.boneMatrices, mainBones);
       }
       ghosts.afterMirror(); // also runs from the reflector's finally on an early return
       assert.ok(g.root.visible);
       assert.equal(accessory.visible, false);
       assert.deepEqual(g.root.position.toArray(), offset.toArray());
       assert.deepEqual(mask.toArray(), [2.12, 1]);
+      assert.deepEqual(skeleton.boneMatrices, mainBones, 'the next main draw must use the offset bones');
     }
   }
   g.dispose();
   accessory.geometry.dispose();
   accessory.material.dispose();
+});
+
+test('the first-person eye stays clear of a sprint lean while the mirror sees it (#3509)', () => {
+  const g = new Ghost(new T.Scene(), 'me', 'Sprint3509', true);
+  const ghosts = Object.assign(Object.create(Ghosts.prototype), { myGhost: g });
+  for (const crouch of [0, .5, 1]) {
+    const torso = g.avatar.bones.torso, squat = AVATAR_CROUCH.lean * crouch;
+    g.crouch = crouch;
+    g.avatar.pendingPose = { lean: squat - .3 };
+    torso.rotation.set(0, .1, -.02, 'ZYX');
+    torso.rotateX(-squat);
+    const upright = torso.quaternion.clone();
+    torso.rotateX(.3);
+    const leaning = torso.quaternion.clone();
+    ghosts.setSelfView(true, true, SELF_STAND.near);
+    assert.ok(torso.quaternion.angleTo(upright) < 1e-6);
+    ghosts.setSelfView(false);
+    assert.ok(torso.quaternion.equals(leaning));
+    ghosts.setSelfView(true, true); // settled rest
+    assert.ok(torso.quaternion.equals(leaning));
+  }
+  g.dispose();
 });
