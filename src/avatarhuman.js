@@ -1,8 +1,8 @@
 // #3440: Foundry's shared person on a player's figure. The local skeleton (src/olof.js) stays the one that is posed: every pose, grip, seat
 // and carried thing reads it. This module draws the shared person in the same pose: the trunk's turns are spread over its spine, and each arm
 // and leg is solved again with its own lengths, so the wrists and soles are where the game put them. The local mesh stays for combat hits,
-// the first-person body, the Spider-Man suit, a pumped arm and the smartphone. `?figur=foundry` turns it on until Foundry has every garment
-// (src/avatarhumanlook.js `gaps`); a look with a gap keeps the local figure whole.
+// the first-person body, the Spider-Man suit, a pumped arm and the smartphone. A look with something Foundry lacks (src/avatarhumanlook.js
+// `gaps`) keeps the local figure whole, and `?figur=lokal` keeps it for everyone.
 import * as T from 'three';
 import { humanRecipe } from './avatarhumanlook.js';
 import { lowMemory } from './lowmemory.js';
@@ -166,8 +166,8 @@ class Follower {
   }
 }
 
-/** Turned on with `?figur=foundry`, or by a test. */
-export const PEOPLE = { on: typeof location !== 'undefined' && new URLSearchParams(location.search).get('figur') === 'foundry' };
+/** On in the game. `?figur=lokal` keeps the local figure; the test pages in tools/ look at that one and turn this on themselves. */
+export const PEOPLE = { on: typeof location !== 'undefined' && !/\/tools\//.test(location.pathname) && new URLSearchParams(location.search).get('figur') !== 'lokal' };
 
 /** Gives `avatar` its person if the look has everything. Before src/olofportrait.js, which asks `avatar.human` first. */
 export function installHuman(avatar) {

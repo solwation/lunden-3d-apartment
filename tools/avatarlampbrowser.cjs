@@ -13,7 +13,7 @@ const [base = 'http://localhost:8239', out = 'docs/verification/2039'] = process
     for (const [tag, hour] of [['natt', 21], ['dag', 13]]) {
       const page = await browser.newPage({ viewport: { width: 760, height: 520 } });
       page.on('pageerror', (e) => errors.push(e.message));
-      await page.goto(`${base}/index.html?shot&test&time=${hour}&month=11&day=17&freeze&weather=clear&quality=1`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${base}/index.html?shot&test&time=${hour}&month=11&day=17&freeze&figur=lokal&weather=clear&quality=1`, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.__app?.player && window.__app.ghosts && document.getElementById('overlay')?.hidden !== false, null, { timeout: 150000, polling: 500 });
       await page.waitForTimeout(4000); // (the lamps fade in over 1.5 s)
       const res = await page.evaluate(async ([tag]) => {

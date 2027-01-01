@@ -31,7 +31,7 @@ fs.mkdirSync(out, { recursive: true });
    const page = await ctx.newPage(); page.on('pageerror', e => { result.errors.push({ phase, error: e.message }); console.error('PAGEERROR', e.message); save(); });
    page.on('console', m => { if (m.type() === 'error') console.error(m.text().slice(0, 180)); });
    await page.addInitScript(() => { localStorage.setItem('lunden.name', 'Avatarprov'); sessionStorage.setItem('lunden.nameSkipped', '1'); });
-   await page.goto(`${base}/?shot&quality=1&res=light&time=12&month=6&freeze&cloud=http://localhost:8202`, { waitUntil: 'commit' });
+   await page.goto(`${base}/?shot&quality=1&res=light&time=12&month=6&freeze&figur=lokal&cloud=http://localhost:8202`, { waitUntil: 'commit' });
    await page.waitForFunction(() => window.__app?.renderer && window.__ghosts, null, { timeout: 150000, polling: 100 });
    console.log('READY', phase);
    result[phase] = await page.evaluate(async () => {

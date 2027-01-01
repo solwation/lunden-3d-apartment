@@ -12,7 +12,7 @@ const [base = 'http://localhost:8617', out = 'docs/verification/2017'] = process
     for (const [tag, hour] of [['dag', 13], ['natt', 23]]) {
       const page = await browser.newPage({ viewport: { width: 760, height: 520 } });
       page.on('pageerror', (e) => errors.push(e.message));
-      await page.goto(`${base}/index.html?shot&test&time=${hour}&month=6&day=15&freeze&weather=clear&quality=1`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${base}/index.html?shot&test&time=${hour}&month=6&day=15&freeze&figur=lokal&weather=clear&quality=1`, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.__app?.player && window.__app.ghosts && document.getElementById('overlay')?.hidden !== false, null, { timeout: 150000, polling: 500 });
       await page.waitForTimeout(3000);
       const res = await page.evaluate(async ([tag]) => {

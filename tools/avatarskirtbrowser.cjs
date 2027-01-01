@@ -32,7 +32,7 @@ const save = (n, d) => fs.writeFileSync(n, Buffer.from(d.split(',')[1], 'base64'
     // (2) the real app: the customizer's Kjol, then a woman in a dress in the game view
     await page.route('**/src/avatarpreview.js', async (r) => { const response = await r.fetch(); await r.fulfill({ response, body: (await response.text()).replace('this.canvas = canvas;', 'this.canvas = canvas; window.__preview = this;') }); });
     await page.setViewportSize({ width: 1000, height: 760 });
-    await page.goto(base + '/?shot&test=lazy&time=12&month=6&freeze&cloud=', { waitUntil: 'commit' });
+    await page.goto(base + '/?shot&test=lazy&time=12&month=6&freeze&figur=lokal&cloud=', { waitUntil: 'commit' });
     await page.waitForFunction(() => window.__app?.renderer, null, { timeout: 300000 });
     await page.evaluate(async () => {
       const a = window.__app, C = await import('/src/config.js'); a.renderer.setAnimationLoop(null); a.showOverlay(false);

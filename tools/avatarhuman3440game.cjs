@@ -58,7 +58,7 @@ const failed = [];
       page.on('request', (r) => { if (/foundry-people/.test(r.url())) people++; });
       page.on('requestfailed', (r) => console.log(tag, 'failed', r.url()));
       page.on('pageerror', (e) => failed.push(`${tag}: ${e.message}`)); page.on('console', (m) => /THREE.WebGLProgram|kunde inte/.test(m.text()) && failed.push(`${tag}: ${m.text().slice(0, 800)}`));
-      const flag = on ? '&figur=foundry' : '';
+      const flag = on ? '' : '&figur=lokal';
       if (tier === 'editor') {
         await page.route('**/src/bootstrap.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: editor }));
         await page.route('**/src/avatarpreview.js*', async (r) => { const response = await r.fetch(); await r.fulfill({ response, body: (await response.text()).replace('this.canvas = canvas;', 'this.canvas = canvas; window.__preview = this;') }); });
@@ -70,7 +70,7 @@ const failed = [];
           const kind = () => page.evaluate(() => [!!__preview.avatar.human?.person, __preview.avatar.humanGaps ?? []]);
           assert.deepEqual(await kind(), [true, []]);
           await page.getByRole('tab', { name: 'Hår', exact: true }).click(); await page.getByRole('button', { name: 'Mössa', exact: true }).click(); await shown();
-          assert.deepEqual(await kind(), [false, ['knitted cap']]); // the local figure, whole
+          assert.deepEqual(await kind(), [true, []]);
           await page.getByRole('button', { name: 'Fläta', exact: true }).click(); await shown(); assert.deepEqual(await kind(), [true, []]);
           await page.getByRole('tab', { name: 'Kropp', exact: true }).click(); await page.getByRole('button', { name: 'Barn', exact: true }).click(); await shown(); assert.equal((await kind())[0], true);
           await page.screenshot({ type: 'jpeg', quality: 88, path: path.join(out, `${tag}-barn.jpg`) });

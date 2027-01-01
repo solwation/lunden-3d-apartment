@@ -19,7 +19,7 @@ const check = (ok, label, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}
     const app = await browsers[0].newPage({ viewport: { width: 900, height: 600 } });
     const errors = []; app.on('pageerror', (e) => errors.push(e.message));
     await app.addInitScript(() => { localStorage.setItem('lunden.name', 'Munnen'); sessionStorage.setItem('lunden.nameSkipped', '1'); });
-    await app.goto(`${game}/?shot&quality=3&time=12&month=6&freeze&cloud=${encodeURIComponent(worker)}`, { waitUntil: 'commit' });
+    await app.goto(`${game}/?shot&quality=3&time=12&month=6&freeze&figur=lokal&cloud=${encodeURIComponent(worker)}`, { waitUntil: 'commit' });
     await app.waitForFunction(() => window.__app?.renderer && window.__chat && window.__ghosts, null, { timeout: 600000 });
     const fix = await app.evaluate(() => {
       const a = window.__app; a.showOverlay(false); if (a.rest.active) a.standUp(); a.scene.updateMatrixWorld(true);

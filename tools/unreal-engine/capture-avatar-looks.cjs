@@ -23,7 +23,7 @@ const [base, out, ...codes] = process.argv.slice(2);
         await game.setViewportSize({ width: 1280, height: 720 });
         await game.addInitScript((c) => { localStorage.setItem('lunden.avatar', c); localStorage.setItem('lunden.name', 'Spegeltest'); }, code);
         game.on('pageerror', (e) => errors.push(e.message));
-        await game.goto(`${base}/?shot&freeze&time=12&month=6&weather=clear&mp=0&cloud=&at=${view.webAt},0`, { waitUntil: 'domcontentloaded' });
+        await game.goto(`${base}/?shot&freeze&figur=lokal&time=12&month=6&weather=clear&mp=0&cloud=&at=${view.webAt},0`, { waitUntil: 'domcontentloaded' });
         await game.waitForFunction(() => window.__app?.camera, null, { timeout: 420000 });
         const skip = game.getByRole('button', { name: 'Hoppa över' });
         if (await skip.isVisible().catch(() => false)) await skip.click();

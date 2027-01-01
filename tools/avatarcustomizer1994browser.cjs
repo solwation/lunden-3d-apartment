@@ -25,7 +25,7 @@ const check=(name, value, detail) => { rows.push({name, pass:!!value, detail}); 
   const page=await ctx.newPage(); globalThis.page=page; globalThis.browser=browser;
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/src/avatarpreview.js',async r=>{const response=await r.fetch();await r.fulfill({response,body:(await response.text()).replace('this.canvas = canvas;','this.canvas = canvas; window.__preview = this;')});});
-  await page.goto(base+'/?shot&test=lazy&time=12&month=6&freeze&cloud=',{waitUntil:'commit'});
+  await page.goto(base+'/?shot&test=lazy&time=12&month=6&freeze&figur=lokal&cloud=',{waitUntil:'commit'});
   await page.waitForFunction(()=>window.__app?.renderer,null,{timeout:300000});
   await page.evaluate(async()=>{
    const a=window.__app,C=await import('/src/config.js'); a.renderer.setAnimationLoop(null);a.showOverlay(false);

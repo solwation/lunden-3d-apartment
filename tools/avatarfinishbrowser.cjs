@@ -97,7 +97,7 @@ fs.mkdirSync(path.join(out, 'before'), { recursive: true });
   await ctx.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join('node_modules/three', r.request().url().split('three@0.170.0/')[1])) }));
   const page = await ctx.newPage(); page.on('pageerror', e => result.errors.push({ phase: 'World', error: e.message }));
   await page.addInitScript(() => { localStorage.setItem('lunden.name', 'Avatarprov'); sessionStorage.setItem('lunden.nameSkipped', '1'); });
-  await page.goto(`${base}/?shot&quality=1&res=light&time=12&month=6&freeze&cloud=http://localhost:8796`, { waitUntil: 'commit' });
+  await page.goto(`${base}/?shot&quality=1&res=light&time=12&month=6&freeze&figur=lokal&cloud=http://localhost:8796`, { waitUntil: 'commit' });
   await page.waitForFunction(() => window.__app?.renderer && window.__ghosts, null, { timeout: 150000, polling: 100 });
   page.on('console', m => { if (m.type() === 'error' && /Shader|GL_INVALID|VALIDATE_STATUS/.test(m.text())) result.errors.push({ phase: 'World preview', error: m.text() }); });
   if (previewOnly) {

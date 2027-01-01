@@ -22,7 +22,7 @@ const assert = (ok, message) => { if (!ok) throw Error(message); console.log(`PA
     await browser.contexts()[0].route('**/models/*.glb', r => r.request().url().endsWith('/avatar-rigged.glb') ? r.continue() : r.fulfill({ status: 404, body: 'Not yet published; Pages fallback fixture' }));
     await app.addInitScript(() => { localStorage.setItem('lunden.name', 'Avatarprov'); sessionStorage.setItem('lunden.nameSkipped', '1'); });
     const route = process.env.AVATAR_COMPONENT ? '/tools/avatar-consumers.html' : '/';
-    await app.goto(`${game}${route}?shot&test=lazy&time=12&month=6&freeze&cloud=${encodeURIComponent(worker)}`, { waitUntil: 'commit' });
+    await app.goto(`${game}${route}?shot&test=lazy&time=12&month=6&freeze&figur=lokal&cloud=${encodeURIComponent(worker)}`, { waitUntil: 'commit' });
     await Promise.race([fatalStartup, app.waitForFunction(() => window.__app?.renderer && window.__ghosts, null, { timeout: 210000 })]).catch(async e => {
       console.error('STARTUP', await app.locator('body').innerText({ timeout: 3000 }).catch(() => 'unavailable'));
       console.error('ERRORS', JSON.stringify(errors)); throw e;

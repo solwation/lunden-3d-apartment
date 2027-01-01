@@ -14,7 +14,7 @@ const base = process.argv[2], out = path.join(__dirname, 'avatar-rails.json');
     page.on('pageerror', (e) => { errors.push(e.message); console.error('page error:', e.message); });
     const source = fs.readFileSync(path.join(__dirname, '../../src/avatarstairs.js'), 'utf8');
     await page.route('**/src/avatarstairs.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: `${source}\nglobalThis.__rails = rails;\n` }));
-    await page.goto(`${base}/index.html?shot`);
+    await page.goto(`${base}/index.html?shot&figur=lokal`);
     // the stair houses are built well after the flat: wait for more than the flats' own rails, then until it rests
     let count = 0, same = 0;
     const end = Date.now() + 420000;

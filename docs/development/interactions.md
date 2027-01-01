@@ -495,11 +495,11 @@ Personligt innehåll, förs inte till den publika versionen.
 
 ## Foundrys gemensamma figur (#3440)
 
-`?figur=foundry` ritar spelarna med Foundrys `human()` och `child()` i stället för den lokala figuren. Utan flaggan är inget ändrat och inget
-extra hämtas. Flaggan blir standard när Foundry har de plagg som saknas.
+Spelarna ritas med Foundrys `human()` och `child()` (standard sedan v0.26.0). `?figur=lokal` ritar den lokala figuren för alla och hämtar inget
+extra. Provsidorna i `tools/` och Node-proven använder den lokala figuren om de inte själva sätter `PEOPLE.on`.
 
 - `src/avatarhumanlook.js` `humanRecipe(look)` översätter figurkoden till Foundrys val. `gaps` namnger allt som släppet inte kan visa. Har
-  utseendet en enda lucka används den lokala figuren hel, så ingen förlorar ett val. Lägg inte till en ersättning här: lös luckan i Foundry.
+  utseendet en enda lucka (hårlängd, kappa, vida byxor, kängor, sandaler, strumpor, smink, barnsmycken, lång tonåring, porträtt) används den lokala figuren hel, så ingen förlorar ett val. Lägg inte till en ersättning här: lös luckan i Foundry.
 - `src/avatarhuman.js` bygger personen i bitar om 5 ms (en i taget) och fäster den på `avatar.object`. Lundens skelett är kvar som det som
   poseras. `Follower` sprider bålens vridning över ryggraden och löser armar och ben på nytt med personens egna längder, så att handleder
   och sulor hamnar där spelet satte dem. `poseOlof` anropar `avatar.human.sync()` sist.

@@ -42,7 +42,7 @@ URL parameters (debugging / screenshots):
   on the dining table; life items on the dining table and in the drawer (`LIFE.dev.items` / `stored`) + the kitchen's stock, fresh (LIFE_FOOD, #373). The resume / F5 records are neither read nor written (`resume.js`), so the visitor's own place stays.
 - `&beers=http://localhost:8144/beer-shelf` — test the daily beer source through `node cloudflare/dev.mjs 8144`; separate from shared-layout `&cloud=`. `&life` normally uses the prepared beer snapshot and no persistent beer cache.
 - `&lowmem` — the phone memory limits (#585, `LOW_MEMORY`: textures ≤ 1024 px, 1024² shadows, pixel ratio ≤ 1) and the lighter campus facades (#589, `CAMPUS_LOD`) on a desktop.
-- `&figur=foundry` — players drawn with Foundry's shared person where it has everything in the look (#3440, `src/avatarhuman.js`; [details](interactions.md#foundrys-gemensamma-figur-3440)).
+- `&figur=lokal` — players drawn with the local figure instead of Foundry's shared person (#3440, `src/avatarhuman.js`; [details](interactions.md#foundrys-gemensamma-figur-3440)).
 - `&keepgeo` — on a phone / with `&lowmem`, keep the geometry's CPU copies and float normals (A/B of #628 step 4, `freeSceneGeometryCopies`).
 - `&air=<s>` — that many seconds of air for a still diver in Höje å instead of `SWIM.air.seconds` 60 (#1949; `&air=15` reaches the suffocation warning after 5 s under water).
 - `&shark=attack` — a shark attacks about 2 s into every swim in Höje å (#1947, `SHARK.attack.test`); `&shark=now` opens the shared weekly shark's window (#1769).
