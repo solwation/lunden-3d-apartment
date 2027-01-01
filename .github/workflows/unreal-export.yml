@@ -105,6 +105,7 @@ jobs:
           diff -u tools/unreal-engine/furniture-visibility.json "$RUNNER_TEMP/furniture-visibility.json"
           node --test tools/unreal-engine/tests/loft-bed.test.mjs tools/unreal-engine/tests/furniture-shapes.test.mjs
           python3 tools/unreal-engine/tests/furniture_shape_test.py
+          python3 tools/unreal-engine/tests/furniture_rug_test.py
           python3 tools/unreal-engine/tests/furniture_configure_test.py
           python3 tools/unreal-engine/tests/scooter_tuning_test.py
           python3 tools/unreal-engine/tests/flight_view_test.py

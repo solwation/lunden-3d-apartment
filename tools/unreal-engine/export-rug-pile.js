@@ -2,15 +2,28 @@
 // looks replace the rug's flat mesh: the living-room rug's choice Blågrå långlugg (its own tinted plush) and every rug's
 // separate surface Lugg = Lång lugg (a shag over the flat mesh's outline that wears the chosen textile). Each is built by the
 // web's own surface, copied into one zone of its own and shown by Unreal in place of the flat mesh.
+// #3525: so is a whole other rug in its place (`print` in src/config.js, #3528), a flat one with a picture.
 import * as THREE from 'three';
 import { LONG_PILE } from '../../src/config.js';
-import { PILE_CHOICES, materialChoice } from '../../src/materialcatalog.js';
+import { PILE_CHOICES, materialChoice, materialChoices } from '../../src/materialcatalog.js';
 import { wateringRandom } from './export-watering.js';
 
 export const RUG_PILE_ZONE = 'l1007-rug-pile';
 export const TALL_CHOICE = 'rug-longpile-bluegrey';
 
-/** `rugs`: [{ webId, part (the exported atom), textile, pile (the web surfaces) }]. Returns the zone root and, per rug, the
+/** The choice that lays another rug in this one's place, or undefined. */
+export const printChoice = (webId) => materialChoices('matta', webId).find(choice => choice.image);
+
+/** Starts loading the pictures of the rugs that have one and waits for them (`settle`: export-scene.js settleImages). */
+export function loadPrints(rugs, settle) {
+  for (const { webId, textile } of rugs) {
+    const print = printChoice(webId), original = textile.choice;
+    if (print) { textile.apply(print.id); textile.apply(original); }
+  }
+  return settle();
+}
+
+/** `rugs`: [{ webId, part (the exported atom), textile, pile (the web surfaces) }], their pictures loaded (loadPrints). Returns the zone root and, per rug, the
  * rows furnitureMaterials carries. `name` gives a copied material its export key (nameInteractionMaterial). */
 export function rugPileZone(rugs, formatVersion, name) {
   const root = new THREE.Group();
@@ -49,7 +62,18 @@ export function rugPileZone(rugs, formatVersion, name) {
         if (textile.choice === TALL_CHOICE) {
           const plush = piles().filter(mesh => mesh.visible && !mesh.geometry.getAttribute('uv'));
           if (plush.length !== 1) throw Error('Expected one Blågrå långlugg plush on ' + webId);
-          row.tall = { choice: TALL_CHOICE, name: tall.name, node: emit(plush[0], `rug-pile-${n}-tall`, 'lunden_rug_longpile_vc') };
+          row.tall = { choice: TALL_CHOICE, name: tall.name, node: emit(plush[0], `rug-pile-${n}-tall`, 'lunden_rug_longpile_vc'), lift: row.lift };
+        }
+        const print = printChoice(webId);
+        if (print) {
+          if (row.tall) throw Error('Two rugs of their own on ' + webId); // (Unreal keeps one mesh for it)
+          textile.apply('original');
+          const top = group.userData.rugTop;
+          textile.apply(print.id);
+          const shown = group.children.filter(child => child.isMesh && child.visible);
+          if (textile.choice !== print.id || shown.length !== 1 || !shown[0].material.map?.image?.width) throw Error('Expected one loaded rug with a picture on ' + webId);
+          row.tall = { choice: print.id, name: print.name, node: emit(shown[0], `rug-pile-${n}-print`, `lunden_rug_print_${n}`),
+            lift: Math.round((group.userData.rugTop - top) * 1e5) / 1e3 };
         }
         rows.set(webId, row);
       } finally {

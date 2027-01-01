@@ -339,12 +339,13 @@ def bind_piles(receiver, by_id, measured, piles, rows, mats, aliases, label_sets
     """#2860: each rug's Lugg surface (a row of its own after the rugs, with no slot and no floor box: the aimed rug's
     textile row hands a Lugg choice to it) and its long-pile meshes. The shag's choices are `<rug>|shag/<textile choice>`:
     the imported shag material for Original, else the rug's swatches times the tufts' vertex shade. The receiver's
-    RenderPile shows the flat mesh, the shag or the plush and lifts the rug's top (furniture_fabric_graph.py)."""
+    RenderPile shows the flat mesh, the shag or the plush and lifts the rug's top (furniture_fabric_graph.py). `tall` is the
+    textile with a mesh of its own: the plush, or another rug in this one's place (#3525, src/furniture.js printedRug)."""
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     receivers = {r.get_editor_property("FurnitureId"): r for r in receiver.get_editor_property("Receivers")}
     meshes, ids, surfaces, catalogues, low, high = rows
-    pile = {name: [] for name in ("PileTextile", "PileRow", "PileFlat", "PileShag", "PileTall", "PileShagKeys",
-                                  "PileReceiver", "PileLift")}
+    pile = {name: [] for name in ("PileTextile", "PileRow", "PileFlat", "PileShag", "PileTall", "PileTallChoice", "PileTallLift",
+                                  "PileShagKeys", "PileReceiver", "PileLift")}
     height = None
     for spec in measured["surfaces"]:
         row = spec.get("pile")
@@ -373,6 +374,8 @@ def bind_piles(receiver, by_id, measured, piles, rows, mats, aliases, label_sets
         pile["PileFlat"].append(flat)
         pile["PileShag"].append(shag)
         pile["PileTall"].append(tall)
+        pile["PileTallChoice"].append(row["tall"]["choice"] if tall else "")
+        pile["PileTallLift"].append(float(row["tall"]["lift"]) if tall else 0.0)
         pile["PileShagKeys"].append(key)
         if spec["id"] not in receivers:
             raise RuntimeError("No layout receiver for the rug " + spec["id"])
@@ -402,7 +405,8 @@ def bind(receiver, by_id, measured, piles=None):
         nanite = mesh.get_editor_property("nanite_settings").enabled and not textile.get_editor_property("disallow_nanite")
         for key, material in variations(textile.get_material(0), spec, nanite).items():
             mats[spec["id"] + "/" + key] = material
-        # #2860: a rug with a textile that is its own plush (the living room's Blågrå långlugg) has a catalogue of its own
+        # #2860, #3525: a rug with a textile that is a mesh of its own (the living room's Blågrå långlugg, the rug with flowers
+        # in Sovrum 3) has a catalogue of its own
         tall = (spec.get("pile") or {}).get("tall")
         catalogue = "matta" if not tall else "matta|" + tall["choice"]
         choices = spec["choices"] + ([{"id": tall["choice"], "name": tall["name"]}] if tall else [])

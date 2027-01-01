@@ -12,7 +12,7 @@ import { mergedInstances } from './export-instances.js';
 import { applianceTargets, coldTargets, dishwasherTargets, keyCabinetTargets, storageTargets, storageMotion, switchMotion, powerMeasurement } from './export-interaction-motion.js';
 import { COVERINGS_ZONE, windowCoveringParts, windowCoveringPoses } from './export-window-coverings.js';
 import { rugPoolProfile, rugPoolRow } from './export-rug-pool.js';
-import { RUG_PILE_ZONE, TALL_CHOICE, rugPileZone } from './export-rug-pile.js';
+import { RUG_PILE_ZONE, TALL_CHOICE, loadPrints, rugPileZone } from './export-rug-pile.js';
 import { displayPoolProfile, displayPoolRows } from './export-display-pools.js';
 import { indoorHaloRows } from './export-indoor-halos.js';
 import { parasolRows } from './export-parasols.js';
@@ -1893,6 +1893,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       return { webId, part, textile: surfaces.find(s => s.id === 'textile'), pile: surfaces.find(s => s.id === 'pile') };
     });
     if (rugs.some(rug => !rug.pile)) throw Error('A rug without its Lugg surface');
+    await loadPrints(rugs, settleImages);
     const pile = rugPileZone(rugs, FORMAT_VERSION, nameInteractionMaterial);
     await writeInteractionZone({ root: pile.root, zone: RUG_PILE_ZONE, triangles: pile.triangles,
       what: 'the long pile of the L1007 rugs (Lång lugg, Blågrå långlugg)' });
@@ -2160,7 +2161,7 @@ function canonicalImages(buf) {
 }
 
 /** Read every L1007 rug's real flat textile variants after exporting the original GLBs (#2339, #2648).
- * The choices that replace the flat mesh (the living-room rug's Blågrå långlugg) and the separate 'pile' surface are
+ * The choices that replace the flat mesh (the living-room rug's Blågrå långlugg, a rug with a picture) and the separate 'pile' surface are
  * exported as geometry of their own by export-rug-pile.js (#2860); `unported` lists any other choice whose flat mesh hid. */
 function editableRugs(atoms) {
   const surfaces = [];
@@ -2176,7 +2177,7 @@ function editableRugs(atoms) {
           choices.push({ id: choice.id, name: choice.name, png: null, repeat: null });
           continue;
         }
-        if (choice.id === TALL_CHOICE) continue; // its own plush (rugPileZone)
+        if (choice.id === TALL_CHOICE || choice.image) continue; // its own plush or another rug (rugPileZone)
         surface.apply(choice.id);
         const map = mesh.material.map;
         const image = map?.image;

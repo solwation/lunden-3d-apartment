@@ -10,7 +10,7 @@ namespace Lunden.Launcher;
 // (furniture_shape.py) only shows them, as with the heap of Förrådet (StoragePile.cs).
 internal sealed record FurnitureShape(Dictionary<string, string> Pieces, Dictionary<string, FurnitureShape.Form> Forms,
     FurnitureShape.Seating Seat, Dictionary<string, FurnitureShape.Cushion[]> Cushions, FurnitureShape.Blanket Throw,
-    string ChairThrow, string[] Woods, FurnitureShape.Corner Desk, FurnitureShape.Mesh[] Meshes)
+    string ChairThrow, string[] Woods, FurnitureShape.Corner Desk, FurnitureShape.Bedding Daybed, FurnitureShape.Mesh[] Meshes)
 {
     internal sealed record Choice(JsonElement Value, string Label);
     internal sealed record Field(string Key, string Label, string? Help, JsonElement Default, Dictionary<string, string[]>? When,
@@ -19,9 +19,12 @@ internal sealed record FurnitureShape(Dictionary<string, string> Pieces, Diction
     internal sealed record Seating(double Height, double Back, double Step, double Inset, double Place);
     internal sealed record Cushion(string Id, double X, double Z, double Yaw);
     internal sealed record Blanket(string Id, double X, double ZFront, double Yaw);
-    internal sealed record Mesh(string Kind, double[] Size);
+    internal sealed record Mesh(string Kind, double[] Size, string? Seam = null); // (a seam: the same part sewn instead of piped)
     /// <summary>#3514: Olof's desk for a corner: how many meshes it is made of, its size and the rectangles it stops you with (x0, x1, z0, z1).</summary>
     internal sealed record Corner(int Parts, double[] Box, double[][] Footprint);
+    /// <summary>#3525: the daybed's pillows and spread, each at its place along the bed (metres from the middle).</summary>
+    internal sealed record Bedding(Linen[] Linen);
+    internal sealed record Linen(string Surface, double X);
     /// <summary>One mesh, stretched, at its place on the floor (metres, the piece's own space, the web's axes).</summary>
     internal readonly record struct Part(int Mesh, double X, double Z, double ScaleX, double ScaleZ);
     /// <summary>How a loose part moves from its exported place: turned about the origin, then moved.</summary>
@@ -49,7 +52,7 @@ internal sealed record FurnitureShape(Dictionary<string, string> Pieces, Diction
         field.When == null || field.When.All(need => need.Value.Contains(values[need.Key]));
 
     // src/piececonfig.js decode, encode and problem. The loft bed's older code: loft-<computer>-<1 lamp, 2 books, 4 headphones>,
-    // the desk's: its form alone.
+    // the desk's: its form alone. The daybed's: "left" when the pillows lie at the other end.
     static readonly string[] LoftFlags = ["lamp", "books", "headphones"];
 
     internal Dictionary<string, string> Decode(string id, string choice)
@@ -60,6 +63,11 @@ internal sealed record FurnitureShape(Dictionary<string, string> Pieces, Diction
         if (Pieces[id] == "desk")
         {
             if (choice == "corner") values["form"] = choice;
+            return values;
+        }
+        if (Pieces[id] == "daybed")
+        {
+            if (choice == "left") values["head"] = choice;
             return values;
         }
         if (Pieces[id] == "bunk")
@@ -89,6 +97,7 @@ internal sealed record FurnitureShape(Dictionary<string, string> Pieces, Diction
     internal string Encode(string id, IReadOnlyDictionary<string, string> values)
     {
         if (Pieces[id] == "desk") return values["form"];
+        if (Pieces[id] == "daybed") return values["head"] == "left" ? "left" : "original";
         if (Pieces[id] == "bunk")
             return values["form"] != "loft" ? "original" : $"loft-{values["computer"]}-{LoftFlags.Select((key, i) => values[key] == "none" ? 0 : 1 << i).Sum()}";
         var said = FormOf(id)!.Fields.Where(field => Applies(field, values) && values[field.Key] != Text(field.Default)).ToArray();
@@ -154,11 +163,13 @@ internal sealed record FurnitureShape(Dictionary<string, string> Pieces, Diction
         return (inner, values["seats"] == "auto" ? (int)Math.Clamp(Math.Floor(inner / 0.9 + 0.5), 1, 4) : int.Parse(values["seats"], Plain));
     }
 
+    static readonly string[] Sewn = ["seat", "rest", "arm"]; // the parts with a cord along their edge
+
     /// <summary>The nearest mesh of a kind, stretched to the size it should have.</summary>
-    Part Fit(string kind, double x, double z, double width, double depth)
+    Part Fit(string kind, double x, double z, double width, double depth, string seam)
     {
         static double Off(double a, double b) => Math.Abs(Math.Log(a / b));
-        int best = Enumerable.Range(0, Meshes.Length).Where(i => Meshes[i].Kind == kind)
+        int best = Enumerable.Range(0, Meshes.Length).Where(i => Meshes[i].Kind == kind && Meshes[i].Seam == (seam == "stitched" && Sewn.Contains(kind) ? seam : null))
             .MinBy(i => Off(width, Meshes[i].Size[0]) + Off(depth, Meshes[i].Size[1]));
         return new Part(best, x, z, width / Meshes[best].Size[0], depth / Meshes[best].Size[1]);
     }
@@ -171,22 +182,23 @@ internal sealed record FurnitureShape(Dictionary<string, string> Pieces, Diction
         int side = values["chaise"] switch { "right" => -1, "left" => 1, _ => 0 }; // the sitter's right is −x
         double chaiseWidth = side == 0 ? 0 : Number(values, "chaiseWidth"), end = side == 0 ? front : back + Number(values, "chaiseDepth");
         double x0 = -width / 2 + (side < 0 ? chaiseWidth : 0), x1 = width / 2 - (side > 0 ? chaiseWidth : 0);
+        string seam = values["seam"];
         var cloth = new List<Part>();
         var legs = new List<(double, double)>();
         var walls = new List<Rect>();
 
         void Section(double a, double b, double foot, int seats, bool left, bool right, bool chaise)
         {
-            cloth.Add(Fit("frame", (a + b) / 2, (back + foot) / 2, b - a, foot - back));
-            cloth.Add(Fit("back", (a + b) / 2, back + Slab / 2, b - a, Slab));
+            cloth.Add(Fit("frame", (a + b) / 2, (back + foot) / 2, b - a, foot - back, seam));
+            cloth.Add(Fit("back", (a + b) / 2, back + Slab / 2, b - a, Slab, seam));
             double from = a + (right && !chaise ? Arm : 0), to = b - (left && !chaise ? Arm : 0), pitch = (to - from) / seats, length = foot - back - Back + 0.08;
             for (int i = 0; i < seats; i++)
             {
-                cloth.Add(Fit("seat", from + pitch * (i + 0.5), foot - length / 2 + 0.01, pitch - 0.01, length));
-                cloth.Add(Fit("rest", from + pitch * (i + 0.5), back + 0.235, pitch - 0.02, 0.42));
+                cloth.Add(Fit("seat", from + pitch * (i + 0.5), foot - length / 2 + 0.01, pitch - 0.01, length, seam));
+                cloth.Add(Fit("rest", from + pitch * (i + 0.5), back + 0.235, pitch - 0.02, 0.42, seam));
             }
-            if (right) cloth.Add(Fit("arm", a + Arm / 2, (back + front) / 2, Arm, front - back));
-            if (left) cloth.Add(Fit("arm", b - Arm / 2, (back + front) / 2, Arm, front - back));
+            if (right) cloth.Add(Fit("arm", a + Arm / 2, (back + front) / 2, Arm, front - back, seam));
+            if (left) cloth.Add(Fit("arm", b - Arm / 2, (back + front) / 2, Arm, front - back, seam));
             foreach (double x in new[] { a + 0.06, b - 0.06 }) foreach (double z in new[] { back + 0.06, foot - 0.06 }) legs.Add((x, z));
             double sitting = back + Back;
             walls.Add(new Rect(a, b, back, sitting));
@@ -234,7 +246,8 @@ internal sealed record FurnitureShape(Dictionary<string, string> Pieces, Diction
     /// The shape for the game, or null (an unknown piece or option, the loft bed, which the build has itself): "shape", id,
     /// choice, then lists of numbers in centimetres and Unreal's axes (x, the web's z). Loose parts and seats are given as
     /// how far they are from where the export has them. The desk's parts are whole already, each in its place; its box is
-    /// followed by the footprint's, which a rug has to hold.
+    /// followed by the footprint's, which a rug has to hold. The last list is 1 for a daybed made the other way round, where
+    /// only the bedding is listed and the game mirrors the places itself.
     /// </summary>
     internal string? UnrealRow(string id, string choice)
     {
@@ -243,6 +256,14 @@ internal sealed record FurnitureShape(Dictionary<string, string> Pieces, Diction
         void List(IEnumerable<double> numbers) => row.Append('\t').AppendJoin(',', numbers.Select(n => (Math.Round(n, 3) + 0.0).ToString("0.###", Plain)));
         IEnumerable<double> Middle(Rect r) => [50 * (r.X0 + r.X1), 50 * (r.Z0 + r.Z1), 50 * (r.X1 - r.X0), 50 * (r.Z1 - r.Z0)];
 
+        if (type == "daybed")
+        {
+            for (int i = 0; i < 3; i++) List([]);
+            List(Daybed.Linen.SelectMany(part => new[] { -200 * part.X, 0, 0 })); // (the web sets each part's x to −x)
+            for (int i = 0; i < 4; i++) List([]);
+            List([1]);
+            return row.ToString();
+        }
         if (type == "desk")
         {
             Rect[] floor = [.. Desk.Footprint.Select(r => new Rect(r[0], r[1], r[2], r[3]))];
@@ -253,6 +274,7 @@ internal sealed record FurnitureShape(Dictionary<string, string> Pieces, Diction
             List([.. Middle(new Rect(Desk.Box[0], Desk.Box[1], Desk.Box[2], Desk.Box[3])),
                 .. Middle(new Rect(floor.Min(r => r.X0), floor.Max(r => r.X1), floor.Min(r => r.Z0), floor.Max(r => r.Z1)))]);
             List(floor.SelectMany(Middle));
+            List([0]);
             return row.ToString();
         }
         Built now = Build(type, Decode(id, choice)), home = Build(type, Decode(id, "original"));
@@ -272,6 +294,7 @@ internal sealed record FurnitureShape(Dictionary<string, string> Pieces, Diction
         List(now.Soft.SelectMany(Middle));
         List(Middle(now.Box));
         List(now.Footprint.SelectMany(Middle));
+        List([0]);
         return row.ToString();
     }
 }

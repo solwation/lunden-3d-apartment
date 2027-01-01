@@ -10,7 +10,7 @@ namespace Lunden.Launcher.Tests;
 public sealed class FurnitureShapeTests
 {
     const string Sofa = "f-sofa-0-4.09-11.615-0-0", Armchair = "f-armchair-0-0.78-8.38-0-0", Bunk = "f-bunk-1-0.7-1.52-0-0",
-        Desk = "f-tillydesk-1-2.292-9.43-0-0";
+        Desk = "f-tillydesk-1-2.292-9.43-0-0", Daybed = "f-daybed-1-0.66-11.078700000000001-0-0";
     static readonly FurnitureShape Web = FurnitureShape.Web;
     static readonly string[] MeshKinds = [.. Web.Meshes.Select(mesh => mesh.Kind)];
 
@@ -74,7 +74,7 @@ public sealed class FurnitureShapeTests
         Assert.Null(Web.UnrealRow(Bunk, "loft-none-0"));
         var row = Web.UnrealRow(Sofa, "legs=walnut")!.Split('\t');
         Assert.Equal(["shape", Sofa, "legs=walnut"], row[..3]);
-        Assert.Equal(11, row.Length);
+        Assert.Equal(12, row.Length);
         Assert.Equal([1], Numbers(row[5]));
         Assert.All(Numbers(row[6]), move => Assert.Equal(0, move));
         Assert.All(Numbers(row[7]), move => Assert.Equal(0, move));
@@ -108,12 +108,29 @@ public sealed class FurnitureShapeTests
     {
         Assert.Null(Web.UnrealRow(Desk, "original"));
         var row = Web.UnrealRow(Desk, "corner")!.Split('\t');
-        Assert.Equal(11, row.Length);
+        Assert.Equal(12, row.Length);
         Assert.Equal(Enumerable.Range(0, Web.Desk.Parts).SelectMany(i => new double[] { i, 0, 0, 1, 1 }), Numbers(row[3]));
         Assert.Equal(["", "0", "", "", ""], row[4..9]);
         Assert.Equal([0, 9.25, 78, 42.25, 0, 14.5, 70, 30.5], Numbers(row[9])); // the whole desk, then what a rug has to hold
         Assert.Equal([0, 39.5, 70, 5.5], Numbers(row[10])[..4]);                 // src/config.js TILLY_DESK.corner.footprint
         Assert.Equal(4 * Web.Desk.Footprint.Length, Numbers(row[10]).Length);
+    }
+
+    [Fact]
+    public void TheDaybedsBeddingChangesEnds()
+    {
+        Assert.Null(Web.UnrealRow(Daybed, "original"));
+        Assert.Null(Web.UnrealRow(Daybed, "right"));
+        var row = Web.UnrealRow(Daybed, "left")!.Split('\t');
+        Assert.Equal(12, row.Length);
+        Assert.Equal(["", "", ""], row[3..6]);
+        Assert.Equal(["", "", "", "", "1"], row[7..]);
+        var moves = Numbers(row[6]);
+        Assert.Equal(3 * Web.Daybed.Linen.Length, moves.Length);
+        int pillow = Array.FindIndex(Web.Daybed.Linen, part => part is { Surface: "linen-fur", X: < 0 }); // (the one to sleep on)
+        Assert.Equal([148, 0, 0], moves[(3 * pillow)..(3 * pillow + 3)]);
+        Assert.Equal(["left", "", Web.UnrealRow(Daybed, "left")!], Web.FormAnswer(Daybed, "original", "head", 1)!.Split('\n')[..3]);
+        Assert.Equal("original", Web.FormAnswer(Daybed, "left", "head", 1)!.Split('\n')[0]);
     }
 
     [Fact]
@@ -135,7 +152,7 @@ public sealed class FurnitureShapeTests
         while (!File.Exists(Path.Combine(folder.FullName, "tools", "unreal-engine", "furniture-shapes.json"))) folder = folder.Parent!;
         string file = Path.Combine(folder.FullName, "tools", "unreal-engine", "tests", "furniture-shape-rows.txt");
         var rows = Contract("samples").Select(sample => Web.UnrealRow(sample.GetProperty("type").GetString() == "sofa" ? Sofa : Armchair, sample.GetProperty("choice").GetString()!))
-            .Append(Web.UnrealRow(Desk, "corner")).OfType<string>().ToArray();
+            .Append(Web.UnrealRow(Desk, "corner")).Append(Web.UnrealRow(Daybed, "left")).OfType<string>().ToArray();
         if (Environment.GetEnvironmentVariable("LUNDEN_WRITE_ROWS") == "1") File.WriteAllText(file, string.Join('\n', rows) + "\n");
         Assert.Equal(File.ReadAllLines(file), rows);
     }
@@ -148,7 +165,7 @@ public sealed class FurnitureShapeTests
         Assert.Equal(["original", "", ""], lines[..3]);
         Assert.Equal(["width\tBredd\t282 cm\t", "depth\tDjup\t89 cm\t", "seats\tSittplatser\tAutomatiskt\t",
             "chaise\tSchäslong\tHöger\tVänster och höger sett från den som sitter i soffan.", "chaiseWidth\tSchäslongens bredd\t90 cm\t",
-            "chaiseDepth\tSchäslongens längd\t158 cm\t", "legs\tBen\tEk\t"], lines[3..]);
+            "chaiseDepth\tSchäslongens längd\t158 cm\t", "legs\tBen\tEk\t", "seam\tSömmar\tMed passpoal\t"], lines[3..]);
         string Next(string id, string choice, string key, int steps) => Web.FormAnswer(id, choice, key, steps)!.Split('\n')[0];
         // measures go to whole 5 cm and stop at the ends, choices go round
         Assert.Equal("width=2.85", Next(Sofa, "original", "width", 1));
@@ -159,6 +176,7 @@ public sealed class FurnitureShapeTests
         Assert.Equal("chaise=left", Next(Sofa, "chaise=none", "chaise", 1));
         Assert.Equal("original", Next(Sofa, "chaise=left", "chaise", 1));
         Assert.Equal("legs=black", Next(Armchair, "original", "legs", -1));
+        Assert.Equal("seam=stitched", Next(Armchair, "original", "seam", 1));
         Assert.Equal("loft-none-0", Next(Bunk, "original", "form", 1));
         Assert.Equal("loft-desktop-1", Next(Bunk, "loft-desktop-0", "lamp", 1));
         Assert.Equal("original", Next(Bunk, "loft-desktop-7", "form", 1));

@@ -1,4 +1,5 @@
 [
+  {"id": 2571, "date": "2027-01-01", "platform": "unreal", "text": "Livias dagbädd kan bäddas åt andra hållet, och nattduksbordet, blommattan och soffans sydda sömmar finns med.", "issues": [3525]},
   {"id": 2570, "date": "2027-01-01", "text": "Möbeln du flyttar syns hela tiden som linjer, röda där den inte får plats och vita där den gör det.", "issues": [3521]},
   {"id": 2569, "date": "2027-01-01", "group": "avatars", "text": "Spelare med kappa, egen hårlängd eller smycken på barn har också fått den nya figuren.", "issues": [3440]},
   {"id": 2568, "date": "2027-01-01", "text": "Livia har fått ett vitt nattduksbord med två lådor vid sängen.", "issues": [3524]},

@@ -13,7 +13,7 @@ const round = (x) => Math.round(x * 1e4) / 1e4 + 0;
 /** Canvas pictures are not needed here: the parts wear the exported materials. */
 const ink = new Proxy({}, { get: (_, name) => (name === 'measureText' ? () => ({ width: 10 }) : name === 'getImageData'
   ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => ink), set: () => true });
-const sheet = () => ({ width: 1, height: 1, style: {}, getContext: () => ink });
+export const sheet = () => ({ width: 1, height: 1, style: {}, getContext: () => ink });
 
 /** The start of export-scene.js's material name, without the picture's hash. */
 function like(m) {

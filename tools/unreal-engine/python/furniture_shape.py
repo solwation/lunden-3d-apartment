@@ -1,7 +1,7 @@
-"""#3496, #3514: the sofa, the armchair and Olof's desk in the form chosen in Möblera om (src/piececonfig.js, src/pieceshape.js).
+"""#3496, #3514, #3525: the sofa, the armchair, Olof's desk and the daybed in the form chosen in Möblera om (src/piececonfig.js, src/pieceshape.js).
 
 The launcher (FurnitureShape.cs) works out the form and sends it in furniture-materials.csv before the piece's `variant`
-row: "shape", id, choice, then eight lists of numbers in centimetres (see FIELDS). Here a pool of parts per piece shows
+row: "shape", id, choice, then nine lists of numbers in centimetres (see FIELDS). Here a pool of parts per piece shows
 it: blocks and cushions from ../furniture-shape-meshes.json, a few sizes of each, stretched to fit. The exported model
 stays for the original form. Seats, places to stand up on, soft tops, the footprint and the support box follow, always
 from the export's own values (the Shape* copies), so one form never builds on another. FollowSeats, FollowCat and
@@ -10,6 +10,8 @@ FollowTops then write them out where the piece stands.
 Olof's desk has one other form, for a corner: its parts (../desk-corner.json) are whole meshes in the exported materials,
 already in their places. ShapeCarrier holds what stands on it and is not part of the model, its computer
 (home_computers.py), which slides to the other form's screen.
+
+The daybed (#3525) keeps its model: only its bedding, its place to lie and the cat's change ends ("Ends", ShapeEnds).
 """
 import hashlib
 import json
@@ -41,15 +43,19 @@ FIELDS = {"Cloth": 5,   # mesh, x, y, the scale in x and y
           "Seats": 4,   # x and y from the exported place, 1 when nobody can sit there, how far the front has moved
           "Soft": 4,    # middle and half size
           "Box": 4,     # middle and half size of the whole piece; a second entry when its footprint is smaller
-          "Blocks": 4}  # middle and half size of each footprint rectangle
+          "Blocks": 4,  # middle and half size of each footprint rectangle
+          "Ends": 1}    # 1 when the bed is made the other way round: its loose parts move, and nothing else of its form
 CLOTH = {"sofa": 16, "armchair": 6}  # the most parts a form has: a chaise and four seats; no chaise and one seat
 FEET = {"sofa": 8, "armchair": 4}
 AWAY = 100000  # cm: a seat or a soft top that is not there (as furniture_seats.py parks the bunk's)
 MARGIN = 1.0  # furniture_layout.FOOTPRINT_MARGIN
+BEDDING_OFF = 8.0  # cm: a soft part's own middle against its place on the web; two of one cloth lie 142 cm apart
 
 MESH = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
 MODEL = pp.BP.get_object_reference_type(u.StaticMesh.static_class())
 VECTORS = ("SeatEye", "SeatAim", "SeatRoot", "ExitAt", "SoftAt", "SoftHalf", "BlockHalf", "BlockOffset")
+ENDS, TURNS = ("SeatEye", "SeatAim", "SeatRoot", "ExitAt", "CatAt"), ("SeatYaw", "SeatStartYaw")  # what ShapeEnds mirrors
+LISTS = (*VECTORS, "CatAt", *TURNS)
 BOXES = ("Footprint", "FootprintOffset", "RugFoot", "RugFootOffset", "SupportMin", "SupportMax", "BoxLow", "BoxHigh")
 VARIABLES = {
     "ShapeCloth": pp.array(MESH), "ShapeClothCopies": pp.array(MESH), "ShapeFeet": pp.array(MESH), "ShapeFeetCopies": pp.array(MESH),
@@ -57,13 +63,13 @@ VARIABLES = {
     "ShapeSwapped": pp.array(ACTOR), "ShapeSwappedCopies": pp.array(ACTOR),
     "ShapeLoose": pp.array(MESH), "ShapeLooseCopies": pp.array(MESH), "ShapeLooseHome": pp.array(TRANSFORM),
     "ShapeParts": pp.array(ACTOR), "ShapePreviews": pp.array(ACTOR), "ShapeExitSeat": pp.array(pp.INT),
-    **{"Shape" + name: pp.array(pp.VEC) for name in VECTORS}, **{"Shape" + name: pp.VEC for name in BOXES},
+    **{"Shape" + name: pp.array(pp.REAL if name in TURNS else pp.VEC) for name in LISTS}, **{"Shape" + name: pp.VEC for name in BOXES},
     "ShapeRows": pp.array(pp.INT), "ShapePieces": pp.array(pp.INT), "ShapeCarrier": ACTOR, "ShapeCarrierAt": pp.VEC,
 }
 INSTANCE_FIELDS = tuple(VARIABLES)
 VARIABLES.update(ShapeData=pp.BP.get_map_type(pp.STRING, pp.STRING), ShapeNumbers=pp.array(pp.REAL), ShapeChoice=pp.STRING,
                  DeferredShape=pp.STRING, DeferredShapeData=pp.STRING)
-FUNCTIONS = ("ReadShapeNumbers", "KeepShape", "ShapeHome", "ShapeSeats", "ShapeBoxes", "ShapeModel", "SetShape", "RetryShape", "ShowShapeRow")
+FUNCTIONS = ("ReadShapeNumbers", "KeepShape", "ShapeHome", "ShapeSeats", "ShapeBoxes", "ShapeEnds", "ShapeModel", "SetShape", "RetryShape", "ShowShapeRow")
 
 
 def length(g, array):
@@ -128,7 +134,7 @@ def build(bp):
 
     # Back to the export's own values
     g, _ = pp.function(bp, "ShapeHome")
-    for name in (*VECTORS, *BOXES):
+    for name in (*LISTS, *BOXES):
         g.set(name, g.get("Shape" + name))
     g.set("FurnitureParts", g.get("ShapeParts"))
     g.set("PreviewParts", g.get("ShapePreviews"))
@@ -185,6 +191,18 @@ def build(bp):
     x, y, w, d = entry(g, blocks, i, "Blocks")
     g.run(ARRAY + "Array_Add", TargetArray=g.get("BlockHalf"), NewItem=g.op("MakeVector", X=w, Y=d, Z=0))
     g.run(ARRAY + "Array_Add", TargetArray=g.get("BlockOffset"), NewItem=g.op("MakeVector", X=x, Y=y, Z=base))
+
+    # The same places at the other end of the bed
+    g, _ = pp.function(bp, "ShapeEnds")
+    for name in ENDS:
+        at, i, done = g.loop(g.get("Shape" + name))
+        x, y, z = vector(g, at)
+        put(g, name, i, g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=x, B=-1), Y=y, Z=z))
+        g = g.fork(done, g.y + 300)
+    for name in TURNS:
+        yaw, i, done = g.loop(g.get("Shape" + name))
+        put(g, name, i, g.op("Subtract_DoubleDouble", A=180, B=yaw))
+        g = g.fork(done, g.y + 300)
 
     # The parts themselves and their copies in the move preview, after ShapeHome
     g, p = pp.function(bp, "ShapeModel", [("Data", pp.array(pp.STRING))])
@@ -250,7 +268,12 @@ def build(bp):
     g.step(steps, exec_out="then_1")
     form = g.fork(pp.out(steps, "then_0"), 1200)
     form.branch(own)
-    for name in ("ShapeSeats", "ShapeBoxes", "ShapeModel"):
+    form.run(ME + "ShapeModel", Data=data)
+    ends = numbers(form, "Ends", data, "Ends")
+    other = form.branch(form.op("Greater_DoubleDouble", A=form.item(ends, 0), B=0.5))
+    form.run(ME + "ShapeEnds")
+    form = form.fork(other, 1500)
+    for name in ("ShapeSeats", "ShapeBoxes"):
         form.run(ME + name, Data=data)
     # Only what belongs to the form can be seen, aimed at and walked into
     for name in ("ShapeCloth", "ShapeFeet"):
@@ -290,12 +313,13 @@ def models(spec, cloth, wood):
     source = Path(__file__).read_bytes().replace(b"\r\n", b"\n") + Path(meshes.__file__).read_bytes().replace(b"\r\n", b"\n")
     result = []
     for i, part in enumerate(spec["meshes"]):
+        geometry = part["geometry"] if "geometry" in part else {**spec["meshes"][part["like"]]["geometry"], "position": part["position"]}  # (sewn)
         path = f"{FOLDER}/SM_Shape_{part['kind']}_{i}"
         material = wood if part["kind"] == "leg" else cloth
-        stamp = hashlib.sha256(source + (json.dumps(part, sort_keys=True) + material.get_path_name()).encode()).hexdigest()
+        stamp = hashlib.sha256(source + (json.dumps([part, geometry], sort_keys=True) + material.get_path_name()).encode()).hexdigest()
         asset = meshes.ASSETS.load_asset(path) if meshes.ASSETS.does_asset_exist(path) else None
         if not isinstance(asset, u.StaticMesh) or meshes.ASSETS.get_metadata_tag(asset, meshes.TAG) != stamp:
-            asset = meshes.save(meshes.mesh(path, part["geometry"], material), stamp)
+            asset = meshes.save(meshes.mesh(path, geometry, material), stamp)
         result.append(asset)
     return result
 
@@ -357,7 +381,7 @@ def copies_of(actors, receiver, parts, ghost):
 
 def exported(get, originals):
     """What ShapeHome puts back."""
-    return {"ShapeParts": originals, "ShapePreviews": list(get("PreviewParts")), **{"Shape" + name: get(name) for name in (*VECTORS, *BOXES)}}
+    return {"ShapeParts": originals, "ShapePreviews": list(get("PreviewParts")), **{"Shape" + name: get(name) for name in (*LISTS, *BOXES)}}
 
 
 def add_row(table, web_id, part):
@@ -411,6 +435,36 @@ def bind_desk(actors, receiver, ghost):
     return made
 
 
+def bind_daybed(receiver, upholstery, by_id, linen):
+    """The daybed's bedding, each exported part found by its surface and its place (furniture-shapes.json `daybed`)."""
+    get = receiver.get_editor_property
+    web_id, originals, frame = get("FurnitureId"), list(get("FurnitureParts")), get("FurnitureActor").get_actor_transform()
+    worn, loose = {}, []
+    for surface in upholstery["surfaces"]:
+        if surface["id"] == web_id:
+            worn[surface["surface"]] = [by_id[node] for slot in surface["slots"] for node in slot["nodes"]]
+
+    def middle(actor):
+        box = component(actor).static_mesh.get_bounding_box()
+        low, high = box.min, box.max
+        place = component(actor).get_world_transform()
+        corners = [frame.inverse_transform_location(place.transform_location(u.Vector(x, y, z)))
+                   for x in (low.x, high.x) for y in (low.y, high.y) for z in (low.z, high.z)]
+        return (min(p.x for p in corners) + max(p.x for p in corners)) / 2
+    for part in linen:
+        found = [a for a in worn.get(part["surface"], []) if a not in loose and abs(middle(a) - 100 * part["x"]) < BEDDING_OFF]
+        if len(found) != 1:
+            raise RuntimeError(f"The exported {part} of {web_id} has changed: {[(a.get_actor_label(), middle(a)) for a in worn.get(part['surface'], [])]}")
+        loose.append(found[0])
+    old = iter(get("PreviewParts"))
+    ghosts = {a: next(old) for a in originals if component(a) and component(a).static_mesh}
+    fields = {"ShapeLoose": [component(a) for a in loose], "ShapeLooseCopies": [component(ghosts[a]) for a in loose],
+              "ShapeLooseHome": [component(a).get_relative_transform() for a in loose], **exported(get, originals)}
+    for key, value in fields.items():
+        receiver.set_editor_property(key, value)
+    return loose
+
+
 def bind(actors, receivers, by_id, measurements, ghost):
     """The pool of parts on the exported sofa and armchair, the desk's parts, and their `variant` surface on the hub. After
     loft.bind, which fills BlockHalf and BlockOffset."""
@@ -433,6 +487,11 @@ def bind(actors, receivers, by_id, measurements, ghost):
             rows.append(add_row(table, web_id, made[0]))
             pieces.append(index)
             u.log(f"LUNDEN_FURNITURE_SHAPE {web_id}: {len(made)} parts for a corner, row {rows[-1]}")
+        if kind == "daybed":
+            made = bind_daybed(receiver, upholstery, by_id, spec["daybed"]["linen"])
+            rows.append(add_row(table, web_id, made[0]))
+            pieces.append(index)
+            u.log(f"LUNDEN_FURNITURE_SHAPE {web_id}: {len(made)} parts of the bedding, row {rows[-1]}")
         if kind not in CLOTH:
             continue
         bed, originals = get("FurnitureActor"), list(get("FurnitureParts"))
@@ -484,7 +543,7 @@ def bind(actors, receivers, by_id, measurements, ghost):
         rows.append(add_row(table, web_id, cloth[0]))
         pieces.append(index)
         u.log(f"LUNDEN_FURNITURE_SHAPE {web_id}: {len(cloth)} cloth parts, {len(feet)} legs, {len(loose)} loose, row {rows[-1]}")
-    if len(rows) != len(CLOTH) + 1:
-        raise RuntimeError(f"Expected {len(CLOTH) + 1} pieces with a form of their own, found {len(rows)}")
+    if len(rows) != len(CLOTH) + 2:
+        raise RuntimeError(f"Expected {len(CLOTH) + 2} pieces with a form of their own, found {len(rows)}")
     for name, value in {**table, "FabricMaterials": materials, "ShapeRows": rows, "ShapePieces": pieces}.items():
         hub.set_editor_property(name, value)

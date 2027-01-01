@@ -46,14 +46,14 @@ VARIABLES = {
     # #2860: the shown choice of every surface (the preview included), and per rug its long pile (bind_piles)
     "FabricShown": pp.array(pp.STRING), "PileTextile": pp.array(pp.INT), "PileRow": pp.array(pp.INT),
     "PileFlat": pp.array(MESH), "PileShag": pp.array(MESH), "PileTall": pp.array(MESH), "PileShagKeys": pp.array(pp.STRING),
-    "PileLift": pp.array(pp.REAL), "PileHeight": pp.REAL, "PileOld": pp.array(pp.REAL),
+    "PileTallChoice": pp.array(pp.STRING), "PileTallLift": pp.array(pp.REAL), "PileLift": pp.array(pp.REAL), "PileHeight": pp.REAL, "PileOld": pp.array(pp.REAL),
 }
 INSTANCE_FIELDS = ("FabricActor", "FabricId", "FabricSurface", "FabricLabels", "FabricMaterials", "FabricAliases",
                    "FabricLabelSets", "FabricMeshes", "FabricIds", "FabricSurfaces", "FabricCatalogues", "FabricLow",
                    "FabricHigh", "FabricChoices", "FabricRevisions", "FabricIndex", "FabricSlotMeshes",
                    "FabricSlotElements", "FabricSlotOf", "FabricSlotKeys", "FabricAimActors", "FabricAimOf",
                    "FabricLateTags", "FabricLateMaterials", "FabricLateOf", "FabricLateKeys", "FabricShown", "PileTextile",
-                   "PileRow", "PileFlat", "PileShag", "PileTall", "PileShagKeys", "PileLift", "PileHeight")
+                   "PileRow", "PileFlat", "PileShag", "PileTall", "PileTallChoice", "PileTallLift", "PileShagKeys", "PileLift", "PileHeight")
 # src/rearrange.js aims with a mesh raycast; the rugs have no simple collision, so the floor hit is tested against each
 # rug's own mesh box, a little above and below its top. An upholstery surface is found by the part it hits (its box is
 # empty: low above high).
@@ -62,9 +62,9 @@ SLACK_CM = 5.0
 # height; a put-down puts it exactly there (hand_place.py PlaceLocation). Smaller than the pile (LONG_PILE.fiberHeight
 # 4.5 cm), so a thing restored already lifted is not lifted again from the flat top (assumption)
 RUG_THING_GAP = 2.0
-# src/furniture.js bindRugMaterials: the textile choice that is its own plush (only the living-room rug offers it) and the
-# Lugg choice that lays the shag over the flat mesh; both lift the rug's top by LONG_PILE.fiberHeight (PileHeight)
-TALL_CHOICE = "rug-longpile-bluegrey"
+# src/furniture.js bindRugMaterials: the Lugg choice that lays the shag over the flat mesh and lifts the rug's top by
+# LONG_PILE.fiberHeight (PileHeight). A textile with a mesh of its own (PileTallChoice) has its own lift: the living-room
+# rug's plush, or the thinner rug with flowers (#3525)
 LONG_CHOICE = "pile-long"
 
 
@@ -191,7 +191,12 @@ def build_pile(bp):
     g.branch(g.op("Greater_DoubleDouble", A=g.pure("KismetMathLibrary:Abs", A=rise), B=0.01))
     g.run(ME + "RaisePiece", target=other, Rise=rise)
 
-    # RenderPile(Row): every rug whose textile or Lugg row is Row shows the mesh its shown choices make
+    render_pile(bp)
+
+
+def render_pile(bp):
+    """RenderPile(Row): every rug whose textile or Lugg row is Row shows the mesh its shown choices make. And PileOf."""
+    from furniture_preview import both, either, negate
     g, p = pp.function(bp, "RenderPile", [("Row", pp.INT)])
     textile_row, k, _ = g.loop(g.get("PileTextile"))
     pile_row = g.item(g.get("PileRow"), k)
@@ -199,7 +204,7 @@ def build_pile(bp):
     textile = g.item(g.get("FabricShown"), textile_row)
     tall_mesh = g.item(g.get("PileTall"), k)
     tall = local_value(g, "Tall", pp.BOOL, both(g, g.pure(K + "IsValid", Object=tall_mesh),
-                                                    g.pure(S + "EqualEqual_StrStr", A=textile, B=TALL_CHOICE)))
+                                                    g.pure(S + "EqualEqual_StrStr", A=textile, B=g.item(g.get("PileTallChoice"), k))))
     long = local_value(g, "Long", pp.BOOL, both(g, negate(g, tall), g.pure(
         S + "EqualEqual_StrStr", A=g.item(g.get("FabricShown"), pile_row), B=LONG_CHOICE)))
     raised = either(g, tall, long)
@@ -212,7 +217,7 @@ def build_pile(bp):
     skipped = g.branch(pp.out(worn, "ReturnValue"))
     g.run("PrimitiveComponent:SetMaterial", target=shag, ElementIndex=0, Material=pp.out(worn, "Value"))
     rejoin(g, skipped)
-    lift = g.op("SelectFloat", A=g.get("PileHeight"), B=0.0, bPickA=raised)
+    lift = g.op("SelectFloat", A=g.item(g.get("PileTallLift"), k), B=g.op("SelectFloat", A=g.get("PileHeight"), B=0.0, bPickA=long), bPickA=tall)
     delta = local_value(g, "Delta", pp.REAL, g.op("Subtract_DoubleDouble", A=lift, B=g.item(g.get("PileLift"), k)))
     skipped = g.branch(g.op("Greater_DoubleDouble", A=g.pure("KismetMathLibrary:Abs", A=delta), B=0.01))
     g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("PileLift"), Index=k, Item=lift, bSizeToFit=False)

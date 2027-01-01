@@ -1,6 +1,6 @@
 """#3496: python/furniture_shape.py run without Unreal (graph_sim.py): the launcher's rows (furniture-shape-rows.txt, checked
 by Launcher.Tests/FurnitureShapeTests.cs) put every part, seat and box where the web has it (furniture-shapes.json "samples").
-#3514: Olof's desk for a corner too, with its computer, and the room it needs (furniture_configure.py RectsFit).
+#3525: the daybed made the other way round. #3514: Olof's desk for a corner too, with its computer, and the room it needs (furniture_configure.py RectsFit).
 
     python3 tools/unreal-engine/tests/furniture_shape_test.py
 """
@@ -15,7 +15,7 @@ import graph_sim as sim  # noqa: E402
 
 SPEC = json.loads((ENGINE / "furniture-shapes.json").read_text(encoding="utf-8"))
 ROWS = [line for line in (Path(__file__).parent / "furniture-shape-rows.txt").read_text(encoding="utf-8").splitlines() if line]
-SOFA, DESK = "f-sofa-0-4.09-11.615-0-0", "f-tillydesk-1-2.292-9.43-0-0"
+SOFA, DESK, DAYBED = "f-sofa-0-4.09-11.615-0-0", "f-tillydesk-1-2.292-9.43-0-0", "f-daybed-1-0.66-11.078700000000001-0-0"
 EYES = [(-23.3, -8, 90), (32, -8, 90), (87.3, -8, 90), (-96, 0, 70)]  # three on the main part and the chaise
 
 
@@ -55,6 +55,7 @@ class Room:
                  "Footprint": (140, 78, 40), "FootprintOffset": (0, 34.5, 40), "RugFoot": (141, 79, 2), "RugFootOffset": (0, 34.5, 1),
                  "SupportMin": (-141, -44.5, 0), "SupportMax": (141, 113.5, 80), "BoxLow": (-141, -44.5, 0), "BoxHigh": (141, 113.5, 80)}
         assert set(first) == {*shape.VECTORS, *shape.BOXES}
+        first |= {name: [] for name in set(shape.LISTS) - set(shape.VECTORS)}
         values = {**{k: list(v) if isinstance(v, list) else v for k, v in first.items()}, **{"Shape" + k: v for k, v in first.items()}}
         self.sofa = sim.Obj(bp, **values, FloorLift=12.0, ShapeCloth=cloth, ShapeClothCopies=copies[0], ShapeFeet=feet, ShapeFeetCopies=copies[1],
                             ShapeModels=list(range(len(SPEC["meshes"]))), ShapeWoods=["oak", "walnut", "black"], ShapeSwapped=self.old,
@@ -164,7 +165,7 @@ def desk():
     cloth, copies = [[part(f"{kind} {i}") for i in range(n)] for kind in ("corner", "copy")]
     old, old_copies = [[sim.Obj(f"{kind} {i}") for i in range(3)] for kind in ("straight", "straight copy")]
     root, computer = sim.Obj("desk"), sim.Obj("computer", at=(0, 0, 0))
-    first = {name: [] for name in room.shape.VECTORS} | {name: (75, 32, 73) for name in room.shape.BOXES} | {
+    first = {name: [] for name in room.shape.LISTS} | {name: (75, 32, 73) for name in room.shape.BOXES} | {
         "BlockHalf": [(75, 32.5, 0)], "BlockOffset": [(0, 0, 0)]}
     it = sim.Obj(room.bp, **{k: list(v) if isinstance(v, list) else v for k, v in first.items()}, **{"Shape" + k: v for k, v in first.items()},
                  FloorLift=0.0, ShapeCloth=cloth, ShapeClothCopies=copies, ShapeFeet=[], ShapeFeetCopies=[], ShapeModels=list(range(n)), ShapeWoods=[],
@@ -193,6 +194,46 @@ def desk():
     print(f"OK: the desk for a corner, {n} parts, and back")
 
 
+def daybed():
+    """The daybed made the other way round: its bedding, the place to lie and the cat's cross the middle, and back."""
+    line = next(line for line in ROWS if "\t" + DAYBED + "\t" in line)
+    linen = SPEC["daybed"]["linen"]
+    room = Room()
+    loose, copies = [[part(f"{kind} {i}") for i in range(len(linen))] for kind in ("bedding", "copy")]
+    home = [sim.Place((100 * p["x"], 5.0 * i, 50.0), sim.Turn.make(yaw=3.0 * i)) for i, p in enumerate(linen)]
+    bed, drawers = sim.Obj("daybed"), sim.Obj("drawers")
+    first = {"SeatEye": [(-68.5, 0, 75)], "SeatAim": [(-68.5, 0, 60)], "SeatRoot": [(2, 0, 30)], "ExitAt": [(-68.5, 80, 0), (0, 80, 0)],
+             "CatAt": [(-68.5, 0, 48)], "SoftAt": [(0, 1, 48)], "SoftHalf": [(90, 35, 0)], "BlockHalf": [(105, 40, 0)], "BlockOffset": [(0, 0, 0)],
+             "SeatYaw": [0.0], "SeatStartYaw": [0.0], **{name: (105, 40, 50) for name in room.shape.BOXES}}
+    assert set(first) == {*room.shape.LISTS, *room.shape.BOXES}
+    parts, ghosts = [bed, drawers, *(p["owner"] for p in loose)], [p["owner"] for p in copies]
+    empty = {name: [] for name in ("ShapeCloth", "ShapeClothCopies", "ShapeFeet", "ShapeFeetCopies", "ShapeModels", "ShapeWoods",
+                                   "ShapeSwapped", "ShapeSwappedCopies", "ShapeExitSeat")}
+    it = sim.Obj(room.bp, **{k: list(v) if isinstance(v, list) else v for k, v in first.items()}, **{"Shape" + k: v for k, v in first.items()}, **empty,
+                 FloorLift=0.0, ShapeLoose=loose, ShapeLooseCopies=copies, ShapeLooseHome=home, ShapeParts=parts, FurnitureParts=list(parts),
+                 ShapePreviews=ghosts, PreviewParts=list(ghosts), FurnitureId=DAYBED, ShapeCarrier=None)
+    room.hub["ShapeRows"], room.hub["ShapePieces"], room.hub["Receivers"], room.hub["FabricIds"] = [1], [0], [it], ["f-bed", DAYBED]
+    for _ in range(2):
+        room.show("left", line)
+        for group in (loose, copies):
+            for p, was in zip(group, home):
+                near(p["place"]["Location"], (-was["Location"][0], *was["Location"][1:]), 1e-3)
+                assert abs(p["place"]["Rotation"].yaw - was["Rotation"].yaw) < 1e-6
+        near(it["SeatEye"][0], (68.5, 0, 75))
+        near(it["SeatRoot"][0], (-2, 0, 30))
+        near(it["CatAt"][0], (68.5, 0, 48))
+        near(it["ExitAt"][0], (68.5, 80, 0))
+        assert it["SeatYaw"] == [180] and it["SeatStartYaw"] == [180]
+        for name in ("SoftAt", "SoftHalf", "BlockHalf", "BlockOffset", *room.shape.BOXES):
+            assert it[name] == first[name], name  # (the bed itself is the same)
+        assert it["FurnitureParts"] == parts and it["PreviewParts"] == ghosts
+        room.show("original")
+        assert all(str(it[name]) == str(value) for name, value in first.items())
+        assert [p["place"] for p in loose] == home
+    print(f"OK: the daybed made the other way round, {len(loose)} parts, and back")
+
+
 if __name__ == "__main__":
     run()
     desk()
+    daybed()

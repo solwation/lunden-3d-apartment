@@ -10,9 +10,10 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import * as THREE from 'three';
 import { CUSHIONS, LANDSKRONA as L } from '../../src/config.js';
-import { CONFIG_IDS as WEB_IDS, configForm, configOf, validConfig } from '../../src/piececonfig.js';
+import { CONFIG_IDS, configForm, configOf, validConfig } from '../../src/piececonfig.js';
 import { sofa, sofaLegs, sofaSeats } from '../../src/foundry-sofa.js';
 import { webToUnrealRounded as point } from './coordinates.mjs';
+import { ends } from './daybed-ends.mjs';
 import { corner } from './desk-corner.mjs';
 
 const round = (x) => Math.round(x * 1e4) / 1e4 + 0;
@@ -75,28 +76,35 @@ function mesh(source, part) {
 const built = (options) => { const { root } = sofa(options); root.updateMatrixWorld(true); return root; };
 /** Sizes the parts are made in. The launcher stretches the nearest one, at most about a fifth. */
 const SEATS = [0.55, 0.75, 1, 1.4, 2, 2.8], FRAMES = [0.8, 1.1, 1.5, 2.1, 3], DEPTH = L.depth, CHAISE = [0.9, 1.5];
-function meshes() {
-  const list = [], add = (kind, geometry, part) => list.push({ kind, size: (part?.size ?? [1, 1]).map(round), geometry: mesh(geometry, part) });
-  const single = (width) => { const o = { width, depth: DEPTH, seats: 1, chaise: 'none' }, root = built(o); return [root.getObjectByName('Upholstery').geometry, pieces(root, o), root]; };
+/** Which parts have a cord along their edge: the web sews it in instead with `seam` = stitched, the same mesh with a thinner cord. */
+const SEWN = ['seat', 'rest', 'arm'];
+function cloth(seam) {
+  const list = [], add = (kind, geometry, part) => list.push({ kind, size: part.size.map(round), geometry: mesh(geometry, part) });
+  const single = (width) => { const o = { width, depth: DEPTH, seats: 1, chaise: 'none', seam }, root = built(o); return [root.getObjectByName('Upholstery').geometry, pieces(root, o)]; };
   const of = (list, kind) => list.find((p) => p.kind === kind);
   for (const w of SEATS) { const [g, parts] = single(w + 2 * ARM); add('seat', g, of(parts, 'seat')); add('rest', g, of(parts, 'rest')); }
   for (const w of FRAMES) { const [g, parts] = single(w); add('frame', g, of(parts, 'frame')); add('back', g, of(parts, 'back')); }
   { const [g, parts] = single(1); add('arm', g, of(parts, 'arm')); }
   { // the chaise: longer than anything on the other section
-    const o = { width: 2.8, depth: DEPTH, seats: 1, chaise: 'right', chaiseWidth: CHAISE[0], chaiseDepth: CHAISE[1] }, root = built(o), parts = pieces(root, o).slice(-5), g = root.getObjectByName('Upholstery').geometry;
+    const o = { width: 2.8, depth: DEPTH, seats: 1, chaise: 'right', chaiseWidth: CHAISE[0], chaiseDepth: CHAISE[1], seam }, root = built(o), parts = pieces(root, o).slice(-5), g = root.getObjectByName('Upholstery').geometry;
     add('frame', g, of(parts, 'frame')); add('seat', g, of(parts, 'seat'));
   }
-  const leg = new THREE.CylinderGeometry(0.022, 0.016, L.legHeight, 12).translate(0, L.legHeight / 2, 0);
-  add('leg', leg);
+  return list;
+}
+function meshes() {
+  const list = cloth('piped'), sewn = cloth('stitched');
+  list.push({ kind: 'leg', size: [1, 1], geometry: mesh(new THREE.CylinderGeometry(0.022, 0.016, L.legHeight, 12).translate(0, L.legHeight / 2, 0)) });
+  sewn.forEach(({ kind, size, geometry }, like) => {
+    if (!SEWN.includes(kind)) return;
+    assert.equal(geometry.triangles.join(), list[like].geometry.triangles.join(), 'a sewn part has other triangles than a piped one');
+    list.push({ kind, size, seam: 'stitched', like, position: geometry.position });
+  });
   return list;
 }
 
 const type = (id) => id.split('-')[1];
-/** Options the web has and Unreal does not show yet, each with its porting issue. */
-const LATER = new Set(['daybed']); // #3525
-const CONFIG_IDS = WEB_IDS.filter((id) => !LATER.has(type(id)));
 /** The pieces whose shape Unreal can change, and their forms. */
-const KINDS = { sofa: 'sofa', armchair: 'armchair', bunk: 'bunk', tillydesk: 'desk' }, form = (id) => KINDS[type(id)];
+const KINDS = { sofa: 'sofa', armchair: 'armchair', bunk: 'bunk', tillydesk: 'desk', daybed: 'daybed' }, form = (id) => KINDS[type(id)];
 function sample(kind, choice) {
   const form = configOf(kind), o = { ...form.decode(choice), ...form.fixed }, root = built(o), box = new THREE.Box3().setFromObject(root);
   const rects = root.userData.footprint.map((r) => [r.x0, r.x1, r.z0, r.z1].map(round));
@@ -104,13 +112,14 @@ function sample(kind, choice) {
     legs: root.getObjectByName('Legs').geometry.attributes.position.count / 76, box: [box.min.x, box.max.x, box.min.z, box.max.z].map(round), footprint: rects };
 }
 const SAMPLES = { sofa: ['original', 'chaise=left', 'width=2.6;chaise=left;legs=walnut', 'chaise=none', 'width=3.4;seats=4;chaise=none', 'width=2;seats=1;chaise=none', 'width=3.4;depth=1;seats=3;chaiseWidth=0.7;chaiseDepth=1.9',
-  'width=2.2;depth=0.8;chaise=left;chaiseWidth=1.1;chaiseDepth=1.2;legs=black'], armchair: ['original', 'width=1.2', 'width=0.8;depth=1;legs=black'] };
+  'width=2.2;depth=0.8;chaise=left;chaiseWidth=1.1;chaiseDepth=1.2;legs=black', 'seam=stitched'], armchair: ['original', 'width=1.2', 'width=0.8;depth=1;legs=black'] };
 
 // What the web makes of a saved code, right or wrong
 const CODES = { sofa: ['original', 'width=2.6', 'width=2.60', 'width=9', 'width=2.6;', 'width=2.601', 'width=.5', 'width=2.', 'width=', 'width=2.82', 'chaise=left;width=2.6', 'width=2.6;chaise=left', 'chaise=none;chaiseWidth=1', 'seats=4', 'seats=5',
-  'width=2;chaiseWidth=1.1', 'width=2;seats=2', 'width=2;seats=1', 'width=2.1;seats=2;chaiseWidth=0.7', 'legs=walnut', 'legs=pine', 'fabric=sand', 'loft-none-0'],
+  'width=2;chaiseWidth=1.1', 'width=2;seats=2', 'width=2;seats=1', 'width=2.1;seats=2;chaiseWidth=0.7', 'legs=walnut', 'seam=stitched', 'legs=black;seam=stitched', 'seam=glued', 'legs=pine', 'fabric=sand', 'loft-none-0'],
   armchair: ['original', 'width=0.8', 'width=0.7', 'seats=1', 'chaise=left', 'depth=0.95;legs=black'],
   desk: ['original', 'corner', 'form=corner', 'Corner', ''],
+  daybed: ['original', 'left', 'right', 'head=left', ''],
   bunk: ['original', 'loft-none-0', 'loft-desktop-7', 'loft-laptop-5', 'loft-laptop-8', 'loft-tablet-1', 'loft-none-07', 'width=2'] };
 const codes = () => Object.entries(CODES).flatMap(([kind, list]) => { const id = CONFIG_IDS.find((i) => form(i) === kind), rules = configForm(id);
   return list.map((choice) => { const values = rules.decode(choice); return { id, choice, valid: validConfig(id, choice), saved: rules.encode(values), problem: rules.problem(values) }; }); });
@@ -126,7 +135,7 @@ export function shapes() {
       seat: { height: L.seatHeight, back: 0.35, step: 0.553, inset: ARM + 0.14, place: 0.365 },
       cushions: { sofa: CUSHIONS.sofa.map(({ materialId, x, z, yaw }) => ({ id: materialId, x, z, yaw })), armchair: CUSHIONS.armchair.map(({ materialId, x, z, yaw }) => ({ id: materialId, x, z, yaw })) },
       throw: (({ materialId, x, zFront, yaw }) => ({ id: materialId, x, zFront, yaw }))(CUSHIONS.sofaThrow), chairThrow: CUSHIONS.chairThrow.materialId,
-      woods: Object.keys(wood), desk: desk.launcher, meshes: parts.map(({ kind, size }) => ({ kind, size })),
+      woods: Object.keys(wood), desk: desk.launcher, daybed: ends(), meshes: parts.map(({ kind, size, seam }) => ({ kind, size, seam })),
       codes: codes(),
       samples: Object.entries(SAMPLES).flatMap(([kind, choices]) => choices.map((c) => { assert.equal(configOf(kind).encode(configOf(kind).decode(c)), c); return sample(kind, c); })),
     },

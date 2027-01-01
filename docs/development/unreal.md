@@ -8605,7 +8605,8 @@ Unreal shows the same form, and chooses one in its own [Konfigurera](#konfigurer
 
 - **Data.** `node tools/unreal-engine/furniture-shapes.mjs` (`--check` in the export workflow) writes
   `furniture-shapes.json` (fields, seats, cushions, mesh sizes and sample answers, embedded in the launcher) and
-  `furniture-shape-meshes.json` (the geometry of 26 blocks, cushions and legs, with the fabric's metres in UV0).
+  `furniture-shape-meshes.json` (the geometry of 26 blocks, cushions and legs, with the fabric's metres in UV0, and the
+  cushions and arms once more with a sewn seam: `seam` = `stitched`, the same triangles with a thinner cord).
 - **Launcher.** `FurnitureShape.cs` decodes and checks a stored form as `src/piececonfig.js` does and works out where every
   part goes. `FurnitureLayout.UnrealMaterials` sends that as a `shape` row before the ordinary material rows in
   `furniture-materials.csv`. An invalid form is skipped, as other unknown choices.
@@ -8631,6 +8632,20 @@ materials; the launcher's `shape` row lists them at scale 1, so the same functio
   web. Turned 45 degrees the desk stands 30 cm from both walls of a corner, where its whole box would need 80 cm.
 - `furniture_shape_test.py` and `furniture_configure_test.py` run this without Unreal; `test_home_computers.py` checks the
   computer's place in both forms in the editor.
+
+### The daybed made the other way round (#3525)
+
+`variant` = `left` (#3523) moves the pillows, the spread and the place to lie to the other end; the bed stays. `daybed-ends.mjs` reads
+from the web's own model which parts move and that they are only mirrored. The launcher's row lists how far each goes and
+ends with 1, and `ShapeEnds` in `furniture_shape.py` mirrors the seat, the places to stand up on and the cat's place.
+The build finds the exported parts by surface and place and stops when one is missing. Deviation: a cushion that leans a few
+degrees sideways keeps its lean, where the web mirrors that too.
+
+### The rug with flowers (#3525)
+
+`rug-flowers` (#3528) is another rug in Sovrum 3's place. `export-rug-pile.js` exports it with the rugs' other own meshes as
+`tall`, with its choice and how far the top moves; `RenderPile` shows it instead of the round rug. `tests/furniture_rug_test.py`
+runs that without Unreal. Deviation: what stands or lies on the rug is still tried against the round rug's outline.
 
 ## Konfigurera in Möblera om (#3496)
 
