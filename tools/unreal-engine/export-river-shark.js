@@ -10,10 +10,9 @@
 //   (riverfishswim.js riverPoint: the path's vertices, blended normals and half widths) and the water's fall (waterAt).
 // - checks: sharkAt itself at a few instants, for river-shark-test.mjs and the PIE test.
 import { BufferGeometry, Color, Float32BufferAttribute, BufferAttribute, Mesh, MeshStandardMaterial, Vector3 } from 'three';
-import { FISH_SURFACE, RIVER_FISH as C, SHARK as S, SITE } from '../../src/config.js';
+import { RIVER_FISH as C, SHARK as S, SITE } from '../../src/config.js';
 import { finGeometry, loadSharkModel, skeletonGeometry } from '../../src/shark.js';
 import { sharkBodyGeometry } from '../../src/sharksurface.js';
-import { caughtFishGeometry } from '../../src/caughtfish.js';
 import { riverPoint, waterAt } from '../../src/riverfishswim.js';
 import { sharkAt, sharkNow, sharkWindow } from '../../src/sharkswim.js';
 import { roundCm, webToUnrealRounded, webRotationYToUnrealYaw } from './coordinates.mjs';
@@ -74,14 +73,14 @@ function meshes() {
   const body = sharkBodyGeometry(false).clone();
   const cut = new Color(S.cut), back = new Color(S.look.back), col = body.attributes.color;
   for (let i = 0; i < col.count; i++) if (Math.abs(col.getX(i) - cut.r) < 1e-4 && Math.abs(col.getY(i) - cut.g) < 1e-4 && Math.abs(col.getZ(i) - cut.b) < 1e-4) col.setXYZ(i, back.r, back.g, back.b);
-  const p = body.attributes.position, uv = new Float32Array(p.count * 2), amp = FISH_SURFACE.flex.amplitude * S.look.width * S.len;
+  const p = body.attributes.position, uv = new Float32Array(p.count * 2), amp = 0.14 * S.look.width * S.len;
   for (let i = 0; i < p.count; i++) { uv[i * 2] = Math.min(1, Math.max(0, 0.5 - p.getZ(i))); uv[i * 2 + 1] = amp; }
   body.scale(S.len, S.len, S.len);
   body.setAttribute('uv', new BufferAttribute(uv, 2));
   body.computeVertexNormals();
   // the carcass on the bank (src/shark.js build/update): scaled, rolled ±ROLL about its length, lifted onto y = 0
   const carcass = (roll) => {
-    const g = caughtFishGeometry('haj', S.look).clone().scale(S.len, S.len, S.len).rotateZ(roll);
+    const g = sharkBodyGeometry().clone().scale(S.len, S.len, S.len).rotateZ(roll);
     g.computeBoundingBox(); g.translate(0, -g.boundingBox.min.y, 0);
     return colourGeometry(g);
   };
@@ -168,7 +167,7 @@ export async function sharkParts(root, zone) {
       roll: ROLL, bodyS: S.body, bonesS: S.bones,
       checks, outside: { k: winter, ...skyDate(civilSeconds(outside)) },
       source: 'src/sharkswim.js sharkWindow, sharkAt; src/shark.js finGeometry, skeletonGeometry, Shark.place/update; src/sharksurface.js ' +
-        'sharkBodyGeometry; src/caughtfish.js caughtFishGeometry; src/riverfishswim.js riverPoint, waterAt; models/shark.glb; src/config.js SHARK',
+        'sharkBodyGeometry; src/riverfishswim.js riverPoint, waterAt; models/shark.glb; src/config.js SHARK',
     },
   };
 }

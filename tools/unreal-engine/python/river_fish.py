@@ -1,6 +1,6 @@
 """The fish in Höje å and the rings they leave on the water, in the derived site level (#2345, #2664).
 
-export-river-fish.js writes one static mesh per species of the web's RIVER_FISH (src/fishsurface.js at the live density, the
+export-river-fish.js writes one static mesh per species of the web's RIVER_FISH (Foundry's light fish through src/riverfishmodel.js, the
 species' own size and colours) and the rise ring in the zone `river-fish`, and bakes a loop of the web's own pure swim and
 school functions (src/riverfishswim.js, src/riverfishschool.js presentAt: loose schools, still moments in the lee of a stone
 or lily patch, quick takes at the surface) into `measurements.json` site.riverFish. Nothing of it depends on the hour, so
@@ -19,7 +19,7 @@ depth. Seen from above the water it shows the fish wherever the first opaque thi
 Fresnel for water) and through the water on the way (`VISIBILITY_CM`, *guess* for a turbid lowland stream) fade it and
 shift it toward the water's own colour. #2967: on top of that, as on the web (riverfish.js), a fish fades with its share of
 the swim column (site.riverFish.depthFade) toward the darkened water tone, nearly gone at the bed. From under the water (a diver) it is an ordinary depth-tested fish. The tail's
-flex is the web's (src/riverfishmodel.js fishSpeciesMaterial) as a World Position Offset. Logs LUNDEN_RIVER_FISH_OK.
+flex is the web's (src/Foundry's bend, realism-foundry-3d/swim.js) as a World Position Offset. Logs LUNDEN_RIVER_FISH_OK.
 """
 
 import hashlib
@@ -96,7 +96,7 @@ float3 colour = lerp(Skin.rgb, Water, (1.0 - clear) * Murk);
 float fade = eye.z > WaterZ ? smoothstep(ClearDepth, 1.0, saturate(under / ColumnCm)) : 0.0;
 colour = lerp(colour, Deep, DeepTint * fade);
 return float4(colour, vis * clear * (1.0 - (1.0 - DeepOpacity) * fade));"""
-# The web's flex (riverfishmodel.js): x += amplitude * tail^2 * sin(time * frequency + phase - tail * waves), in the fish's own frame.
+# The web's flex (Foundry's bend): x += amplitude * tail^2 * sin(time * frequency + phase - tail * waves), in the fish's own frame.
 FISH_FLEX = """float tail = Tail.x;
 return float3(Tail.y * 100.0 * tail * tail * sin(Time * Frequency + Phase - tail * Waves), 0.0, 0.0);"""
 RING_SHADE = "return Glow * (Night + (1.0 - Night) * saturate(Daylight)) * Gain;"
@@ -178,7 +178,7 @@ def fish_material(folder, spec):
         "DeepOpacity": (expr(m, u.MaterialExpressionConstant, -1400, 300, r=float(fade["deepOpacity"])), ""),
         "Deep": (expr(m, u.MaterialExpressionConstant3Vector, -1400, 400, constant=u.LinearColor(deep.r, deep.g, deep.b, 1.0)), ""),
     }, -600, 200, u.CustomMaterialOutputType.CMOT_FLOAT4)
-    flex = custom(m, "Lunden river fish tail flex (riverfishmodel.js)", FISH_FLEX, {
+    flex = custom(m, "Lunden river fish tail flex (Foundry's bend)", FISH_FLEX, {
         "Tail": (expr(m, u.MaterialExpressionTextureCoordinate, -1100, 900, coordinate_index=0), ""),
         "Time": (expr(m, u.MaterialExpressionTime, -1100, 1000), ""),
         "Phase": (primitive(m, "Phase", 1, -1100, 1100), ""),

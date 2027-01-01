@@ -1,6 +1,6 @@
 import { Color, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three';
 import { FISHING, RIVER_FISH, SITE } from '../../src/config.js';
-import { caughtFishGeometry } from '../../src/caughtfish.js';
+import { caughtFishGeometry } from '../../src/riverfishmodel.js';
 import { floatGeometry, rodGeometry, ROD_TIP } from '../../src/fishingmodel.js';
 import { catchCm, fishSpec, riverPoint, riverProject, swimIntervals, waterAt } from '../../src/riverfishswim.js';
 import { roundCm, webToUnreal, webYawToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
@@ -71,7 +71,7 @@ export function fishingMeasurements(ground) {
     }),
     respawnSeconds: respawn,
     drawDistanceCm: drawDist * 100,
-    source: 'src/fishingmodel.js rodGeometry and floatGeometry; src/caughtfish.js caughtFishGeometry; src/riverfishswim.js riverPoint, waterAt, fishSpec and catchCm; src/fishing.js appetite; src/config.js FISHING, RIVER_FISH and SITE.river',
+    source: 'src/fishingmodel.js rodGeometry and floatGeometry; src/riverfishmodel.js caughtFishGeometry; src/riverfishswim.js riverPoint, waterAt, fishSpec and catchCm; src/fishing.js appetite; src/config.js FISHING, RIVER_FISH and SITE.river',
   };
 }
 

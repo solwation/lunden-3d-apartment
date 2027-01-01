@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PADDOCK, SHARK } from './config.js';
+import { PADDOCK } from './config.js';
 import { butterflyGeometry, hingeButterfly } from './butterflymodel.js';
 // Recipes use the production geometry and material factories; no gameplay constructors/timers/audio.
 export async function createBestiaryModel(recipe) {
@@ -9,7 +9,8 @@ export async function createBestiaryModel(recipe) {
   case 'cat': { const m=await import('./cat.js'); await m.loadRiggedCatModel(); const b=m.BREEDS.find(b=>b.name===recipe.breed),c=b.coats.find(c=>c.name===recipe.coat); object=m.createCatPuppet(b,c,recipe.kitten).object; sharedGeometry=true; break; }
   case 'squirrel': { const [{squirrelGeometry},{SQUIRRELS}]=await Promise.all([import('./squirrelmodel.js'),import('./config.js')]); const s=SQUIRRELS.animals.find(s=>s.name===recipe.name); object=mesh(squirrelGeometry(s).clone()); object.scale.setScalar(s.scale); break; }
   case 'duck': object=mesh((await import('./duckmodel.js')).duckModel(recipe.female)); break;
-  case 'fish': case 'shark': { const {caughtFishGeometry}=await import('./caughtfish.js'); object=mesh(caughtFishGeometry(recipe.kind==='shark'?'haj':recipe.name,recipe.kind==='shark'?SHARK.look:null)); sharedGeometry=true; break; }
+  case 'fish': { const {caughtFishGeometry,fishSkin}=await import('./riverfishmodel.js'); object=mesh(caughtFishGeometry(recipe.name),fishSkin()); sharedGeometry=true; break; }
+  case 'shark': object=mesh((await import('./sharksurface.js')).sharkBodyGeometry()); sharedGeometry=true; break;
   case 'pony': { const {ponyGeometry,ponyMaterial}=await import('./paddock.js'),p=PADDOCK.pony.animals.find(p=>p.name===recipe.name),g=ponyGeometry();
    const attr=(name,v,n)=>g.setAttribute(name,new THREE.InstancedBufferAttribute(new Float32Array(v),n));
    attr('aCoat',new THREE.Color(p.coat).toArray(),3);attr('aAccent',new THREE.Color(p.accent).toArray(),3);attr('aMark',[p.star?1:0],1);attr('aAnim',[0,0,0,0],4);attr('aAnim2',[0,0,0,0],4);

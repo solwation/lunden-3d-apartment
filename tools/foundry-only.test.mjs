@@ -19,6 +19,7 @@ const USERS = {
   'src/avatarhumanlook.js': 'a player\'s look as Foundry\'s options, and what the release lacks',
   'src/avatarwhiskers.js': 'the chosen beard and brows on the game\'s own head (growing them moves to Foundry: #3518)',
   'src/bikemodel.js': 'the bicycle\'s options, origin, levels of detail and how each place draws it',
+  'src/riverfishmodel.js': 'which of Foundry\'s fish each species is, the instances in the river and the dark water over them',
   'src/scooters.js': 'the e-scooter\'s options and origin, its places, riding and tuning, and the screwdriver',
   'src/bottles.js': 'the home\'s bottles: sizes, colours, labels and places (stretching them moves to Foundry: #3520)',
   'src/contents.js': 'the hall wardrobe\'s coats: cuts, colours, sizes and places',

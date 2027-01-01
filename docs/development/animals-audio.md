@@ -1265,59 +1265,26 @@ the heat), optional `eat`; steps only count in order and are saved at once. Comp
 the task list (tasks.js `secretQuests`, set by main.js) shows it on top with its steps. Tests: `node --test src/fishquest.test.mjs
 cloudflare/medals.test.mjs cloudflare/boards.test.mjs`; browser `tools/fishcooktest.cjs` (solo). Images: [docs/verification/1754](../verification/1754/).
 
-## Shared six-species fish surfaces (#1922)
+## The fish's model (#3556)
 
-`fishsurface.js` now supplies authored mört/abborre/braxen/gädda/öring/ål forms at
-separate fixed live/caught densities, using `FISH_SURFACE` art estimates and the
-existing `CAUGHT_FISH` dimensions/palettes. Pike have a broad flat beak and rear
-fins, bream a deep compressed profile, and eel a continuous slender tail/fin and
-blunt head. Caught surfaces have smoother sections, skin-bound smaller eyes,
-cambered fins and the established species markings. Original length data, nose
-plane, hand pose, surface anchors, raw/cooked species IDs and all cooking rules
-remain; contact lift continues through the ordinary `restPose` path.
+Mört, abborre, braxen, gädda, öring and ål are Realism Foundry 3D's river fish (`src/realism-foundry-3d/fish.js` and `swim.js`, updated only
+with Foundry's `sync.js`): bodies, fins, scales, markings and the bend. They replaced the local surfaces of #1765 and #1922 and
+`models/fish-generic.glb`. `src/riverfishmodel.js` holds the home's own part:
 
-The live object remains one `InstancedMesh` and one material; **it submits two
-transparent DoubleSide passes**, as before. It contains 411 triangles per filled
-fish (822 submitted), versus the historical 433 (866 submitted). Rings are the
-unchanged separate batch. Five quantized target attributes pack position XYZ and
-two oct-normal bytes; base position/normal plus colour and instancing use 14
-active attribute slots (measured MAX_VERTEX_ATTRIBS 16, highest location 15).
-Temporary source surfaces are dropped after packing. `RiverFish.update()` keeps
-all fishAt/rise/murk/opacity/distance rules and drives one bounded visual phase
-from its existing clock; there is no new mixer or per-frame surface build.
-Matching neutral GLB position/index views are shared; missing/older GLB uses all
-six source forms. The asset's five bones/two clips are inspection data, not live
-per-fish animation or eighteen skinning/mixer systems.
+- **Caught** (`caughtFishGeometry(name, far)`): one cached geometry per species and level, in units of the fish's length with the nose at
+  z = +0.5, so CaughtFish scales it by the caught length alone. Every scale (3,279–5,583 triangles) in the hand, on the spear, in the
+  collector's binder and within `FISHING.near` m of the eye; the light body (355–511) further off. One draw each. `userData.lum` is the
+  skin's mean shade: cooking (#1754 `paint`) tints every species to the same brown with its markings faintly showing.
+- **Swimming** (`RiverFishBodies`): one instanced mesh per species, drawn only while a fish of it is within `RIVER_FISH.drawDist`, so at most
+  six draws (each in the two passes of a transparent double-sided material) against one before. The species' own colours replace the one
+  tinted grey. Each fish has its own phase and strength of Foundry's bend (`RIVER_FISH.bend`, the strength by its speed), and `aDeep` takes a
+  deep fish to the water's dark tone. Place, depth, rise, schools and feeding are untouched.
+- **In another player's hand** the category `fish` still has no species: Foundry's light roach in the old hanging envelope
+  (`RIVER_FISH.ghost`, `src/ghostprops.js`).
 
-Caught/binder species cache one geometry each, 743/743/743/847/879/743 triangles
-and one draw. Their six thumbnail versions are now 2; stable IDs, discoveries and
-photographs are preserved. Shared world drops already carry species metadata and
-use these same CaughtFish forms. The remote **held category proxy remains generic** because the existing player
-protocol says only `hi=fish`, with no species field. Its old sphere/cone is now
-a 161-triangle neutral shared-recipe fish (5,754 B cached geometry, one draw),
-using the exact old hanging envelope/hand frame. No protocol expansion is included. Shark uses its unchanged legacy
-custom-spec recipe and asset.
-
-The conservative live raw budget was 25860 B; final geometry+18 instance data is
-19539 B. All six caught caches total 135540 B within 164424 B. The GLB is 44576 B,
-with loaded neutral views counted separately and shared attributes deduplicated.
-Actual production-water pixels, twelve natural up/down states, six held species,
-raw/cooked/contact views and both binder sizes were checked; source hashes and
-bounded software timings: [#1922 verification](../verification/1922/README.md).
-
-## Historical caught-fish look (#1765)
-
-`src/caughtfish.js` builds a caught fish's model per RIVER_FISH species from `CAUGHT_FISH` (config.js, all *guess* after general pictures):
-`caughtFishGeometry(name)` is cached and shared by every fish of that species (never dispose it), in units of the fish's length (nose at
-z = +0.5), so CaughtFish scales it by the caught length alone. The body is a loft of elliptical sections from the caudal peduncle to the nose
-(`depth`, `width`, `peak`, `ped`, `top`, the `nose` taper exponents: the pike's flat beak), with a section at each perch bar and at the gill
-line; fins are flat polygons (forked / rounded tail, dorsal, the perch's spiny dorsal, adipose, anal, pectoral and pelvic pairs, the eel's long
-fin); eyes and spots are small discs on the skin. Everything is vertex colour: no texture, one draw call, 409–547 triangles per species. The
-material is double-sided (the fins are single polygons) and white when raw; cooking (#1754 `paint`) tints it towards `FISHING.cook.golden` /
-`char`, divided by the species' mean skin luminance (`geometry.userData.lum`) and scaled by `cook.skin`, so every species browns alike with its
-pattern faintly showing. The river fish keep the cheap `fishGeometry()`; the `fish` ghost proxy is unchanged. Tests: `node tools/caughtfishtest.mjs`
-(triangle budget, one shared geometry, finite data, distinct shapes); browser `tools/fishingtest.cjs`, `tools/fishcooktest.cjs`. Images:
-[docs/verification/1765](../verification/1765/).
+Checks: `node --test tools/caughtfishtest.mjs`, `node tools/ghostfishgeometrytest.mjs`; browser `tools/fish3556browser.cjs` (pictures and
+draws), `tools/fishfeedtest.cjs`, `tools/fishingtest.cjs`, `tools/fishcooktest.cjs`. Images: [docs/verification/3556](../verification/3556/).
+Earlier models: [#1765](../verification/1765/README.md), [#1922](../verification/1922/README.md).
 
 ## The rare shark in Höje å (#1769)
 
@@ -1598,10 +1565,7 @@ app. [Own views, exact setup and limits](../verification/2202/README.md).
 
 ### Historical fish export quality correction (#1911)
 
-`riverfishmodel.js` supplies the same finned, eyed neutral geometry to the unit-sized
-static/skinned GLB and the fallback; instance species dimensions are applied once.
-At #1911 river fish still used one generic underwater batch; #1922 above supersedes it. The detailed per-species caught and
-bestiary models remain the existing `caughtFishGeometry`, not a claimed full migration.
+The fish part was replaced by #3556 above.
 Shark export uses the existing anatomical body, correctly sized fin and detailed
 skeleton. `Shark_whole` is a separate intact inspection variant; the actual carcass
 retains its intentionally detached first dorsal. No anatomy is reduced to an ellipsoid

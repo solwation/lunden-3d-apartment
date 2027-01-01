@@ -4,7 +4,7 @@ import { HARPOON as H, RIVER_FISH } from './config.js';
 import { newSpear, fireSpear, stepSpear, stickSpear, recallSpear, reelSpear, spearHit } from './harpoonflight.js';
 import { Holdable } from './holdable.js';
 import { solidHit } from './bow.js';
-import { caughtFishGeometry } from './caughtfish.js';
+import { caughtFishGeometry, fishSkin } from './riverfishmodel.js';
 import { waterYAt } from './riverbridge.js';
 import { swimWater } from './farwalk.js';
 import { sfx } from './audio.js';
@@ -31,7 +31,7 @@ const paint = (g, hex) => {
   return g;
 };
 const vmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.15 });
-const fishMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const fishMat = fishSkin();
 
 /** The gun in its own frame: the barrel along z (the muzzle at −z), the pistol grip under the origin. */
 export function harpoonGeometry() {

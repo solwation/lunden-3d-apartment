@@ -5,11 +5,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SHARK as S } from './config.js';
 import { Holdable, heldItem, setHeld } from './holdable.js';
 import { forgetBicycleHand } from './keep.js';
-import { caughtFishGeometry } from './caughtfish.js';
 import { sharkAt } from './sharkswim.js';
 import { riverProject, riverPoint } from './riverfishswim.js';
 import { sfx } from './audio.js';
-import { sharkFinSurface } from './sharksurface.js';
+import { sharkBodyGeometry, sharkFinSurface } from './sharksurface.js';
 
 // #1769: the rare shark in Höje å. Where and when come from src/sharkswim.js (pure, the same for everybody); the catch record from the room
 // (src/riverfishsync.js, cloudflare/riverfish.js). This file draws:
@@ -198,7 +197,7 @@ export class Shark {
     this.built = true;
     const add = (m, name) => { m.name = name; m.visible = false; m.raycast = () => {}; m.userData.noDetail = true; m.castShadow = m.receiveShadow = false; this.scene.add(m); return m; };
     this.fin = add(new THREE.Mesh(finGeometry(S.fin * 1.15), new THREE.MeshLambertMaterial({ vertexColors: true })), 'shark-fin');
-    const shadow = caughtFishGeometry('haj', S.look); // shared silhouette, built only when the shark is needed
+    const shadow = sharkBodyGeometry(); // shared silhouette, built only when the shark is needed
     this.shadow = add(new THREE.Mesh(shadow, new THREE.MeshBasicMaterial({ color: 0x141c20, transparent: true, opacity: 0.55, depthWrite: false })), 'shark-shadow');
     this.shadow.scale.set(S.len,S.surface.shadowScaleY,S.len);
     this.shadow.renderOrder = 2;
@@ -213,7 +212,7 @@ export class Shark {
     this.rings = add(new THREE.InstancedMesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 3), 'shark-rings');
     this.rings.setColorAt(0, TINT.setScalar(1)); this.rings.frustumCulled = false; this.rings.renderOrder = 3;
     // the caught shark lying on its side (the body), and its skeleton
-    const body = new THREE.Mesh(caughtFishGeometry('haj', S.look), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    const body = new THREE.Mesh(sharkBodyGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     body.scale.setScalar(S.len); body.rotation.z = 1.05; // (on its side; update() turns its grey back away from the river, towards whoever walks up from land)
     this.body = add(new THREE.Group(), 'shark-body'); this.body.add(body);
     body.updateMatrix(); this.bodyLift = -new THREE.Box3().setFromObject(body).min.y;

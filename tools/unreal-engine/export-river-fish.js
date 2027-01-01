@@ -1,13 +1,13 @@
-// The fish in Höje å for Unreal (#2664, part of #2345): one static mesh per species of RIVER_FISH (src/fishsurface.js
-// buildFishSurface at the live density, as src/riverfishmodel.js builds them, at the species' own length, width and height), the
+// The fish in Höje å for Unreal (#2664, part of #2345): one static mesh per species of RIVER_FISH (#3556: Foundry's
+// light fish, as src/riverfishmodel.js draws them swimming, at their own length), the
 // rise ring, and a loop of the web's own swim and school functions (river-fish-day.mjs) on RiverFlora's cover. river_fish.py
 // plays the loop by the shared sky hour and draws each fish at its depth under the water surface.
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { BufferAttribute, Group, Mesh, MeshStandardMaterial, RingGeometry, Scene, Vector3 } from 'three';
-import { buildFishSurface } from '../../src/fishsurface.js';
+import { BufferAttribute, Group, Mesh, MeshStandardMaterial, RingGeometry, Scene } from 'three';
+import { riverFishGeometry } from '../../src/riverfishmodel.js';
 import { RiverFlora } from '../../src/riverfloraview.js';
 import { swimBedY, swimWater } from '../../src/farwalk.js';
-import { COLORS, FISH_SURFACE, RIVER_FISH as C, RIVER_FISH_SCHOOL as SC } from '../../src/config.js';
+import { COLORS, RIVER_FISH as C, RIVER_FISH_SCHOOL as SC } from '../../src/config.js';
 import { fishLoop } from './river-fish-day.mjs';
 import { bedAt, waterAt } from '../../src/riverfishswim.js';
 import { sharkParts } from './export-river-shark.js';
@@ -17,18 +17,17 @@ const SLUG = { ö: 'o', ä: 'a', å: 'a' };
 export const fishNode = (name) => `river-fish-${name.replace(/[öäå]/g, (c) => SLUG[c])}`;
 export const RING_NODE = 'river-fish-ring';
 
-/** riverfishmodel.js `normalized`: the live surface centred and scaled to a 1 m box, then to the species' size (m). UV0: x = the
- *  tail share the web's flex bends (clamp(0.5 - z, 0, 1) in the unit box), y = the flex amplitude in m at this width. */
+const WAVES = 7; // the bend's own number in Foundry (fish.js, F.flex.waves); the strength is half way between drifting and swimming
+/** The web's swimming fish (#3556: Foundry's light body at its real length). UV0: x = the tail share Foundry's bend grows with
+ *  (clamp(0.5 - z / length, 0, 1)), y = the bend in m at the tail's tip, read from Foundry's own two bend targets. */
 function speciesGeometry(spec) {
-  const g = buildFishSurface(spec.name, true), box = g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox);
-  const size = box.getSize(new Vector3()), centre = box.getCenter(new Vector3());
-  g.translate(-centre.x, -centre.y, -centre.z); g.scale(1 / size.x, 1 / size.y, 1 / size.z);
-  const p = g.attributes.position, uv = new Float32Array(p.count * 2);
-  const amp = (spec.name === 'ål' ? FISH_SURFACE.flex.eel : FISH_SURFACE.flex.amplitude) * spec.w;
-  for (let i = 0; i < p.count; i++) { uv[i * 2] = Math.min(1, Math.max(0, 0.5 - p.getZ(i))); uv[i * 2 + 1] = amp; }
-  g.scale(spec.w, spec.h, spec.len);
+  const g = riverFishGeometry(spec.name), p = g.attributes.position, [a, b] = g.morphAttributes.position, uv = new Float32Array(p.count * 2);
+  let amp = 0;
+  for (let i = 0; i < p.count; i++) { uv[i * 2] = Math.min(1, Math.max(0, 0.5 - p.getZ(i) / spec.len)); amp = Math.max(amp, Math.hypot(a.getX(i), b.getX(i))); }
+  for (let i = 0; i < p.count; i++) uv[i * 2 + 1] = amp * (C.bend.amount[0] + C.bend.amount[1]) / 2;
+  g.morphAttributes = {}; g.morphTargetsRelative = false;
   g.setAttribute('uv', new BufferAttribute(uv, 2));
-  if (!g.attributes.normal) g.computeVertexNormals(); else g.normalizeNormals();
+  g.normalizeNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
   return g;
 }
 
@@ -64,9 +63,9 @@ export async function riverFishExport(formatVersion) {
   const rows = {
     version: 1, zone: FISH_ZONE, ringNode: RING_NODE, species, bakeSeconds,
     source: 'src/riverfishswim.js fishSpec, fishAt, ringsAt; src/riverfishschool.js schoolContext, presentAt, takeRings, moveRing; ' +
-      'src/riverfloraview.js RiverFlora cover; src/fishsurface.js buildFishSurface; src/config.js RIVER_FISH, RIVER_FISH_SCHOOL, FISH_SURFACE',
+      'src/riverfloraview.js RiverFlora cover; src/riverfishmodel.js riverFishGeometry; src/config.js RIVER_FISH, RIVER_FISH_SCHOOL',
     count: C.count, seed: C.seed, drawDistanceCm: C.drawDist * 100, cover: { stones: flora.cover.stones.length, lilies: flora.cover.lilies.length },
-    wag: { radians: C.wag[0], rate: C.wag[1] }, flex: { frequency: FISH_SURFACE.flex.frequency, waves: FISH_SURFACE.flex.waves },
+    wag: { radians: C.wag[0], rate: C.wag[1] }, flex: { frequency: C.bend.rate, waves: WAVES },
     ring: { night: C.ring.night, glow: C.ring.glow }, water: COLORS.water, murk: C.murk, schools: SC.kinds, ...loop,
     // #2967: riverfish.js fades a fish toward the darkened water tone with its depth share of the swim column (water - bed,
     // the same everywhere along the river): smoothstep(clearDepth, 1, deep) of the colour (deepTint) and the opacity (to deepOpacity)

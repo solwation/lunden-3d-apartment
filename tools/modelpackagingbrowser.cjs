@@ -14,7 +14,7 @@ const loaders = [
   ['paddock', 'loadRiggedPonyModel', 'pony-rigged.glb'],
   ['avatar', 'loadRiggedAvatarModel', 'avatar-rigged.glb'], ['carmodel', 'loadMeganeModel', 'car-megane.glb'],
   ['carmodel', 'loadParkedCarModel', 'car-parked.glb'],
-  ['riverfish', 'loadFishModel', 'fish-generic.glb'], ['shark', 'loadSharkModel', 'shark.glb'],
+  ['shark', 'loadSharkModel', 'shark.glb'],
   ['santa', 'loadSantaModel', 'santa.glb'], ['pingping', 'loadPingpingModel', 'pingping.glb'],
 ];
 const server = http.createServer((req,res) => {

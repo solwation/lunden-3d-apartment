@@ -12451,10 +12451,10 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
 `omgivning`, imported by `river_fish.py` through `import_world.py`'s adapter path) and live on the derived `SiteWorld` level
 (`river_fish.build`, called by `build_site.py`):
 
-- **Models:** one static mesh per species (`river-fish-<species>` in ASCII): `src/fishsurface.js` `buildFishSurface` at the
-  live density, normalised as `riverfishmodel.js` does and scaled to the species' `len`, `w`, `h`, with the species' own
-  skin colours as vertex colours. UV0 carries the web's flex (`x` the tail share, `y` the amplitude in m), so
-  `M_LundenRiverFish` bends the tail as `fishSpeciesMaterial` does, as World Position Offset. Plus the rise ring
+- **Models:** one static mesh per species (`river-fish-<species>` in ASCII): Foundry's light fish through `src/riverfishmodel.js`
+  (#3556) at its real length, with its own colours and markings as vertex colours. UV0 carries Foundry's bend (`x` the tail share,
+  `y` the swing in m at the tail's tip, half way between drifting and swimming), so `M_LundenRiverFish` bends the tail as
+  World Position Offset. Plus the rise ring
   (`river-fish-ring`, the web's `RingGeometry`). No Nanite, no collision, no shadow, culled at `RIVER_FISH.drawDist`.
 - **Loop:** the fish are pure functions of the room's clock on the web (riverfishswim.js `fishAt`, riverfishschool.js
   `presentAt`: loose schools, still moments in the lee of a stone or a seasonal lily pad, quick takes

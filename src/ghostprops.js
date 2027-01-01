@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { SABER, TOYS, FISH_SURFACE, SHARK } from './config.js';
+import { SABER, TOYS, RIVER_FISH, SHARK } from './config.js';
 import { newBikeRide } from './bikeride.js';
 import { bikeSolid, bikeSpokes, spokeMaterial, turnBike } from './bikemodel.js';
 import { sharkFinSurface } from './sharksurface.js';
-import { buildFishSurface } from './fishsurface.js';
+import { caughtFishGeometry } from './riverfishmodel.js';
 import { rifleModel } from './rifle.js';
 import { buildSaber } from './saber.js';
 import { bowGeometry } from './bow.js';
@@ -194,7 +194,7 @@ const ITEM_PARTS = {
 // #1922: one generic fish because hi=fish carries no species. Preserve the old
 // hanging envelope and hand frame; retain indices/colours in the shared cache.
 function ghostFishGeometry() {
-  const c=FISH_SURFACE.ghost,g=buildFishSurface(c.species,false,c.density);
+  const c=RIVER_FISH.ghost,g=caughtFishGeometry(c.species,true).clone();
   g.rotateX(Math.PI/2); // recipe +z nose points down (-y) in the hanging proxy
   g.computeBoundingBox();const size=g.boundingBox.getSize(new THREE.Vector3()),min=g.boundingBox.min;
   const scale=c.max.map((v,i)=>(v-c.min[i])/size.getComponent(i)),p=g.attributes.position;

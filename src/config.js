@@ -10266,7 +10266,11 @@ export const RIVER_FISH = {
   ends: 15, range: [8, 22], periods: [90, 200], side: 0.85, edge: 0.35, depth: [0.12, 0.1], pierClear: 0.6,
   rise: { every: [16, 36], chance: 0.6, up: 1.1, down: 0.9, show: 0.35 },
   ring: { life: 3.2, r: [0.1, 1.5], second: 0.5, glow: 0.5, night: 0.15 },
-  drawDist: 45, wag: [0.14, 7.5], murk: 0.5, opacity: 0.85, look: { flat: 0.45, wide: 1.9, shade: 0.32, deepTone: 0.6, clearDepth: 0.18, deepTint: 0.85, deepOpacity: 0.07 },
+  drawDist: 45, wag: [0.14, 7.5], murk: 0.5, opacity: 0.85, look: { flat: 0.45, wide: 1.9, shade: 0.32, deepTone: 0.6, clearDepth: 0.18, deepTint: 0.85, deepGrey: 0.7, deepOpacity: 0.07 },
+  // #3556: Foundry's bend: radians per second, its strength drifting and at `at` m/s or faster (*guess* by eye)
+  bend: { rate: 5.5, amount: [0.3, 0.8], at: 0.5 },
+  // #1922: the one fish in another player's hand, in the hanging envelope the hand frame was made for (#1753)
+  ghost: { species: 'mört', min: [-0.030000001192092896, -0.27000001072883606, -0.12763139605522156], max: [0.030000001192092896, -0.014999999664723873, -0.032368600368499756] },
   sync: { enter: 70, leave: 90, reach: 30, catchEvery: 2, respawn: [300, 600] },
   // #1946: feeding from the hand and scaring, a local drawing layer (src/riverfishfeed.js); every number a *guess* (the user: "like the
   // squirrels take nuts", "if you move the fish get scared and swim away"). A swimmer making no stroke with a cracked mussel in the hand for
@@ -10315,6 +10319,7 @@ export const FISHING = {
   // where the rod lies: on the north shore flat under the road bridge (SITE.bridges.road, deck z 100…145.8), just south of the
   // north pier pair (riverbridge.js pierBoxes: x 21.7 / 25.9, z 107.6), beside the walk under the deck; along x, so it reads as tucked away by the piers
   home: { x: 23.8, z: 109.4, yaw: 1.65 },
+  near: 4, // m from the eye to which a fish lying about shows every scale (#3556; about 5400 triangles against 400, *guess*)
   respawn: 240, // #1781 *guess*: s (wall clock, also across a reload) the rod may lie away from `home`, not in a hand, before it is back under the bridge (the one rod moves, none is added)
   rod: { length: 2.0, butt: 0.012, tip: 0.0025, handle: 0.32, reel: 0.03 }, // m: blank length, radii at the butt and the tip, cork handle, reel radius
   held: { x: 0.17, y: -0.19, z: -0.4, pitch: 0.75, yaw: 0.12 }, // camera-space pose of the held rod (m, rad): low right, pointing ahead and up
@@ -10375,7 +10380,7 @@ export const SHARK = {
   //  swimmer went ashore. `test`: the rates with `&shark=attack` (an attack about `calm` s into every swim).
   attack: { perMinute: 0.12, calm: 20, again: 120, warn: 8, speed: 2.5, bite: 1.4, shared: 3, rise: 1.2, sink: 2.5, linger: 6,
     test: { perMinute: 600, calm: 2, again: 4 } },
-  // the carcass on the bank: a CAUGHT_FISH-style body spec (src/caughtfish.js, units of the length) of a large grey shark lying on its side; no
+  // the carcass on the bank: a body spec (units of the length) of a large grey shark lying on its side; no
   // first dorsal (that is the fin in your hand), a dark-red wound where it was. After general pictures of a porbeagle / blue shark (*guess*)
   look: { depth: 0.19, width: 0.16, peak: 0.6, ped: 0.16, top: 0.52, head: 0.24, nose: [1.3, 1.7], tail: 0.21, fork: 0.32, spread: 0.18,
     dorsal2: [0.25, 0.3, 0.05, 0.02], anal: [0.2, 0.25, 0.04, 0.015], pec: [0.66, 0.22], pelvic: [0.36, 0.07], eye: [0.9, 0.012],
@@ -10405,83 +10410,6 @@ export const SHARK = {
     finRootShade: .8, finEdgeTint: .9, shadowScaleY: .28,
   },
   bone: 0xe6dfca, finColor: 0x59626b, cut: 0x8a2a24, // the skeleton's bone, the fin's grey skin and its cut base
-};
-
-/**
- * #1765: the caught fish's own model (src/caughtfish.js), one cached geometry per RIVER_FISH species, in units of the fish's length (the
- * nose at z = +0.5, the tail tips at -0.5; CaughtFish scales it by the caught length). Shapes, fins and colours are *guess*, after general
- * pictures of the species, not measured. The river fish (src/riverfish.js) keep their cheap shape.
- *  rings: the body's cross-sections (plus one at each bar / gap of a barred pattern and one at the gill line), around: vertices per section.
- *  Per species: depth / width = the body's greatest height / width (x the length) at `peak` (0 = the caudal peduncle, 1 = the nose); ped = the
- *  peduncle's share of that height; top = the share of the height above the centre line (a humped back > 0.5); head = the head's share of the body
- *  (the gill line); nose [height, width] exponents of the head's taper (1 = pointed, 2 = round, 3+ = blunt: the pike's flat beak);
- *  tail = the tail fin's share of the length, fork = how deep its notch is (0 = straight, < 0 = rounded), spread = half its height.
- *  Fins in body u: dorsal / dorsal2 / adipose (top) and anal (below) = [u back, u front, height front, height back] (x the length); spiny = spines
- *  of the first dorsal; pec / pelvic = [u, size]; long = the eel's fin round the tail [u top, u bottom, height]. eye = [u, radius].
- *  Colours (sRGB): back / side / belly of the skin, fins = { dorsal, tail, paired (pectoral + pelvic), lower (anal) }, iris; bars = dark cross
- *  bands [n, u from, u to, colour], spots = [[colour, count per side, u from, u to, lowest sin of the angle round, highest, radius]]: small
- *  flat discs on the skin (4 triangles each).
- */
-// #1922: authored fish surface/density estimates (guess). Existing species length,
-// mouth/hand/surface frames and CAUGHT_FISH anatomy dimensions remain authoritative.
-export const FISH_SURFACE = {
-  // Generic held-category proxy: guessed low density; exact #1753 Float32 envelope.
-  ghost: { species: 'mört', density: { rings: 6, around: 8, finSegments: 1, eyeSegments: 3 },
-    min: [-0.030000001192092896,-0.27000001072883606,-0.12763139605522156],
-    max: [0.030000001192092896,-0.014999999664723873,-0.032368600368499756] },
-  live: { rings: 14, around: 10, finSegments: 3, eyeSegments: 6 },
-  caught: { rings: 18, around: 16, finSegments: 4, eyeSegments: 8 },
-  fin: { rows: 3, camber: .0025, root: .9, sweep: .32, shade: .82, ray: .12, spineNotch: .72, colorRoot: .55 },
-  tailSegments: 6,
-  paired: { spread: .3, drop: .45, backStart: .2, backRange: .8, segments: 4 },
-  pattern: { bars: .65, spotOffset: .35, spotPhase: 17.3 },
-  eel: { peduncle: .1, tailSpread: .25 },
-  eye: { lift: .0018, pupil: .52, angle: .4, scale: .72 },
-  gill: { width: .035, shade: .78 },
-  mouth: { from: .94, band: .15, shade: .48 },
-  flex: { amplitude: .14, eel: .75, waves: 7, frequency: 5.5 },
-  // Retained #1765 pigment/attachment values, now shared by both densities.
-  skin: { backStart: .2, backEnd: .85, bellyStart: .2, bellyEnd: .75 },
-  peduncleWidth: .75, pairedAngles: [-.4,-1.35], spotLift: .0015, longFinRoot: .004,
-  normalStep: [.005,.02], // numerical surface-frame differences, not anatomy dimensions
-  // u, relative half-width / height, centre-y as a share of body depth.
-  // The small closed mouth cap keeps the +.5 nose plane; pike has a broad flat beak.
-  heads: {
-    mört: [[.76,.9165,.9165,0],[.9,.62,.58,0],[.97,.3,.26,0],[1,.12,.1,0]],
-    abborre: [[.76,.9165,.8487,0],[.9,.59,.51,0],[.97,.26,.22,0],[1,.1,.08,0]],
-    braxen: [[.76,.8487,.8487,0],[.9,.48,.44,-.015],[.97,.23,.19,-.02],[1,.09,.08,-.02]],
-    gädda: [[.72,.9756,.5738,0],[.86,.82,.3,-.01],[.96,.6,.17,-.015],[1,.45,.12,-.015]],
-    öring: [[.76,.8844,.8285,0],[.9,.6,.53,0],[.97,.3,.25,0],[1,.14,.11,0]],
-    ål: [[.87,.794,.7023,0],[.94,.75,.65,0],[.98,.55,.46,0],[1,.38,.3,0]],
-  },
-};
-
-export const CAUGHT_FISH = {
-  rings: 16, around: 12,
-  pupil: 0x0c0c0c, gill: 0.62, mouth: 0x2a2018, // the pupil; the gill line darkens the side by this factor; the mouth (nose tip)
-  species: {
-    mört: { depth: 0.27, width: 0.12, peak: 0.6, ped: 0.3, top: 0.55, head: 0.23, nose: [2, 2], tail: 0.17, fork: 0.55, spread: 0.11,
-      dorsal: [0.5, 0.64, 0.13, 0.04], anal: [0.22, 0.34, 0.08, 0.03], pec: [0.74, 0.08], pelvic: [0.5, 0.07], eye: [0.9, 0.032],
-      back: 0x34463f, side: 0xc4c9c3, belly: 0xf0efe8, fins: { dorsal: 0x7a5a4c, tail: 0x8c5a48, paired: 0xc8462a, lower: 0xc8462a }, iris: 0xd0261a },
-    abborre: { depth: 0.28, width: 0.13, peak: 0.6, ped: 0.28, top: 0.6, head: 0.27, nose: [1.6, 2], tail: 0.16, fork: 0.3, spread: 0.1,
-      dorsal: [0.6, 0.86, 0.12, 0.05], spiny: 6, dorsal2: [0.3, 0.52, 0.09, 0.04], anal: [0.22, 0.34, 0.08, 0.03], pec: [0.7, 0.08], pelvic: [0.68, 0.08], eye: [0.88, 0.036],
-      back: 0x2e3a18, side: 0x98a03c, belly: 0xe6dfbc, fins: { dorsal: 0x4c4c34, tail: 0xb4602c, paired: 0xdc4c1c, lower: 0xdc4c1c }, iris: 0xd8a01c,
-      bars: [6, 0.14, 0.78, 0x1c220e] },
-    braxen: { depth: 0.36, width: 0.09, peak: 0.6, ped: 0.22, top: 0.6, head: 0.2, nose: [1.6, 1.6], tail: 0.17, fork: 0.65, spread: 0.13,
-      dorsal: [0.56, 0.66, 0.15, 0.03], anal: [0.08, 0.46, 0.09, 0.04], pec: [0.76, 0.08], pelvic: [0.56, 0.07], eye: [0.9, 0.03],
-      back: 0x3a3524, side: 0xa48646, belly: 0xd8c69c, fins: { dorsal: 0x3e3a30, tail: 0x3e3a30, paired: 0x5a4c3a, lower: 0x4a4436 }, iris: 0xc8b88c },
-    gädda: { depth: 0.14, width: 0.11, peak: 0.45, ped: 0.45, top: 0.5, head: 0.3, nose: [1.1, 3.5], tail: 0.14, fork: 0.35, spread: 0.08,
-      dorsal: [0.06, 0.22, 0.08, 0.05], anal: [0.05, 0.2, 0.07, 0.04], pec: [0.68, 0.06], pelvic: [0.44, 0.05], eye: [0.84, 0.024],
-      back: 0x27321a, side: 0x667438, belly: 0xe2dbbf, fins: { dorsal: 0x7c6236, tail: 0x7c6236, paired: 0x9a7038, lower: 0x8a6634 }, iris: 0xd8b02c,
-      spots: [[0xd6cf8c, 13, 0.06, 0.72, -0.55, 0.7, 0.014]] },
-    öring: { depth: 0.22, width: 0.12, peak: 0.55, ped: 0.34, top: 0.52, head: 0.24, nose: [1.7, 2], tail: 0.15, fork: 0.15, spread: 0.1,
-      dorsal: [0.46, 0.62, 0.11, 0.04], adipose: [0.12, 0.18, 0.035, 0.01], anal: [0.18, 0.3, 0.07, 0.03], pec: [0.72, 0.07], pelvic: [0.46, 0.06], eye: [0.88, 0.03],
-      back: 0x44463a, side: 0xb4a98a, belly: 0xefe9da, fins: { dorsal: 0x6c6250, tail: 0x6c6250, paired: 0x9a8a6a, lower: 0x9a8a6a }, iris: 0xccbc80,
-      spots: [[0x1a1714, 12, 0.14, 0.92, 0.05, 0.95, 0.009], [0xc0381e, 5, 0.18, 0.75, -0.3, 0.15, 0.008]] },
-    ål: { depth: 0.065, width: 0.06, peak: 0.62, ped: 0.3, top: 0.5, head: 0.13, nose: [1.8, 2.2], tail: 0.04, fork: -0.6, spread: 0.035,
-      long: [0.62, 0.42, 0.035], pec: [0.85, 0.03], eye: [0.955, 0.012],
-      back: 0x2b2d1e, side: 0x5a5634, belly: 0xd6c682, fins: { dorsal: 0x5c5836, tail: 0x5c5836, paired: 0x6c6640, lower: 0x6a6440 }, iris: 0xd0c49a },
-  },
 };
 
 /**
