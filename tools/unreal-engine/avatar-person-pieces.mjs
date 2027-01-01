@@ -315,6 +315,10 @@ function* garments(f, surfaces, only) {
       const { nor } = parts.Legs, top = bindAt('footL').y + CALF * spec.base.height / 175 / f.base.scale; // the sock is the same skin a little further out, and no shape may bring the two together
       morphs.under_socks = { Legs: giving(parts.Legs, (p, i) => p[1] < top ? [0, 1, 2].map((c) => p[c] - .003 * nor[3 * i + c]) : null) };
     }
+    if (skirt || name === 'coat') { // a long step: the cloth goes round both legs, as the web hangs it (PersonFace in python/person_look.py weighs them)
+      const long = build({ ...look }, names, false, { options: { ...options2, ...jacket ? { jacketColour: hex(DARK) } : {} }, strides: true });
+      for (const m of ['stride_l', 'stride_r']) morphs[m] = Object.fromEntries(Object.entries(parts).filter(([k]) => long.moves[m][k]).map(([k, p]) => { const at = (a) => Float64Array.from({ length: 3 * p.from.length }, (_, j) => a[3 * p.from[(j / 3) | 0] + j % 3]), d = long.moves[m][k]; return [k, { pos: at(d.pos), nor: at(d.nor) }]; }).filter(([, d]) => d.pos.some((v) => Math.abs(v) > 1e-4)));
+    }
     if (skirt && parts.Trousers) for (const [m, high] of [['under_boots', .2], ['under_socks', .15]]) { // a child's leggings, into boots and socks
       const top = bindAt('footL').y + high, side = (s) => bindAt('foot' + s);
       morphs[m] = Object.fromEntries(['Trousers', 'Bindings'].filter((p) => parts[p]).map((p) => [p, giving(parts[p], (at) => { if (at[1] > top) return null; const c = side(at[0] > 0 ? 'L' : 'R'), s = .55; return [c.x + s * (at[0] - c.x), at[1], c.z + s * (at[2] - c.z)]; })]));

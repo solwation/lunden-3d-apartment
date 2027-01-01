@@ -6492,7 +6492,8 @@ The web draws players with Foundry's person (`src/avatarhuman.js`, #3440). Unrea
   `under_boots` and `under_socks` (the calf, a child's leggings), `hair_jacket` and `hair_coat` (long hair lies on the collar).
 - **Skirts and coats.** Foundry hangs them on 72 joints that the web lays round the legs in every pose. Here each side goes with its own leg, by
   shares fitted to the web's cloth when the figure sits, steps and strides (`avatar-person-bake.mjs` `hung`). Seated it is close to the web's.
-  In a stride the hem dips between the legs, where the web's goes straight across. `StepSkirt` and the hem's sway do not move it.
+  In a stride the shares alone would let the hem dip 5 cm between the legs, so `stride_l` and `stride_r` are the web's cloth in a long step; `PersonFace`
+  weighs them by how far apart the thighs point. `StepSkirt` and the hem's sway do not move it.
 - **Make-up.** `T_LundenPersonMakeup` is where lipstick (R), liner (G), blush (B) and mascara (A) lie. `Makeup` is how much of each there is and
   `Lips` the lipstick's colour. `mascara` on the body makes the lashes longer. Children have none, as on the web.
 - **Skin.** `T_LundenPersonBeard` is the shade under each beard, `T_LundenPersonMarks` freckles (three steps) and moles, `*_old` the same

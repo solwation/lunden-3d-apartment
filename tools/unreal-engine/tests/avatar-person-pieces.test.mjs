@@ -10,7 +10,7 @@ const T = await import('three');
 const { build } = await import('../avatar-person.mjs');
 const { pieces } = await import('../avatar-person-pieces.mjs');
 const { plain, weightsOf } = await import('../avatar-person-rules.mjs');
-const { boneMoves, dress, freeHands, stand } = await import('../avatar-person-bake.mjs');
+const { boneMoves, drawn, dress, freeHands, stand, stride } = await import('../avatar-person-bake.mjs');
 const { jointOf } = await import('../avatar-glb.mjs');
 const { NAMES, poseOlof, seatedPose } = await import('../../../src/olof.js');
 
@@ -107,6 +107,19 @@ for (const [id, sets] of Object.entries(WHO)) if (!ONLY || ONLY.includes(id)) te
     }
     assert.deepEqual(problems, []);
   });
+  await t.test('in a long step the hem goes round both legs, as on the web', () => {
+    const { avatar, person, root } = dress(plain({ ...base, legs: 3 })), mesh = made['bottom skirt'], weights = weightsOf(rules, base), skirt = root.getObjectByName('Skirt');
+    for (const side of ['L', 'R']) {
+      stride(avatar, side); person.sync(); avatar.object.updateMatrixWorld(true);
+      const moves = boneMoves(avatar), web = drawn(skirt, avatar).pos, ids = []; for (let i = 0; i < mesh.n; i++) if (Math.round(mesh.uv[2 * i]) === 2) ids.push(i);
+      const low = Math.min(...ids.map((i) => mesh.pos[3 * i + 1])), hem = every(ids.filter((i) => mesh.pos[3 * i + 1] < low + .04), 3);
+      const off = (more) => { const pos = posed(mesh, shaped(mesh, { ...weights, ...more }), moves); return hem.map((i) => { let best = 1; for (let j = 0; j < web.length; j += 3) best = Math.min(best, Math.hypot(pos[3 * i] - web[j], pos[3 * i + 1] - web[j + 1], pos[3 * i + 2] - web[j + 2])); return best; }).sort((a, b) => a - b); };
+      const without = off({}), now = off({ ['stride_' + side.toLowerCase()]: 1 }), top = (v) => v[Math.floor(.95 * v.length)];
+      t.diagnostic(`${id} ${side}: the hem is ${(1000 * top(without)).toFixed()} mm off without, ${(1000 * top(now)).toFixed()} mm with`);
+      assert.ok(hem.length > 20 && top(now) < .012 && top(now) < .5 * top(without), `${side}: ${top(without)} -> ${top(now)}`);
+    }
+    avatar.dispose();
+  });
   await t.test('no leg comes through a skirt or its shirt out of it, and boots and socks cover the leg', () => {
     const problems = [], main = (mesh, i) => { let best = 0; for (let c = 1; c < 4; c++) if (mesh.we[4 * i + c] > mesh.we[4 * i + best]) best = c; return mesh.jo[4 * i + best]; }, region = (mesh, i) => Math.round(mesh.uv[2 * i]);
     for (const { fields, weights } of looks) {
@@ -116,7 +129,7 @@ for (const [id, sets] of Object.entries(WHO)) if (!ONLY || ONLY.includes(id)) te
         set(); person.sync(); avatar.object.updateMatrixWorld(true); const moves = boneMoves(avatar), of = (mesh, more) => posed(mesh, shaped(mesh, { ...weights, ...more }), moves);
         const beyond = (pos, ids, ways, on, index, slack) => { let out = 0, seen = 0; for (const i of ids) { const [lo, hi] = hits(on, index, at(pos, i), ways(i), .25); if (hi < -.06 || lo > .2 || hi === -Infinity) continue; seen++; if (hi < -slack) out++; } return [out, seen]; };
         for (const name of ['skirt', 'dress']) {
-          const mesh = made[`bottom ${name}`], pos = of(mesh), dye = name === 'dress' ? 1 : 2, shell = []; for (let q = 0; q < mesh.index.length; q += 3) if (region(mesh, mesh.index[q]) === dye && (mesh.cuts[0] ?? Infinity) > q) shell.push(...mesh.index.slice(q, q + 3));
+          const mesh = made[`bottom ${name}`], pos = of(mesh, pose === 'walk' ? { stride_l: .875 } : {}), dye = name === 'dress' ? 1 : 2, shell = []; for (let q = 0; q < mesh.index.length; q += 3) if (region(mesh, mesh.index[q]) === dye && (mesh.cuts[0] ?? Infinity) > q) shell.push(...mesh.index.slice(q, q + 3));
           const waist = Math.max(...shell.map((i) => mesh.pos[3 * i + 1])), hem = Math.min(...shell.map((i) => mesh.pos[3 * i + 1])), hips = at(pos, shell.find((i) => mesh.pos[3 * i + 1] > waist - .004));
           const legs = []; for (let i = 0; i < mesh.n; i++) if (region(mesh, i) !== dye && mesh.pos[3 * i + 1] > hem + .03 && mesh.pos[3 * i + 1] < waist - .03) legs.push(i);
           const thigh = { L: NAMES.indexOf('thighL'), R: NAMES.indexOf('thighR') }, outward = (i) => { const s = mesh.pos[3 * i] > 0 ? 'L' : 'R', c = mesh.pos.slice(3 * i, 3 * i + 3), way = new T.Vector3(.5 * c[0], 0, c[2]).normalize(); return way.transformDirection(moves[mesh.pos[3 * i + 1] > hem + .22 ? NAMES.indexOf('hips') : thigh[s]]).toArray(); };

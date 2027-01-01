@@ -145,19 +145,28 @@ function hung(avatar, person, root) {
   return out;
 }
 
+/** A long step, for the cloth that hangs: [thigh, knee] of the leg in front and of the one behind, in radians. */
+export const STRIDE = { ahead: [-.45, .15], behind: [.35, .45] };
+export function stride(avatar, side) {
+  stand(avatar);
+  for (const [s, [thigh, knee]] of [[side, STRIDE.ahead], [side === 'L' ? 'R' : 'L', STRIDE.behind]]) { avatar.bones['thigh' + s].rotation.x = thigh; avatar.bones['knee' + s].rotation.x = knee; }
+  avatar.object.updateMatrixWorld(true);
+}
+
 /**
  * `look` as meshes on the skeleton: { parts: { name: { pos, nor, joints, weights, geometry, material } }, moves: { morph: { name: { pos, nor } } } }.
- * `names`: the parts; `live`: also the morph targets of face, gaze and grips.
+ * `names`: the parts; `live`: also the morph targets of face, gaze and grips; `strides`: also how the hanging cloth goes round the legs in a
+ * long step with the left or the right leg in front (stride_l, stride_r), which its shares of the legs cannot give.
  */
-export function bake(look, { names, live = false, options, add } = {}) {
+export function bake(look, { names, live = false, strides = false, options, add } = {}) {
   const { avatar, person, root, recipe } = dress(look, options), head = avatar.bones.head.scale.y;
   const hanging = hung(avatar, person, root);
   add?.(root); // more meshes on the person's own skeleton (avatar-person-pieces.mjs)
   stand(avatar);
   const meshes = Object.fromEntries(names.map((name) => [name, root.getObjectByName(name)]).filter(([, m]) => m));
   const tied = Object.fromEntries(Object.entries(meshes).map(([name, mesh]) => [name, ties(mesh, hanging)]));
-  const moved = boneMoves(avatar); // (with the head bone's own scale)
-  const shape = () => {
+  const atEase = boneMoves(avatar); // (with the head bone's own scale)
+  const shape = (moved = atEase) => {
     person.sync(); avatar.object.updateMatrixWorld(true);
     return Object.fromEntries(Object.entries(meshes).map(([name, mesh]) => {
       const { pos, nor } = drawn(mesh, avatar), { joints, weights } = tied[name];
@@ -181,6 +190,14 @@ export function bake(look, { names, live = false, options, add } = {}) {
     for (const name of EXPRESSIONS) { person.face.set({ [name]: 1 }); moves[name] = less(shape()); person.face.set({ [name]: 0 }); }
     for (const [name, [side, up]] of Object.entries(GAZE)) { person.face.look(side, up); moves[name] = less(shape()); }
     person.face.look(0, 0); person.express = express;
+  }
+  if (strides) for (const side of ['L', 'R']) {
+    stride(avatar, side); const now = less(shape(boneMoves(avatar)));
+    for (const [name, mesh] of Object.entries(meshes)) { // only what hangs; the rest keeps to its bones
+      const { skinIndex, skinWeight } = mesh.geometry.attributes, hangs = mesh.skeleton.bones.map((b) => +/^Skirt\d/.test(b.name));
+      for (let i = 0; i < skinIndex.count; i++) { let w = 0; for (let k = 0; k < 4; k++) w += skinWeight.getComponent(i, k) * hangs[skinIndex.getComponent(i, k)]; for (const d of Object.values(now[name])) for (let c = 0; c < 3; c++) d[3 * i + c] *= w; }
+    }
+    moves['stride_' + side.toLowerCase()] = now;
   }
   u.uBlink.value = 0;
   const parts = Object.fromEntries(Object.entries(meshes).map(([name, mesh]) => [name, { ...rest[name], ...tied[name], geometry: mesh.geometry, material: mesh.material }]));

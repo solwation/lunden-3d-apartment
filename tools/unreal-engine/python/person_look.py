@@ -21,6 +21,7 @@ FOLDER = "/Game/Lunden/Avatar/Person"
 FIGURES = ("man", "woman", "child")  # PersonFigure 0, 1, 2; -1 = the earlier figure
 MID = 4  # of the sliders' 0 .. 8
 EYE = 0.0144  # m, the earlier eye's radius: GazeX / GazeY over it is the angle (src/avatarhuman.js express)
+STRIDE = 0.7778  # avatar-person-bake.mjs STRIDE: sin 0.45 + sin 0.35, how far apart the thighs point there
 DROP_SPEED = 6.0  # 1/s, how fast a figure that sits down takes its lower seat (*guess*: with the sitting animation)
 HAT, NOTHING = 4, 3  # indices of the materials a piece can wear: Mat, HairMat, the skin, the lenses (also on a piece without a second slot), the hat
 SLOTS = {"M_LundenLook": 0, "M_LundenHair": 1, "M_LundenPersonSkin": 2, "M_LundenLookLens": 3}
@@ -396,6 +397,14 @@ def install(bp, L, parts, data_looks):
         live.append((morph, fn.div(fn.get(("GazeX", "GazeY")[axis]), EYE * reach[axis])))
     for morph, weight in live:
         fn.exec_call(SMC + "SetMorphTarget", self_=fig, MorphTargetName=morph, Value=unit(weight), bRemoveZeroWeight=False)
+    # A hem goes round both legs (stride_l, stride_r): by how much further ahead one thigh points than the other, standing. The torso's +Y is
+    # the figure's forward (avatar_life.py StepSkirt).
+    place = lambda name: fn.f(M + "BreakTransform", pin="Location", InTransform=fn.f("SceneComponent:GetSocketTransform", self_=fig, InSocketName=name))  # noqa: E731
+    ahead = fn.f(M + "TransformDirection", T=fn.f("SceneComponent:GetSocketTransform", self_=fig, InSocketName="torso"), Direction="0,1,0")
+    left, right = (fn.f(M + "Dot_VectorVector", A=ahead, B=fn.f(M + "Normal", A=fn.f(M + "Subtract_VectorVector", A=place("knee" + side), B=place("thigh" + side)), Tolerance=0.0001)) for side in "LR")
+    apart = fn.div(fn.sub(left, right), STRIDE)
+    for morph, amount in (("stride_l", apart), ("stride_r", fn.sub(0.0, apart))):
+        fn.exec_call(SMC + "SetMorphTarget", self_=fig, MorphTargetName=morph, Value=unit(amount), bRemoveZeroWeight=False)
     avatar = cast(fn, fn.f("ActorComponent:GetOwner"), u.load_class(None, L.AVATAR_CLASS))
     sits = fn.eq(L.other_get(fn, avatar, "Pose", L.AVATAR_CLASS), 1)
     height = fn.f(M + "BreakVector", pin="Z", InVec=fn.get("FigureScale"))

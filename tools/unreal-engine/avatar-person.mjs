@@ -78,8 +78,8 @@ function keep(name, mesh) {
 const taken = (array, ids, size) => ids ? Float64Array.from({ length: ids.length * size }, (_, k) => array[ids[(k / size) | 0] * size + k % size]) : array;
 
 /** One build of a figure as plain arrays per part, the same vertices whatever the look. */
-export function build(look, wanted, live = false, { options, add } = {}) {
-  const made = bake(look, { names: wanted, live, options: { ...BARE, ...options }, add }), names = wanted.filter((name) => made.parts[name]), out = { scale: made.scale, head: made.head, rise: made.rise, parts: {}, moves: {} };
+export function build(look, wanted, live = false, { options, add, strides } = {}) {
+  const made = bake(look, { names: wanted, live, strides, options: { ...BARE, ...options }, add }), names = wanted.filter((name) => made.parts[name]), out = { scale: made.scale, head: made.head, rise: made.rise, parts: {}, moves: {} };
   const ids = {};
   for (const name of names) {
     const p = made.parts[name], fake = { geometry: p.geometry, skeleton: made.skeleton };
