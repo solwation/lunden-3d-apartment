@@ -619,6 +619,9 @@ def take_photo(bp, spec):
     g.set("TextureTarget", target, owner, lens)
     g.set("CustomProjectionMatrix", camera_projection(g, p["Eye"], p["Point"], spec), owner, lens)
     g = hide_player(g, pc, lens)
+    # (#3095: twice, as the report's picture (#3050, build_report.py): the sky's materials read the exposure of the view's
+    # previous frame, which a first frame does not have, so its sky came out dark. The second picture is the one read.)
+    g.run("SceneCaptureComponent2D:CaptureScene", lens)
     g.run("SceneCaptureComponent2D:CaptureScene", lens)
     read = g.node_of(store.RENDER + "ReadRenderTargetRaw", TextureRenderTarget=target, bNormalize=False)
     g.run("Actor:K2_DestroyActor", camera)
