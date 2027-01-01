@@ -46,6 +46,10 @@ Notes:
   gives the engine's answers (traces, time, components). It stops at a variable that is not declared, an output read
   before its node has run and an unknown maths node. It fits a module that builds with `pp.function` and `g.op`/`g.run`/`g.set`;
   add a missing maths node to `OPS` or a missing `Graph` method when a test needs it.
+- `fn_sim.py` (#3479) does the same for graphs made with the `Fn` class of `build_avatar_looks.py` (the figure code, the editor menu's choices),
+  which talks to the graph editor itself: it stands in for nodes, pins and links, and runs the finished functions. It also fails on an exec output
+  linked twice and an input with two sources. [`avatar_code_test.py`](../../tools/unreal-engine/tests/avatar_code_test.py) runs `ParseLook`, `EncodeLook`,
+  `SetChoice` and the rest on the web's samples and on random menu edits (`node tools/unreal-engine/avatar-looks.mjs --cases N`).
 - `shader-picture.mjs` needs `apt-get install -y glslang-tools spirv-cross` and Playwright. Give each input a value with `--set Name=1,2,3`,
   and use `--sheet Name=0,1,2` for one column per value. For a new material, compare with the web's own picture as
   `home_tv_picture.mjs` does; that found letters and bubbles that no calculation would have shown.

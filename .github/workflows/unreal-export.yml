@@ -110,6 +110,7 @@ jobs:
           python3 tools/unreal-engine/tests/flight_view_test.py
           python3 tools/unreal-engine/tests/death_scene_test.py
           python3 tools/unreal-engine/tests/ride_crash_test.py
+          python3 tools/unreal-engine/tests/avatar_code_test.py
           python3 tools/unreal-engine/check-graphs.py
       - name: Compare zone by zone with the previous export
         id: compare

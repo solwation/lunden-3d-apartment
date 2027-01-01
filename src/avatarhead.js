@@ -1,7 +1,7 @@
 // #3396: the shared CC0 hm08 head.
 // The downloaded template is immutable. Only the mix and expression buffers belong to the wearer.
 import * as T from 'three';
-import { AVATAR_CONTOUR, AVATAR_FACE, AVATAR_AGE, AVATAR_BUILD, ageStepOf, avatarBuildStep, faceShapeValue } from './config.js';
+import { AVATAR_CONTOUR, AVATAR_FACE, AVATAR_AGE, AVATAR_BUILD, ageAt, avatarBuildStep, faceShapeValue } from './config.js';
 import { lowMemory } from './lowmemory.js';
 import { lipColour, makeupOf } from './avatarmakeup.js';
 import { loadSkin, headMaterial } from './avatarheadskin.js';
@@ -36,7 +36,7 @@ export function decodeHead(bytes) {
 // networked mirror steps only. In particular gender 0 is male; it is not a missing value.
 export function mixHead({poses,stride}, look) {
   const female = Number(look.gender ?? look.figure) === 1;
-  const age = ageStepOf(look)/(AVATAR_AGE.steps-1);
+  const age = ageAt(look)/(AVATAR_AGE.steps-1);
   const mass = (avatarBuildStep(look)-AVATAR_BUILD.mid)/AVATAR_BUILD.mid;
   const shape = new Float32Array(stride);
   for (const [old,a] of [[0,1-age],[1,age]]) {

@@ -8,7 +8,7 @@
 // Pure helpers (`ageParams`, `greyAt`, `ageSeed`) are tested in tools/avataragetest.mjs; the GLSL mirrors them. No mesh, texture, draw call
 // or network field: two vec4 uniforms. Numbers: config.js AVATAR_AGE. `AGE_FX.on = false` (before a material compiles) leaves it out.
 import * as THREE from 'three';
-import { AVATAR_AGE as A, ageStepOf, greyStepOf } from './config.js';
+import { AVATAR_AGE as A, ageAt, ageStepOf, greyStepOf } from './config.js';
 import { ageHeight } from './avatarsculpt.js';
 
 export const AGE_FX = { on: true };
@@ -23,8 +23,8 @@ const smooth = (e0, e1, x) => { const t = clamp01((x - e0) / (e1 - e0)); return 
  * bag (0 … 1), matte (added roughness). From the grey: grey (share of grey strands), white (0 mid grey … 1 white), temple (extra grey share
  * in the temples). All 0 at step 0. */
 export function ageParams(step, greyStep = 0) {
-  const last = A.steps - 1, clampStep = (v) => Math.min(last, Math.max(0, Math.round(Number(v) || 0)));
-  const a = clampStep(step), g = clampStep(greyStep);
+  const last = A.steps - 1, clamp = (v) => Math.min(last, Math.max(0, Number(v) || 0));
+  const a = clamp(step), g = Math.round(clamp(greyStep)); // #3479: the age is smooth between the steps
   const fold = clamp01((a - A.fold.from) / (last - A.fold.from)) ** A.fold.power;
   const grey = A.grey.max * clamp01((g - A.grey.from) / (last - A.grey.from)) ** A.grey.power;
   const temple = g > 0 ? A.temple[0] * clamp01(g / 4) : 0;
@@ -52,7 +52,7 @@ export const ageUniforms = () => ({ uAge: { value: new THREE.Vector4() }, uAge2:
 /** Sets an avatar material's uniforms from a look (avatar.js applyFaceShape). */
 export function applyAgeLook(u, lk) {
   if (!u.uAge) return;
-  const step = ageStepOf(lk), grey = greyStepOf(lk), p = ageParams(step, grey);
+  const step = ageAt(lk), grey = greyStepOf(lk), p = ageParams(step, grey);
   u.uAge.value.set(p.fold, p.grey, p.matte, step || grey ? ageSeed(lk) : 0);
   u.uAge2.value.set(p.bag, p.white, p.temple, Math.max(step, grey)); // w: anything to draw at all
 }

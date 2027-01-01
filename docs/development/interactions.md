@@ -355,9 +355,17 @@ establish deployed asset availability. This personal/gameplay feature is origina
 
 ## Ålder (#2155)
 
-Ett åldersreglage (customizer.js, avsnittet Hud, `#avatar-age`, steg 0–10; 0 = ung = utseendet som förut) styr `src/avatarage.js`
+**Åldern anges i hela år (#3479)** i ett sifferfält med knappar för ett år mer eller mindre (`src/numberfield.js`, avsnittet Kropp, `#avatar-age`; Enter, lämnat fält
+eller knapp = ett steg i Ångra). `look.years` går först i utseendekodens tillägg som `s` + 100 + år; äldre klienter läser det gamla steget i `q` (närmaste, `setYears`)
+och hoppar över taggen. Regeln (`AGE_YEARS`, *guess*): en vuxen är 18–90 år och ett barn 3–17, och år under 18 är ett barn vid alla längder (`isChildLook`, även
+flörtspärren i `conversationwire.js` `childCode`). Byte mellan Barn och Vuxen minns den andras ålder. `ageYears(look)` ger en kod utan år en ålder: en vuxens ur steget
+(25 + 6,5 per steg), ett barns ur längden. `ageAt(look)` är ansiktets ålder på den gamla skalan, mjuk mellan stegen: 25 år och yngre ser likadana ut (en rad under fältet säger det),
+90 år är det äldsta. En kod med steg men utan år ritas exakt som förut. Blir koden längre än 60 tecken släpps åren och steget gäller. Olofs år följer hans födelsedatum (`OLOF.born`).
+Prov: `tools/avatarage3479.test.mjs`, `tools/avatarage3479browser.cjs`.
+
+Åldern styr `src/avatarage.js`
 (tal i `AVATAR_AGE`, *guess*; programnyckel `-age2155`). Fältet `look.age` går i hattens `q`-tagg som hatt + 10 × steg (alla 26 taggar är
-upptagna; en äldre klient hoppar över `q` ≥ 5 och tappar bara hatten, Workern kontrollerar bara formen, ingen ny trådfält); saknat värde = ung.
+upptagna; de äldsta klienterna hoppar över `q` ≥ 5 och tappar bara hatten, Workern kontrollerar bara formen, ingen ny trådfält); saknat värde = ung.
 Allt härleds per pixel ur steget och bindpositionen, så alla klienter ritar samma ansikte och hår: pann-, kråksparks- och
 glabellaveck, en lätt påse med ränna under ögat och ett djupare nasolabialveck är extra former i `avatarsculpt.js` (`ageHeight`,
 GLSL `scAge` i `scHeight`, alltså samma normalbump och hålrumsskugga som #2044:s veck; spåren mörknar dessutom albedot lite och påsen får

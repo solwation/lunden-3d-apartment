@@ -27,17 +27,18 @@ const root = path.resolve(__dirname, '../../..');
       document.body.append(dialog);
       const { setupAvatarCustomizer } = await import('/src/customizer.js');
       setupAvatarCustomizer({});
-      const { AVATAR_EDITOR } = await import('/src/config.js');
+      const { AVATAR_EDITOR, AGE_YEARS } = await import('/src/config.js');
       const ids = { 'avatar-height': 'height', 'avatar-build': 'bodyBuild', 'avatar-age': 'age', 'avatar-grey': 'grey', 'avatar-skin-seed': 'skinSeed', 'avatar-faces': 'face' };
       const categories = [...dialog.querySelectorAll('[data-category]')].map(tab => {
         const key = tab.dataset.category, fields = new Map();
         const panel = document.getElementById(tab.getAttribute('aria-controls'));
-        for (const el of panel.querySelectorAll('[data-type],input[type=range],#avatar-skin-seed,#avatar-faces')) {
+        for (const el of panel.querySelectorAll('[data-type],input[type=range],#avatar-age,#avatar-skin-seed,#avatar-faces')) {
           const key = el.dataset.type ?? el.dataset.shape ?? ids[el.id];
           if (el.tagName === 'SELECT' && fields.has(key)) continue; // one shared metal choice
           if (!fields.has(key)) fields.set(key, { key });
           const f = fields.get(key);
           if (el.type === 'range') Object.assign(f, { kind: 'slider', min: +el.min, max: +el.max, step: +el.step });
+          else if (key === 'age') Object.assign(f, { kind: 'slider', min: AGE_YEARS.child[0], max: AGE_YEARS.adult[1], step: 1 }); // #3479: a typed number on the web
           else if (el.tagName === 'SELECT') Object.assign(f, { kind: 'select', values: [...el.options].map(o => +o.value) });
           else if (key === 'face' || key === 'skinSeed') f.kind = key === 'face' ? 'face' : 'next';
           else {

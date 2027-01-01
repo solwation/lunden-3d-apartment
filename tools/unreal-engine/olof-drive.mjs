@@ -77,13 +77,14 @@ const glb = Buffer.from(await new GLTFExporter().parseAsync(scene, { binary: tru
 const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
 const cm = (v) => Math.round(v * 100) / 100;
 const pick = (t) => hands.find((h) => Math.abs(h.time - t) < 1e-6);
-const portraitCode = (appearance) => encodeAvatarLook(appearance) + (appearance.olofPortrait ? 's9' : '');
+// #3479: without his years, which change on his birthday: build_save.py writes them from `born` on the day itself
+const portraitCode = ({ years, ...appearance }) => encodeAvatarLook(appearance) + (appearance.olofPortrait ? 's9' : '');
 const contract = {
   what: '#3229: Olof at the wheel (tools/unreal-engine/olof-drive.mjs, from src/olof.js); build_olof.py reads it. Lengths in cm, the car\'s Unreal frame (+X forward, +Y right).',
   sources: Object.fromEntries(['src/olof.js', 'src/olofdrive.js', 'tools/unreal-engine/olof-drive.mjs'].map((n) => [n, sha(code(n))])),
   glb: sha(glb),
   // his sunglasses in June to August (`olofGlasses`)
-  look: { code: portraitCode(look), summerCode: portraitCode(seasonalOlofLook(7)), summer: [6, 8], colours: { Skin: hex(look.skin), Hair: hex(look.hair), Brow: hex(look.hair), Beard: hex(look.beard), Top: hex(look.top), Pants: hex(look.pants), Shoes: hex(look.shoes) } },
+  look: { code: portraitCode(look), summerCode: portraitCode(seasonalOlofLook(7)), summer: [6, 8], born: OLOF.born, colours: { Skin: hex(look.skin), Hair: hex(look.hair), Brow: hex(look.hair), Beard: hex(look.beard), Top: hex(look.top), Pants: hex(look.pants), Shoes: hex(look.shoes) } },
   at: [C.at[0] * 100, C.at[1] * 100, C.floor * 100], scale: fit.s,
   clip: { length: clip.duration, sweep: SWEEP, shoulderAt: SHOULDER_AT, waveAt: WAVE_AT, waveSeconds: Math.round(2 * Math.PI / 9 * 1e4) / 1e4 },
   drive: { maxWheel: D.maxWheel, range: D.range * 100, headShare: D.headShare, maxTurn: D.maxTurn, maxPitch: D.maxPitch, turnEase: D.turnEase, glance: D.glance,

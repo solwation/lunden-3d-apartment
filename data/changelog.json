@@ -1,4 +1,5 @@
 [
+  {"id": 2553, "date": "2027-01-01", "group": "avatars", "text": "Åldern på din figur anger du nu i hela år.", "issues": [3479]},
   {"id": 2552, "date": "2027-01-01", "text": "Den blå randen längst ner i iPhone-appen ska vara borta, både stående och liggande.", "issues": [3506]},
   {"id": 2551, "date": "2027-01-01", "text": "Topplistan på startsidan hämtas även när telefonen är upptagen med att bygga huset.", "issues": [3507]},
   {"id": 2550, "date": "2026-12-31", "text": "Dörrskyltarna på övervåningen är uppdaterade till Kian & Tuva, Livia och Walter.", "issues": [3500, 3501, 3502]},

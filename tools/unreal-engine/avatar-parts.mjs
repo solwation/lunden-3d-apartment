@@ -450,6 +450,8 @@ const shapeTable = {
   // per step: fold, grey, matte, bag, white, temple (src/avatarage.js ageParams; #3469: fold, matte and bag by the age's step, grey,
   // white and temple by the grey hair's); the shader's constants are config.js AVATAR_AGE
   age: Array.from({ length: C.AVATAR_AGE.steps }, (_, k) => { const a = AGE.ageParams(k, k); return [a.fold, a.grey, a.matte, a.bag, a.white, a.temple].map(r6); }),
+  // #3479: the age's own three are smooth between the steps: fold = ((age − from) / (last − from)) ^ power, matte × fold, bag = (age − 1) / (last − 1)
+  ageCurve: { last: C.AVATAR_AGE.steps - 1, from: C.AVATAR_AGE.fold.from, power: C.AVATAR_AGE.fold.power, matte: C.AVATAR_AGE.matte },
   ageLook: { cell: C.AVATAR_AGE.cell, stretch: C.AVATAR_AGE.stretch, temple: C.AVATAR_AGE.temple, tone: C.AVATAR_AGE.tone, warm: C.AVATAR_AGE.warm,
     strength: C.AVATAR_AGE.strength, brow: C.AVATAR_AGE.brow, mouth: C.AVATAR_AGE.mouth, bag: C.AVATAR_AGE.bag, bagTint: C.AVATAR_AGE.bagTint, bagK: C.AVATAR_AGE.bagK,
     // #2348 the face's folds (src/avatarsculpt.js scAge, its ageHeight): the forms [depth, ax, ay, bx, by, σ, smile gain, σ left] with
@@ -782,7 +784,7 @@ function paletteOf(lk) {
 }
 /** #2348: what the web's own helpers give a look: every shape morph's weight (avatarBuildStep, avatarShape) and age's values. */
 function shapeOf(lk, buildKnown) { // (without a chosen build or the wire's d the web takes the player's seed: no build_* answer)
-  const k = C.avatarBuildStep(lk), g = gainOf(k), female = BUILD.isFemaleLook(lk), h = C.avatarShape('hairLength', lk.hairLength), a = AGE.ageParams(C.ageStepOf(lk), C.greyStepOf(lk));
+  const k = C.avatarBuildStep(lk), g = gainOf(k), female = BUILD.isFemaleLook(lk), h = C.avatarShape('hairLength', lk.hairLength), a = AGE.ageParams(C.ageAt(lk), C.greyStepOf(lk));
   const morphs = {};
   for (const key of ['f', 'm']) {
     const on = (key === 'f') === female;

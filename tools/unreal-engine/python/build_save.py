@@ -555,7 +555,22 @@ def start_look():
         raise RuntimeError("src/olofname.js changed: update build_save.py start_look (#2837)")
     look = json.loads(START_LOOK.read_text(encoding="utf-8"))["look"]
     first, last = look["summer"]
-    return "olof", look["code"], look["summerCode"], int(first), int(last)
+    if look["code"][:12] != look["summerCode"][:12]:
+        raise RuntimeError("Olof's digits differ between the seasons: update OlofDefault")
+    return "olof", look["code"], look["summerCode"], int(first), int(last), look["born"]
+
+
+ADULT_CM = 160  # config.js AVATAR_HEIGHT.adult (checked by tests/avatar_code_test.py)
+
+
+def olof_years(g, born):
+    """#3479: his age as the look code writes it ("s1" and two digits), whole years since `born` on the computer's date (src/olof.js)."""
+    now, year, part = g.pure("KismetMathLibrary:Now"), born[0], born[1] * 100 + born[2]
+    day = g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=g.pure("KismetMathLibrary:GetMonth", A=now), B=100), B=g.pure("KismetMathLibrary:GetDay", A=now))
+    years = g.op("Subtract_IntInt", A=g.op("Subtract_IntInt", A=g.pure("KismetMathLibrary:GetYear", A=now), B=year),
+                 B=g.op("SelectInt", A=1, B=0, bPickA=g.op("Less_IntInt", A=day, B=part)))
+    text = g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.op("Add_IntInt", A=g.op("Clamp", Value=years, Min=18, Max=90), B=100))
+    return g.pure("KismetStringLibrary:Concat_StrStr", A="s", B=text)
 
 
 def fresh_look_functions(bp, pp, lib):
@@ -638,7 +653,7 @@ def session_look_functions(bp, sg_path, lib):
     BPC_LundenSave; SetLookCode saves the editable look and keeps the full session code, including the portrait. Without a
     player controller (the editor) both are the saved look's plain getter and setter."""
     import player_parts as pp
-    part, code, summer_code, first, last = start_look()
+    part, code, summer_code, first, last, born = start_look()
     me = class_path(COMPONENT)
 
     def session(g):
@@ -658,8 +673,10 @@ def session_look_functions(bp, sg_path, lib):
     month = g.pure("KismetMathLibrary:GetMonth", A=g.pure("KismetMathLibrary:Now"))
     summer = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=month, B=first), B=g.op("LessEqual_IntInt", A=month, B=last))
     named = g.pure("KismetStringLibrary:Contains", SearchIn=p["Name"], Substring=part, bUseCase=False)
-    g.ret(Code=g.op("SelectString", A=g.op("SelectString", A=summer_code, B=code, bPickA=summer), B="", bPickA=named))
-    keep_olof_face(bp, pp, code)
+    aged = g.pure("KismetStringLibrary:Concat_StrStr", A=code[:12], B=olof_years(g, born))
+    whole = g.pure("KismetStringLibrary:Concat_StrStr", A=aged, B=g.op("SelectString", A=summer_code[12:], B=code[12:], bPickA=summer))
+    g.ret(Code=g.op("SelectString", A=whole, B="", bPickA=named))
+    keep_olof_face(bp, pp, code, born)
     fresh_look_functions(bp, pp, lib)
 
     g, _ = pp.function(bp, "GetLookCode", [], [("LookCode", STRING)])
@@ -742,11 +759,11 @@ def session_look_functions(bp, sg_path, lib):
     g.fork(none, 900).ret(Success=False)
 
 
-def keep_olof_face(bp, pp, winter):
+def keep_olof_face(bp, pp, winter, born):
     """#3401: merge a validated, canonical web code with the portrait, without linking Save to avatar assets.
     See avatar-looks.json fields. u packs top/skin, q hat/age, x necklace/beard, p legs/makeup.
     Read only editable parts and rebuild in encoder order so hidden choices cannot leak in from a preset."""
-    if winter != "011000103186c1u10q40v49s9":
+    if winter != "011000103186c1u10q30v49s9":
         raise RuntimeError("Update the portrait digits and shared tags to match olof-drive.json")
     g, p = pp.function(bp, "KeepOlofFace", [("Code", STRING), ("Named", BOOL)], [("Kept", STRING)])
     src = p["Code"]
@@ -764,6 +781,9 @@ def keep_olof_face(bp, pp, winter):
     height = part(9, 3)
     cm = g.pure(string + "Conv_StringToInt", InString=height)
     keep_height = g.op("SelectString", A=height, B="", bPickA=g.op("GreaterEqual_IntInt", A=cm, B=100))
+    # #3479: his years, except on a child's figure (shorter than AVATAR_HEIGHT.adult), where the web writes none
+    child = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=cm, B=100), B=g.op("Less_IntInt", A=cm, B=ADULT_CM))
+    keep_height = append(keep_height, g.op("SelectString", A="", B=olof_years(g, born), bPickA=child))
     result = append(append(append(append("0", part(1, 3)), "00"), part(6, 1)), append("03", append(keep_height, "c1")))
     for tag in "ukagqfxizpm":
         if tag == "p":  # #3469: his own grey hair and brows like the hair (src/olof.js `grey`), after `z` as the encoder writes it
@@ -802,7 +822,7 @@ def keep_olof_face(bp, pp, winter):
         if tag in "uqxp":
             value = g.op("Percent_IntInt", A=value, B=16 if tag == "u" else 10)
         if tag == "q":
-            value = g.op("Add_IntInt", A=value, B=40)
+            value = g.op("Add_IntInt", A=value, B=30)
         text = append(tag, g.pure(string + "Conv_IntToString", InInt=value))
         found = g.op("GreaterEqual_IntInt", A=at, B=0)
         include = (found if tag == "k" else
@@ -1277,4 +1297,5 @@ def main(argv):
     u.log("LUNDEN_SAVE_OK")
 
 
-main(sys.argv[1:])
+if __name__ == "__main__":
+    main(sys.argv[1:])

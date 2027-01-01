@@ -3,7 +3,7 @@
 // body mesh's own hair is for hits, for the knitted cap and for the far figure. Units while growing: millimetres from the middle of the eyes, as the head and Foundry use.
 import * as T from 'three';
 import { growHair, strandTexture } from './realism-foundry-3d/hair.js';
-import { AVATAR_AGE, AVATAR_FACE, AVATAR_SHAPE, ageStepOf, avatarBuildStep, avatarShape, faceOf, greyStepOf, haircutName } from './config.js';
+import { AVATAR_AGE, AVATAR_FACE, AVATAR_SHAPE, ageAt, avatarBuildStep, avatarShape, faceOf, greyStepOf, haircutName } from './config.js';
 import { bodyOffset, bodyShape, classWeights } from './avatarbuild.js';
 import { lowMemory } from './lowmemory.js';
 import { lightShader } from './avatarheadskin.js';
@@ -31,8 +31,8 @@ export function shoulders(mesh, look, origin) {
 
 /** Grow the look's style on `face` (the head mesh's first `count` indices; its first `skinned` vertices are skin, the rest brows and beard). `origin`: the eyes' height in the body's bind pose, mm. */
 export function growHaircut(look, face, count, mesh, origin, skinned) {
-  const name = haircutName(look), age = 25 + 65 * ageStepOf(look) / (AVATAR_AGE.steps - 1), length = avatarShape('hairLength', look.hairLength);
-  const key = [name, length, lowMemory, look.gender ?? look.figure, ageStepOf(look), avatarBuildStep(look), faceOf(look), look.noseForm, look.cut, look.sleeves,
+  const name = haircutName(look), age = 25 + 65 * ageAt(look) / (AVATAR_AGE.steps - 1), length = avatarShape('hairLength', look.hairLength);
+  const key = [name, length, lowMemory, look.gender ?? look.figure, ageAt(look), avatarBuildStep(look), faceOf(look), look.noseForm, look.cut, look.sleeves,
     ...Object.keys(AVATAR_SHAPE.fields).map((k) => look[k] ?? '')].join();
   if (grown.has(key)) { const g = grown.get(key); grown.delete(key); grown.set(key, g); return g; }
   const p = face.geometry.attributes.position, index = face.geometry.index, skin = [];

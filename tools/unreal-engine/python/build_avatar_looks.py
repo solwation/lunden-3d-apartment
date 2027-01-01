@@ -349,6 +349,8 @@ def figure_defaults(looks, parts):
         raise RuntimeError("config.js HAIR changed: update HAIR_COLOURS (the grey hair's packing, #3469)")
     if parts["hair"]["greyPower"] != HAIR_GREY_POWER:
         raise RuntimeError("avatar-hair.mjs greyPower changed: update HAIR_GREY_POWER")
+    if looks["age"] != AGE or parts["shape"]["ageCurve"] != AGE_CURVE:
+        raise RuntimeError("config.js AGE_YEARS or AVATAR_AGE changed: update AGE and AGE_CURVE (#3479)")
     cut = looks["choiceRule"]["haircut"]
     if (cut["mult"], cut["pack"], cut["hats"], cut["tag"]) != (HAIRCUT_MULT, HAIRCUT_PACK, HATS, "q"):
         raise RuntimeError("the hat tag's packing changed: update HAIRCUT_MULT, HAIRCUT_PACK and HATS (#3470) and build_save.py keep_olof_face")
@@ -416,6 +418,39 @@ HAIRCUT_MULT, HAIRCUT_PACK, HATS = 1000, 55, 5  # #3470 avatar-looks.mjs HAIRCUT
 BROW_HAIR = 9  # avatar-looks.mjs: the brows' value in the `v` tag for "like the hair"; the tens are the grey hair (#3469)
 
 
+AGE_CURVE = {"last": 10, "from": 1, "power": 1.5, "matte": 0.22}  # #3479 src/avatarage.js ageParams (checked against avatar-parts.json `shape.ageCurve`)
+# #3479 config.js AGE_YEARS (checked against avatar-looks.json `age` below): a child's and a grown-up's years, the youngest face, the years to
+# the oldest, and a child's height (cm - grow[0]) / grow[1]
+AGE = {"child": [3, 17], "adult": [18, 90], "young": 25, "span": 65, "grow": [74, 6], "last": 10, "key": "years"}
+
+
+def age_limits(fn, child):
+    return [fn.f(M + "SelectInt", A=a, B=b, bPickA=child) for a, b in zip(AGE["child"], AGE["adult"])]
+
+
+def chosen_years(fn):
+    """avatar-looks.mjs yearsOf: the code's years if they fit the figure's kind, else -1."""
+    y = fn.f(mine("LookField"), pin="Value", Name=AGE["key"])
+    low, high = age_limits(fn, is_child(fn))
+    return fn.f(M + "SelectInt", A=y, B=-1, bPickA=fn.all(fn.f(M + "GreaterEqual_IntInt", A=y, B=low), fn.f(M + "LessEqual_IntInt", A=y, B=high)))
+
+
+def age_years(fn):
+    """avatar-looks.mjs ageYears: the chosen years, else a child's from the height and a grown-up's from the old step."""
+    y, field = chosen_years(fn), lambda n: fn.f(mine("LookField"), pin="Value", Name=n)
+    grown = fn.f(M + "Subtract_IntInt", A=field("height"), B=AGE["grow"][0])
+    small = fn.f(M + "Clamp", Value=fn.f(M + "Divide_IntInt", A=grown, B=AGE["grow"][1]), Min=AGE["child"][0], Max=AGE["child"][1])
+    steps = fn.f(M + "Multiply_IntInt", A=field("age"), B=2 * AGE["span"])
+    old = fn.f(M + "Divide_IntInt", A=fn.f(M + "Add_IntInt", A=steps, B=(2 * AGE["young"] + 1) * AGE["last"]), B=2 * AGE["last"])
+    return fn.f(M + "SelectInt", A=y, B=fn.f(M + "SelectInt", A=small, B=old, bPickA=is_child(fn)), bPickA=fn.f(M + "GreaterEqual_IntInt", A=y, B=0))
+
+
+def years_step(fn, years):
+    """avatar-looks.mjs stepOf: the nearest old step, for clients that do not know the years."""
+    over = fn.f(M + "Multiply_IntInt", A=fn.f(M + "Subtract_IntInt", A=years, B=AGE["young"]), B=2 * AGE["last"])
+    return fn.f(M + "Clamp", Value=fn.f(M + "Divide_IntInt", A=fn.f(M + "Add_IntInt", A=over, B=AGE["span"]), B=2 * AGE["span"]), Min=0, Max=AGE["last"])
+
+
 def grey_tens(fn):
     """The grey hair already read from a packed `k` or `a` (its tens in Found's `v`), kept when only a brow colour follows."""
     find = fn.call(MAP + "Map_Find", TargetMap=fn.lget("Found"), Key="v")
@@ -424,6 +459,11 @@ def grey_tens(fn):
 
 def expand_tags(fn, tag, value, digits):
     """Expand compact groups directly into Found, in token order. Leave fn.cur on the ordinary tag path."""
+    # #3479: an `s` of 100 or more is the age in years, kept beside any other `s`
+    fn.cur, ordinary = fn.branch(fn.all(fn.f(S + "EqualEqual_StrStr", A=tag, B="s"), fn.f(M + "GreaterEqual_IntInt", A=value, B=100)))
+    fn.cur, _ = fn.branch(fn.all(fn.f(M + "GreaterEqual_IntInt", A=value, B=100 + AGE["child"][0]), fn.f(M + "LessEqual_IntInt", A=value, B=100 + AGE["adult"][1])))
+    fn.exec_call(MAP + "Map_Add", TargetMap=fn.lget("Found"), Key=AGE["key"], Value=fn.f(M + "Subtract_IntInt", A=value, B=100))
+    fn.cur = ordinary
     for group in (*SLIDER_GROUPS, "gx", "iv", "kav", "av"):
         match = fn.all(fn.f(S + "EqualEqual_StrStr", A=tag, B=group[0]), fn.f(M + "GreaterEqual_IntInt", A=value, B=100))
         fn.cur, ordinary = fn.branch(match)
@@ -620,8 +660,14 @@ def encode_look(bp):
         fn.cur = out(loop, "Completed")
         return fn.f(S + "Concat_StrStr", A=fn.lget("Text"), B=suffix)
 
+    years = chosen_years(fn)
+    written = fn.f(S + "Concat_StrStr", A="s", B=fn.f(S + "Conv_IntToString", InInt=fn.f(M + "Add_IntInt", A=years, B=100)))
+
     def finish(ext, fresh=False):
-        code = fn.f(S + "Concat_StrStr", A=digits, B=ext)
+        # #3479: the years come first and only take room that is left (an older client reads the last `s`)
+        room = fn.f(M + "LessEqual_IntInt", A=fn.f(S + "Len", S=ext), B=fn.f(M + "Subtract_IntInt", A=fn.get("ExtMax"), B=4))
+        aged = fn.f(M + "SelectString", A=written, B="", bPickA=fn.all(room, fn.f(M + "GreaterEqual_IntInt", A=years, B=0)))
+        code = fn.f(S + "Concat_StrStr", A=fn.f(S + "Concat_StrStr", A=digits, B=aged), B=ext)
         fn.finish(fresh=fresh, Code=fn.f(M + "SelectString", A=code, B="", bPickA=fn.get("LookValid")))
 
     ext = write_ext(fn.get("Tags"))
@@ -807,11 +853,13 @@ def build_step(fn, field):
 
 
 def is_child(fn):
-    """#3489 (config.js isChildLook): below HeightChild cm a figure is a child, unless its player chose Vuxen (from HeightGrown)."""
+    """#3489 (config.js isChildLook): below HeightChild cm a figure is a child, unless its player chose Vuxen (from HeightGrown). #3479: years under 18 are a child's at any height."""
     field = lambda n: fn.f(mine("LookField"), pin="Value", Name=n)  # noqa: E731
     cm = field("height")
     grown = fn.all(fn.f(M + "EqualEqual_IntInt", A=field("tallIndex"), B=ADULT_MARK), fn.f(M + "GreaterEqual_IntInt", A=cm, B=fn.get("HeightGrown")))
-    return fn.all(fn.f(M + "GreaterEqual_IntInt", A=cm, B=0), fn.f(M + "Less_IntInt", A=cm, B=fn.get("HeightChild")), fn.f(M + "Not_PreBool", A=grown))
+    years = field(AGE["key"])
+    return fn.any(fn.all(fn.f(M + "GreaterEqual_IntInt", A=years, B=0), fn.f(M + "Less_IntInt", A=years, B=AGE["adult"][0])),
+                  fn.all(fn.f(M + "GreaterEqual_IntInt", A=cm, B=0), fn.f(M + "Less_IntInt", A=cm, B=fn.get("HeightChild")), fn.f(M + "Not_PreBool", A=grown)))
 
 
 def set_kind(bp, first, young):
@@ -837,7 +885,10 @@ def set_kind(bp, first, young):
     stays = fn.any(no(child), fn.all(ge(cm, fn.get("HeightGrown")), no(fn.lget("Portrait"))))
     chosen = pick(to_child, pick(fn.all(ge(cm, 0), lt(cm, fn.get("HeightChild"))), cm, first["child"]), pick(stays, cm, first["adult"]))
     fn.set("Now", pick(kind, chosen, fn.f(M + "Clamp", Value=value, Min=low, Max=high)), local=True)
-    fn.exec_call(mine("SetField"), Name="height", Value=fn.lget("Now"))
+    other, same = fn.branch(fn.all(kind, fn.f(M + "NotEqual_IntInt", A=value, B=fn.f(M + "SelectInt", A=0, B=1, bPickA=child))))
+    fn.cur = other  # #3479: the other kind's age is not kept
+    fn.exec_call(MAP + "Map_Remove", TargetMap=fn.get("Tags"), Key=AGE["key"])
+    join(fn, [fn.cur, same], mine("SetField"), Name="height", Value=fn.lget("Now"))
     fn.cur, _ = fn.branch(no(fn.lget("Portrait")))
     mark, bare = fn.branch(fn.all(no(fn.lget("Young")), ge(fn.lget("Now"), fn.get("HeightGrown")), lt(fn.lget("Now"), fn.get("HeightChild"))))
     fn.cur = mark
@@ -871,7 +922,7 @@ def choice_value(bp):
     cut_value = fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=field("style"), B=10), B=field("haircut"))  # #3482
     kind = fn.f(M + "SelectInt", A=0, B=1, bPickA=is_child(fn))  # #3489
     v = fn.f(M + "SelectInt", A=skin, B=fn.f(M + "SelectInt", A=top, B=fn.f(M + "SelectInt", A=beard, B=fn.f(M + "SelectInt", A=build,
-             B=fn.f(M + "SelectInt", A=cut_value, B=fn.f(M + "SelectInt", A=kind, B=fn.f(M + "SelectInt", A=field("beardColour"), B=field(key), bPickA=eq_s(key, "beard")), bPickA=eq_s(key, "kind")),
+             B=fn.f(M + "SelectInt", A=cut_value, B=fn.f(M + "SelectInt", A=kind, B=fn.f(M + "SelectInt", A=field("beardColour"), B=fn.f(M + "SelectInt", A=age_years(fn), B=field(key), bPickA=eq_s(key, "age")), bPickA=eq_s(key, "beard")), bPickA=eq_s(key, "kind")),
                        bPickA=eq_s(key, "haircut")), bPickA=eq_s(key, "bodyBuild")),
              bPickA=eq_s(key, "facial")), bPickA=eq_s(key, "top")), bPickA=eq_s(key, "skin"))
     ret = fn.result
@@ -923,8 +974,10 @@ def set_choice(bp):
     name = fn.f(M + "SelectString", A="skinDigit", B=fn.f(M + "SelectString", A="topDigit",
                 B=fn.f(M + "SelectString", A="style", B=fn.f(M + "SelectString", A="beardColour", B=key, bPickA=eq_s(key, "beard")), bPickA=is_cut),
                 bPickA=is_top), bPickA=is_skin)
+    is_age, (low, high) = eq_s(key, "age"), age_limits(fn, is_child(fn))  # #3479: years, within the kind's limits
+    years = fn.f(M + "Clamp", Value=value, Min=low, Max=high)
     v = fn.f(M + "SelectInt", A=clamp("SkinNear"), B=fn.f(M + "SelectInt", A=clamp("TopDigits"), B=fn.f(M + "SelectInt",
-             A=clamp("BeardFacial"), B=fn.f(M + "SelectInt", A=cut_style, B=value, bPickA=is_cut), bPickA=is_facial), bPickA=is_top), bPickA=is_skin)
+             A=clamp("BeardFacial"), B=fn.f(M + "SelectInt", A=cut_style, B=fn.f(M + "SelectInt", A=years_step(fn, years), B=value, bPickA=is_age), bPickA=is_cut), bPickA=is_facial), bPickA=is_top), bPickA=is_skin)
     # Generic figures still accept every field. The named menu filters these choices before editing.
     face_change = fn.all(fn.any(*(eq_s(key, field) for field in FIXED_CHOICES)),
                          fn.f(M + "NotEqual_IntInt", A=fn.f(mine("ChoiceValue"), pin="Value", Choice=key), B=value),
@@ -935,6 +988,7 @@ def set_choice(bp):
     join(fn, [fn.cur, keep], mine("SetField"), Name=name, Value=v)
     # #2348: the skin seed is written only with a skin variation (config.js skinVarCode)
     look = lambda n: fn.f(mine("LookField"), pin="Value", Name=n)  # noqa: E731
+    fn.exec_call(mine("SetField"), Name=AGE["key"], Value=fn.f(M + "SelectInt", A=years, B=look(AGE["key"]), bPickA=is_age))
     plain = fn.all(eq(look("freckles"), 0), eq(look("marks"), 0), eq(look("blotch"), 0))
     fn.exec_call(mine("SetField"), Name="skinSeed", Value=fn.f(M + "SelectInt", A=0, B=look("skinSeed"), bPickA=plain))
     # #2348: the outer layer's mode only with an outer layer (config.js encodeAvatarLook)
@@ -1717,11 +1771,18 @@ def shape_look(bp):
     known = lambda v: fn.f(M + "SelectInt", A=v, B=0, bPickA=fn.all(fn.f(M + "GreaterEqual_IntInt", A=v, B=0), fn.f(M + "Less_IntInt", A=v, B=steps)))  # noqa: E731
     a_s, g_s = known(a), known(field("grey"))
     # #3469: the folds, the matte skin and the bags follow the age, the grey, white and temple hair its own step (greyStepOf)
-    row = lambda i: get_at(fn, fn.get("AgeTable"), fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=g_s if i in (1, 4, 5) else a_s, B=6), B=i))  # noqa: E731
+    row = lambda i: get_at(fn, fn.get("AgeTable"), fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=g_s, B=6), B=i))  # noqa: E731
+    # #3479 config.js ageAt: 0 … 1 from the chosen years, else from the old step; src/avatarage.js ageParams, smooth between the steps
+    real, years = (lambda v: fn.f(M + "Conv_IntToDouble", InInt=v)), chosen_years(fn)  # noqa: E731
+    share = lambda v, low, high: fn.f(M + "FClamp", Value=fn.f(M + "Divide_DoubleDouble", A=fn.f(M + "Subtract_DoubleDouble", A=v, B=float(low)), B=float(high - low)), Min=0.0, Max=1.0)  # noqa: E731
+    old = fn.f(M + "GreaterEqual_IntInt", A=years, B=0)
+    age = fn.f(M + "SelectFloat", A=share(real(years), AGE["young"], AGE["young"] + AGE["span"]), B=share(real(a_s), 0, AGE["last"]), bPickA=old)
+    at, curve = fn.f(M + "Multiply_DoubleDouble", A=age, B=float(AGE["last"])), AGE_CURVE
+    fold = fn.f(M + "MultiplyMultiply_FloatFloat", Base=share(at, curve["from"], curve["last"]), Exp=curve["power"])
     fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="AgeA",
-                 Value=fn.f(M + "MakeColor", R=row(0), G=row(1), B=row(2), A=0.0))
+                 Value=fn.f(M + "MakeColor", R=fold, G=row(1), B=fn.f(M + "Multiply_DoubleDouble", A=fold, B=curve["matte"]), A=0.0))
     fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="AgeB",
-                 Value=fn.f(M + "MakeColor", R=row(3), G=row(4), B=row(5), A=0.0))
+                 Value=fn.f(M + "MakeColor", R=share(at, 1, curve["last"]), G=row(4), B=row(5), A=0.0))
     # the strands' phase per figure: the web hashes the look's skin, hair, style, figure and skin seed (avatarage.js
     # ageSeed); here a fraction of the same fields (*assumption*: another phase, the same kind of pattern)
     mix = fn.f(M + "Add_IntInt", A=fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=field("skinDigit"), B=7),
@@ -1731,14 +1792,13 @@ def shape_look(bp):
                       B=fn.f(M + "Multiply_IntInt", A=field("skinSeed"), B=37)))
     seed = fn.f(M + "Fraction", A=fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "Conv_IntToDouble", InInt=mix), B=0.618034))
     fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=fn.get("Mat"), ParameterName="AgeSeed",
-                 Value=fn.f(M + "SelectFloat", A=seed, B=0.0, bPickA=fn.f(M + "Greater_IntInt", A=fn.f(M + "Max", A=a_s, B=g_s), B=0)))
+                 Value=fn.f(M + "SelectFloat", A=seed, B=0.0, bPickA=fn.any(fn.f(M + "Greater_DoubleDouble", A=age, B=0.0), fn.f(M + "Greater_IntInt", A=g_s, B=0))))
     # #3399. The 12 web templates are mixed along three axes. The base is
     # already in the mesh, so the exporter writes deltas for 1 through 11.
     fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName="olof_specs",
                  Value=fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=fixed), bRemoveZeroWeight=False)
     head = fn.get("PortraitMesh")
     num = lambda v: fn.f(M + "Conv_IntToDouble", InInt=v)  # noqa: E731
-    age = fn.f(M + "Divide_DoubleDouble", A=num(a_s), B=10.0)
     young = fn.f(M + "Subtract_DoubleDouble", A=1.0, B=age)
     normal = fn.f(M + "Subtract_DoubleDouble", A=1.0, B=fn.f(M + "Add_DoubleDouble", A=slim, B=heavy))
     for i in range(1, 12):
@@ -2754,7 +2814,7 @@ def build_mirror_level(looks):
 
 
 # Increment when changing the tree. Python cannot clear an existing UMG hierarchy.
-MENU_TREE = "3482.2"
+MENU_TREE = "3479.1"
 MENU_FUNCTIONS = ("BeginEditor", "FocusTab", "SelfAvatar", "Refresh", "Apply", "Done", "PreviewOuter", "SetupLook", "ResetOlof", "RandomLook",
                   "AcceptFace", "PickFace", "RandomFace", "Remember", "Drag", "Undo", "Edit", "Slide", "NextSkin",
                   "SelectTab", "ChangeTab", "FocusField", "Manual", "DrawControls", "ShowControl", "ToggleCode",
@@ -2818,7 +2878,11 @@ def editor_controls(wbp, data):
                     words = fn.f(S + "Concat_StrStr", A=fn.f(S + "Conv_IntToString", InInt=value), B=" cm")
                     fn.exec_call("/Script/UMG.TextBlock:SetText", self_=label(fn, "Summary_height"),
                                  InText=fn.f("KismetTextLibrary:Conv_StringToText", InString=words))
-                elif key in ("age", "bodyBuild", "grey"):
+                elif key == "age":  # #3479: the face is the same up to AGE["young"]
+                    words = fn.f(S + "Concat_StrStr", A=fn.f(S + "Conv_IntToString", InInt=value), B=fn.f(M + "SelectString",
+                        A=f" år (ansiktet som {AGE['young']})", B=" år", bPickA=fn.f(M + "Less_IntInt", A=value, B=AGE["young"])))
+                    fn.exec_call("/Script/UMG.TextBlock:SetText", self_=label(fn, "Summary_age"), InText=fn.f("KismetTextLibrary:Conv_StringToText", InString=words))
+                elif key in ("bodyBuild", "grey"):
                     words = get_at(fn, fn.get("Names_" + key), value)
                     fn.exec_call("/Script/UMG.TextBlock:SetText", self_=label(fn, "Summary_" + key),
                                  InText=fn.f("KismetTextLibrary:Conv_StringToText", InString=words))
@@ -2984,7 +3048,7 @@ def build_menu(data):
     restricted = {"ChoiceKeys": STRINGS, "ChoiceStart": INTS, "ChoiceCount": INTS}
     menu_choices = [c for c in data["choices"] if c["key"] != "face"]
     faces = [v["name"] for c in data["choices"] if c["key"] == "face" for v in c["values"]] + ["Olof"]
-    variables(wbp, {"Names_age": STRINGS, "Names_bodyBuild": STRINGS, "Names_grey": STRINGS, "CurrentFace": INT, **{"All" + key: kind for key, kind in restricted.items()},
+    variables(wbp, {"Names_bodyBuild": STRINGS, "Names_grey": STRINGS, "CurrentFace": INT, **{"All" + key: kind for key, kind in restricted.items()},
                     "OlofCode": STRING, **{"Free" + key: kind for key, kind in restricted.items()}, "History": STRINGS,
                     "Shown": STRING, "DefaultCode": STRING, "Dragging": BOOL, "Recorded": BOOL, "Restoring": BOOL,
                     "Syncing": BOOL, "ShowCode": BOOL, "Tab": INT, "View": STRING, "ManualView": BOOL, "FocusKey": STRING,
@@ -3131,12 +3195,13 @@ def build_menu(data):
     count = get_at(fn, fn.get("ChoiceCount"), i)
     roll = fn.f(M + "RandomIntegerInRange", Min=0, Max=fn.f(M + "Subtract_IntInt", A=count, B=1))
     value = get_at(fn, fn.get("ValueList"), fn.f(M + "Add_IntInt", A=start, B=roll))
-    # #3489: a child stays a child and a grown-up a grown-up; a child gets no age, grey hair or beard
+    # #3489: a child stays a child and a grown-up a grown-up; a child keeps its age and gets no grey hair or beard
     is_key = lambda k: fn.f(S + "EqualEqual_StrStr", A=out(loop, "Array Element"), B=k)  # noqa: E731
     young = fn.f(M + "EqualEqual_IntInt", A=fn.f(COMPONENT_CLASS + ":ChoiceValue", pin="Value", self_=look, Choice="kind"), B=0)
     fn.cur, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.any(is_key("kind"), fn.all(young, fn.any(*(is_key(k) for k in ("age", "grey", "facial")))))))
     low, high = fn.f(M + "SelectInt", A=105, B=155, bPickA=young), fn.f(M + "SelectInt", A=155, B=195, bPickA=young)
     value = fn.f(M + "SelectInt", A=fn.f(M + "RandomIntegerInRange", Min=low, Max=high), B=value, bPickA=is_key("height"))
+    value = fn.f(M + "SelectInt", A=fn.f(M + "RandomIntegerInRange", Min=AGE["adult"][0], Max=AGE["adult"][1]), B=value, bPickA=is_key("age"))  # #3479
     # #3482: "style" is only the knitted cap now: roll it one time in five, after the hairstyle, and a beard's own colour as seldom
     fn.cur, skip_cap = fn.branch(fn.any(fn.f(M + "Not_PreBool", A=fn.any(is_key("style"), is_key("beard"))),
                                         fn.f(M + "EqualEqual_IntInt", A=fn.f(M + "RandomIntegerInRange", Min=0, Max=4), B=0)))
@@ -3176,7 +3241,7 @@ def build_menu(data):
     default = u.get_default_object(wbp.generated_class())
     groups = data["editor"]["categories"]
     for choice in menu_choices:
-        if choice["key"] in ("bodyBuild", "age", "grey"):
+        if choice["key"] in ("bodyBuild", "grey"):
             default.set_editor_property("Names_" + choice["key"], [v["name"] for v in choice["values"]])
     default.set_editor_property("TabViews", [data["editor"]["tabs"][g["key"]] for g in groups])
     default.set_editor_property("View", "body")

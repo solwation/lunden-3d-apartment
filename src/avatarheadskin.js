@@ -1,7 +1,7 @@
 // #3397. The atlas contains local contrast only. The palette and effects come
 // from the same look and live uniforms as the existing neck and body.
 import * as T from 'three';
-import { AVATAR, AVATAR_FACE, AVATAR_SKIN, AVATAR_SURFACE, ageStepOf, avatarBuildStep, faceOf } from './config.js';
+import { AVATAR, AVATAR_FACE, AVATAR_SKIN, AVATAR_SURFACE, ageAt, avatarBuildStep, faceOf } from './config.js';
 import { modelURL } from './modelurl.js';
 import { lowMemory } from './lowmemory.js';
 import { skinVarColor, skinVarDecl } from './avatarskinvar.js';
@@ -28,7 +28,7 @@ export function skinDetail(look) {
   const row = Number(look.gender ?? look.figure)===1 ? 0 : 4;
   const seed = ['eyeShape','headWidth','headLength','noseSize','noseWidth','ears','jaw']
     .reduce((n,k)=>n*3+(look[k] ?? 4),avatarBuildStep(look)+faceOf(look)*11);
-  const age = ageStepOf(look);
+  const age = ageAt(look);
   const tile = row + (age>=8 ? 3 : age>=5 ? 2 : ((seed ^ (seed>>2)) & 1));
   return {tile, flip:(seed>>1)&1, strength:.85+.30*(seed%11)/10};
 }

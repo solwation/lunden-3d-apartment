@@ -1,7 +1,7 @@
 // #2233: Olof is 186 cm and his AVATAR_AGE step follows his birth date (OLOF.born) on the real local date.   node --test tools/olofage2233test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OLOF, AVATAR_AGE, ageInYears, ageStepFromYears, avatarHeightCm, ageStepOf } from '../src/config.js';
+import { OLOF, AVATAR_AGE, ageInYears, ageStepFromYears, avatarHeightCm, ageStepOf, ageYears } from '../src/config.js';
 import { olofLook } from '../src/olof.js';
 
 const d = (y, m, day) => new Date(y, m - 1, day, 12);
@@ -28,8 +28,8 @@ test('years to step: 0 up to 25, one step per 5 years, capped', () => {
   for (let y = 0; y < 150; y++) assert.ok(s(y) >= s(y - 1 < 0 ? 0 : y - 1) && s(y) < AVATAR_AGE.steps, 'monotonic, in range');
 });
 
-test('around 6 January he steps up only when the years pass a step border', () => {
-  const step = (y, m, day) => olofLook(d(y, m, day)).age;
+test('around 6 January his grey steps up only when the years pass a step border', () => {
+  const step = (y, m, day) => olofLook(d(y, m, day)).grey;
   assert.equal(step(2026, 11, 20), 4);
   assert.equal(step(2027, 1, 5), 4);
   assert.equal(step(2027, 1, 6), 4, '44: same step as 43');
@@ -39,9 +39,10 @@ test('around 6 January he steps up only when the years pass a step border', () =
   assert.equal(step(2200, 6, 1), AVATAR_AGE.steps - 1);
 });
 
-test('Olof\'s look: 186 cm, a valid age step, no new wire field', () => {
+test('Olof\'s look: 186 cm, his age in years (#3479) and the nearest step for older clients', () => {
   const lk = olofLook(d(2026, 11, 20));
   assert.equal(lk.height, 186); assert.equal(avatarHeightCm(lk), 186);
-  assert.equal(ageStepOf(lk), 4);
+  assert.equal(ageYears(lk), 43); assert.equal(ageStepOf(lk), 3); assert.equal(lk.grey, 4);
+  assert.equal(ageYears(olofLook(d(2027, 1, 6))), 44);
   assert.equal(olofLook().height, 186);
 });

@@ -41,12 +41,17 @@ internal static class AvatarWire
         if (!scale) wire += "s2";
         string result = wire + marker;
         if (Fits(result)) return result;
-        string packed = Compact(wire);
+        // #3479: the age in years comes first and only takes room that is left (compactLookExt in src/config.js).
+        string years = Regex.Match(wire, "^s1[0-9]{2}").Value;
+        string rest = wire[years.Length..];
+        if (Fits(rest + marker)) return rest + marker;
+        string packed = Compact(rest);
         // #3470: with a beard's own colour the fullest looks are still too long. As the web, leave out the build
         // the oldest clients read (k carries the chosen one), then the colour.
         if (!Fits(packed + marker) && Regex.IsMatch(packed, "k[0-9]")) packed = Regex.Replace(packed, "d[0-9]+", "");
         if (!Fits(packed + marker)) packed = Regex.Replace(packed, "x[1-9]([0-9]{2})", m => "x" + int.Parse(m.Groups[1].ValueSpan, CultureInfo.InvariantCulture));
         packed += marker;
+        if (Fits(years + packed)) packed = years + packed;
         return Fits(packed) ? packed : ext; // never truncate an unfamiliar extension
     }
 

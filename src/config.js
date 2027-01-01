@@ -8235,6 +8235,8 @@ export const AVATAR_LOOK_EXT_MAX = 60;
 const sliderGroups = ['eol', 'jbr', 'tyh'];
 function compactLookExt(ext) {
   if (ext.length <= AVATAR_LOOK_EXT_MAX) return ext;
+  const years = YEARS_TAG.exec(ext)?.[0]; // #3479: they only take room that is left; the step in the hat's tag stays
+  if (years) { const rest = compactLookExt(ext.slice(years.length)); return years.length + rest.length <= AVATAR_LOOK_EXT_MAX ? years + rest : rest; }
   const tags = new Map(Array.from(ext.matchAll(/([a-z])(\d+)/g), ([,k,v])=>[k, Number(v)]));
   for (const [a,b,c] of sliderGroups) {
     if (![a,b,c].every(k=>tags.has(k))) continue;
@@ -8278,8 +8280,10 @@ function expandLookTag(raw, tag, digits) {
   if (tag==='i' && packed>=8 && packed<88) return 'i'+Math.floor(packed/8) + 'v'+packed%8;
   return raw;
 }
+const YEARS_TAG = /^s1\d\d/;
 function encodeLookExt(look) {
-  let out = '';
+  const years = yearsOf(look); // #3479: 100 + the age, first: readers that keep one `s` keep the scale or the mark after it
+  let out = years === null ? '' : `s${100 + years}`;
   const eyes = Math.max(0, EYES.indexOf(look.eyes)), skinVar = skinVarCode(look); // #2111: the skin variation above the eye colour
   if (eyes > 0 || skinVar) out += `c${eyes + EYES.length * skinVar}`;
   const top = TOPS.indexOf(look.top), tone = skinToneExt(look); // #2156: a tone beyond the old five rides above the top
@@ -8364,12 +8368,39 @@ export function greyStepOf(look) {
   const v = look?.grey;
   return Number.isInteger(v) && v > 0 && v < AVATAR_AGE.steps ? v : 0;
 }
+// #3479: the age in whole years, `look.years`, for a child or a grown-up (isChildLook decides which). `young` … `young` + `span` years are the
+// youngest and the oldest face, as Foundry's hair has counted since #3470; the old step (`look.age`) lies `span` / 10 years apart and is still
+// written for older clients. A look from before the years has its step's years, and a child its height's (`grow`: (cm − 74) / 6,
+// about the median: 100 cm 4, 120 cm 7, 150 cm 12; *guess*).
+export const AGE_YEARS = { child: [3, 17], adult: [18, 90], young: 25, span: 65, grow: [74, 6] };
+/** The ages [min, max] the editor offers a child or a grown-up. */
+export const ageRange = (child) => AGE_YEARS[child ? 'child' : 'adult'];
+/** The chosen age in years, or null: none is chosen, or it does not fit the figure's kind. */
+export function yearsOf(look) {
+  const y = look?.years; if (!Number.isInteger(y)) return null;
+  const [lo, hi] = ageRange(isChildLook(look)); return y >= lo && y <= hi ? y : null;
+}
+/** The look's age in years. */
+export function ageYears(look) {
+  const child = isChildLook(look), [lo, hi] = ageRange(child), [from, per] = AGE_YEARS.grow;
+  return yearsOf(look) ?? Math.min(hi, Math.max(lo, child ? Math.floor((avatarHeightCm(look) - from) / per) : Math.round(AGE_YEARS.young + AGE_YEARS.span * ageStepOf(look) / (AVATAR_AGE.steps - 1))));
+}
+/** How old the face is, on the scale of the steps but smooth: 0 (young) … steps − 1. */
+export function ageAt(look) {
+  const y = yearsOf(look); if (y === null) return ageStepOf(look);
+  return Math.min(1, Math.max(0, (y - AGE_YEARS.young) / AGE_YEARS.span)) * (AVATAR_AGE.steps - 1);
+}
+/** Choose an age within the figure's kind, and the nearest step for older clients. */
+export function setYears(look, years) {
+  const [lo, hi] = ageRange(isChildLook(look)); look.years = Math.min(hi, Math.max(lo, Math.round(years)));
+  look.age = Math.round(ageAt(look)); return look;
+}
 /** #2233: whole years completed on `now` for a birth date [y, m, d] (the birthday itself counts: 6 Jan 2027 is 44). */
 export function ageInYears(born, now = new Date()) {
   const y = now.getFullYear() - born[0], m = now.getMonth() + 1 - born[1], d = now.getDate() - born[2];
   return y - (m < 0 || (m === 0 && d < 0) ? 1 : 0);
 }
-/** #2233: years -> AVATAR_AGE step through OLOF.ageMap: 0 up to `young`, one more step per `perStep` years, capped at the last step. */
+/** #2233: years -> a step 0 … 10 through OLOF.ageMap (his grey hair; #3479: the face has the years themselves): 0 up to `young`, one more step per `perStep` years, capped at the last step. */
 export function ageStepFromYears(years, map = OLOF.ageMap) {
   if (!(years > map.young)) return 0;
   return Math.min(AVATAR_AGE.steps - 1, 1 + Math.floor((years - map.young - 1) / map.perStep));
@@ -8448,6 +8479,7 @@ function decodeLookExt(ext, lk) {
       continue;
     }
     // #1173: wire-only seeded scale; explicit chosen cm always take precedence.
+    if (tag === 's' && v >= 100) { if (v - 100 >= AGE_YEARS.child[0] && v - 100 <= AGE_YEARS.adult[1]) lk.years = v - 100; continue; } // #3479
     if (tag === 's' && v === 8) { lk.adult = true; continue; } // #3489: a grown-up although short (isAdultMark)
     if (tag === 's' && v === 9) { lk.olofPortrait = true; continue; } // #3324: the named player's session portrait, outside the five seeded scales
     if (tag === 's') { if (!Number.isInteger(lk.height) && v < AVATAR_SEEDED_TALL.length) lk.tall = AVATAR_SEEDED_TALL[v]; continue; }
@@ -8548,7 +8580,8 @@ export function avatarHeightCm(look) {
 // portrait (`s9`) takes the mark's place on the wire: others then count the figure by its height alone.
 export const isAdultMark = (look) => look?.adult === true && Number.isInteger(look.height) && look.height >= AVATAR_HEIGHT.grown && look.height < AVATAR_HEIGHT.adult;
 /** Is the look a child (Barn in the editor)? */
-export const isChildLook = (look) => avatarHeightCm(look) < AVATAR_HEIGHT.adult && !isAdultMark(look);
+/** #3479: and a chosen age under 18 is a child's at any height; a higher one makes no grown-up of a child's figure. */
+export const isChildLook = (look) => (Number.isInteger(look?.years) && look.years < AGE_YEARS.adult[0]) || (avatarHeightCm(look) < AVATAR_HEIGHT.adult && !isAdultMark(look));
 /** The heights (cm) [min, max] the editor offers a child or a grown-up. */
 export const heightRange = (child) => child ? [AVATAR_HEIGHT.min, AVATAR_HEIGHT.adult - 1] : [AVATAR_HEIGHT.grown, AVATAR_HEIGHT.max];
 
@@ -8562,8 +8595,10 @@ export function setHeight(look, cm, child) {
 export function chooseKind(look, child, before = {}) {
   if (isChildLook(look) === child) return look;
   const fields = Object.fromEntries(Object.keys(YOUNG).map((k) => [k, look[k]]));
-  before[child ? 'adult' : 'child'] = { height: avatarHeightCm(look), fields };
-  const old = before[child ? 'child' : 'adult'], cm = avatarHeightCm(look), [lo, hi] = heightRange(child);
+  before[child ? 'adult' : 'child'] = { height: avatarHeightCm(look), years: look.years, fields };
+  const old = before[child ? 'child' : 'adult'];
+  look.years = old?.years; // #3479: first, an age decides the kind
+  const cm = avatarHeightCm(look), [lo, hi] = heightRange(child);
   setHeight(look, old?.height ?? (cm >= lo && cm <= hi ? cm : KIND_HEIGHT[child ? 'child' : 'adult']), child);
   if (child) Object.assign(look, YOUNG); else if (old) Object.assign(look, old.fields);
   return look;

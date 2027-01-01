@@ -1,17 +1,22 @@
 {
   "what": "#3229: Olof at the wheel (tools/unreal-engine/olof-drive.mjs, from src/olof.js); build_olof.py reads it. Lengths in cm, the car's Unreal frame (+X forward, +Y right).",
   "sources": {
-    "src/olof.js": "6135aa020f28f6fabb6e89b4bda0f4e68cc8ae776c1fda0930fe5b6050623d8e",
+    "src/olof.js": "1fe4c836b7e936a8bcef5c5acb7c221534bd166c6d050265d440ac4819d3c566",
     "src/olofdrive.js": "0b5f9704056c37a5cc32f3493d16b83970bcc2acca505e3b9db6d0555e7d8366",
-    "tools/unreal-engine/olof-drive.mjs": "3b91cdf046367f854bdc650241697affb7917a8bc5d0d0c1e27011b4ed095db6"
+    "tools/unreal-engine/olof-drive.mjs": "19ec3a9581a1d5132ee01a2e3b3799f5d5a979a205f6f579b5bab7fb5557f52a"
   },
   "glb": "70f48634d12561422aa463b014a5db71c1a04ede77beed2f28d6c2c852ca70cf",
   "look": {
-    "code": "011000103186c1u10q40v49s9",
-    "summerCode": "011000103186c1u10g4q40v49s9",
+    "code": "011000103186c1u10q30v49s9",
+    "summerCode": "011000103186c1u10g4q30v49s9",
     "summer": [
       6,
       8
+    ],
+    "born": [
+      1983,
+      1,
+      6
     ],
     "colours": {
       "Skin": "#e2b59b",

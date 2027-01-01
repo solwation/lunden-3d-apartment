@@ -752,6 +752,13 @@
     .customizer-slider { display: grid; grid-template-columns: minmax(96px, 36%) 1fr; align-items: center; gap: 8px; margin: 2px 0; font: 500 14px system-ui, sans-serif; color: #dbe6f0; }
     .customizer-section .swatches + .customizer-slider { margin-top: 8px; }
     #avatar-customizer.child-look [data-adult-only] { display: none; } /* #3489 */
+    .customizer-age { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; } .customizer-age h3 { margin: 0; } /* #3479 */
+    #avatar-age-note { flex-basis: 100%; margin: 0; font: 400 13px system-ui; color: #a9bccd; } #avatar-age-note[hidden] { display: none; }
+    .number-field { display: flex; align-items: center; gap: 8px; font: 500 14px system-ui; color: #dbe6f0; }
+    .number-field button { width: 44px; height: 44px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; border-radius: 8px; font: 600 20px system-ui; cursor: pointer; touch-action: manipulation; }
+    .number-field button:disabled { opacity: .4; cursor: default; }
+    .number-field input { width: 64px; min-height: 44px; box-sizing: border-box; text-align: center; background: #263747; color: #fff; border: 1px solid #7f99b0; border-radius: 6px; font: 600 16px system-ui; appearance: textfield; -moz-appearance: textfield; }
+    .number-field input::-webkit-inner-spin-button, .number-field input::-webkit-outer-spin-button { appearance: none; margin: 0; }
     .customizer-select { display: grid; grid-template-columns: minmax(96px, 36%) minmax(0, 1fr); gap: 8px; align-items: center; margin: 6px 0; font: 14px system-ui; }
     .customizer-select select { min-width: 0; width: 100%; min-height: 44px; background: #263747; color: white; border: 1px solid #7f99b0; border-radius: 6px; font: 14px system-ui; padding: 6px; }
     .customizer-face-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }

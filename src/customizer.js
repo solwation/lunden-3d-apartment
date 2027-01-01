@@ -1,8 +1,9 @@
 import { faceChoices, chooseFace, randomFace, saveMirrorLook, nameGetsOlofLook } from './olofname.js';
 import { BUILD } from './version.js';
+import { numberField } from './numberfield.js'; // #3479
 import { wornLook, outerColour } from './avataroutwear.js'; // #2147
 import { skirtKind } from './avatarskirt.js'; // #2157
-import { AVATAR_HAIRCUTS, haircutOf, haircutName, AVATAR_EDITOR, faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, heightRange, isChildLook, setHeight, chooseKind, YOUNG, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, greyStepOf, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
+import { AVATAR_HAIRCUTS, haircutOf, haircutName, AVATAR_EDITOR, faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, heightRange, AGE_YEARS, ageRange, ageYears, setYears, isChildLook, setHeight, chooseKind, YOUNG, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, greyStepOf, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
 
 // #1220: the brows' colours (config.js HAIR, the hair swatches' names) and a first choice that follows the hair
 const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', 'Grå', 'Röda', 'Svarta'];
@@ -604,14 +605,11 @@ function updateHeightSlider() {
   if (out) out.textContent = `${cm} cm`;
 }
 
-/** #2155: the age slider shows the look's age step and a word for it. */
-const AGE_WORDS = ['Ung', 'Ung', 'Ung vuxen', 'Ung vuxen', 'Medelålders', 'Medelålders', 'Medelålders', 'Äldre', 'Äldre', 'Gammal', 'Mycket gammal'];
-function updateAgeSlider() {
-  const input = customizerEl?.querySelector('#avatar-age'), out = customizerEl?.querySelector('#avatar-age-value');
-  if (!input) return;
-  const k = ageStepOf(currentLook);
-  input.value = String(k);
-  if (out) out.textContent = AGE_WORDS[k] ?? '';
+/** #3479: the age in years, within the limits of a child or a grown-up. */
+let ageField = null;
+function updateAgeField() {
+  const years = ageYears(currentLook); ageField?.show(years, ...ageRange(isChildLook(currentLook)));
+  const note = customizerEl?.querySelector('#avatar-age-note'); if (note) note.hidden = years > AGE_YEARS.young;
 }
 
 /** #3469: the grey hair slider, separate from the age. */
@@ -643,9 +641,9 @@ function applyAndRefresh() {
   updateActiveSwatches();
   updateHeightSlider();
   updateBuildSlider();
-  updateAgeSlider(); // #2155
+  updateAgeField(); // #3479
   updateGreySlider(); // #3469
-  customizerEl.classList.toggle('child-look', isChildLook(currentLook)); // #3489: no age, grey hair or beard for a child
+  customizerEl.classList.toggle('child-look', isChildLook(currentLook)); // #3489: no grey hair or beard for a child
   customizerEl.querySelector('[data-group="sleeves"]').hidden = Number(currentLook.cut) > 0;
   const beardColour = customizerEl.querySelector('[data-beard-colour]'); if (beardColour) beardColour.hidden = !beardChoiceOf(currentLook); // #3470
   const modeGroup = customizerEl.querySelector('[data-group="outerMode"]'); if (modeGroup) modeGroup.hidden = !outerValue(currentLook.outer); // #2147
@@ -787,6 +785,15 @@ function organizeControls() {
       : ['top', 'pants', 'shoes', 'shoeModel', 'socks', 'legs'].includes(type) ? 'clothes'
       : section.hasAttribute('data-face-section') ? 'face' : 'accessories';
     panels.get(key).append(section);
+  }
+  { // #3479: the age in years, right below Barn or Vuxen, which sets its limits
+    const section = document.createElement('section'); section.className = 'customizer-section customizer-age';
+    const h = document.createElement('h3'); h.textContent = 'Ålder';
+    ageField = numberField({ id: 'avatar-age', label: 'Ålder', unit: 'år', less: 'Ett år yngre', more: 'Ett år äldre',
+      set: (years) => { if (currentLook) { setYears(currentLook, years); applyAndRefresh(); } } });
+    const note = document.createElement('p'); note.id = 'avatar-age-note'; note.textContent = `Ansiktet ser likadant ut till och med ${AGE_YEARS.young} år.`;
+    ageField.input.setAttribute('aria-describedby', note.id);
+    section.append(h, ageField.root, note); panels.get('body').querySelector('[data-kind-section]').after(section);
   }
   // Hårlängd belongs beside the hairstyle; glasses belong with the other accessories.
   const hairSection = panels.get('hair').querySelector('[data-face-section]');
@@ -1246,20 +1253,6 @@ function addSkinVarSection(controls) {
       applyAndRefresh();
     });
     label.append(span, select); sec.append(label);
-  }
-  { // #2155: the age slider (young … old): folds, bags, matter skin (#3469: the grey hair has its own slider)
-    const label = document.createElement('label'); label.className = 'customizer-select'; label.dataset.adultOnly = '';
-    const span = document.createElement('span'); span.textContent = 'Ålder';
-    const out = document.createElement('output'); out.id = 'avatar-age-value'; out.htmlFor = 'avatar-age';
-    const input = document.createElement('input'); input.type = 'range'; input.id = 'avatar-age'; input.min = '0'; input.max = String(AVATAR_AGE.steps - 1); input.step = '1'; input.value = '0';
-    input.setAttribute('aria-label', 'Ålder, ung till gammal');
-    input.addEventListener('input', () => {
-      const v = Number(input.value);
-      if (!currentLook || !Number.isInteger(v) || v < 0 || v >= AVATAR_AGE.steps) return;
-      currentLook.age = v;
-      applyAndRefresh();
-    });
-    label.append(span, out, input); sec.append(label);
   }
   const again = document.createElement('button');
   again.type = 'button'; again.id = 'avatar-skin-seed'; again.textContent = 'Ny placering';

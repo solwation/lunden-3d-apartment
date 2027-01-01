@@ -12,11 +12,11 @@ export const CONVERSATION_LINES = Object.freeze({
   'reply-joke': 'Haha! Det var ett stadigt bygge till skämt!',
   'reply-bye': 'Detsamma! Vi ses snart igen.'
 });
-// #3472: nobody flirts with a child and a child flirts with nobody. The game knows no ages, only the figure: one shorter
-// than AVATAR_HEIGHT.adult counts as a child, unless its player chose Vuxen (#3489, config.js isChildLook). Clients and the room use the same rule.
+// #3472: nobody flirts with a child and a child flirts with nobody. The game knows no player's age, only the figure: one shorter
+// than AVATAR_HEIGHT.adult counts as a child, unless its player chose Vuxen (#3489, config.js isChildLook). An age under 18 (#3479) is a child's at any height. Clients and the room use the same rule.
 export const childHeight = cm => Number.isFinite(cm) && cm < AVATAR_HEIGHT.adult;
 /** The same from a look code on the wire (`av`: 12 digits, the last three the height, `ax` its tags); without a height an adult. */
-export const childCode = (av, ax) => typeof av === 'string' && av.length === 12 && childHeight(Number(av.slice(9)))
+export const childCode = (av, ax) => (typeof ax === 'string' && /s1(0[3-9]|1[0-7])(?!\d)/.test(ax)) || typeof av === 'string' && av.length === 12 && childHeight(Number(av.slice(9)))
   && !(Number(av.slice(9)) >= AVATAR_HEIGHT.grown && typeof ax === 'string' && /s8(?!\d)/.test(ax));
 export const flirtKind = k => k === 'flirt' || k === 'reply-flirt';
 export const conversationNear = (a, b, range = C.range) => Array.isArray(a) && Array.isArray(b) && a.length === 3 && b.length === 3 && [...a, ...b].every(Number.isFinite) && Math.hypot(...a.map((x, i) => x - b[i])) <= range;

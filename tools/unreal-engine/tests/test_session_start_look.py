@@ -38,7 +38,7 @@ NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
 START = json.loads((TOOLS / "olof-drive.json").read_text(encoding="utf-8"))["look"]
 LOOKS = json.loads((TOOLS / "avatar-looks.json").read_text(encoding="utf-8"))
 SAMPLES = LOOKS["choiceSamples"]
-SAVED, EDITED = SAMPLES[0]["code"], SAMPLES[-1]["result"]
+SAVED, EDITED = next(s["encoded"] for s in LOOKS["samples"] if s["what"] == "everything at once"), SAMPLES[-1]["result"]
 FIRST_NAME, OTHER_NAME, RENAMED = "wOLOFsson", "Ólof", "Klara"
 OUT = PROJECT / "Saved/SessionStartLook2837"
 
@@ -47,7 +47,16 @@ u.AutomationScheduler.set_latent_command_timeout(600)
 
 def start_code():
     month = datetime.datetime.now().month
-    return START["summerCode"] if START["summer"][0] <= month <= START["summer"][1] else START["code"]
+    return aged(START["summerCode"] if START["summer"][0] <= month <= START["summer"][1] else START["code"])
+
+
+def aged(code):
+    """#3479: Olof's code with his years today, right after the digits."""
+    now, (year, month, day) = datetime.datetime.now(), START["born"]
+    digits = len(code) - len(code.lstrip("0123456789"))
+    if digits == 12 and int(code[9:12]) < LOOKS["height"]["adult"]:
+        return code  # a child's figure
+    return f"{code[:digits]}s{100 + now.year - year - ((now.month, now.day) < (month, day))}{code[digits:]}"
 
 
 @u.AutomationScheduler.add_latent_command
@@ -393,15 +402,15 @@ def session_start_look_test():
         face = face_fields()
         check("portrait locks the face preset", face["face"] == 0, face)
         # Expected values from encodeAvatarLook(keepOlofFace(name, decodeAvatarLook(code, name))) + "s9".
-        for code, expected in ((SAVED, "012300103177c1u10k6a2g12q41f51x1i2z33v49p1m22s9"),
-                               ("1233541", "023300103c1q40v49s9"),
-                               ("422334111160c33u18k0a0g2q13f21x23i2z33v1p21m22", "022300103160c1k0a0g2q43f21x3i2z33v49p1m22s9"),
+        for code, expected in ((SAVED, "012300103177c1u10k6a2g12q31f51x1i2z33v49p1m22s9"),
+                               ("1233541", "023300103c1q30v49s9"),
+                               ("422334111160c33u18k0a0g2q13f21x23i2z33v1p21m22", "022300103160c1k0a0g2q33f21x3i2z33v49p1m22s9"),
                                # #3469: grey hair packed in with the build and the neck, a packed ring
-                               ("412340100177c767u90k990e828w88j828n38t828g474q104f112i187z195p594m89", "012300103177c1u10k8a8g44q44f112x4i10z195v49p4m89s9"),
-                               (EDITED, "005300103150c1k8a5g14q42f80i2z97v49p2m89s9")):
+                               ("412340100177c767u90k990e828w88j828n38t828g474q104f112i187z195p594m89", "012300103177c1u10k8a8g44q34f112x4i10z195v49p4m89s9"),
+                               (EDITED, "031100103150c1k8a1g3q31f22x4i5z99v49p1m67s9")):
             menu.get_editor_property("CodeBox").set_text(code)
             check("apply " + code, menu.call_method("Apply"))
-            verify("keep face " + code, expected)
+            verify("keep face " + code, aged(expected))
             check("save without portrait marker", saved_look(game) == expected[:-2], saved_look(game))
         menu.get_editor_property("CodeBox").set_text("invalid")
         check("bad code rejected", not menu.call_method("Apply"))

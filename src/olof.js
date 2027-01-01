@@ -1,7 +1,7 @@
 import { discoverCreature } from './bestiaryevents.js';
 import { creature } from './bestiarymetadata.js';
 import * as THREE from 'three';
-import { OLOF as O, OLOF_DRIVE as OD, defaultFaceLook, ageInYears, ageStepFromYears, AVATAR_GLASSES, avatarProportions, avatarHeightCm } from './config.js';
+import { OLOF as O, OLOF_DRIVE as OD, defaultFaceLook, ageInYears, ageStepFromYears, setYears, AVATAR_GLASSES, avatarProportions, avatarHeightCm } from './config.js';
 import { Avatar } from './avatar.js';
 import { newBreath, stepBreath } from './avatarbreath.js'; // #2146: his breathing is the avatars' (rhythm, then avatarchest.js)
 import { chestBreath } from './avatarchest.js';
@@ -49,10 +49,10 @@ export function attachSkeleton(mesh) {
 
 /** Olof's look (#1156): the Avatar look made from OLOF.look and his colours (the top is TOPS[10], his hoodie's colour). */
 export function olofLook(now = new Date()) {
-  const C = O.colors; // #2233: 186 cm (OLOF.look.height) and the age step from his birth date (OLOF.born) on the real local date `now`
-  const age = ageStepFromYears(ageInYears(O.born, now));
-  return { ...defaultFaceLook(), ...O.look, olofPortrait: true, age, grey: age, // #3469: his grey follows his age as before
-    skin: C.skin, hair: C.hair, beard: C.beard, top: C.hoodie, pants: C.jeans, shoes: C.shoe };
+  const C = O.colors; // #2233: 186 cm (OLOF.look.height) and his age in years from his birth date (OLOF.born) on the real local date `now`
+  const years = ageInYears(O.born, now);
+  return setYears({ ...defaultFaceLook(), ...O.look, olofPortrait: true, grey: ageStepFromYears(years), // #3469: his grey follows his age as before
+    skin: C.skin, hair: C.hair, beard: C.beard, top: C.hoodie, pants: C.jeans, shoes: C.shoe }, years);
 }
 
 // #2234: June through August on the same simulated calendar as the game's trees.

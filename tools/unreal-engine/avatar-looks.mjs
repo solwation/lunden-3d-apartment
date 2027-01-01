@@ -65,6 +65,9 @@ const L = C.AVATAR_MAKEUP.lips.names.length, E = C.AVATAR_MAKEUP.eyes.names.leng
 const BROW_HAIR = 9;
 const ADULT = 8; // #3489: the `s` tag's value for a grown-up shorter than AVATAR_HEIGHT.adult
 if (!encode(Object.assign(decode('012340100150'), { adult: true })).endsWith('s' + ADULT)) throw new Error("avatar-looks: the grown-up's mark changed");
+// #3479: the age in years is an `s` of its own, 100 + years, first in the extension. The reader keeps it under the key YEARS.
+const YEARS = 'years', A = C.AGE_YEARS, LAST_STEP = C.AVATAR_AGE.steps - 1;
+if (!encode(C.setYears(decode('012340100182'), 45)).startsWith('012340100182s145')) throw new Error('avatar-looks: the age in years changed');
 // #3470: a hairstyle beyond the digit's own is written q = 100 + hat + hats x age + pack x haircut. The reader keeps
 // hat + 10 x age + mult x haircut in the map instead, so the fields stay plain; only known styles count (`counts`, per style digit).
 const HAIRCUT = { tag: C.AVATAR_HAT.tag, mult: 1000, hats: C.AVATAR_HAT.names.length, counts: C.AVATAR_HAIRCUTS.map((list) => list.length) };
@@ -114,6 +117,7 @@ const fields = [
   { name: 'outer', at: C.AVATAR_CLOTHES.cut.tag, mult: 3, radix: 3, none: 0 },
   { name: 'outerMode', at: C.AVATAR_CLOTHES.cut.tag, mult: 9, radix: 2, none: 0 },
   { name: 'pattern', at: C.AVATAR_CLOTHES.cut.tag, mult: C.AVATAR_PATTERN.pack, radix: 0, none: 0 },
+  { name: 'years', at: YEARS, mult: 1, radix: 0, none: -1 }, // #3479
   { name: 'build', at: 'd', mult: 1, radix: 0, none: -1 },
   { name: 'tallIndex', at: 's', mult: 1, radix: 0, none: -1 },
 ];
@@ -122,7 +126,7 @@ if (mult(C.AVATAR_CLOTHES.cut.tag, { cut: 0, outer: 1 }) !== 3 || mult(C.AVATAR_
   throw new Error('avatar-looks: the cut tag no longer packs cut + 3 x (outer + 3 x mode)');
 if (mult(C.AVATAR_CLOTHES.legs.tag, { legs: 0, lipstick: 1 }) !== C.AVATAR_MAKEUP.pack)
   throw new Error('avatar-looks: the legs tag no longer packs legs + pack x makeup');
-const tags = [...tagOrder, 'd', 's'].map((tag) => ({ tag, encode: tagOrder.includes(tag) }));
+const tags = [...tagOrder, 'd', 's', YEARS].map((tag) => ({ tag, encode: tagOrder.includes(tag) }));
 
 // The reader Unreal implements: digits and one value per tag, then field = floor(value / mult) mod radix.
 const sliderGroups = ['eol', 'jbr', 'tyh'];
@@ -178,10 +182,11 @@ function compact(values, mark = '') {
 function parse(code) {
   const m = /^([0-9]+)([a-z].*)?$/.exec(code);
   if (!m || !valid(m[1])) return null;
-  const ext = m[2] ?? '', tagv = {};
+  const ext = m[2] ?? '', tagv = {}; // (#3479: s100 … is the age, whatever other `s` follows)
   if (ext.length <= C.AVATAR_LOOK_EXT_MAX && /^(?:[a-z][0-9]{1,3}){0,28}$/.test(ext))
     for (const [, t, v] of ext.matchAll(/([a-z])([0-9]{1,3})/g)) if (tags.some((x) => x.tag === t)) {
-      if (v >= 100 && t !== 'w') expand(tagv, t, Number(v), Number(m[1][5]));
+      if (t === 's' && v >= 100) { if (v - 100 >= A.child[0] && v - 100 <= A.adult[1]) tagv[YEARS] = v - 100; }
+      else if (v >= 100 && t !== 'w') expand(tagv, t, Number(v), Number(m[1][5]));
       else if (t === 'v') setBrows(tagv, Number(v));
       else if (t !== 'w') tagv[t] = Number(v);
       else if (v % facePack < S.steps && v < facePack * S.steps) {
@@ -205,9 +210,21 @@ function unrealEncode(p) {
   const d = p.digits.length === 7 ? p.digits + '00' : p.digits;
   // #3489: the grown-up's mark comes last (config.js isAdultMark), only on a figure it can stand on
   const cm = field(p, fields.find((f) => f.name === 'height')), mark = p.tagv.s === ADULT && cm >= C.AVATAR_HEIGHT.grown && cm < C.AVATAR_HEIGHT.adult ? 's' + ADULT : '';
-  const ext = extension(p.tagv) + mark;
-  return d + (ext.length > C.AVATAR_LOOK_EXT_MAX ? compact(p.tagv, mark) : ext);
+  const y = yearsOf(p), years = y < 0 ? '' : 's' + (100 + y), plain = extension(p.tagv) + mark, max = C.AVATAR_LOOK_EXT_MAX;
+  if (years.length + plain.length <= max) return d + years + plain;
+  const rest = plain.length > max ? compact(p.tagv, mark) : plain; // #3479: the years only take room that is left
+  return d + (years.length + rest.length <= max ? years : '') + rest;
 }
+const fieldOf = Object.fromEntries(fields.map((f) => [f.name, f]));
+const isChild = (p) => { const cm = field(p, fieldOf.height), H = C.AVATAR_HEIGHT; return ((p.tagv[YEARS] ?? 99) < A.adult[0]) || (cm >= 0 && cm < H.adult && !(p.tagv.s === ADULT && cm >= H.grown)); }; // (#3479: or an age under 18)
+// #3479 (config.js ageRange, yearsOf, ageYears, ageAt, setYears) in whole numbers, as Unreal computes them
+function yearsOf(p) { const y = p.tagv[YEARS] ?? -1, [lo, hi] = isChild(p) ? A.child : A.adult; return y >= lo && y <= hi ? y : -1; }
+function ageYears(p) {
+  const y = yearsOf(p); if (y >= 0) return y;
+  return isChild(p) ? Math.min(Math.max(Math.floor((field(p, fieldOf.height) - A.grow[0]) / A.grow[1]), A.child[0]), A.child[1])
+    : Math.floor((2 * A.young * LAST_STEP + 2 * A.span * field(p, fieldOf.age) + LAST_STEP) / (2 * LAST_STEP));
+}
+const stepOf = (y) => Math.min(Math.max(Math.floor((2 * (y - A.young) * LAST_STEP + A.span) / (2 * A.span)), 0), LAST_STEP);
 // What the look's colours and choices resolve to (BPC_LundenLook's Apply reads the same).
 function resolved(p) {
   const get = (n) => field(p, fields.find((f) => f.name === n));
@@ -228,7 +245,7 @@ function web(code) {
     height: Number.isInteger(lk.height) ? lk.height : -1, eyes: idx(C.EYES, lk.eyes),
     freckles: lk.freckles ?? 0, marks: lk.marks ?? 0, blotch: lk.blotch ?? 0, skinSeed: lk.skinSeed ?? 0,
     bodyBuild: Number.isInteger(lk.bodyBuild) ? lk.bodyBuild : -1, ...shape, face: C.faceOf(lk), noseForm: C.noseFormOf(lk),
-    glasses: lk.glasses, earrings: lk.earrings, hat: lk.hat, age: C.ageStepOf(lk), haircut: C.haircutOf(lk), phones: lk.phones,
+    glasses: lk.glasses, earrings: lk.earrings, hat: lk.hat, age: C.ageStepOf(lk), ageYears: C.ageYears(lk), child: C.isChildLook(lk), haircut: C.haircutOf(lk), phones: lk.phones,
     shoeModel: C.shoeModelOf(lk), socks: C.socksOf(lk), necklace: lk.necklace, beardCut: lk.beardCut ?? 0, beardColour: lk.beard == null ? 0 : idx(C.HAIR, lk.beard) + 1, ring: lk.ring,
     metal: lk.metal, bracelet: lk.bracelet, watch: lk.watch, grey: C.greyStepOf(lk), brows: lk.brows == null ? BROW_HAIR : idx(C.HAIR, lk.brows),
     legs: lk.legs ?? 0, ...(() => { const m = C.makeupOf(lk); return { lipstick: m.lip, eyeMakeup: m.eye, blush: m.blush }; })(),
@@ -236,7 +253,7 @@ function web(code) {
   };
 }
 function compare(code) {
-  const p = parse(code), w = web(code), r = p && { ...resolved(p) };
+  const p = parse(code), w = web(code), r = p && { ...resolved(p), ageYears: ageYears(p), child: isChild(p) };
   if (!p) return valid(code.replace(/[a-z].*$/, '')) ? ['unparsed'] : [];
   const bad = [];
   for (const [k, v] of Object.entries(w)) {
@@ -270,6 +287,7 @@ for (let i = 0; i < RANDOM; i++) {
     ...Object.fromEntries(shapeNames.map((n) => [n, r(S.steps)])),
   };
   for (const [k, v] of Object.entries(extra)) if (v !== undefined) lk[k] = v;
+  if (!pick(3)) C.setYears(lk, pick(95)); // #3479
   const code = encode(lk), bad = compare(code);
   if (bad.length) failures.push(`${code}: ${bad.slice(0, 4).join('; ')}`);
 }
@@ -286,6 +304,7 @@ const extended = [
   ['body build and face sliders', { bodyBuild: 7, eyeSize: 6, noseSize: 2, noseForm: 2 }],
   ['grey hair without and with a brow colour', { grey: 6 }], ['grey hair and brow colour', { grey: 10, brows: C.HAIR[6] }], // #3469
   ['glasses, earrings, hat, age', { glasses: 4, earrings: 3, hat: 3, age: 5 }],
+  ['an age in years', { years: 45, age: 3 }], // #3479
   ['a hairstyle, alone', { haircut: 5 }], ['a hairstyle with hat and age', { haircut: 2, hat: 4, age: 10 }], // #3470
   ['headphones, boots and socks', { phones: 2, shoeModel: 1, socks: 2 }],
   ['necklace, ring, bracelet, watch', { necklace: 3, ring: 7, metal: 2, bracelet: 3, watch: 4 }],
@@ -403,7 +422,6 @@ const EYE_NAMES = ['Bruna', 'Mörkbruna', 'Hasselbruna', 'Gröna', 'Gröngrå', 
 const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', 'Grå', 'Röda', 'Svarta']; // src/customizer.js BROW_NAMES
 const BEARD_NAMES = ['Mörkbrunt', 'Brunt', 'Ljusbrunt', 'Guldbrunt', 'Blont', 'Grått', 'Rött', 'Svart']; // src/customizer.js BEARD_NAMES
 const BUILD_WORDS = ['Mycket smal', 'Smal', 'Smal', 'Ganska smal', 'Medel', 'Ganska kraftig', 'Kraftig', 'Kraftig', 'Mycket kraftig']; // src/customizer.js BUILD_WORDS
-const AGE_WORDS = ['Ung', 'Ung', 'Ung vuxen', 'Ung vuxen', 'Medelålders', 'Medelålders', 'Medelålders', 'Äldre', 'Äldre', 'Gammal', 'Mycket gammal']; // src/customizer.js AGE_WORDS
 // the web's hair-length slider has no words (src/customizer.js FACE_SECTIONS): these are the menu's own (*guess*), the middle the plain length
 const GREY_WORDS = ['Inget', 'Lite', 'Vid tinningarna', 'Gråsprängt', 'Gråsprängt', 'Gråsprängt', 'Ganska grått', 'Ganska grått', 'Mest grått', 'Grått', 'Gråvitt']; // #3469 src/customizer.js GREY_WORDS
 const HAIR_LENGTH_WORDS = ['Mycket kort', 'Kort', 'Kortare', 'Lite kortare', 'Normal', 'Lite längre', 'Längre', 'Lång', 'Mycket lång'];
@@ -421,8 +439,8 @@ const FACE_WORDS = {
 };
 const faceChoice = (key) => ({ key, group: 'Ansikte', title: C.AVATAR_SHAPE.fields[key].label, values: listed(FACE_WORDS[key]) });
 if (Object.values(FACE_WORDS).some((w) => w.length !== C.AVATAR_SHAPE.steps)) throw new Error('avatar-looks: the face slider steps changed');
-if (BUILD_WORDS.length !== C.AVATAR_BUILD.steps || AGE_WORDS.length !== C.AVATAR_AGE.steps || GREY_WORDS.length !== C.AVATAR_AGE.steps || HAIR_LENGTH_WORDS.length !== C.AVATAR_SHAPE.steps)
-  throw new Error('avatar-looks: the build, age or hair-length steps changed');
+if (BUILD_WORDS.length !== C.AVATAR_BUILD.steps || GREY_WORDS.length !== C.AVATAR_AGE.steps || HAIR_LENGTH_WORDS.length !== C.AVATAR_SHAPE.steps)
+  throw new Error('avatar-looks: the build, grey or hair-length steps changed');
 const H = C.AVATAR_HEIGHT, heights = [];
 for (let cm = H.min; cm <= H.max; cm += 5) heights.push({ value: cm, name: `${cm} cm` }); // the web's slider is per cm (*guess*: 5 cm steps)
 const sided = (sides, per, names) => sides.flatMap((side, si) => per.map((n, k) => ({ value: 1 + si * per.length + k, name: `${n}, ${side.toLowerCase()}` })));
@@ -430,7 +448,7 @@ const choices = [
   { key: 'gender', group: 'Kropp', title: 'Figur', values: buttons('gender') },
   { key: 'height', group: 'Kropp', title: 'Längd', values: heights },
   { key: 'bodyBuild', group: 'Kropp', title: C.AVATAR_BUILD.label, values: listed(BUILD_WORDS) }, // #2348
-  { key: 'age', group: 'Kropp', title: 'Ålder', values: listed(AGE_WORDS) }, // #2348
+  { key: 'age', group: 'Kropp', title: 'Ålder', values: Array.from({ length: A.adult[1] - A.child[0] + 1 }, (_, i) => ({ value: A.child[0] + i, name: `${A.child[0] + i} år` })) }, // #3479: years, within the kind's limits
   { key: 'skin', group: 'Kropp', title: 'Hudfärg', values: buttons('skin') },
   // #3482: the web's hairstyle buttons (10 x style digit + place in AVATAR_HAIRCUTS) and its knitted cap, the one style left
   { key: 'haircut', group: 'Hår', title: 'Frisyr', values: C.AVATAR_HAIRCUTS.flatMap((list, style) => list.map(([, name], i) => ({ value: 10 * style + i, name }))) },
@@ -482,7 +500,6 @@ const choices = [
 // absent is dropped, as the encoder drops it), the compound choices as the web's setters, then the `u` tag (the top
 // beyond the digit's ten and the extended skin tone) and the `z` tag (no metal without a ring, bracelet or watch).
 const YOUNG = ['age', 'grey', 'facial', 'beardCut', 'beardColour']; // #3489: the fields a child does not have (config.js YOUNG)
-const fieldOf = Object.fromEntries(fields.map((f) => [f.name, f]));
 const tagBase = Object.fromEntries(tags.map(({ tag }) => {
   const fs_ = fields.filter((f) => f.at === tag);
   return [tag, fs_.some((f) => f.none < 0) ? -1 : fs_.reduce((s, f) => s + f.none * f.mult, 0)];
@@ -515,6 +532,7 @@ function choiceValue(p, key) {
   // #2348: without a chosen build the web's slider shows the seed's (avatarBuildStep): the wire's old build, else the middle
   if (key === 'haircut') return 10 * get('style') + get('haircut'); // #3482
   if (key === 'kind') return isChild(p) ? 0 : 1; // #3489
+  if (key === 'age') return ageYears(p); // #3479
   if (key === 'bodyBuild') return get('bodyBuild') >= 0 ? get('bodyBuild') : get('build') >= 0 && get('build') <= 2 ? rule.buildSeeded[get('build')] : rule.buildMid;
   return get(key);
 }
@@ -523,7 +541,6 @@ const skinVarOn = (p) => ['freckles', 'marks', 'blotch'].some((n) => field(p, fi
 // (nor the metal without a ring, bracelet or watch: the web writes none then)
 const jewelOn = (p) => ['ring', 'bracelet', 'watch'].some((n) => field(p, fieldOf[n]) > 0);
 // #3489 (config.js isChildLook): a figure below AVATAR_HEIGHT.adult is a child, unless its player chose Vuxen (from `grown` cm)
-const isChild = (p) => { const cm = field(p, fieldOf.height), H = C.AVATAR_HEIGHT; return cm >= 0 && cm < H.adult && !(p.tagv.s === ADULT && cm >= H.grown); };
 // Barn, Vuxen and the height within the kind's limits (config.js chooseKind, setHeight, without the web editor's memory).
 // A session portrait (s9) has no room for the mark: its grown-up is never shorter than `adult`.
 function setKind(p, key, v) {
@@ -531,6 +548,7 @@ function setKind(p, key, v) {
   const lo = child ? H.min : portrait ? H.adult : H.grown, hi = child ? H.adult - 1 : H.max;
   const now = key === 'height' ? Math.min(Math.max(v, lo), hi) : v === 0 ? (cm >= 0 && cm < H.adult ? cm : C.KIND_HEIGHT.child) : !child || (cm >= H.grown && !portrait) ? cm : C.KIND_HEIGHT.adult;
   setField(p, 'height', now);
+  if (key === 'kind' && (v === 0) !== child) delete p.tagv[YEARS]; // #3479: the other kind's age
   const young = key === 'kind' ? v === 0 : child;
   if (!portrait) { if (!young && now >= H.grown && now < H.adult) p.tagv.s = ADULT; else if (p.tagv.s === ADULT) delete p.tagv.s; }
   if (key === 'kind' && v === 0 && !child && !portrait) for (const name of YOUNG) setField(p, name, 0);
@@ -542,8 +560,10 @@ function setChoice(code, key, v) {
   if (key === 'kind' || key === 'height') { setKind(p, key, v); return unrealEncode(p); }
   let top = choiceValue(p, 'top'), tone = field(p, skinExtF);
   const clamp = (arr) => arr[Math.min(Math.max(v, 0), arr.length - 1)];
+  const [young, old] = isChild(p) ? A.child : A.adult, years = Math.min(Math.max(v, young), old); // #3479
+  if (key === 'age') setField(p, 'years', years);
   const name = key === 'skin' ? 'skinDigit' : key === 'top' ? 'topDigit' : key === 'haircut' ? 'style' : key === 'beard' ? 'beardColour' : key;
-  setField(p, name, key === 'skin' ? clamp(rule.skinNear) : key === 'top' ? clamp(rule.topDigit) : key === 'facial' ? clamp(rule.beardFacial) : key === 'haircut' ? Math.floor(v / 10) : v);
+  setField(p, name, key === 'skin' ? clamp(rule.skinNear) : key === 'top' ? clamp(rule.topDigit) : key === 'facial' ? clamp(rule.beardFacial) : key === 'haircut' ? Math.floor(v / 10) : key === 'age' ? stepOf(years) : v);
   if (key === 'facial') setField(p, 'beardCut', clamp(rule.beardCut));
   if (!beardOn(p)) setField(p, 'beardColour', 0); // #3470: only with a beard to colour (config.js encodeAvatarLook)
   if (key === 'top') top = v;
@@ -564,6 +584,7 @@ function webSet(code, key, v) {
   const lk = decode(code, 'avatar-looks');
   if (key === 'skin') lk.skin = C.SKIN_TONES[v].c;
   else if (key === 'kind') C.chooseKind(lk, v === 0); // #3489
+  else if (key === 'age') C.setYears(lk, v); // #3479
   else if (key === 'height') { const child = C.isChildLook(lk), [lo, hi] = C.heightRange(child); C.setHeight(lk, Math.min(Math.max(v, lo), hi), child); }
   else if (key === 'facial') C.setBeardChoice(lk, v);
   else if (key === 'beard') lk.beard = v === 0 ? null : C.HAIR[v - 1];
@@ -586,7 +607,7 @@ for (let i = 0; i < 600; i++) {
     const got = setChoice(start, c.key, value), want = webSet(start, c.key, value);
     choiceEdits++;
     if (got !== want) failures.push(`choice ${c.key}=${value} on ${start}: table ${got}, web ${want}`);
-    else if (choiceValue(parse(got), c.key) !== value && c.key !== 'height' /* within the kind's limits */ && !(c.key === 'skinSeed' && !skinVarOn(parse(got))) && !(c.key === 'metal' && !jewelOn(parse(got))) && !(c.key === 'beard' && !beardOn(parse(got))) && !(c.key === 'outerMode' && !field(parse(got), fieldOf.outer))) failures.push(`choice ${c.key}=${value} on ${start}: reads back ${choiceValue(parse(got), c.key)}`);
+    else if (choiceValue(parse(got), c.key) !== value && !['height', 'age'].includes(c.key) /* within the kind's limits */ && !(c.key === 'skinSeed' && !skinVarOn(parse(got))) && !(c.key === 'metal' && !jewelOn(parse(got))) && !(c.key === 'beard' && !beardOn(parse(got))) && !(c.key === 'outerMode' && !field(parse(got), fieldOf.outer))) failures.push(`choice ${c.key}=${value} on ${start}: reads back ${choiceValue(parse(got), c.key)}`);
   }
 }
 // Fixed edits for tests/test_avatar_looks.py: one per choice, and a chain over every choice from one look.
@@ -599,7 +620,7 @@ for (const [i, c] of choices.entries()) {
 }
 // #3489: Barn, Vuxen and the heights between them, and an ordinary edit that keeps the grown-up's mark (first, so the chain stays last)
 choiceSamples.unshift(...[['310231011182q52x1', 'kind', 0], ['310231011150', 'kind', 1], ['310231011120', 'kind', 1], ['310231011150s8', 'kind', 0], ['310231011182', 'kind', 1],
-  ['310231011150s8', 'height', 120], ['310231011182', 'height', 150], ['310231011150s8', 'height', 190], ['310231011120', 'height', 185], ['310231011150s8', 'age', 4], ['310231011150s8', 'jaw', 2]]
+  ['310231011150s8', 'height', 120], ['310231011182', 'height', 150], ['310231011150s8', 'height', 190], ['310231011120', 'height', 185], ['310231011150s8', 'age', 45], ['310231011150s8', 'age', 7], ['310231011120', 'age', 7], ['310231011120', 'age', 45], ['310231011182s161q60', 'kind', 0], ['310231011120s108', 'kind', 1], ['310231011182s161q60', 'height', 170], ['310231011112s112', 'jaw', 2], ['310231011150s8', 'jaw', 2]]
   .map(([code, choice, value]) => { const result = setChoice(code, choice, value), want = webSet(code, choice, value); if (result !== want) failures.push(`choice ${choice}=${value} on ${code}: table ${result}, web ${want}`); return { code, choice, value, result }; }));
 if (failures.length) {
   console.error(`avatar-looks: the menu's choices disagree with the web for ${failures.length} edits:\n  ${failures.slice(0, 12).join('\n  ')}`);
@@ -615,11 +636,11 @@ function editorData() {
   const tabs = /const categories = \[([^;]+)\];/.exec(source)?.[1] ?? '';
   const groups = [...tabs.matchAll(/\['([^']+)',\s*'([^']+)'\]/g)];
   const order = {
-    body: ['kind', 'height', 'gender', 'bodyBuild', 'skin'],
+    body: ['kind', 'age', 'height', 'gender', 'bodyBuild', 'skin'],
     hair: ['haircut', 'style', 'hair', 'facial', 'beard', 'hairLength', 'grey'],
     face: ['face', 'eyes', 'eyeSize', 'eyeShape', 'headWidth', 'headLength', 'jaw', 'neck',
       'noseForm', 'noseSize', 'noseWidth', 'ears', 'brows', 'browThick', 'browY',
-      'freckles', 'marks', 'blotch', 'age', 'skinSeed'],
+      'freckles', 'marks', 'blotch', 'skinSeed'],
     clothes: ['top', 'sleeves', 'cut', 'pattern', 'outer', 'outerMode', 'legs', 'pants', 'shoes', 'shoeModel', 'socks'],
     // The web repeats the same metal selector after the wrist models. Both edit a single value.
     accessories: ['glasses', 'hat', 'phones', 'earrings', 'necklace', 'lipstick', 'eyeMakeup', 'blush', 'ring', 'metal', 'bracelet', 'watch'],
@@ -633,7 +654,7 @@ function editorData() {
   }
   const titles = { face: 'Ansiktsform', skinSeed: 'Ny placering', ring: 'Finger', outerMode: 'När ytterplagget syns', shoes: 'Skor', shoeModel: 'Skomodell' };
   const headings = { headWidth: 'Huvudform', noseForm: 'Näsa & öron', freckles: 'Hud' };
-  const when = { sleeves: 'cut=0', outerMode: 'outer>0', age: 'kind=1', grey: 'kind=1', facial: 'kind=1', beard: 'beard' };
+  const when = { sleeves: 'cut=0', outerMode: 'outer>0', grey: 'kind=1', facial: 'kind=1', beard: 'beard' };
   const remaining = new Map(choices.map(c => [c.key, c]));
   const categories = groups.map(([, tab, title]) => {
     if (!order[tab] || !editor.views[editor.tabs[tab]]) throw Error('Unknown editor category or view: ' + tab);
@@ -668,6 +689,7 @@ const looks = {
   source: 'src/config.js encodeAvatarLook, decodeAvatarLook, avatarCodeValid, SKIN_TONES, TOPS, PANTS, SHOES, HAIR, EYES, AVATAR_HEIGHT, AVATAR_EDITOR, index.html, src/customizer.js organizeControls',
   digits, height: { min: C.AVATAR_HEIGHT.min, max: C.AVATAR_HEIGHT.max, base: C.AVATAR_HEIGHT.base,
     adult: C.AVATAR_HEIGHT.adult, grown: C.AVATAR_HEIGHT.grown, mark: ADULT, first: C.KIND_HEIGHT, young: YOUNG }, // #3489
+  age: { ...A, last: LAST_STEP, key: YEARS }, // #3479: config.js AGE_YEARS; a child or a grown-up's years, the youngest and the oldest face
   extMax: C.AVATAR_LOOK_EXT_MAX, extMaxTags: 28, tags, fields,
   // The digit the encoder writes for each top (an extended top writes its own digit too) and each skin tone's old tone.
   topDigit: C.TOPS.map((t) => Number(encode(Object.assign(decode('012340100'), { top: t }))[1])),
@@ -683,6 +705,19 @@ const looks = {
 };
 const text = JSON.stringify(looks, (k, v) => Array.isArray(v) && v.length === 81 ? `@@${JSON.stringify(v)}@@` : (k === 'fields' && Array.isArray(v) ? v.map((f) => `@@${JSON.stringify(f)}@@`) : v), 1)
   .replace(/"@@(.*?)@@"/g, (m, r) => JSON.parse(`"${r}"`)) + '\n';
+// tests/avatar_code_test.py runs Unreal's own graphs on these: random codes, a random choice, and the web's answers
+const casesAt = process.argv.indexOf('--cases');
+if (casesAt > 0) {
+  const code = () => encode(C.setYears(decode(samples[pick(samples.length)].code, 'x'), 3 + pick(88))), any = (list) => list[pick(list.length)];
+  const rows = [];
+  for (let from = code(); rows.length < Number(process.argv[casesAt + 1]); from = pick(12) ? rows.at(-1).result : pick(2) ? code() : encode(decode(any(edgeCases.filter((c) => c.valid)).code, 'x'))) {
+    const c = any(choices), v = c.key === 'height' ? 100 + pick(101) : any(c.values).value;
+    rows.push({ code: from, choice: c.key, now: choiceValue(parse(from), c.key), value: v, result: setChoice(from, c.key, v) });
+    if (rows.at(-1).result !== webSet(from, c.key, v)) throw new Error(`avatar-looks: ${from} ${c.key}=${v} differs from the web`);
+  }
+  await new Promise((done) => process.stdout.write(JSON.stringify(rows), done));
+  process.exit(0);
+}
 if (process.argv.includes('--check')) {
   const old = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
   if (old !== text) { console.error(`avatar-looks: ${path.relative(root, out)} is stale; run node tools/unreal-engine/avatar-looks.mjs`); process.exit(1); }

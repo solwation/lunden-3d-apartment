@@ -284,7 +284,7 @@ def parts():
     m.variables = lambda bp, wanted: bp.kinds.update(wanted)
     m.events = lambda bp: function(bp, "EventGraph")[0]
     m.event = lambda g, bp, action, name, y=0: None
-    m.function, m.link, m.class_path = function, link, class_path
+    m.Graph, m.function, m.link, m.class_path = Graph, function, link, class_path
     m.out, m.inp = Pin, Pin
     m.feed = lambda node, name, source: node.args.__setitem__(name, source)
     m.compiled = lambda bp: None

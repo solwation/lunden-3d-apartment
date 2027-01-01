@@ -25,6 +25,10 @@ public sealed partial class PlayerBridgeTests
     [InlineData("120310101k5", "k5d1s2")]
     [InlineData("120310101k6", "k6d2s2")]
     [InlineData("120310101150s8", "s8d1")] // #3489: a short grown-up
+    [InlineData("120310101175s145k8", "s145k8d2")] // #3479: the age in years
+    [InlineData("120310101130s107", "s107d1")]
+    [InlineData("411033010182s145c759u90e8o8w58l8j8n18b8r8t8y8h8a8g33q34f112i10z195p94m8",
+        "c759u90e8o8w58l8j8n18b8r8t8y8h8a8g33q34f112i10z195p94m8d1")] // and in a full code, packed
     [InlineData("120310101s4", "s4d1")]
     [InlineData("120310101d0", "d0s2")]
     [InlineData("120310101k7d0s1", "k7d0s1")]
