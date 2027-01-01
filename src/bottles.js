@@ -744,13 +744,12 @@ export function getLabelTexture(style) {
 }
 
 
-// Original outside dimensions in metres (including the closure). The former
-// "triangular" body was an oval with unequal X/Z radii, as was its liquid.
+// Outside dimensions in metres: Foundry's shape, height with the closure, half-width and, for the square one, half-depth.
 const profiles = {
   square: ['square', .261, .038, .027],
   islay: ['malt', .280, .0425],
   conical: ['malt', .2975, .042],
-  triangular: ['malt', .2875, .04428, .03772],
+  triangular: ['triangular', .2875, .04428],
   ardbeg: ['malt', .281, .0395],
   balvenie: ['pot', .266, .0415],
   bordeaux: ['bordeaux', .327, .038],
@@ -761,22 +760,14 @@ const profiles = {
 };
 
 function buildBottle(spec) {
-  const [shape, height, rx, rz = rx] = profiles[spec.shape];
-  const { root: model } = bottle({ shape, height, detail: 'low' });
+  const [shape, height, radius, deep] = profiles[spec.shape];
+  // `alpha`: physical transmission would redraw the scene into a second buffer, even on the phone.
+  const { root: model } = bottle({ shape, height, radius, ...deep && { depth: 2 * deep }, detail: 'low', optics: 'alpha' });
   model.name = spec.id;
-  const glass = model.getObjectByName('Glass');
-  glass.geometry.computeBoundingBox();
-  const max = glass.geometry.boundingBox.max;
-  model.scale.x = rx / max.x;
-  model.scale.z = rz / max.z;
-
-  // Keep the room's tinted glass and its alpha blending. Physical transmission
-  // would redraw the scene into a second buffer even on the phone.
-  glass.material.dispose();
-  glass.material = new THREE.MeshStandardMaterial({
-    color: spec.glassColor, roughness: spec.roughness ?? .08, metalness: .12,
-    transparent: true, opacity: .9
-  });
+  const glass = model.getObjectByName('Glass').material;
+  glass.color.setHex(spec.glassColor);
+  glass.roughness = spec.roughness ?? .08;
+  glass.opacity = .9; // these bottles are dark
   const liquid = model.getObjectByName('Liquid').material;
   liquid.color.setHex(spec.liquidColor);
   liquid.metalness = .05;

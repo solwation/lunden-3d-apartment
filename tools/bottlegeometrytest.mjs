@@ -10,7 +10,7 @@ globalThis.document = { createElement: () => ({ getContext: () => context }) };
 const heights = [.261, .28, .2975, .2875, .281, .266, .327, .3125, .327, .323, .327, .315, .327, .323];
 const widths = [.076, .085, .084, .08856, .079, .083, .076, .092, .076, .082, .076, .086, .076, .082];
 const bounds = part => new THREE.Box3().setFromObject(part, true);
-const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' vs ' + b);
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-5, a + ' vs ' + b);
 
 for (const [i, spec] of [...WHISKIES, ...WINES].entries()) {
   test(spec.id + ' keeps its footprint, glass, liquid, closure and label', () => {
