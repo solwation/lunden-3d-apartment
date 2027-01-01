@@ -502,8 +502,12 @@ extra. Provsidorna i `tools/` och Node-proven använder den lokala figuren om de
 - `src/avatarhumanlook.js` `humanRecipe(look)` översätter figurkoden till Foundrys val. `gaps` namnger allt som släppet inte kan visa. Har
   utseendet en enda lucka (sedan v0.29.0 bara ungdomar över 185 cm och färger utanför paletten) används den lokala figuren hel, så ingen förlorar ett val. Lägg inte till en ersättning här: lös luckan i Foundry.
 - `src/avatarhuman.js` bygger personen i bitar om 5 ms (en i taget) och fäster den på `avatar.object`. Lundens skelett är kvar som det som
-  poseras. `Follower` sprider bålens vridning över ryggraden och löser armar och ben på nytt med personens egna längder, så att handleder
-  och sulor hamnar där spelet satte dem. `poseOlof` anropar `avatar.human.sync()` sist.
+  poseras. `Follower` lämnar bara över var höfter, handleder och fotleder är och hur varje del är vriden. Foundrys `followPose` (#3519)
+  räknar ut ryggrad, armar, ben och fingrar. Bäckenet följer med när bålen lutar eller ligger ned, och liggande eller simmande ben behåller
+  knäets böjning (`foot.free`). `avatar.handFree` [V, H] (src/avatar.js `updateGrip`) är 1 för en tom hand, som håller sig utanför kläderna
+  och vilar platt på låret, och 0 för en hand som håller i något och därför stannar exakt där spelet satte den.
+  Sätt `avatar.handsOn` för en pose som håller i något utan `hands`, som cykelstyret, gymmet och ratten. Räkna inte ut leder här:
+  ändra i Foundry. `poseOlof` anropar `avatar.human.sync()` sist.
 - Den lokala figuren ligger kvar osynlig för träffar och ritas i förstapersonskroppen, Spindelmannendräkten, med pumpade armar och för
   telefonen i handen (`AvatarHuman.worn` och `drawn`).
 - Redigeraren och den egna spegelbilden får full detalj på dator (`closeUp`). Andra spelare får där mellannivån i ett nät (24 000 trianglar),
@@ -699,7 +703,7 @@ src/spidersuit.js      the Spider-Man suit (#597, SPIDER, all values *guess*): o
                        swinging foot rises onto the next tread and clears the riser by also reading the toe's ground). #2208 bounds a contacting
                        foot's filtered height by the live ground: no upward filter lag into a newly reached tread; swing and descent still ease.
                        Foundry's `solveFeet` (#3428) samples five points from heel to toe. A continuous ramp tilts the sole. At an edge
-                       the ankle's own tread takes precedence over a different majority level. Losing support under one ankle eases
+                       `edge: 'ankle'` (#3519) keeps the foot on the ankle's own tread over a different majority level. Losing support under one ankle eases
                        that foot's height and pitch back to zero independently. The hips follow half the
                        feet's mean offset before the existing leg-reach clamp (now also applied when standing on uneven ground) lowers them to the
                        legs' reach; the two-bone leg IK is poseOlof's unchanged `ik`. The offset fades out when the root is more than

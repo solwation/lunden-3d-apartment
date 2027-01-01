@@ -114,7 +114,7 @@ och återskapa hela det önskade modulurvalet med synkverktyget.
   avtagande huvudvikt använder nu ett minus en stigande smoothstep.
 - `src/avatarfootik.js` låter `solveFeet` mäta fem punkter per sula med
   `ankle: 0` eftersom gångcykeln redan innehåller fotledens höjd. Om tån
-  når över en kant styr fotledens trappsteg. När markstödet under bara en fot
+  når över en kant styr fotledens trappsteg, sedan #3519 med Foundrys val `edge: 'ankle'`. När markstödet under bara en fot
   försvinner tonar nu höjd och vinkel ut för den foten. Figuren behåller sitt
   eget filter, tålyft, våningsval och höft- och benstyrning.
 

@@ -68,17 +68,13 @@ async function measure() {
       row.times.push(+(performance.now() - start).toFixed(2));
       if (foundry) for (const { avatar } of figures) {
         const { follow } = avatar.human;
-        for (const limb of follow.limbs) {
-          const key = limb.leg ? 'ankle' : 'wrist';
-          const at = follow.bones[limb.j2].getWorldPosition(new T.Vector3());
+        for (const [s, side] of [['L', 'left'], ['R', 'right']]) {
+          const place = (bone) => bone.getWorldPosition(new T.Vector3()), { bones } = follow, game = avatar.bones;
+          row.wrist = Math.max(row.wrist, place(bones[side + 'Hand']).distanceTo(place(game['hand' + s])));
           // The ankle goal accounts for the shared model's sole thickness.
-          const target = avatar.bones[limb.p2], goal = target.getWorldPosition(new T.Vector3());
-          if (limb.leg) {
-            goal.add(new T.Vector3(0, follow.sole, 0).applyQuaternion(target.getWorldQuaternion(new T.Quaternion())));
-            const knee = follow.bones[limb.j1].getWorldPosition(new T.Vector3());
-            row.kneeHeightGap = Math.max(row.kneeHeightGap, Math.abs(knee.y - avatar.bones[limb.p1].getWorldPosition(new T.Vector3()).y));
-          }
-          row[key] = Math.max(row[key], at.distanceTo(goal));
+          const sole = place(game['foot' + s]).add(new T.Vector3(0, follow.live.thicker, 0).applyQuaternion(game['foot' + s].getWorldQuaternion(new T.Quaternion())));
+          row.ankle = Math.max(row.ankle, place(bones[side + 'Foot']).distanceTo(sole));
+          row.kneeHeightGap = Math.max(row.kneeHeightGap, Math.abs(place(bones[side + 'LowerLeg']).y - place(game['knee' + s]).y));
         }
       }
     }
@@ -112,7 +108,7 @@ async function measure() {
     assert.equal(rows.length, 8);
     assert.ok(rows.every(r => r.calls > 0 && r.triangles > 0 && r.medianMs > 0));
     for (const row of rows.filter(r => r.foundry)) {
-      assert.ok(row.wrist < .05 && row.ankle < .05 && Number.isFinite(row.kneeHeightGap), JSON.stringify(row));
+      assert.ok(row.wrist < ({ hug: .002, bike: .03 }[row.pose] ?? .08) && row.ankle < .05 && Number.isFinite(row.kneeHeightGap), JSON.stringify(row));
     }
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

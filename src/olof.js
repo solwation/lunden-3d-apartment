@@ -237,7 +237,7 @@ export class OlofDriver {
   constructor(car, month) {
     const D = O.car;
     this.car = car;
-    this.fig = buildOlof(month);
+    this.fig = buildOlof(month); this.fig.avatar.handsOn = true; // on the wheel (#3519)
     this.fit = driverFit(avatarHeightCm(this.fig.avatar.look)); // #2265: the seat set for his height (186 cm)
     const o = this.fig.object;
     o.userData = {}; // (a part of the car: the car's own detail flags judge it)

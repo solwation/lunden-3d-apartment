@@ -2390,7 +2390,9 @@ export class Avatar {
     if (!u) return;
     const first = !this.gripNow, cur = this.gripNow ??= { L: gripAngles('relaxed'), R: gripAngles('relaxed') }, to = this.gripTo ?? { L: 'relaxed', R: 'relaxed' };
     const rest = this.handRest ??= newRest(), busy = this.handBusy, t = this.talkState?.out; // #2038: a free hand's rest curl (src/avatargrip.js)
-    stepRest(rest, dt, { free: [to.L === 'relaxed' && !busy?.[0], to.R === 'relaxed' && !busy?.[1]], swing: this.armSwing, run: this.runAmt ?? 0, open: t?.open });
+    const empty = [0, 1].map((i) => to[i ? 'R' : 'L'] === 'relaxed' && !busy?.[i] && !this.handsOn ? 1 : 0); // #3519: Foundry keeps an empty hand out of the thighs and clothes (src/avatarhuman.js)
+    this.handFree = this.handFree?.map((v, i) => v + Math.max(-dt * 5, Math.min(dt * 5, empty[i] - v))) ?? empty;
+    stepRest(rest, dt, { free: [!!empty[0], !!empty[1]], swing: this.armSwing, run: this.runAmt ?? 0, open: t?.open });
     for (const [i, s] of ['L', 'R'].entries()) {
       if (!easeGrip(cur[s], to[s], dt) && !first && !rest.on[i]) continue;
       const v = restFingers(rest, i, cur[s]);

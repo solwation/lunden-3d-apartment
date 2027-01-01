@@ -318,6 +318,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
   setBike(on, scooter = false) {
     if (on && this.bikeMesh && !!this.bikeMesh.userData.scooter !== scooter) this.setBike(false); // (a bicycle swapped for a scooter between two snapshots)
     if (on === !!this.bikeMesh) return;
+    this.avatar.handsOn = on; // #3519
     if (!on) { const sc = this.bikeMesh.userData.scooter; this.bikeMesh.removeFromParent(); if (!sc) this.bikeMesh.traverse((o) => o.material?.dispose()); this.bikeMesh = null; this.bikeYaw = null; this.avatar.object.rotation.set(0, this.avatar.object.rotation.y, 0, 'XYZ'); this.avatar.object.position.y = 0; return; }
     this.bikeMesh = scooter ? ghostScooter() : ghostBike(); this.root.add(this.bikeMesh); this.bikeLastYaw = null;
   }
@@ -645,6 +646,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
     this.updateOuter(dt, outdoors); // #2147 (may rebuild this.avatar, so it runs before the pose collection: #2463)
     this.avatar.collectPose = true;
     this.avatar.updateWeather(outdoors); // #2018
+    this.avatar.handsOn = !!(this.gx || this.bikeMesh); // #3519: on the grips, without `hands`
     this.avatar.update(dt, { ground: this.ground, floorY: this.root.position.y, motionFrame, groundSpeed: groundEnabled && groundSpeed <= 8 ? groundSpeed : 0, groundEnabled, gaitDir, speed: this.speed * (1 - amount), turn: turn * (1 - amount), pitch: (this.look?.[1] ?? 0) * (1 - amount) - HUG.head * hugged + mouthHead, hands, crouch: wet ? 0 : Math.max(this.crouch ?? 0, reachCrouch, knockCrouch), dance: !amount && !react ? this.dance || 0 : 0, react, kiss: kissed, kissReach: kiss?.reach ?? 1, kissLift: kiss?.lift ?? 0, air, airV, swim: !!wet && !amount, dive, jump: ji, fwd: groundEnabled && sp <= 8 ? vx * Math.sin(by) + vz * Math.cos(by) : 0 }); // #2159: the playback curve's forward speed (its change leans the body)
     updateFace(this.avatar, dt, { wave: this.waveT > 0, hug: hugged, kiss: kissed, react: react ? REACT.kinds[react.kind]?.id : null, gym: this.gx ? 0.6 + 0.4 * Math.sin(Math.PI * this.gx[1]) : 0, run: this.avatar.gt?.run ?? 0 }); // #2031: the face follows what the figure does
     updateBreath(this.avatar, dt, { run: this.avatar.gt?.run ?? 0, gym: this.gx ? 1 : 0, sleep: sl.depth }, this.self ? null : this); // #2037: the face's run / gym signal: flush, sweat, breath in the cold

@@ -33,6 +33,9 @@ för sulans tjocklek. Provet jämför världspositioner och tillåter högst 5 c
 Det säger inget om händernas yta går in i låren. Olika långa ben kan böja sig olika mycket för
 att nå samma mål. Kontrollera sätet, täcket och klädernas ytor inför bytet av standardfigur.
 
+Sedan [#3519](../3519/README.md) räknar Foundry ut lederna. Tomma händer får då flytta sig ur kläderna, och provets
+gränser skiljer på tomma och upptagna händer. Siffrorna ovan gäller koden före det.
+
 ## Metod
 
 [Provet](../../../tools/avatarposes3515.cjs) kör `applyRestPose` med bilens `closedSeatFitLook` och

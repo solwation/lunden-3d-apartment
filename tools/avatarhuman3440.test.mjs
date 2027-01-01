@@ -5,7 +5,7 @@ import * as T from 'three';
 import { Avatar } from '../src/avatar.js';
 import { AvatarHuman } from '../src/avatarhuman.js';
 import { humanRecipe } from '../src/avatarhumanlook.js';
-import { human, child, humanFace, skirtHanger } from '../src/foundry-people.js';
+import { human, child, humanFace, skirtHanger, followPose, newTargets } from '../src/foundry-people.js';
 import { poseOlof, seasonalOlofLook, seatedPose } from '../src/olof.js';
 import { avatarLook, defaultFaceLook, AVATAR_HAIRCUTS, AVATAR_SHAPE, SKIN_TONES, HAIR, EYES, TOPS, PANTS, SHOES, newPlayerLook } from '../src/config.js';
 import { wornLook } from '../src/avataroutwear.js';
@@ -75,7 +75,7 @@ test('what it cannot show is named, so that the figure stays local', () => {
 const dressed = (o) => {
   const avatar = new Avatar(plain(o)), recipe = humanRecipe(avatar.look), person = avatar.human = new AvatarHuman(avatar, recipe);
   const { root } = KINDS[recipe.kind]({ ...recipe.options, skeleton: 'humanoid', expressions: 'live', detail: 'low', meshes: 'merged' });
-  person.attach({ root, face: humanFace(root), skirtHanger, lightShader() {} });
+  person.attach({ root, face: humanFace(root), skirtHanger, followPose, newTargets, lightShader() {} });
   avatar.update(1, {}); return { avatar, person, root };
 };
 const at = (o) => o.getWorldPosition(new T.Vector3());
@@ -90,21 +90,21 @@ function soles({ root }) {
 for (const o of [{ height: 178 }, { height: 200, bodyBuild: 8 }, { height: 150, adult: true, gender: 1 }, { height: 120 }, { height: 100 }]) {
   test(`hands and feet are where the game put them · ${JSON.stringify(o)}`, () => {
     const d = dressed(o), { avatar, root } = d, k = avatar.object.scale.y, bone = (name) => root.getObjectByName(name);
-    const close = (limit, label) => {
+    const close = (label, [left, right]) => { // an empty hand keeps out of the clothes (#3519), one that holds something stays exactly
       avatar.object.updateMatrixWorld(true);
-      for (const [s, side] of [['L', 'left'], ['R', 'right']]) {
+      for (const [s, side, limit] of [['L', 'left', left], ['R', 'right', right]]) {
         const gap = at(bone(side + 'Hand')).distanceTo(at(avatar.bones['hand' + s]));
         assert.ok(gap < limit, `${label} ${side} hand ${gap.toFixed(3)}`);
       }
       for (const b of Object.values(d.person.follow.bones)) assert.ok(b.quaternion.toArray().every(Number.isFinite));
     };
     for (let i = 0; i < 20; i++) avatar.update(.05, { motionFrame: [0, 0, 0] });
-    assert.ok(Math.abs(soles(d)) < .02, 'standing ' + soles(d)); close(.03, 'standing');
+    assert.ok(Math.abs(soles(d)) < .02, 'standing ' + soles(d)); close('standing', [.065, .065]);
     for (let i = 0; i < 40; i++) { avatar.update(1 / 30, { speed: 1.4, motionFrame: [0, i * 1.4 / 30, 0] }); assert.ok(soles(d) > -.035 && soles(d) < .05, 'walking ' + soles(d)); }
     const held = { at: [-.15, 1.15, .35], pole: [-.9, -.5, -.3] };
     for (let i = 0; i < 20; i++) avatar.update(.05, { motionFrame: [0, 40 * 1.4 / 30, 0], hands: { R: held } });
-    close(.03, 'holding');
-    poseOlof(avatar, seatedPose(.45 / k)); close(.05, 'seated');
+    close('holding', [.065, .002]);
+    poseOlof(avatar, seatedPose(.45 / k)); close('seated', [.11, .11]);
     const height = new T.Box3().setFromObject(root.getObjectByName('Figure')).max.y; assert.ok(Number.isFinite(height));
     avatar.dispose();
   });

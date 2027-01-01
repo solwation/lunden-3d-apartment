@@ -10,7 +10,7 @@ import * as T from 'three';
 import { Avatar } from '../../src/avatar.js';
 import { AvatarHuman } from '../../src/avatarhuman.js';
 import { humanRecipe } from '../../src/avatarhumanlook.js';
-import { human, child, humanFace } from '../../src/foundry-people.js';
+import { human, child, humanFace, followPose, newTargets } from '../../src/foundry-people.js';
 import { gripAngles } from '../../src/avatargrip.js';
 import { HIP, NAMES, SHIN, THIGH, bindAt } from '../../src/olof.js';
 import { AVATAR_GRIP } from '../../src/config.js';
@@ -46,7 +46,8 @@ export function dress(look, options = {}) {
   if (recipe.gaps.length) throw new Error('avatar-person: the release lacks ' + recipe.gaps);
   const avatar = new Avatar(look), person = avatar.human = new AvatarHuman(avatar, recipe);
   const { root } = KINDS[recipe.kind]({ ...recipe.options, skeleton: 'humanoid', expressions: 'live', ...options });
-  person.attach({ root, face: humanFace(root), skirtHanger: null, lightShader() {} });
+  avatar.handFree = [0, 0]; // the wrists exactly on the figure's own, not out of the clothes
+  person.attach({ root, face: humanFace(root), skirtHanger: null, followPose, newTargets, lightShader() {} });
   return { avatar, person, root, recipe };
 }
 
