@@ -41,7 +41,6 @@ sys.path.insert(0, str(TESTS))
 import player_view  # noqa: E402
 import save_isolation  # noqa: E402
 import viewport_capture  # noqa: E402
-import cat_fur_check  # noqa: E402
 
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 REAL_WEATHER = "/Game/Lunden/Generated/RealWeather/BP_LundenRealWeather.BP_LundenRealWeather_C"
@@ -181,7 +180,7 @@ def outdoor_cats():
             flat = lambda text: "".join(ch for ch in text.lower() if ch.isalnum())
             if not mesh or not flat(mesh.get_name()).endswith(flat(cats[name]["butterfly"]["node"])):
                 raise RuntimeError(f"{name}'s butterfly must be the exported {cats[name]['butterfly']['node']}")
-        # (the fur check reads the figure's slots: let the start's fade in end first, it swaps them for the dithered fade)
+        # (the coat is read from the figure's slots: let the start's fade in end first, it swaps them for the dithered fade)
         end = u.GameplayStatics.get_time_seconds(game) + 4
         while u.GameplayStatics.get_time_seconds(game) < end and any(d.get_editor_property("FadeOn") for _, d in actors.values()):
             yield from wait()
@@ -194,7 +193,6 @@ def outdoor_cats():
                 [figure.get_material(i) for i in range(figure.get_num_materials())]
             if not coat or not all(m.get_base_material().get_name() == "M_OutdoorCatCoat" for m in coat):
                 raise RuntimeError(f"{name}'s mesh must draw the exported coat colours")
-            result.setdefault("fur", {})[name] = cat_fur_check.check(figure, cats[name]["fur"], name)  # #2921
             if len(day.get_editor_property("Clips")) != len(clip_names):
                 raise RuntimeError(f"{name} lacks some of its activity clips")
 

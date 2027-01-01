@@ -1926,13 +1926,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (wanted.includes('gard')) {
     const { COURTYARD_CAT_ZONE, exportCourtyardCat } = await import('./export-courtyard-cat.js');
     const { exportBestiary } = await import('./export-bestiary.js');
-    const { root, animations, triangles, rows } = exportCourtyardCat(FORMAT_VERSION, nameInteractionMaterial);
+    const { root, animations, triangles, rows } = await exportCourtyardCat(FORMAT_VERSION, nameInteractionMaterial);
     await writeInteractionZone({ root, zone: COURTYARD_CAT_ZONE, triangles, animations, what: 'Kanel, animated courtyard cat' });
     measurements.interaction.courtyardCat = rows;
     measurements.interaction.bestiary = await exportBestiary(rows);
     // #2654: the other outdoor cats, on main.js's ground, walkable and free tests (src/main.js new OutdoorCats)
     const { exportOutdoorCats } = await import('./export-outdoor-cats.js');
-    const outdoorCats = exportOutdoorCats(FORMAT_VERSION, nameInteractionMaterial, await outdoorCatSite(world));
+    const outdoorCats = await exportOutdoorCats(FORMAT_VERSION, nameInteractionMaterial, await outdoorCatSite(world));
     for (const { root: catRoot, zone, triangles: catTriangles, animations: catClips, what } of outdoorCats.models) {
       await writeInteractionZone({ root: catRoot, zone, triangles: catTriangles, animations: catClips, what });
     }
@@ -2050,7 +2050,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (wanted.includes('l1007')) {
     // #2655: the indoor cat behind the doors (export-indoor-cats.js); last, so every earlier zone keeps its bytes
     const { exportIndoorCats } = await import('./export-indoor-cats.js');
-    const indoorCats = exportIndoorCats(FORMAT_VERSION, nameInteractionMaterial, world, world.doors.map((d, i) => measurements.doors[i]?.id ?? null));
+    const indoorCats = await exportIndoorCats(FORMAT_VERSION, nameInteractionMaterial, world, world.doors.map((d, i) => measurements.doors[i]?.id ?? null));
     for (const { root: catRoot, zone, triangles: catTriangles, animations: catClips, what } of indoorCats.models) {
       await writeInteractionZone({ root: catRoot, zone, triangles: catTriangles, animations: catClips, what });
     }
@@ -2061,7 +2061,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     await writeInteractionZone({ root: santa.root, zone: santa.rows.zone, triangles: santa.triangles, what: "Christmas Eve's guest on the sofa, sitting and asleep, and his gift wrapped and opened (src/santa.js, src/santagifts.js)" });
     measurements.interaction.santa = santa.rows;
     // #2937: Miele and the kittens behind the doors; after Santa, so every earlier zone keeps its bytes
-    for (const { root: catRoot, zone, triangles: catTriangles, animations: catClips, what } of indoorCats.extraModels()) {
+    for (const { root: catRoot, zone, triangles: catTriangles, animations: catClips, what } of await indoorCats.extraModels()) {
       await writeInteractionZone({ root: catRoot, zone, triangles: catTriangles, animations: catClips, what });
     }
   }

@@ -1,43 +1,18 @@
+// The cats' portraits in the animal binder (#1918), on Realism Foundry 3D's cat (#3552).  node --test tools/catbindertest.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as THREE from 'three';
-import { createBestiaryModel } from '../src/bestiarymodels.js';
-import { BREEDS, loadRiggedCatModel } from '../src/cat.js';
+import { register } from 'node:module';
+import { pathToFileURL } from 'node:url';
+if (process.env.THREE_DIR) register('data:text/javascript,' + encodeURIComponent(`const url=${JSON.stringify(pathToFileURL(process.env.THREE_DIR + '/build/three.module.js').href)};export const resolve=(s,c,n)=>s==='three'?{url,shortCircuit:true}:n(s,c);`));
+const THREE = await import('three');
+const { createBestiaryModel } = await import('../src/bestiarymodels.js');
+const { BREEDS } = await import('../src/cat.js');
 
-test('loadRiggedCatModel resolves and caches rigged cat gltf data', async () => {
-  const gltf1 = await loadRiggedCatModel();
-  assert.ok(gltf1 && gltf1.scene, 'gltf1 must have scene');
-  const gltf2 = await loadRiggedCatModel();
-  assert.equal(gltf1, gltf2, 'Repeated call must return cached gltf');
-});
-
-test('createBestiaryModel builds a cat from the shared primitive geometry that fits a portrait', async () => {
-  // #1918: the cat is built from shared primitives (no SkinnedMesh any more); portraits only need meshes and tight bounds.
-  const b = BREEDS.find((b) => b.name === 'huskatt');
-  const c = b.coats.find((c) => c.name === 'svartvit');
-  for (const kitten of [true, false]) {
-    const model = await createBestiaryModel({ kind: 'cat', breed: b.name, coat: c.name, kitten });
-    let meshes = 0;
-    model.object.traverse((o) => { if (o.isMesh) meshes++; });
-    assert.ok(meshes > 10, `cat must have its body parts, got ${meshes}`);
-    const extent = new THREE.Box3().setFromObject(model.object).getSize(new THREE.Vector3());
-    assert.ok(extent.x < 0.4 && extent.y < 0.6 && extent.z < 0.6, `Bounds must fit cat, got ${JSON.stringify(extent)}`);
+test('every breed and coat, grown and young, makes a portrait with tight bounds', async () => {
+  for (const b of BREEDS) for (const kitten of b.superRare ? [false] : [false, true]) for (const c of kitten ? b.coats.slice(0, 1) : b.coats) {
+    const model = await createBestiaryModel({ kind: 'cat', breed: b.name, coat: c.name, kitten }), size = new THREE.Box3().setFromObject(model.object).getSize(new THREE.Vector3());
+    assert.ok(size.x < .45 && size.y > .1 && size.y < .6 && size.z > .1 && size.z < .75, `${b.name}/${c.name} ${size.toArray()}`);
+    let meshes = 0; model.object.traverse((o) => { if (o.isMesh) meshes++; }); assert.ok(meshes >= 1 && meshes < 4);
     model.dispose();
-  }
-  // Shared geometry must survive a dispose.
-  const again = await createBestiaryModel({ kind: 'cat', breed: 'siames', coat: 'siames', kitten: false });
-  let verts = 0;
-  again.object.traverse((o) => { if (o.isMesh) verts += o.geometry.attributes.position.count; });
-  assert.ok(verts > 100, `geometry must not be disposed, got ${verts}`);
-  again.dispose();
-});
-
-test('createBestiaryModel supports all 8 cat breeds and coat variants without error', async () => {
-  for (const b of BREEDS) {
-    for (const c of b.coats) {
-      const m = await createBestiaryModel({ kind: 'cat', breed: b.name, coat: c.name, kitten: false });
-      assert.ok(m.object, `Must create model for ${b.name}/${c.name}`);
-      m.dispose();
-    }
   }
 });

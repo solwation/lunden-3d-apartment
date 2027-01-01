@@ -2,11 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { CAT_LIFE as L, CAT_SURFACE } from '../src/config.js';
+import { CAT_LIFE as L } from '../src/config.js';
 import { sitChoice, groomKind, TailMotion, earYaw, earTwitch, stretchPose, bumps, moodOf, seedOf, approach } from '../src/catlife.js';
 import { CatSpawner, createCatPuppet, BREEDS } from '../src/cat.js';
-import { furState, bendPoint, TAIL_SLACK } from '../src/catfur.js';
-import { vertexCompileSlack } from '../src/vertexcompile.js';
 
 const rng = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 
@@ -66,23 +64,22 @@ const room = { levels: [{ segments: [] }, { segments: [] }], doors: [] };
 const noop = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : noop), apply: () => noop });
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => noop }) };
 
-test('the ordinary cat: sits with its tail round its paws, ears to a door, stretches before it turns round, tail bent in its shader', () => {
+test('the ordinary cat: sits with its tail round it, ears to a door, stretches before it turns round', async () => {
   const cat = new CatSpawner(room, rng(5));
   cat.setCat(BREEDS[0], BREEDS[0].coats[0]);
   Object.assign(cat, { nextMeow: Infinity, tailWait: 1e9 }); cat.ignored = -1e9;
-  cat.object.visible = true; cat.object.updateMatrixWorld(true);
+  cat.object.visible = true; await cat.figure.want('light'); cat.object.updateMatrixWorld(true);
   // find a wrap block for this cat and sit through it
   let t0 = L.sit.block; while (sitChoice(cat.lifeSeed, t0 + 1) !== 'wrap') t0 += L.sit.block;
   cat.t = t0;
   for (let i = 0; i < 90; i++) { cat.update(1 / 30); cat.object.updateMatrixWorld(true); }
   assert.ok(cat.tailWrap > 0.99, 'wrapped');
-  const tip = cat.parts.tip.getWorldPosition(new THREE.Vector3()), paw = cat.shoulder.children[1].getWorldPosition(new THREE.Vector3());
-  assert.ok(tip.z > paw.z - 0.06, `the tip is round in front by the paws (${tip.z.toFixed(3)} vs paw ${paw.z.toFixed(3)})`);
+  const at = (n) => cat.figure.current.joints[n].getWorldPosition(new THREE.Vector3()), tips = Object.keys(cat.figure.current.joints).filter((n) => n.startsWith('Tail')), tip = at(tips.at(-1)), root = at(tips[0]);
+  assert.ok(tip.z > root.z + 0.06, `the tip is round beside the body (${tip.z.toFixed(3)} vs its root ${root.z.toFixed(3)})`);
   // a door opening on its left (+x): both ears turn that way, within bounds
   cat.hear(2, 0.2);
   for (let i = 0; i < 20; i++) { cat.update(1 / 30); cat.object.updateMatrixWorld(true); }
-  const R = CAT_SURFACE.ear.rotation;
-  const ys = cat.parts.ears.map((e) => e.rotation.y - R[1]); // [−x ear (turns inwards, less), +x ear (outwards)]
+  const ys = cat.earCur; // [−x ear (turns inwards, less), +x ear (outwards)]
   for (const y of ys) assert.ok(y > 0.15 && y <= L.ears.max + 0.01, `ear ${y}`);
   assert.ok(ys[1] > 0.45 && ys[1] > ys[0], `the near-side ear swivels furthest ${ys}`);
   // up after the long sit (tail up = it gets up and turns round): a stretch first, then the turn
@@ -98,34 +95,15 @@ test('the ordinary cat: sits with its tail round its paws, ears to a door, stret
   assert.equal(cat.bow, null);
   for (let i = 0; i < 60; i++) { cat.update(1 / 30); cat.object.updateMatrixWorld(true); }
   assert.notEqual(cat.object.rotation.y, yaw0, 'then it turns round as before');
-  // the tail bend lives in the tail material's uniform; the tip blob follows the same bend on the CPU
-  const u = furState(cat.parts.tail.material).uCatTail.value;
-  assert.equal(u.z, 1);
-  assert.ok(Math.abs(u.x) <= L.tail.max && Math.abs(u.y) <= L.tail.maxLift);
-  const base = cat.parts.tip.userData.base.clone();
-  assert.ok(bendPoint(base.clone(), u.x, u.y, 1).distanceTo(cat.parts.tip.position) < 1e-9);
-  assert.ok(base.length() * 2 * Math.sin(L.tail.max / 2) <= TAIL_SLACK, 'the registered vertex slack covers the largest bend');
-  assert.equal(vertexCompileSlack(cat.parts.tail.material), TAIL_SLACK);
+  assert.ok(Math.abs(cat.tailBend) <= L.tail.max && Math.abs(cat.tailLift) <= L.tail.maxLift);
 });
 
-test('fur materials: one shader key for every fur part, puppets own their tail bend, a sphynx is nearly bare', () => {
-  const b = BREEDS.find((x) => x.name === 'maine coon'), sph = BREEDS.find((x) => x.name === 'sphynx');
-  const p = createCatPuppet(b, b.coats[0]), q = createCatPuppet(sph, sph.coats[0]);
-  const patched = p.materials.filter((m) => furState(m)), fur = patched.filter((m) => furState(m).uCatFur.value.x > 0);
-  assert.ok(fur.length >= 9, `fur materials ${fur.length}`);
-  assert.ok(patched.every((m) => m.customProgramCacheKey().endsWith('|catfur1')), 'one shader key: the cat adds no program variant');
-  const bare = patched.filter((m) => !fur.includes(m));
-  assert.ok(bare.length >= 3 && bare.every((m) => furState(m).uCatFur.value.x === 0 && furState(m).uCatFur.value.y === 0), 'eyes, nose, X: no fur');
-  // each puppet bends its own tail
-  p.tailMotion.bend = 0.5; p.mood = 'calm';
-  p.live(0, 1);
-  const pu = furState(p.parts.tail.material).uCatTail.value.x, qu = furState(q.parts.tail.material).uCatTail.value.x;
-  assert.notEqual(pu, qu);
-  assert.equal(furState(p.parts.body.material).uCatFur.value.x, 1);
-  assert.equal(furState(q.parts.body.material).uCatFur.value.x, L.fur.naked);
-  // a stalking puppet creeps low: the head and shoulders come down, the legs fold
+test('a stalking puppet creeps low, and each puppet swings its own tail', async () => {
+  const b = BREEDS.find((x) => x.name === 'maine coon'), p = createCatPuppet(b, b.coats[0]), q = createCatPuppet(b, b.coats[1]);
+  await Promise.all([p, q].map((c) => c.figure.want('distant')));
+  p.tailMotion.bend = 0.5; p.mood = 'calm'; p.live(0, 1); assert.notEqual(p.tailBend, q.tailBend);
   Object.assign(p, { stand: 1, wantStand: 1 }); p.pose(0); const high = p.head.position.y;
   p.wantCrouch = 1; for (let i = 0; i < 30; i++) p.pose(1 / 30);
   assert.ok(high - p.head.position.y > 0.04, `lower by ${(high - p.head.position.y).toFixed(3)} m`);
-  for (const v of [p.head.position.y, p.shoulder.scale.y]) assert.ok(Number.isFinite(v) && v > 0);
+  assert.ok(p.head.position.y > 0);
 });

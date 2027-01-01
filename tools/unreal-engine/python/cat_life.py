@@ -4,13 +4,10 @@ live, hear, onOpen), on top of the clips, which keep playing in single-node mode
 Each cat zone has a post-process AnimBlueprint (ABP_LundenCatLife_<zone>, generated), which BeginPlay puts on the placed
 figure's component (SetOverridePostProcessAnimBP, from the controller's LifeAnims; #3357): it reads BP_LundenIndoorCat through the figure actor's owner (BeginPlay makes the
 controller own every figure) and, on the figure being shown only (LifeOn and LifeActor), turns
-  - each ear in its bone space about the axis the web's ear.rotation.y turns about (the Euler XYZ y after the ear's rest
-    z tilt: Rz(s * rot[2])^-1 y), by the controller's EarRotL / EarRotR;
-  - each tail ring (one rigid bone per ring, all children of the rig root) and the tip in component space: the web bends
-    the tail in its shader about the tail's root (catfur.js bendPoint: Ry(yaw w) then Rx(lift w), w = u^BEND_POW), so a
-    ring turns by TailRot[j] and moves by TailMove[j] = R (q - p) - (q - p), q its clip position and p ring 0 (u = 0, never
-    moved). The ring bones have no parent but the root, so the controller reads the shown pose (GetSocketTransform) and
-    takes away the move it gave last time to get q; a stale pose (off screen) converges, as |R - I| < 1.
+  - each ear in its bone space about its upright axis, as the model's own earLeft / earRight, by the controller's EarRotL / EarRotR;
+  - each tail bone in component space (#3552: Realism Foundry 3D's cat has a chain of six): the web bends the tail by yaw x bend[j] about the
+    cat's up and lifts it by lift x the cat's own lift[j] about its side (export `life`). A bone carries the ones after it, so TailRot[j] is
+    only what bone j turns more than the one before.
 
 LifeStep(Dt) on the controller, every tick:
   - the mood (catlife moodOf as src/cat.js behave picks it): asleep, happy (carried, petted, tail up), cross (running off
@@ -24,7 +21,7 @@ LifeStep(Dt) on the controller, every tick:
     stand), the lift x stand).
 Deviations: the clips already carry the calm mood's flicks and the ears' twitch (baked from the web), so the calm mood adds
 only the spring and the other moods add their flicks on top of the baked calm ones; the cross mood's flat ears are not
-drawn; the tail turns about the cat's up and side axes, not the tail group's own (it is turned at most 0.3 rad about up).
+drawn; a tail held high swings about the cat's up here (the web tips it sideways).
 """
 import math
 
@@ -37,7 +34,7 @@ TOOLS = u.AssetToolsHelpers.get_asset_tools()
 K = "KismetSystemLibrary:"
 A = "KismetArrayLibrary:"
 FOLDER = "/Game/Lunden/Generated/IndoorCats/Life"
-TAG, VERSION = "Lunden.CatLife", "1"
+TAG, VERSION = "Lunden.CatLife", "2"
 DEG = 180.0 / math.pi
 # the clip slots' posture (build_indoor_cats.py clip order): stand (src/cat.js `k`, 0 sitting / lying, 1 on its feet) and
 # the wrap (the tail round the paws); held, hugged and petted it sits in the web's pose terms
@@ -46,26 +43,31 @@ CLIP_STAND = {"Walk": 1, "Eat": 1, "PlayPounce": 1, "PlaySpin": 1, "PlayBat": 1,
 CLIP_WRAP = {"Wrap": 1}
 MOODS = ("calm", "sleep", "alert", "stalk", "play", "cross", "happy")
 CALM, SLEEP, ALERT, STALK, PLAY, CROSS, HAPPY = range(7)
-EAR_L, EAR_R, HEAD, RING0 = 0, 1, 2, 3  # LifeBones per figure: the ears, the head, the rings, the tip
+HEAD = 2  # LifeBones per figure: the two ears, the head, the tail from its root
 R, I, B, V = pp.REAL, pp.INT, pp.BOOL, pp.VEC
 
 
 def variables(actor):
     return {
         # the export's life row
-        "TailStiff": R, "TailDamp": R, "TailFollow": R, "TailMax": R, "TailMaxLift": R, "TailLiftUp": R, "BendPow": R,
+        "TailStiff": R, "TailDamp": R, "TailFollow": R, "TailMax": R, "TailMaxLift": R, "TailLiftUp": R,
         "MoodRate": pp.array(R), "MoodAmp": pp.array(R), "MoodLen": pp.array(R), "MoodSway": pp.array(R), "MoodHz": pp.array(R),
-        "EarMax": R, "EarSpeed": R, "EarHold": R, "EarMovingCm": R, "EarReachCm": R, "EarAxisL": V, "EarAxisR": V,
+        "EarMax": R, "EarSpeed": R, "EarHold": R, "EarMovingCm": R, "EarReachCm": R, "EarAxis": V, "TailShare": pp.array(R), "TailTurn": pp.array(R),
         "LifeBones": pp.array(pp.NAME), "LifeStride": I, "Rings": I, "ClipStand": pp.array(R), "ClipWrap": pp.array(R),
         # state
         "LifeOn": B, "LifeActor": actor, "LifeFigure": I, "LifeT": R, "Mood": I, "EarAt": V, "HearT": R, "Hears": I,
         "EarCurL": R, "EarCurR": R, "EarRotL": pp.ROT, "EarRotR": pp.ROT, "EarRel": R, "LastEye": V, "LastYaw": R,
         "TailX": R, "TailV": R, "TailBend": R, "TailLift": R, "PostBend": R, "PostLift": R, "BendNow": R, "LiftNow": R,
         "BumpWin": I, "BumpMood": I, "BumpOn": B, "BumpStart": R, "BumpSign": R, "Phase": R, "Turn": R,
-        "TailRot": pp.array(pp.ROT), "TailMove": pp.array(V), "RingQ": V, "RingD": V, "RingRot": pp.ROT, "RootP": V,
+        "TailRot": pp.array(pp.ROT),
         # #3357: each figure's ABP_LundenCatLife class (the component's override is transient, so BeginPlay sets it)
         "LifeAnims": pp.array(u.BlueprintEditorLibrary.get_class_reference_type(u.AnimInstance.static_class())),
     }
+
+
+def steps(row):
+    """What each bone turns more than the one before it (the chain carries the rest)."""
+    return [v - (row[i - 1] if i else 0.0) for i, v in enumerate(row)]
 
 
 def values(spec):
@@ -76,28 +78,26 @@ def values(spec):
     t, e = life["tail"], life["ears"]
     if [m["name"] for m in t["moods"]] != list(MOODS):
         raise RuntimeError(f"export-indoor-cats.js LIFE_MOODS differ from cat_life.py MOODS {MOODS}")
-    rings = len(spec["cats"][0]["life"]["tail"])
-    bones = []
+    rings = len(life["bend"])
+    bones, turn = [], []
     for c in spec["cats"]:
         b = c["life"]
-        if len(b["tail"]) != rings or len(b["ears"]) != 2:
+        if len(b["tail"]) != rings or len(b["lift"]) != rings or len(b["ears"]) != 2:
             raise RuntimeError(f"{c['zone']}: the life bones differ in count")
-        bones += [*b["ears"], b["head"], *b["tail"], b["tip"]]
-    z = e["rotation"][2]
-    # bone space: glTF (x, y, z) is Unreal (X, Z, Y) (a mirror, so an angle turns the other way: LifeStep negates it)
-    axis = lambda s: u.Vector(math.sin(s * z), 0.0, math.cos(s * z))  # noqa: E731  Rz(s z)^-1 y
+        bones += [*b["ears"], b["head"], *b["tail"]]
+        turn += steps(b["lift"])
     clip_names = spec["kitten"]["clipNames"]
     return {
         "TailStiff": t["stiff"], "TailDamp": t["damp"], "TailFollow": t["follow"], "TailMax": t["max"], "TailMaxLift": t["maxLift"],
-        "TailLiftUp": t["lift"], "BendPow": life["bendPow"],
+        "TailLiftUp": t["lift"], "TailShare": steps(life["bend"]), "TailTurn": turn,
         "MoodRate": [m["rate"] for m in t["moods"]], "MoodAmp": [m["amp"] for m in t["moods"]], "MoodLen": [m["len"] for m in t["moods"]],
         "MoodSway": [m["sway"] for m in t["moods"]], "MoodHz": [m["hz"] for m in t["moods"]],
         "EarMax": e["max"], "EarSpeed": e["speed"], "EarHold": e["hold"], "EarMovingCm": e["moving"] * 100, "EarReachCm": e["reach"] * 100,
-        "EarAxisL": axis(-1), "EarAxisR": axis(1),
-        "LifeBones": bones, "LifeStride": rings + 4, "Rings": rings,
+        "EarAxis": u.Vector(0.0, 0.0, 1.0),  # (glTF y)
+        "LifeBones": bones, "LifeStride": rings + 3, "Rings": rings,
         "ClipStand": [float(CLIP_STAND.get(n, 0)) for n in clip_names], "ClipWrap": [float(CLIP_WRAP.get(n, 0)) for n in clip_names],
         "LifeOn": False, "LifeFigure": -1, "BumpWin": -1, "BumpMood": -1, "PostBend": 0.35, "PostLift": 0.0,
-        "TailRot": [u.Rotator()] * (rings + 1), "TailMove": [u.Vector()] * (rings + 1),
+        "TailRot": [u.Rotator()] * rings,
     }
 
 
@@ -171,13 +171,13 @@ def functions(bp, me, h):
     g.set("EarRel", op(g, "Atan2", Y=pp.out(local, "X"), X=pp.out(local, "Y")))  # (head-local glTF x, z = Unreal X, Y)
     heard = both(g, op(g, "Greater_DoubleDouble", A=g.get("HearT"), B=0.0), op(g, "NotEqual_IntInt", A=g.get("Mood"), B=SLEEP))
     m = g.get("EarMax")
-    for side, cur, rot, axis in ((-1, "EarCurL", "EarRotL", "EarAxisL"), (1, "EarCurR", "EarRotR", "EarAxisR")):
+    for side, cur, rot in ((-1, "EarCurL", "EarRotL"), (1, "EarCurR", "EarRotR")):
         # catlife earYaw: outwards up to max, inwards 0.35 of it
         lo = mul(g, m, -1.0) if side < 0 else mul(g, m, -0.35)
         hi = mul(g, m, 0.35) if side < 0 else m
         to = sel(g, op(g, "FClamp", Value=g.get("EarRel"), Min=lo, Max=hi), 0.0, heard)
         g.set(cur, approach(g, g.get(cur), to, mul(g, g.get("EarSpeed"), dt)))
-        g.set(rot, op(g, "RotatorFromAxisAndAngle", Axis=g.get(axis), Angle=mul(g, g.get(cur), -DEG)))
+        g.set(rot, op(g, "RotatorFromAxisAndAngle", Axis=g.get("EarAxis"), Angle=mul(g, g.get(cur), -DEG)))
 
     g, p = pp.function(bp, "LifeEarsOn", [("Dt", R)])
     dt = p["Dt"]
@@ -263,28 +263,15 @@ def functions(bp, me, h):
     f = g.fork(done, 500)
     f.run(me + "LifeFlick", Dt=op(f, "FClamp", Value=p["Dt"], Min=0.0, Max=0.25))
 
-    # LifeRings: each ring (and the tip) turned about the tail's root by the bend at its u (catfur.js bendPoint)
+    # LifeRings: each tail bone's own part of the bend and the lift
     g, _ = pp.function(bp, "LifeRings")
-    fig = figure(g)
-    g.set("RootP", g.pure("KismetMathLibrary:BreakTransform", InTransform=g.pure(
-        "SceneComponent:GetSocketTransform", target=fig, InSocketName=bone(g, RING0), TransformSpace="RTS_Component"), result="Location"))
-    j, _ = g.count(1, g.get("Rings"))
-    last = op(g, "Subtract_IntInt", A=g.get("Rings"), B=1)
-    u_ = div(g, op(g, "Conv_IntToDouble", InInt=op(g, "Min", A=j, B=last)), op(g, "Conv_IntToDouble", InInt=last))
-    w = op(g, "MultiplyMultiply_FloatFloat", Base=u_, Exp=g.get("BendPow"))
-    yaw = op(g, "RotatorFromAxisAndAngle", Axis=op(g, "MakeVector", X=0.0, Y=0.0, Z=1.0), Angle=mul(g, mul(g, g.get("BendNow"), w), -DEG))
-    lift = op(g, "RotatorFromAxisAndAngle", Axis=op(g, "MakeVector", X=1.0, Y=0.0, Z=0.0), Angle=mul(g, mul(g, g.get("LiftNow"), w), -DEG))
-    g.set("RingRot", op(g, "ComposeRotators", A=yaw, B=lift))  # (the yaw first, then the lift: bendPoint's order)
-    at = g.pure("KismetMathLibrary:BreakTransform", InTransform=g.pure(
-        "SceneComponent:GetSocketTransform", target=figure(g), InSocketName=bone(g, op(g, "Add_IntInt", A=RING0, B=j)),
-        TransformSpace="RTS_Component"), result="Location")
-    g.set("RingQ", op(g, "Subtract_VectorVector", A=at, B=g.item(g.get("TailMove"), j)))
-    g.set("RingD", op(g, "Subtract_VectorVector", A=g.get("RingQ"), B=g.get("RootP")))
-    moved = op(g, "Subtract_VectorVector", A=op(g, "GreaterGreater_VectorRotator", A=g.get("RingD"), B=g.get("RingRot")), B=g.get("RingD"))
-    g.run(A + "Array_Set", TargetArray=g.get("TailMove"), Index=j, Item=moved, bSizeToFit=False)
-    tip = op(g, "EqualEqual_IntInt", A=j, B=g.get("Rings"))  # (the web moves the tip's blob, it does not turn it)
-    g.run(A + "Array_Set", TargetArray=g.get("TailRot"), Index=j, Item=op(g, "SelectRotator", A=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=0.0),
-                                                                          B=g.get("RingRot"), bPickA=tip), bSizeToFit=False)
+    j, _ = g.count(0, op(g, "Subtract_IntInt", A=g.get("Rings"), B=1))
+    row = op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=g.get("Figure"), B=g.get("Rings")), B=j)
+    yaw = op(g, "RotatorFromAxisAndAngle", Axis=op(g, "MakeVector", X=0.0, Y=0.0, Z=1.0),
+             Angle=mul(g, mul(g, g.get("BendNow"), g.item(g.get("TailShare"), j)), -DEG))
+    lift = op(g, "RotatorFromAxisAndAngle", Axis=op(g, "MakeVector", X=1.0, Y=0.0, Z=0.0),
+              Angle=mul(g, mul(g, g.get("LiftNow"), g.item(g.get("TailTurn"), row)), -DEG))
+    g.run(A + "Array_Set", TargetArray=g.get("TailRot"), Index=j, Item=op(g, "ComposeRotators", A=yaw, B=lift), bSizeToFit=False)
 
     g, p = pp.function(bp, "LifeRun", [("Dt", R)])
     g.set("LifeOn", True)
@@ -307,10 +294,7 @@ def functions(bp, me, h):
     g.set("Phase", op(g, "Conv_IntToDouble", InInt=op(g, "RandomIntegerInRange", Min=0, Max=7)))  # (catlife: seed & 7)
     g.set("LastYaw", g.pure("KismetMathLibrary:BreakRotator", InRot=g.pure("Actor:K2_GetActorRotation", figure_actor(g)), result="Yaw"))
     g.set("LastEye", g.pure("Actor:K2_GetActorLocation", g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)))
-    ring, cleared = g.count(0, g.get("Rings"))
-    g.run(A + "Array_Set", TargetArray=g.get("TailMove"), Index=ring, Item=op(g, "MakeVector", X=0.0, Y=0.0, Z=0.0), bSizeToFit=False)
-    c = g.fork(cleared, 400)
-    c.run(me + "LifeRun", Dt=p["Dt"])
+    g.run(me + "LifeRun", Dt=p["Dt"])
     g.fork(fresh, 700).run(me + "LifeRun", Dt=p["Dt"])
     off = g.fork(shown, 1000)
     off.set("LifeOn", False)
@@ -347,7 +331,7 @@ def _input_pose(ed):
 
 
 def anim_blueprint(zone, rig, life, control_path, signature):
-    """ABP_LundenCatLife_<zone>: the input pose with the ears and the tail rings turned by the controller (on the shown figure
+    """ABP_LundenCatLife_<zone>: the input pose with the ears and the tail turned by the controller (on the shown figure
     only). Rebuilt when missing or of another signature. #3357: the rig itself is left alone: it belongs to the zone's import,
     whose stamp covers every file, so saving it here made import_world.py --check fail and every sync import all cats again."""
     name = "ABP_LundenCatLife_" + zone.replace("-", "_")
@@ -367,7 +351,6 @@ def anim_blueprint(zone, rig, life, control_path, signature):
 
 
 def _build(name, rig, life, control_path, abp=None):
-    rings = len(life["tail"]) - 1  # (ring 0, the root, is never moved; the tip is the last)
     if abp is None:
         if ASSETS.does_asset_exist(f"{FOLDER}/{name}") and not ASSETS.delete_asset(f"{FOLDER}/{name}"):
             raise RuntimeError(f"Could not replace {FOLDER}/{name}")  # (another class at the path)
@@ -378,10 +361,9 @@ def _build(name, rig, life, control_path, abp=None):
         abp = TOOLS.create_asset(name, FOLDER, u.AnimBlueprint, factory)
     if not abp:
         raise RuntimeError("Could not create " + name)
-    moved = [*life["tail"][1:], life["tip"]]
+    tail = life["tail"]
     wanted = {"Alpha": R, "EarL": pp.ROT, "EarR": pp.ROT}
-    wanted.update({f"T{j}": pp.ROT for j in range(1, len(moved) + 1)})
-    wanted.update({f"M{j}": V for j in range(1, len(moved) + 1)})
+    wanted.update({f"T{j}": pp.ROT for j in range(len(tail))})
     pp.variables(abp, wanted)
     control = pp.class_path(control_path)
     ev = pp.events(abp)
@@ -401,9 +383,8 @@ def _build(name, rig, life, control_path, abp=None):
     ev.set("Alpha", 1.0)
     ev.set("EarL", of("EarRotL"))
     ev.set("EarR", of("EarRotR"))
-    for j in range(1, len(moved) + 1):
+    for j in range(len(tail)):
         ev.set(f"T{j}", ev.item(of("TailRot"), j))
-        ev.set(f"M{j}", ev.item(of("TailMove"), j))
     ed = u.BlueprintGraphEditor.get_graph_editor_by_name(abp, "AnimGraph")
     for n in ed.list_all_nodes():
         if n.get_class().get_name() != "AnimGraphNode_Root":
@@ -416,16 +397,13 @@ def _build(name, rig, life, control_path, abp=None):
     last = pp.out(to_cs, "ComponentPose")
     ignore = u.BoneModificationMode.BMM_IGNORE
     add = u.BoneModificationMode.BMM_ADDITIVE
-    turns = [(b, f"Ear{s}", None, u.BoneControlSpace.BCS_BONE_SPACE) for b, s in zip(life["ears"], "LR")]
-    turns += [(b, f"T{j}", f"M{j}", u.BoneControlSpace.BCS_COMPONENT_SPACE) for j, b in enumerate(moved, 1)]
-    for bone_name, rot, move, space in turns:
+    turns = [(b, f"Ear{s}", u.BoneControlSpace.BCS_BONE_SPACE) for b, s in zip(life["ears"], "LR")]
+    turns += [(b, f"T{j}", u.BoneControlSpace.BCS_COMPONENT_SPACE) for j, b in enumerate(tail)]  # (root to tip: each carries the next)
+    for bone_name, rot, space in turns:
         node = _node(ag, "Animation|SkeletalControls|Transform(Modify)Bone", bone_to_modify=_bone(bone_name),
-                     rotation_mode=add, rotation_space=space, translation_mode=add if move else ignore,
-                     translation_space=u.BoneControlSpace.BCS_COMPONENT_SPACE, scale_mode=ignore)
+                     rotation_mode=add, rotation_space=space, translation_mode=ignore, scale_mode=ignore)
         pp.link(last, pp.inp(node, "ComponentPose"))
         pp.link(ag.get(rot), pp.inp(node, "Rotation"))
-        if move:
-            pp.link(ag.get(move), pp.inp(node, "Translation"))
         pp.link(ag.get("Alpha"), pp.inp(node, "Alpha"))
         last = pp.out(node, "Pose")
     to_ls = ag.named("Animation|ConvertSpaces|ComponentToLocal")

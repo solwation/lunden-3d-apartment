@@ -28,7 +28,7 @@ export const CAT_CLIPS = [
   { name: 'Walk', walk: true, activity: 'walk', speed: C.speed },
   { name: 'Creep', walk: true, activity: 'creep', speed: B.creep },
   { name: 'Chase', walk: true, activity: 'chase', speed: B.trot, hop: (t) => 0.12 * Math.max(0, Math.sin(t * 5)) },
-  { name: 'Climb', walk: true, activity: 'climb', speed: B.climb },
+  { name: 'Climb', walk: true, activity: 'climb', speed: B.climb, climbing: 1 },
   { name: 'Look', walk: false, activity: 'look', st: 'look' },
   { name: 'Wash', walk: false, activity: 'wash', clock: true, seconds: 6 },
   { name: 'Sleep', walk: false, activity: 'sleep', st: 'look' },
@@ -37,12 +37,16 @@ export const CAT_CLIPS = [
   // #2938 / #2928: eating a fish (outdoorcats.js animate 'eat', src/cat.js updateFish: the head down, munching at 14 rad/s; six
   // munches a loop); never in a baked day, the visitor layer plays it at a raw caught fish
   { name: 'Eat', walk: false, activity: 'eat', eatT: 1, seconds: 2 * Math.PI * 6 / 14 },
+  // #3552: down a trunk head first, on all four (the way up is Climb: upright, the belly to the trunk)
+  { name: 'Descend', walk: true, activity: 'climb', speed: B.climb },
 ];
+const DESCEND = CAT_CLIPS.length - 1, UPRIGHT = -0.35; // (outdoorcats.js step: steeper than this it climbs upright)
 // #2928: src/audio.js meow's voices (export-indoor-cats.js VOICES: src/cat.js voice, a rare breed has its own)
 const VOICES = ['ordinary', 'rasp', 'trill', 'kitten'];
 const GAITS = ['creep', 'chase', 'climb'], SITS = ['wash', 'sleep', 'sniff', 'pounce'];
 /** The clip for a scheduled pose (outdoorcats.js step: walking → its gait, else the sitting activity). */
-export function clipOf(walking, activity) {
+export function clipOf(walking, activity, pitch = 0) {
+  if (walking && activity === 'climb' && pitch >= UPRIGHT) return DESCEND;
   const name = walking ? (GAITS.includes(activity) ? activity : 'walk') : SITS.includes(activity) ? activity : 'look';
   return CAT_CLIPS.findIndex((c) => c.activity === name);
 }
@@ -91,7 +95,8 @@ export function bakeDay(spec, id, site, day, chases = []) {
     const g = ground(p.x, p.z);
     const y = (Number.isFinite(g) ? g : 0) + (p.h ?? 0);
     samples.push({ t, cm: webToUnrealRounded([p.x, y, p.z]), yaw: webRotationYToUnrealYaw(p.yaw ?? 0) - 90,
-      roll: ((p.pitch ?? 0) * 180) / Math.PI, clip: clipOf(p.walking, p.activity) });
+      // (the climbing model stands upright by itself: only the way down leans the whole cat, outdoorcats.js step)
+      roll: ((p.pitch < UPRIGHT ? 0 : p.pitch ?? 0) * 180) / Math.PI, clip: clipOf(p.walking, p.activity, p.pitch) });
     if (p.bf && p.outing?.o.bf) flight(p, t, ground, seen);
   }
   chases.push(...seen.values());
@@ -266,15 +271,15 @@ export function clipSecondsOf(day) {
 
 /** The export: one model zone per cat (rig + clips) and the rows build_outdoor_cats.py places them from.
  *  `site`: { ground (outdoor cat ground, cathabitat.js createCatGround), walkable, free, feet, crowns } as main.js passes them. */
-export function exportOutdoorCats(formatVersion, nameMaterial, site) {
+export async function exportOutdoorCats(formatVersion, nameMaterial, site) {
   const trees = OutdoorCats.prototype.climbable.call({}, site.feet, site.crowns);
   const free = site.free ?? ((x, z) => catHabitatFree(x, z));
   const env = { ground: site.ground, walkable: site.walkable, free, trees };
   const models = [], cats = [];
-  C.cats.forEach((spec, id) => {
+  for (const [id, spec] of C.cats.entries()) {
     // (Kanel's node names get the zone's prefix: `kanel-*` are the courtyard model's)
     const zone = catZone(spec.name), prefix = spec.name === 'Kanel' ? zone : catSlug(spec.name);
-    const rig = catRig(spec, { zone, prefix, label: label(spec.name), clips: CAT_CLIPS, formatVersion, nameMaterial });
+    const rig = await catRig(spec, { zone, prefix, label: label(spec.name), clips: CAT_CLIPS, formatVersion, nameMaterial });
     const clips = rig.animations.map((a) => ({ name: a.name, seconds: a.duration }));
     models.push({ zone, root: rig.root, animations: rig.animations, triangles: rig.triangles, what: `${spec.name}, outdoor cat ${spec.zone}` });
     const days = {}, flights = {};
@@ -289,7 +294,7 @@ export function exportOutdoorCats(formatVersion, nameMaterial, site) {
     const traits = { social: 0.5, shy: 0.2, curious: 0.5, lazy: 0.5, ...spec.traits };
     const breed = BREEDS.find((b) => b.name === spec.breed), coat = breed.coats.find((c) => c.name === spec.coat);
     cats.push({ name: spec.name, zone, breed: spec.breed, coat: spec.coat, area: spec.zone, kind: spec.kind, explores: !!spec.explore,
-      clips, days, fur: rig.fur, butterfly: { node: BUTTERFLY_NODES[butterflyColour(spec)], days: flights },
+      clips, days, butterfly: { node: BUTTERFLY_NODES[butterflyColour(spec)], days: flights },
       social: traits.social, shy: traits.shy,
       // #2928: a fish (outdoorcats.js feed: reach x curiosity; outdoorcatbrain.js foodWait: the hesitation by personality), its
       // meow and purr (src/audio.js: pitch coat x breed, voice), its size (CAT_FISH.stop x size), the found card (a rare breed)
@@ -299,7 +304,7 @@ export function exportOutdoorCats(formatVersion, nameMaterial, site) {
       size: shapeOf(breed, false).size, rare: !!breed.rare, hunt: huntNames().indexOf(spec.name),
       snow: Array.from({ length: VARIANTS }, (_, v) => snowWindows(spec, id, variantDay(WINTER, v))),
       walk: walkGrid([...days.summer, ...days.spring], { ground: site.ground, walkable: site.walkable, free }) });
-  });
+  }
   const butterflies = butterflyModel(formatVersion);
   models.push(butterflies);
   return { models, rows: {
