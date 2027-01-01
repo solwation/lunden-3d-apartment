@@ -51,6 +51,9 @@ class Turn:
     def __mul__(self, other):
         return Turn(tuple(other.apply(row) for row in self.axes))
 
+    def inverse(self):
+        return Turn(tuple(zip(*self.axes)))
+
     def apply(self, v):
         return tuple(sum(v[i] * self.axes[i][k] for i in range(3)) for k in range(3))
 
@@ -97,6 +100,11 @@ OPS = {
     "Percent_FloatFloat": lambda A, B: math.fmod(A, B) if B else 0.0, "DegAtan2": lambda Y, X: math.degrees(math.atan2(Y, X)), "VSizeXY": lambda A: math.hypot(A[0], A[1]),
     "Fraction": lambda A: A - math.trunc(A), "EqualEqual_DoubleDouble": lambda A, B: A == B, "RandomFloatInRange": lambda Min, Max: (Min + Max) / 2,
     "InverseTransformLocation": lambda T, Location: tuple(sum((b - a) * axis[i] for i, (a, b) in enumerate(zip(T["Location"], Location))) for axis in T["Rotation"].axes),
+    "TransformLocation": lambda T, Location: tuple(a + b for a, b in zip(T["Location"], T["Rotation"].apply(tuple(v * k for v, k in zip(_xyz(Location), T["Scale"]))))),
+    "TransformRotation": lambda T, Rotation: (Turn.make(*(_xyz(Rotation)[i] for i in (2, 0, 1))) if isinstance(Rotation, str) else Rotation) * T["Rotation"],
+    "MakeRelativeTransform": lambda A, RelativeTo: Place(OPS["InverseTransformLocation"](RelativeTo, A["Location"]), A["Rotation"] * RelativeTo["Rotation"].inverse()),
+    "BreakTransform": lambda InTransform: dict(InTransform), "RotateAngleAxis": lambda InVect, AngleDeg, Axis: Turn(_about(_xyz(Axis), AngleDeg)).apply(InVect),
+    "VSize": lambda A: math.hypot(*A), "DegCos": lambda A: math.cos(math.radians(A)), "DegSin": lambda A: math.sin(math.radians(A)), "EqualEqual_NameName": lambda A, B: A == B,
     "SelectFloat": lambda A, B, bPickA: A if bPickA else B, "SelectInt": lambda A, B, bPickA: A if bPickA else B,
     "SelectString": lambda A, B, bPickA: A if bPickA else B, "SelectVector": lambda A, B, bPickA: A if bPickA else B,
     "SelectRotator": lambda A, B, bPickA: A if bPickA else B,

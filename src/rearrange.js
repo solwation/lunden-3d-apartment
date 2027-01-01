@@ -853,7 +853,10 @@ this.belongs = this.homesOnPieces();
     for (const { p, next, matrix, delta, loose, back } of changes) {
       const fallen = p.dropped;
       for (const [h, at] of back) if (!carried.has(h)) { this.carry(h, matrix.clone().multiply(at).multiply(h.model.matrixWorld.clone().invert())); carried.add(h); }
-      if (p.stored && !next.stored) { p.dropped = null; this.setAway(p, false); }
+      if (p.stored && !next.stored) {
+        p.dropped = null; this.setAway(p, false);
+        for (const q of this.pieces) for (const [h] of back) q.dropped?.delete(h); // (back where it belongs: a piece it had fallen on does not take it along later)
+      }
       const apart = (this.belongs.get(p) ?? []).filter((h) => !loose.includes(h) && !carried.has(h) && !state.pieces[h.piece?.id]); // (in a hand, put down elsewhere, shot to pieces)
       for (const h of loose) if (!carried.has(h)) { this.carry(h, delta); if (h.placed && this.belongs.get(p)?.includes(h)) this.carryHome(h, delta); carried.add(h); }
       for (const h of apart) this.carryHome(h, fallen?.has(h) ? matrix.clone().multiply(fallen.get(h)).multiply(homeOf(h).invert()) : delta);

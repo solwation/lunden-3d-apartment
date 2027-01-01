@@ -26,6 +26,7 @@ from pathlib import Path
 
 import unreal as u
 
+from furniture_edit_graph import ME, remote
 import player_parts as pp
 
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
@@ -263,6 +264,14 @@ def tops(bp, write):
     b = g.fork(bare, 1100)
     b.branch(here(b))
     b.set("LastFrame", frame)
+    steps = g.named("Utilities|FlowControl|Sequence")
+    g.step(steps, exec_out="then_2")
+    case = g.fork(pp.out(steps, "then_0"), g.y + 600)
+    case.branch(away(case))
+    case.run(ME + "FindCase")  # #3579
+    back = g.fork(pp.out(steps, "then_1"), g.y + 1200)
+    back.branch(here(back))
+    back.branch(back.get("Returning"))
 
     def thing_of(g, item, index, also, recover=False):
         """(thing, its pose relative to LastFrame) of a loose thing of the hand (not held, not in a slot), else the chain stops."""
@@ -298,8 +307,60 @@ def tops(bp, write):
                           g.node_of("KismetMathLibrary:BreakRotator", InRot=g.op("TransformRotation", T=g.get("LastFrame"), Rotation="0,0,0")), "Yaw"))))
         write(hand, HAND, "HomeRotation", turned, g, index)
 
+    def near_home(g, index, thing):
+        return g.op("Less_DoubleDouble", A=g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=thing),
+                                                V2=g.item(g.get("HomeLocation", H, hand), index)), B=1.0)
+
+    def come_back(g):
+        """#3579: out of Förrådet: what fell from the piece and was never touched goes back to its place on it (src/rearrange.js `dropped`);
+        the rest has its place there again, wherever it is now."""
+        index, k, done = g.loop(g.get("Dropped"))
+        g.branch(g.op("GreaterEqual_IntInt", A=index, B=0))
+        g.set("AtHome", False)
+        steps = g.named("Utilities|FlowControl|Sequence")
+        g.step(steps, exec_out="then_2")
+        tag = g.item(g.get("ItemTags", H, hand), index)
+        still = g.fork(pp.out(steps, "then_0"), g.y + 300)
+        thing, _ = thing_of(still, tag, index, True)
+        still.set("AtHome", near_home(still, index, thing))
+        home = g.fork(pp.out(steps, "then_1"), g.y + 600)
+        write(hand, HAND, "HomeLocation", home.item(home.get("DroppedAt"), k), home, index)
+        write(hand, HAND, "HomeRotation", home.item(home.get("DroppedTurn"), k), home, index)
+        move_home(home, index)
+        other, _, _ = home.loop(home.get("Receivers"))
+        home.run(ME + "ForgetDropped", target=other, Index=index)
+        g.branch(g.get("AtHome"))
+        thing, _ = thing_of(g, tag, index, True)
+        g.run("Actor:K2_SetActorLocationAndRotation", target=thing, NewLocation=g.item(g.get("HomeLocation", H, hand), index),
+              NewRotation=g.item(g.get("HomeRotation", H, hand), index), bSweep=False, bTeleport=True)
+        g.run(H + ":RememberHome", target=hand, Placed=True, Index=index, Thing=thing, Returned=True)
+        g = g.fork(done, g.y + 900)
+        g.run(ARRAY + "Array_Clear", TargetArray=g.get("Dropped"))
+
     def drop(g, index, thing):
-        """#3485: src/rearrange.js dropLoose: straight down to the highest top under it, else the rug or the floor."""
+        """#3485: src/rearrange.js dropLoose: straight down to the highest top under it, else the rug or the floor. #3579: a glass or
+        bottle goes behind the cabinet's glass doors when there is one under the piece (FindCase). A thing in its own place keeps
+        being in its place (Returned: nothing is saved, so a restart lets it fall again), and remembers the old one."""
+        g.run(H + ":CacheHome", target=hand, Index=index, Thing=thing)
+        g.set("AtHome", near_home(g, index, thing))
+        steps = g.named("Utilities|FlowControl|Sequence")
+        g.step(steps, exec_out="then_1")
+        keep = g.fork(pp.out(steps, "then_0"), g.y + 300)
+        keep.branch(keep.get("AtHome"))
+        keep.run(ARRAY + "Array_Add", TargetArray=keep.get("Dropped"), NewItem=index)
+        keep.run(ARRAY + "Array_Add", TargetArray=keep.get("DroppedAt"), NewItem=keep.item(keep.get("HomeLocation", H, hand), index))
+        keep.run(ARRAY + "Array_Add", TargetArray=keep.get("DroppedTurn"), NewItem=keep.item(keep.get("HomeRotation", H, hand), index))
+        place = g.run(ME + "CasePlace", Index=index)
+        falls = g.branch(g.op("BooleanAND", A=g.get("AtHome"), B=pp.out(place, "Found")))
+        cabinet = remote(g, g.item(g.get("ShowCabinets"), g.get("CaseSet")), "FurnitureActor")
+        yaw_of = lambda turn: pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=turn), "Yaw")  # noqa: E731
+        by = g.op("Subtract_DoubleDouble", A=yaw_of(g.pure("Actor:K2_GetActorRotation", target=cabinet)), B=yaw_of(g.op("TransformRotation", T=g.get("LastFrame"), Rotation="0,0,0")))
+        write(hand, HAND, "HomeLocation", g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=cabinet), Location=pp.out(place, "At")), g, index)
+        write(hand, HAND, "HomeRotation", g.op("ComposeRotators", A=g.item(g.get("HomeRotation", H, hand), index), B=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=by)), g, index)
+        g.run("Actor:K2_SetActorLocationAndRotation", target=thing, NewLocation=g.item(g.get("HomeLocation", H, hand), index),
+              NewRotation=g.item(g.get("HomeRotation", H, hand), index), bSweep=False, bTeleport=True)
+        g.run(H + ":RememberHome", target=hand, Placed=True, Index=index, Thing=thing, Returned=True)
+        g = g.fork(falls, g.y + 700)
         box = g.node_of("Actor:GetActorBounds", target=thing, bOnlyCollidingComponents=False)
         # #3466: multi-part holdables (such as the TV remote) keep their meshes on attached child actors under an empty
         # SceneComponent root, so GetActorBounds returns (0,0,0)/(0,0,0); fall back to actor location and RestLift.
@@ -344,7 +405,7 @@ def tops(bp, write):
         g.branch(g.op("Less_DoubleDouble", A=g.get("DropTo"), B=0.0))
         down = g.op("MakeVector", X=0, Y=0, Z=g.get("DropTo"))
         g.run("Actor:K2_AddActorWorldOffset", target=thing, DeltaLocation=down, bSweep=False, bTeleport=True)
-        g.run(H + ":RememberHome", target=hand, Placed=True, Index=index, Thing=thing, Returned=False)
+        g.run(H + ":RememberHome", target=hand, Placed=True, Index=index, Thing=thing, Returned=g.get("AtHome"))
         g.branch(g.item(g.get("HomeKnown", H, hand), index))
         write(hand, HAND, "HomeLocation", g.op("Add_VectorVector", A=g.item(g.get("HomeLocation", H, hand), index), B=down), g, index)
 
@@ -357,6 +418,7 @@ def tops(bp, write):
         g.branch(g.op("Not_PreBool", A=on_secretary(g, g.item(g.get("ItemTags", H, hand), index))))
         move_home(g, index)
 
+    come_back(back)
     # the things whose home is in the piece (src/furnituregroups.js looseOn: furnitureHome within it), while still inside it
     index, _, after = g.loop(g.get("HomeItems"))
     # A drawer item outside its slot is not fixed decoration inside the box.

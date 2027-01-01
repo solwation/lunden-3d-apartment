@@ -1,4 +1,6 @@
 [
+  {"id": 2614, "date": "2027-01-01", "platform": "unreal", "text": "Skåp, bokhylla, skrivbord och stol i Förrådet går att ta fram, och glas ställs in bakom skåpens glasdörrar.", "issues": [3579]},
+  {"id": 2613, "date": "2027-01-01", "text": "Glas och flaskor stannar hos sitt eget skåp när skåpet under ställs undan och tas fram igen.", "issues": [3579]},
   {"id": 2612, "date": "2027-01-01", "text": "Olofs hår sticker inte längre ut genom kepsen, och alla andra huvudbonader sitter också som de ska.", "issues": [3565], "group": "avatars"},
   {"id": 2611, "date": "2027-01-01", "text": "Glas och flaskor går att ställa in i ekskåpen, och när vitrinskåpet ställs undan ställs allt bakom glasdörrarna på skåpet under.", "issues": [3578]},
   {"id": 2610, "date": "2027-01-01", "text": "Katternas fjärilar är nu en citronfjäril och en nässelfjäril, och trollstavens har fått mönstrade vingar.", "issues": [3559]},

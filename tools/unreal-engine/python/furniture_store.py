@@ -3,7 +3,8 @@
 A row of the shared layout with a tenth field "1" (the web's `stored: true`) is a piece in Förrådet; its pose is where it
 last stood. ParkPiece moves the piece PARK cm straight down, below the ground, so everything that follows a moved piece
 goes with it through the ordinary Follow* steps: seats, tops, rug places, lamps, screens, sounds, picks and collision.
-Loose things on it stay and drop to what is under them (furniture_seats.py `drop`, src/rearrange.js dropLoose); the fixed
+Loose things on it stay and drop to what is under them (furniture_seats.py `drop`, src/rearrange.js dropLoose) and come back with
+it (`come_back`); the fixed
 decoration listed at build time (Decor, the fruit bowl) goes with the piece. LastFrame keeps where the piece stood, so
 taking it out continues from there.
 

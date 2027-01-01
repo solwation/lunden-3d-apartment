@@ -65,6 +65,7 @@ import { exportStoredLife } from './export-stored-life.js';
 import { handMeshes, handPose } from './export-hand.js';
 import { exportSillPots, exportWateringCan, WATERING_CAN_ID, wateringRandom, wateringRows, wateringSoil } from './export-watering.js';
 import { fallDamage } from '../../src/falldamage.js';
+import { showcaseRows } from './export-showcase.js';
 import { CAMPUS_OBJECTS, addFootballNets, campusData, campusCollision } from './export-campus.js';
 import { parkedVehicles, recordParkedPart, parkedCollision, parkedMaterial } from './export-parked-vehicles.js';
 import { riverBedGeometry, riverGeometry, riverMaterialData } from './export-river.js';
@@ -3044,7 +3045,7 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
     return { id: st.id, name: st.name, front, slots: st.slots.map((k) => ({ location: P(k.position.x, k.position.y, k.position.z),
       axes: axes(k.quaternion, swap), size: k.size, ...(k.accepts && { accepts: k.accepts }), rides: k.rides })) };
   });
-  const items = holdables.flatMap((h) => {
+  const held = [], items = holdables.flatMap((h) => {
     const id = atomOf.get(h.model)?.id;
     if (!id) return []; // the zone is not in this export
     const model = h.model, parent = model.parent, pos = model.position.clone(), quat = model.quaternion.clone();
@@ -3056,9 +3057,11 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
     const box = new THREE.Box3().setFromObject(h.model), c = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
     const hand = handPose(h, viewPos, viewRot, model.scale); // #2619 (while detached: Hand.gripOf takes the model out)
     h.model.position.copy(pos); h.model.quaternion.copy(quat); parent.add(h.model); h.model.updateWorldMatrix(true, true);
+    const grab = { centre: cm(swap(c)), half: cm(swap(half)) };
+    held.push({ h, id, grab }); // (#3579)
     return [{ id, name: h.name, pocketable: h.carryPocketable ?? pocketable(h), icon: h.carryIcon ?? inventoryIcon(h),
       held: { location: cm(view(viewPos)), axes: axes(viewRot, view) },
-      rest: { lift: r4(100 * rest.lift), axes: axes(rest.q, swap) }, grab: { centre: cm(swap(c)), half: cm(swap(half)) },
+      rest: { lift: r4(100 * rest.lift), axes: axes(rest.q, swap) }, grab,
       ...(h.store && { store: storeOf(h.store) }), ...(hand && { hand }) }];
   });
   // #3352: a gated top (src/furniture.js surfaces `gate`, #447: the secretary's open flap) is there only while
@@ -3074,7 +3077,8 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
   const G = C.LIFE.place, hole = C.STAIR.hole;
   const rugs = C.FURNITURE.filter((it) => it.type === 'rug').map((it) => ({ level: it.level, round: it.shape === 'round', centre: P(it.x, C.LEVELS[it.level].floor + it.h + 0.002, it.z),
     half: it.shape === 'round' ? [r4(50 * it.d), r4(50 * it.d)] : [r4(50 * it.w), r4(50 * it.d)], yaw: it.rot ?? 0 })); // src/rugs.js
-  return { items, ...(stores.length && { stores }), hand: handMeshes(), keys: INVENTORY_KEYS, surfaces, rugs, reach: r4(100 * C.HOLD.reach), grid: r4(100 * G.grid), floorGrid: r4(100 * G.floorGrid), margin: r4(100 * G.margin), turn: G.turn,
+  const showcase = showcaseRows(world, held, P);
+  return { items, ...(showcase.length && { showcase }), ...(stores.length && { stores }), hand: handMeshes(), keys: INVENTORY_KEYS, surfaces, rugs, reach: r4(100 * C.HOLD.reach), grid: r4(100 * G.grid), floorGrid: r4(100 * G.floorGrid), margin: r4(100 * G.margin), turn: G.turn,
     floors: C.LEVELS.slice(0, 2).map((l) => P(0, l.floor, 0)), hole: { min: P(hole.x0, 0, hole.z0), max: P(hole.x1, 0, hole.z1) },
     // #2623: putting down outdoors (src/groundplacement.js, main.js groundPlaceSpot): the steepest support (WALK.maxSlope as
     // the least upward normal), the support tolerance and the walkable box (WALK x0..x1, z0..z1)

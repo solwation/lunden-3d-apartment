@@ -124,6 +124,7 @@ jobs:
           python3 tools/unreal-engine/tests/spot_beams_test.py "$RUNNER_TEMP/export/measurements.json"
           python3 tools/unreal-engine/tests/furniture_shape_test.py
           python3 tools/unreal-engine/tests/furniture_rug_test.py
+          python3 tools/unreal-engine/tests/furniture_showcase_test.py
           python3 tools/unreal-engine/tests/furniture_configure_test.py
           python3 tools/unreal-engine/tests/scooter_tuning_test.py
           python3 tools/unreal-engine/tests/flight_view_test.py

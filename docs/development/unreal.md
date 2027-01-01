@@ -6009,7 +6009,12 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   `ShowHeap` shows copies of its real models there without collision (a rug as a roll in its own material); one box blocks
   the cage beyond the metre inside the door. Only pieces bound in Unreal are shown; the others keep their gap. Test: `tests/test_furniture_store.py` (needs the editor, first run listed in #3466).
   What lies in Förrådet from the start (#3543) has `stored` with its home pose in `storage-pile.json`; without an entry in the shared layout
-  the launcher writes it as put away (`WithFirstStored`), since the export builds it standing.
+  the launcher writes it as put away (`WithFirstStored`), since the export builds it standing. `furniture_layout.py` binds these pieces by
+  itself (`WAITING`, after `PORTED`) and warns about one the import lacks. Glasses and bottles stand behind a cabinet's glass doors (#3579,
+  the web's #3578): `export-showcase.js` runs `src/showcase.js` for every piece with glasses and every such cabinet into
+  `interaction.carry.showcase`, and `furniture_showcase.py` picks the cabinet and the place. What fell and was never touched goes back to its
+  place when the piece is taken out (`Dropped`; its home moves with it, so nothing is saved and a restart lets it fall again).
+  Test without the editor: `python3 tools/unreal-engine/tests/furniture_showcase_test.py`.
 - **Last accepted layout without a connection (#2885).** As the web's `lunden.furniture.layout` (`src/rearrange.js`
   `CACHE`: the whole accepted state, written whenever one is applied, applied at start before the first `/furniture`
   answer), the hub stores every new `furniture.csv` packet and every new `furniture-materials.csv` packet from the
