@@ -11,7 +11,7 @@ Install into a clean working tree (requires Git's `subtree` command):
 
 ```sh
 git subtree add --prefix=.orchestra/shared \
-  https://github.com/solwation/dirigenten-och-orkestern.git v0.22.1 --squash
+  https://github.com/solwation/dirigenten-och-orkestern.git v0.23.1 --squash
 ```
 
 Copy the project example to `.orchestra/project.md`, fill it in, then link the host's
@@ -26,6 +26,81 @@ uses `.claude/worktrees/`), ignore that directory too and name it in the project
 policy's worktree roots so the prune covers it. Agents push unfinished work to
 `orkester/issue-<N>` ([why](ORCHESTRA.md#push-unfinished-work)): exclude `orkester/**` from
 CI and preview deployments that run on every push.
+
+### Save unfinished work automatically
+
+Optional, for Claude Code. [`scripts/checkpoint-hook.py`](scripts/checkpoint-hook.py) pushes
+the [unfinished work](ORCHESTRA.md#push-unfinished-work) of claimed checkouts about every 10
+minutes while the agent works, and when a turn or the session ends, also because of a usage
+limit. Merge this into the project's `.claude/settings.json` and commit it, so that cloud
+sessions get it too:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\" || python \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\" || python \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\" || python \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\" || python \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+It needs Python 3, and Git Bash on Windows. It saves changes to tracked files and new files
+the agent wrote with the file tools, except new files that Git ignores. A file whose name
+looks like a secret (`.env`, `*.pem`, `local.settings.json`, `*secret*` and the others under
+`SECRETS` in the script) is always left out, also when it is tracked, staged or already in an
+unpushed commit, and the agent is told. `CredentialService.cs` has such a name too; the agent
+saves it with `scripts/checkpoint.sh`, which has no such filter.
+
+**This is a filter on file names, not a search for secrets.** Nothing reads the contents, so a
+key written into an ordinary file is pushed like any other change. Use a real scanner, such as
+GitHub's push protection, for that. Do not switch the hook on with v0.23.0, which saved
+changes to tracked files in spite of their names. The project's own commit and
+push hooks still run and can refuse a save; the agent is told. `ORCHESTRA_CHECKPOINT_MINUTES`
+under `env` in the same file changes the interval, and `0` turns the hook off, for example
+in one person's `.claude/settings.local.json`.
 
 ### Connect agent entry points
 

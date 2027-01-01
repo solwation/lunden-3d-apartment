@@ -83,8 +83,10 @@ Paths assume the shared tree in `.orchestra/shared` and this copy beside it.
 - Unfinished work: <core default: pushed to `orkester/issue-<N>` after each step and at
   most 15 minutes of changes, with `.orchestra/shared/scripts/checkpoint.sh`; or other
   names or limits, or off>. Say whether sessions with a branch of their own may push there
-  too. Exclude `orkester/**` from CI and preview deployments that run on every push. Who
-  deletes the branch at closure: <the session, or a copy of
+  too. Exclude `orkester/**` from CI and preview deployments that run on every push. What
+  saves the work when the agent forgets: <the Claude Code hook in *Save unfinished work
+  automatically* in `.orchestra/shared/INSTALL.md`, or nothing>. Who deletes the branch at
+  closure: <the session, or a copy of
   `.orchestra/shared/.github/workflows/delete-issue-branch.yml` in `.github/workflows/`>.
 - Delivery mode: <direct to main | PR the user merges | PR with auto-merge>. This is
   standing permission to publish checked work that way (*Decide and keep moving* in
