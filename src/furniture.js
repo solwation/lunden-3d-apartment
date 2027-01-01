@@ -3083,9 +3083,20 @@ function longPileMesh(item, color, flat) {
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide,forceSinglePass:true});
   const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.longPile=true;mesh.userData.surfaceSamples=(gx+1)*(gz+1);return mesh;
 }
+/** A rug's `print` (#3528): a flat rectangular rug with a picture all over its top, the sides in the picture's dark binding. */
+function printedRug({ w, d, h, texture }) {
+  const tex = new THREE.TextureLoader().load(new URL(`../${profilePath(texture)}`, import.meta.url).href); // light copy on light profiles (#1511)
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const geo = new THREE.BoxGeometry(w, h, d), n = geo.attributes.normal, uv = geo.attributes.uv;
+  for (let i = 0; i < n.count; i++) if (n.getY(i) < 0.5) uv.setXY(i, 0.004, 0.5);
+  geo.rotateY(Math.PI); // the picture's top to the piece's +z: a piece without `rot` stands turned 180°
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+  m.position.y = h / 2 + 0.002; m.receiveShadow = true;
+  return m;
+}
 function bindRugMaterials(g, item) {
   const mesh = g.children[0], original = mesh.material, variants = new Map([['original', original]]);
-  let pile, shag; const originalTop = g.userData.rugTop, chosen = { textile: 'original', pile: 'original' }, shagVariants = new Map();
+  let pile, shag, print; const originalTop = g.userData.rugTop, chosen = { textile: 'original', pile: 'original' }, shagVariants = new Map();
   // #1086: the pile surface reuses whatever textile is chosen: a clone of its flat material on the shag mesh.
   const shagMaterial = (id, flatMaterial) => {
     if (!shagVariants.has(id)) { const m = flatMaterial.clone(); m.vertexColors = true; m.bumpMap = null; m.side = THREE.DoubleSide; m.forceSinglePass = true; shagVariants.set(id, m); }
@@ -3095,6 +3106,14 @@ function bindRugMaterials(g, item) {
     const id = chosen.textile;
     const choice = materialChoice(id === 'rug-longpile-bluegrey' && item.materialFamily !== 'living-room' ? 'original' : id) ?? materialChoice('original');
     const tall = choice.id === 'rug-longpile-bluegrey', long = !tall && chosen.pile === 'pile-long';
+    const printed = item.print?.choice === choice.id; // another rug altogether, with its own shape and pile (#3528)
+    if (printed && !print) { print = printedRug(item.print); g.add(print); }
+    if (print) print.visible = printed;
+    g.userData.rugForm = printed ? item.print : undefined;
+    if (printed) {
+      mesh.visible = false; if (pile) pile.visible = false; if (shag) shag.visible = false;
+      g.userData.rugTop = item.print.h + 0.002; textile.choice = choice.id; textile.prepare?.(print); return;
+    }
     if (tall && !pile) { pile = longPileMesh(item, choice.color); g.add(pile); textile.prepare?.(pile); variants.set(choice.id,pile.material); }
     if (long && !shag) { shag = longPileMesh(item, '#ffffff', mesh); g.add(shag); }
     if (!tall && !variants.has(choice.id)) { const mat = original.clone(); mat.color.set(0xffffff); mat.map = rugLibraryMap(item, choice); variants.set(choice.id, mat); }

@@ -31,8 +31,9 @@ function liveTop(r, level, points, margin) {
   if (!r.matrix.equals(r.object.matrixWorld)) { r.matrix.copy(r.object.matrixWorld); r.inverse.copy(r.matrix).invert(); }
   for (const [x, z] of points) {
     point.set(x, LEVELS[level].floor, z).applyMatrix4(r.inverse);
-    if (r.item.shape === 'round') { if (Math.hypot(point.x, point.z) >= r.item.d / 2 + margin) return 0; }
-    else if (Math.abs(point.x) >= r.item.w / 2 + margin || Math.abs(point.z) >= r.item.d / 2 + margin) return 0;
+    const form = r.object.userData.rugForm ?? r.item; // another rug chosen in its place (#3528)
+    if (form.shape === 'round') { if (Math.hypot(point.x, point.z) >= form.d / 2 + margin) return 0; }
+    else if (Math.abs(point.x) >= form.w / 2 + margin || Math.abs(point.z) >= form.d / 2 + margin) return 0;
   }
   return point.set(0, r.object.userData.rugTop, 0).applyMatrix4(r.matrix).y - LEVELS[level].floor;
 }

@@ -1131,6 +1131,10 @@ in both representations. The dynbox has its own `throw-folded` fleece surface.
 Original restores the original atlas/bump/vertex-colour flags; generic patterns
 use the existing private UV1 material implementation. No season/stow policy,
 geometry, seating, lid contents or neighboring decorative furniture is changed.
+### A rug of its own shape as a choice (#3528)
+
+A rug's `print` in `FURNITURE` (choice, w, d, h, texture) is another rug that can lie in its place: Livia's pink round one has the 133 × 185 cm flower portrait. `printedRug` in `src/furniture.js` builds it when it is chosen, `userData.rugForm` tells `src/rugs.js` its shape, and only that rug offers and accepts the choice (`ownRug` in `src/materialcatalog.js`). It keeps its own low pile whatever Lugg says. Test: `cloudflare/rugprint.test.mjs`. Images: [docs/verification/3528](../verification/3528/README.md).
+
 ### Short/long pile on every rug (#1086)
 
 Every rug has a second material surface `pile` (Lugg): Original = Kort lugg (the unchanged flat mesh) or `pile-long`

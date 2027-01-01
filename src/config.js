@@ -3835,7 +3835,8 @@ export const IDLE_GPU = { bufferMs: 12000, textureMs: 20000, sweepMs: 1000, minB
 export const RESOURCE_PROFILE = { light: { max: LOW_MEMORY.maxTextureSize, deviceMemory: 2, textures: [
   'textures/stair-pictures.jpg', 'textures/angsgras-sovrum1.jpg', 'textures/tavla-svartvit-trappan.jpg',
   'textures/tavla-akvarell-schaslong.jpg', 'textures/the-gulag-sovrum2.jpg', 'textures/linjeteckning-sovrum1.jpg',
-  'textures/eat-sleep-game-repeat-sovrum2.jpg', 'textures/tavla-guld-lila-vardagsrum.jpg'] } };
+  'textures/eat-sleep-game-repeat-sovrum2.jpg', 'textures/tavla-guld-lila-vardagsrum.jpg',
+  'textures/matta-blommor-sovrum3.jpg'] } };
 // #1195 (phones, src/shadowtiles.js): a shadow-casting InstancedMesh whose instances spread over more than `minSpread` m
 // (the site's trees, the parked cars) casts through `size` m squares, so the ±14 m shadow box no longer draws the whole
 // site's batch on every shadow redraw. `size` *guess*: about the shadow box's width; smaller squares mean more objects to
@@ -7540,7 +7541,11 @@ export const FURNITURE = [
   // #318 (the user): out in the room under the bunk's ladder (room side x ~1.2, z 2.02–2.47) rather than in the corner
   // under the desk: x 0.85–2.45, z 1.45–3.05 — 16 cm from the east wall (x 2.61), well clear of the door's swing
   // (z ≥ 4.2), only the MALM's front corner (x ≤ 1.1, z ≥ 2.58) on it. Colour sampled from the photo. No collision (#55)
-  { type: 'rug', shape: 'round', level: 1, x: 1.65, z: 2.25, d: 1.6, h: 0.012, color: '#c8928d', seed: 31 },
+  // `print` (#3528, the user; docs/matta-livia-blommor-133x185.jpg): the low-pile rug with a printed face among flowers that can
+  // lie here instead, chosen in Konfigurera. 133 × 185 cm from the user, straightened from the user's photo with its black
+  // binding; the thickness is a *guess*. The flowers' end points to the window, as in the photo.
+  { type: 'rug', shape: 'round', level: 1, x: 1.65, z: 2.25, d: 1.6, h: 0.012, color: '#c8928d', seed: 31,
+    print: { choice: 'rug-flowers', w: 1.33, d: 1.85, h: 0.008, texture: 'textures/matta-blommor-sovrum3.jpg' } },
   // IKEA MALM chests of 6 drawers, white, 80 × 124 × 50 cm (the user, #235, docs/malm-byra-6-lador.png), one per
   // bunk room with its back against the bunk's free short end (MYDAL posts reach l/2 + post = 1.055 m from its
   // centre), centred on the bunk, facing into the room. Sovrum 3 faces south, Sovrum 2 north.

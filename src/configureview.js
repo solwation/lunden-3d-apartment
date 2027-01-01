@@ -92,7 +92,7 @@ export class ConfigureView {
       select.addEventListener('change', () => { this.surface = select.value; this.syncMaterials(); });
       this.swatches = list.map((c) => {
         const patch = make('span'); patch.setAttribute('aria-hidden', 'true');
-        patch.style.background = c.pattern === 'stripe' ? `repeating-linear-gradient(90deg,${c.color} 0 4px,${c.ink} 4px 8px)` : c.pattern === 'check' ? `repeating-conic-gradient(${c.color} 0 25%,${c.ink} 0 50%) 0/8px 8px` : c.color ?? 'linear-gradient(135deg,#fff 45%,#b9b1a2 45% 55%,#fff 55%)';
+        patch.style.background = c.image ? `url(${c.image}) center / cover` : c.pattern === 'stripe' ? `repeating-linear-gradient(90deg,${c.color} 0 4px,${c.ink} 4px 8px)` : c.pattern === 'check' ? `repeating-conic-gradient(${c.color} 0 25%,${c.ink} 0 50%) 0/8px 8px` : c.color ?? 'linear-gradient(135deg,#fff 45%,#b9b1a2 45% 55%,#fff 55%)';
         const b = make('button', { type: 'button' }, patch, c.name); b.dataset.material = c.id;
         b.addEventListener('click', () => { this.flush(); if (this.rearrange.configure(this.surface, c.id)) { this.said = ''; this.touched(); } });
         return b;
