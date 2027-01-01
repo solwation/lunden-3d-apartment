@@ -12,7 +12,6 @@ const build = JSON.parse(fs.readFileSync(path.join(root, 'version.json'))).versi
 const loaders = [
   ['avatar', 'loadRiggedAvatarModel', 'avatar-rigged.glb'], ['carmodel', 'loadMeganeModel', 'car-megane.glb'],
   ['carmodel', 'loadParkedCarModel', 'car-parked.glb'],
-  ['shark', 'loadSharkModel', 'shark.glb'],
   ['santa', 'loadSantaModel', 'santa.glb'], ['pingping', 'loadPingpingModel', 'pingping.glb'],
 ];
 const server = http.createServer((req,res) => {

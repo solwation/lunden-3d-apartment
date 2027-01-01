@@ -6,10 +6,10 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
-process.chdir(fileURLToPath(new URL('../../', import.meta.url))); // (src/shark.js loadSharkModel reads models/shark.glb from here)
+process.chdir(fileURLToPath(new URL('../../', import.meta.url)));
 const THREE = await import('three');
 const { SHARK, FISHING, SCORE } = await import('../../src/config.js');
-const { SharkFin, loadSharkModel } = await import('../../src/shark.js');
+const { SharkFin } = await import('../../src/shark.js');
 const { pocketable, restPose } = await import('../../src/holdable.js');
 const { inventoryIcon } = await import('../../src/inventoryhud.js');
 const { handPose } = await import('./export-hand.js');
@@ -62,7 +62,6 @@ const sources = Object.fromEntries(files.map((p) => [p, hash(read(p))]));
 // gives one (the pose in the view, how it lies put down, the hand round it), its pick (a sphere of 0.55 x the fin's height
 // round 0.4 x its height up: a cube that size here) and SHARK.keepFins. Unreal draws it with the swimming fin's mesh (finGeometry at
 // SHARK.fin x 1.15, export-river-shark.js) scaled back by `meshScale`.
-if (!(await loadSharkModel())) throw new Error('models/shark.glb did not load: the fin comes from it');
 const r4 = (v) => Math.round(v * 1e4) / 1e4 + 0;
 const view = (v) => [-v.z, v.x, v.y], swap = (v) => [v.x, v.z, v.y]; // as export-scene.js carryData
 const axes = (q, map) => Object.fromEntries([['x', [1, 0, 0]], ['y', [0, 0, 1]], ['z', [0, 1, 0]]]

@@ -1,18 +1,16 @@
 // The weekly shark in Höje å for Unreal (#2965, the web's #1769). Its meshes go into the `river-fish` zone (river_fish.py
 // imports them with the fish) and its schedule into site.riverFish.shark; river_shark.py draws it.
-// - Meshes (src/shark.js): the swimming fin (finGeometry(SHARK.fin x 1.15), shark.glb's Shark_fin), the body under the
-//   water (src/sharksurface.js sharkBodyGeometry at SHARK.len, the cut where the fin was painted as its back, with the fish's
-//   flex in UV0 as export-river-fish.js), the caught shark on its side rolled either way (the web's carcass, lifted onto the
-//   ground), the skeleton (skeletonGeometry, shark.glb's Shark_skeleton) and the V of the wake.
+// - Meshes (Realism Foundry 3D's forms by src/sharkfigure.js, #3557): the swimming fin (finGeometry(SHARK.fin x 1.15)), the body under
+//   the water (the whole fish; its own dorsal stands inside the fin, which is a little larger) with the fish's flex in UV0 as
+//   export-river-fish.js, the caught shark on its side either way round, the skeleton and the V of the wake.
 // - When: src/sharkswim.js sharkWindow for the room's default seed, every period from RIVER_FISH.epoch for WINDOWS periods,
 //   written on Lund's civil clock (BP_LundenSky's date and hour, seconds since 2026-11-01 00:00 civil), with the path's own
 //   numbers (pathOf: centre, half span, phases) so the game evaluates sharkAt itself; plus the river's centre line
 //   (riverfishswim.js riverPoint: the path's vertices, blended normals and half widths) and the water's fall (waterAt).
 // - checks: sharkAt itself at a few instants, for river-shark-test.mjs and the PIE test.
-import { BufferGeometry, Color, Float32BufferAttribute, BufferAttribute, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, BufferAttribute, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { RIVER_FISH as C, SHARK as S, SITE } from '../../src/config.js';
-import { finGeometry, loadSharkModel, skeletonGeometry } from '../../src/shark.js';
-import { sharkBodyGeometry } from '../../src/sharksurface.js';
+import { carcassGeometry, finGeometry, skeletonGeometry, swimmerGeometry } from '../../src/sharkfigure.js';
 import { riverPoint, waterAt } from '../../src/riverfishswim.js';
 import { sharkAt, sharkNow, sharkWindow } from '../../src/sharkswim.js';
 import { roundCm, webToUnrealRounded, webRotationYToUnrealYaw } from './coordinates.mjs';
@@ -23,7 +21,8 @@ export const SHARK_NODES = {
 };
 export const SHARK_WINDOWS = 522; // ten years of weekly windows from RIVER_FISH.epoch (2026-11-01)
 export const SHARK_ZONE_TIME = 'Europe/Stockholm';
-const ROLL = 1.05; // src/shark.js: the carcass on its side
+const FLEX = 0.16; // the body's half width for the tail's flex, in lengths
+const AHEAD = 0.05; // the dorsal stands this far ahead of the middle, in lengths (Foundry's wholeDorsal)
 const FIN_SINK = 0.04; // src/shark.js place: the fin's base this far under the surface
 const FIN_SCALE = 1.15; // src/shark.js build: finGeometry(S.fin * 1.15)
 const RAMP = 20; // src/sharkswim.js sharkAt: s the fin takes to rise and to sink
@@ -69,28 +68,20 @@ function colourGeometry(g) {
 
 function meshes() {
   const fin = colourGeometry(finGeometry(S.fin * FIN_SCALE).clone());
-  // the swimming body: the landed surface at its length, the cut painted like the back (the fin stands there), the fish's flex
-  const body = sharkBodyGeometry(false).clone();
-  const cut = new Color(S.cut), back = new Color(S.look.back), col = body.attributes.color;
-  for (let i = 0; i < col.count; i++) if (Math.abs(col.getX(i) - cut.r) < 1e-4 && Math.abs(col.getY(i) - cut.g) < 1e-4 && Math.abs(col.getZ(i) - cut.b) < 1e-4) col.setXYZ(i, back.r, back.g, back.b);
-  const p = body.attributes.position, uv = new Float32Array(p.count * 2), amp = 0.14 * S.look.width * S.len;
-  for (let i = 0; i < p.count; i++) { uv[i * 2] = Math.min(1, Math.max(0, 0.5 - p.getZ(i))); uv[i * 2 + 1] = amp; }
-  body.scale(S.len, S.len, S.len);
+  // the swimming body: the whole fish round its own axis, the fish's flex
+  const body = colourGeometry(swimmerGeometry().clone());
+  const p = body.attributes.position, uv = new Float32Array(p.count * 2), amp = 0.14 * FLEX * S.len;
+  for (let i = 0; i < p.count; i++) { uv[i * 2] = Math.min(1, Math.max(0, 0.5 - p.getZ(i) / S.len)); uv[i * 2 + 1] = amp; }
   body.setAttribute('uv', new BufferAttribute(uv, 2));
-  body.computeVertexNormals();
-  // the carcass on the bank (src/shark.js build/update): scaled, rolled ±ROLL about its length, lifted onto y = 0
-  const carcass = (roll) => {
-    const g = sharkBodyGeometry().clone().scale(S.len, S.len, S.len).rotateZ(roll);
-    g.computeBoundingBox(); g.translate(0, -g.boundingBox.min.y, 0);
-    return colourGeometry(g);
-  };
+  // the carcass on the bank (src/shark.js update): its back to one side, or turned end for end
+  const carcass = (turn) => colourGeometry(carcassGeometry().clone().rotateY(turn));
   const bones = colourGeometry(skeletonGeometry().clone());
   const { len, width } = S.wake;
   const wake = new BufferGeometry()
     .setAttribute('position', new Float32BufferAttribute([0, 0, 0.1, width / 2, 0, -len, width / 2 - 0.55, 0, -len, 0, 0, 0.1, -width / 2 + 0.55, 0, -len, -width / 2, 0, -len], 3))
     .setAttribute('color', new Float32BufferAttribute([0.32, 0.32, 0.32, 0, 0, 0, 0, 0, 0, 0.32, 0.32, 0.32, 0, 0, 0, 0, 0, 0], 3));
   wake.computeVertexNormals();
-  return { [SHARK_NODES.fin]: fin, [SHARK_NODES.body]: body, [SHARK_NODES.carcassLeft]: carcass(ROLL), [SHARK_NODES.carcassRight]: carcass(-ROLL),
+  return { [SHARK_NODES.fin]: fin, [SHARK_NODES.body]: body, [SHARK_NODES.carcassLeft]: carcass(0), [SHARK_NODES.carcassRight]: carcass(Math.PI),
     [SHARK_NODES.bones]: bones, [SHARK_NODES.wake]: wake };
 }
 
@@ -103,7 +94,6 @@ export function sharkFinAt(w, t) {
 
 /** Adds the shark's meshes to `root` and returns its rows (site.riverFish.shark) and triangle count. */
 export async function sharkParts(root, zone) {
-  if (!(await loadSharkModel())) throw new Error('models/shark.glb did not load: the fin and the skeleton come from it');
   const geometries = meshes();
   let triangles = 0;
   const box = {};
@@ -116,10 +106,8 @@ export async function sharkParts(root, zone) {
     triangles += (geometry.index?.count ?? geometry.attributes.position.count) / 3;
     geometry.computeBoundingBox(); box[id] = geometry.boundingBox;
   }
-  // the body hangs under the fin with its back, at the cut (sharkBodyGeometry's wound), just under the fin's base
-  const wound = S.surface.wound.z * S.len, body = geometries[SHARK_NODES.body].attributes.position;
-  let top = -Infinity;
-  for (let i = 0; i < body.count; i++) if (Math.abs(body.getZ(i) - wound) < 0.04 * S.len) top = Math.max(top, body.getY(i));
+  // the body hangs under the fin so that its own dorsal's base meets the fin's
+  const wound = AHEAD * S.len, top = box[SHARK_NODES.body].max.y - 0.14 * S.len;
   const P = S.schedule.period, windows = { start: [], end: [], c: [], half: [], ph: [], ph2: [], ringPhase: [] };
   let worst = 0;
   for (let k = 0; k < SHARK_WINDOWS; k++) {
@@ -164,10 +152,10 @@ export async function sharkParts(root, zone) {
       finHeightCm: roundCm(S.fin * FIN_SCALE * 100), finSinkCm: FIN_SINK * 100, finTopCm: roundCm(box[SHARK_NODES.fin].max.y * 100),
       bodyTopCm: roundCm(top * 100), bodyAheadCm: roundCm(wound * 100), drawDistanceCm: S.drawDist * 100,
       ring: { every: S.ring.every, life: S.ring.life, r: S.ring.r, glow: RING_GLOW }, wake: { len: S.wake.len, speedFull: 0.5 },
-      roll: ROLL, bodyS: S.body, bonesS: S.bones,
+      bodyS: S.body, bonesS: S.bones,
       checks, outside: { k: winter, ...skyDate(civilSeconds(outside)) },
-      source: 'src/sharkswim.js sharkWindow, sharkAt; src/shark.js finGeometry, skeletonGeometry, Shark.place/update; src/sharksurface.js ' +
-        'sharkBodyGeometry; src/riverfishswim.js riverPoint, waterAt; models/shark.glb; src/config.js SHARK',
+      source: 'src/sharkswim.js sharkWindow, sharkAt; src/shark.js Shark.place/update; src/sharkfigure.js finGeometry, swimmerGeometry, ' +
+        'carcassGeometry, skeletonGeometry; src/riverfishswim.js riverPoint, waterAt; src/config.js SHARK',
     },
   };
 }

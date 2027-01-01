@@ -1289,26 +1289,23 @@ seed and the week's number, all *guess*) a large shark's fin cuts the surface of
 tests use it) makes it a pure function like the fish: `sharkWindow(k)` / `sharkNow(t)` / `nextSharkWindow(t)`, `sharkAt(w, t)` (back and forth
 along up to `span` m of one of the fish's swim stretches, so clear of the road bridge's piers, a little sideways, at the surface; `show` lets it
 rise at the start and sink at the end), `sharkPhase(record, ms)` ('body' for `SHARK.body` s, 'bones' for `SHARK.bones` s, then null) and
-`cleanSharkRecord`. `src/shark.js` now uses the authored `sharksurface.js` / `SHARK.surface`
-recipe (#1926): a tapered shark head, underside mouth, five gills, swept paired fins
-and asymmetric tail. The landed/binder body is 852 triangles and deliberately
-lacks the removed first dorsal. The fin is 66 triangles, smoothly swept, in the
-same height/hand frame. The existing shadow shares the body's geometry, flattened
-in its original centre/heading/material; wake, rings and phase authority remain.
-The actual swim phase submits five shark passes (the transparent DoubleSide wake
-already uses two), not four inferred from object count. Body/skeleton/held phases
-remain one call. The 660-triangle skeleton is unchanged. Absence or far distance
-builds no shark meshes; the existing one-hour body/day skeleton schedule remains.
-`RiverFish` owns it (`riverFish.shark`, updated in `RiverFish.update`). The shark's
-thumbnail version is 2; ID/number 57 and saved photos remain stable.
-[Matched images, all retained views, submitted costs and limits](../verification/1926/README.md).
+`cleanSharkRecord`. The models are Realism Foundry 3D's (#3557, `realism-foundry-3d/shark.js`); `src/sharkfigure.js`
+turns them to the game's frame and joins each to one draw: the loose fin (110 triangles), the trophy with its red cut, the
+caught one on its side without its dorsal (9,140), the skeleton (4,564) and the whole fish for the binder (9,010). The dark
+shape on the water is the light fish (1,518) pressed to `SHARK.shadowFlat`, its highest triangles first so that the
+see-through material covers each spot once. The swim phase submits five shark passes (the transparent DoubleSide wake
+uses two); body, skeleton and held fin one each. Absence or far distance
+builds no shark meshes; the one-hour body/day skeleton schedule is unchanged.
+`RiverFish` owns it (`riverFish.shark`, updated in `RiverFish.update`). The carcass turns its grey back away from the
+river. The thumbnail version is 3; ID/number 57 and saved photos remain stable. Checks: `tools/sharksurfacetest.mjs`,
+`tools/capture-shark-quality.cjs`. [Pictures before and after](../verification/3557/README.md).
 
 
 Fishing (#1753): `Fishing.appetite` adds the shark (`shark.near`, id −1) with appetite `SHARK.bite`; its bite must be struck within
 `strike.window` s and tears loose with chance `strike.slip` before the room is asked ("Något stort slet sig loss!"). A strike calls
 `RiverFishSync.catchShark(p, yaw)` with the landing spot (`dropSpot(1.7)`); the room answers `sok` / `sno`. Caught: `landShark` lays the rod
 down and puts `SharkFin` ("hajfenan", a Holdable with no home, at most `keepFins`) in the hand; keep.js's `fishing` record gets `fins` (`h`, or
-`p` / `q`). The others see it as held category `sharkfin` (ghostprops.js shared-profile proxy, 66 triangles/one draw, exact legacy hand envelope). main.js `onSharkCatch` pays `bump('sharkFin')`
+`p` / `q`). The others see it as held category `sharkfin` (ghostprops.js, Foundry's light trophy, 78 triangles/one draw, in the old hand envelope `SHARK.ghost`). main.js `onSharkCatch` pays `bump('sharkFin')`
 once (`SCORE.first.sharkFin` 400 with its badge); nothing about the shark is listed beforehand.
 
 Sync (`src/riverfishsync.js`, `cloudflare/riverfish.js`, protocol in that file): 'L' carries `sh` (the room's live catch record) and `sk: 1`

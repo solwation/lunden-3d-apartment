@@ -28,6 +28,7 @@ const USERS = {
   'src/duckfigure.js': 'what the game\'s ducks do as the model\'s own movements',
   'src/ducks.js': 'the drake and the hen made a little at a time, their place and light',
   'src/ponymodel.js': 'which coat and rug each of our ponies has, its calm movements, and the wind and flies on the shared coat',
+  'src/sharkfigure.js': 'the shark\'s forms in the game\'s frame, one draw each',
   'src/riverfishmodel.js': 'which of Foundry\'s fish each species is, the instances in the river and the dark water over them',
   'src/scooters.js': 'the e-scooter\'s options and origin, its places, riding and tuning, and the screwdriver',
   'src/bottles.js': 'the home\'s bottles: sizes, colours, labels and places (stretching them moves to Foundry: #3520)',

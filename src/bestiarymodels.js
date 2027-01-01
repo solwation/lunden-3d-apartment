@@ -12,7 +12,7 @@ export async function createBestiaryModel(recipe) {
   case 'duck': { object=(await import('./foundry-duck.js')).duck({bird:recipe.female?'hen':'drake',detail:'light'}).root;sharedGeometry=true;object.updateMatrixWorld(true);
    object.traverse(o=>{if(o.isSkinnedMesh)o.computeBoundingBox();});break; } // framed by what it is, not by all it can reach
   case 'fish': { const {caughtFishGeometry,fishSkin}=await import('./riverfishmodel.js'); object=mesh(caughtFishGeometry(recipe.name),fishSkin()); sharedGeometry=true; break; }
-  case 'shark': object=mesh((await import('./sharksurface.js')).sharkBodyGeometry()); sharedGeometry=true; break;
+  case 'shark': { const {swimmerGeometry,sharkSkin}=await import('./sharkfigure.js'); object=mesh(swimmerGeometry(),sharkSkin()); sharedGeometry=true; break; }
   case 'pony': { const { ponyFigure } = await import('./ponymodel.js'), f = ponyFigure(PADDOCK.pony.animals.find(p=>p.name===recipe.name), 'full'); f.rug.visible=false; object=f.object; break; }
   case 'butterfly': object=butterflyMesh(recipe.species);sharedGeometry=true;break;
   case 'magicButterfly': object=foldButterfly(magicButterflies(new THREE.MeshBasicMaterial({side:THREE.DoubleSide})),.19);break;

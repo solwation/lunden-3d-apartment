@@ -1,5 +1,5 @@
 // #2965: the weekly shark's export (export-river-shark.js) against the web's own src/sharkswim.js.
-//   node tools/unreal-engine/river-shark-test.mjs   (from the repository root: models/shark.glb is read from there)
+//   node tools/unreal-engine/river-shark-test.mjs
 // `evaluate` is river_shark.py's Blueprint arithmetic in JavaScript: the civil clock, the window lookup, the path numbers and
 // riverPoint on the exported vertices. It must put the fin where sharkAt does at any instant of any window.
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ import { civilSeconds, sharkParts, skyDate, SHARK_WINDOWS } from './export-river
 const root = new Group();
 const { rows, triangles } = await sharkParts(root, 'river-fish');
 assert.equal(root.children.length, Object.keys(rows.nodes).length, 'one mesh per node');
-assert(triangles > 2000 && triangles < 6000, `a modest triangle count (${triangles})`);
+assert(triangles > 2000 && triangles < 34000, `a modest triangle count (${triangles})`);
 
 /** The river's centre line at s (m) from the exported vertices, as RiverAt in river_shark.py. */
 function riverAt(s) {

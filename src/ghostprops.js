@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SABER, TOYS, RIVER_FISH, SHARK } from './config.js';
 import { newBikeRide } from './bikeride.js';
 import { bikeSolid, bikeSpokes, spokeMaterial, turnBike } from './bikemodel.js';
-import { sharkFinSurface } from './sharksurface.js';
+import { finGeometry } from './sharkfigure.js';
 import { caughtFishGeometry } from './riverfishmodel.js';
 import { rifleModel } from './rifle.js';
 import { buildSaber } from './saber.js';
@@ -204,7 +204,7 @@ function ghostFishGeometry() {
 }
 // #1926: same cheap fin profile for the remote category, in its unchanged hand envelope.
 function ghostSharkFinGeometry() {
-  const c=SHARK.surface.ghost,g=sharkFinSurface(SHARK.fin,true),min=g.boundingBox.min,size=g.boundingBox.getSize(new THREE.Vector3());
+  const c=SHARK.ghost,g=finGeometry(SHARK.fin,true,true),min=g.boundingBox.min,size=g.boundingBox.getSize(new THREE.Vector3());
   const scale=c.max.map((v,i)=>(v-c.min[i])/size.getComponent(i)),p=g.attributes.position;
   for(let i=0;i<p.count;i++)for(let axis=0;axis<3;axis++)p.array[i*3+axis]=c.min[axis]+(p.array[i*3+axis]-min.getComponent(axis))*scale[axis];
   g.attributes.normal.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(new THREE.Matrix4().makeScale(...scale)));

@@ -12512,9 +12512,9 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   on its test schedule. The game draws the swimming shark and the landed carcass and skeleton (below) and asks
   for the catch from the rod (below).
 - **The weekly shark (#2965, `river_shark.py`).** `export-river-shark.js` adds the web's shark meshes to the `river-fish`
-  zone (`river-fish-shark-*`: the swimming fin, shark.glb's `Shark_fin` × 1.15; the body, `sharksurface.js`
-  `sharkBodyGeometry` at `SHARK.len` with the cut painted as its back and the fish's flex in UV0; the carcass rolled on
-  either side and lifted onto the ground; the skeleton, shark.glb's `Shark_skeleton`; the wake's V) and writes
+  zone (`river-fish-shark-*`: Foundry's models by `src/sharkfigure.js` (#3557): the
+  swimming fin × 1.15; the whole fish with the fish's flex in UV0, its own dorsal inside the fin; the carcass on its side,
+  its back either way; the skeleton; and the wake's V) and writes
   `site.riverFish.shark`: every weekly `sharkWindow` for the default seed for ten years from `RIVER_FISH.epoch`, its start
   and end on Lund's civil clock (seconds since 2026-11-01 00:00 civil, Europe/Stockholm, the clock BP_LundenSky shows) and
   the numbers of its path (`pathOf`: centre, half span, the two phases, recovered from `sharkAt`), plus the river's

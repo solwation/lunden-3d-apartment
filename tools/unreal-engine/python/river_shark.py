@@ -8,7 +8,7 @@ path (pathOf), and the river's centre line (riverPoint's vertices, normals and h
 BP_LundenRiverShark evaluates the web's sharkAt itself every frame (no baked keys: ten years of windows): the window the
 sky's civil seconds fall in, s = c + half sin(2 pi u / pass + ph) along the river, sideways side x the free half width,
 the heading from u -/+ 0.5 s, the fin rising and sinking over the window's first and last 20 s. It draws
-- the fin (shark.glb's Shark_fin, x 1.15) with its base 4 cm under the surface, swaying as Shark.place does;
+- the fin (Realism Foundry 3D's, 1.15 x the carried one) with its base 4 cm under the surface, swaying as Shark.place does;
 - the body under the water where the web paints a flat dark shadow (#2952): the web's own carcass surface with the fish's
   under-water material (M_LundenRiverFish) and flex, its back at the fin's base where the web's intact dorsal stands;
 - the V of the wake on the surface and the rings it leaves (one per SHARK.ring.every s at its place then), on the fish's
