@@ -1,7 +1,7 @@
 # #3521: möbelns linjer i Möblera om
 
-`tools/ghostlines3521browser.cjs` tog bilderna på dator (1280 × 720) och i telefonformat (844 × 390, touch). `before/` är
-samma vyer i `ced585eb1`, där möbeln försvann när den inte fick plats.
+`tools/ghostlines3521browser.cjs` tog bilderna på dator (1280 × 720) och i telefonformat (844 × 390, touch). Bilder av
+samma vyer före ändringen, där möbeln försvann när den inte fick plats, finns i [1362b17bc](https://github.com/solwation/lunden-3d-apartment/tree/1362b17bca45b5f22c3537320c77ade76b532f28/docs/verification/3521/before).
 
 | Bild | Visar |
 |---|---|
