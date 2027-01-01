@@ -304,8 +304,9 @@ material/              screenshots of our choices in Peab's option portal (local
   (#310, `shape: 'round'` on a `rug` item; `src/rugs.js` `rugLift`: the cat's floor spots and things put on the floor stand on a rug) ·
   Sovrum 2 (first left) Kian & Tuva, bunk (Darth Vader sheets), a gaming desk with a PC along the west wall, short end to the window (#77, #84): sitting in its chair starts the
   PC; a sit spot in the lower bunk (`watch`, a spot `kind` can differ from its piece) swings the monitor arm round and plays a film;
-  a 1.3 × 0.95 m pegboard on the west wall north of the desk: the lightsaber on its top row, three Nerf blasters, a
-  bandolier and goggles (#78, #86, #324); a dark grey hook rail with black hooks on wardrobe L's side wall by the door: a charcoal
+  a 0.84 × 0.78 m (*guess*) tool board on the west wall north of the desk: the lightsaber, goggles, three Nerf blasters and fourteen darts,
+  each before its painted shadow with an outline and a name sign (#78, #86, #324, #3562; `TOYS.nerf` `places`/`signs`, `boardFace` in `src/toys.js` paints
+  them from the models themselves; check `tools/nerfboard3562browser.cjs`); a dark grey hook rail with black hooks on wardrobe L's side wall by the door: a charcoal
   hoodie with a red print and a navy cap, two hooks empty (#330, `KID_HOOKS`); on the east wall between wardrobe L and the MALM a
   black-framed 40 × 50 neon print "EAT SLEEP GAME REPEAT" (*guess* size, centre 1.55 m up, #430, a `pictures` item) and the poster "THE GULAG" 42 × 59 over the gaming desk on the west wall (*guess* size, centre 1.695 m up so the bottom clears the monitor top 1.21 with 19 cm, #694, a frameless `pictures` item, `textures/the-gulag-sovrum2.jpg`, from `docs/tavla-sovrum2-the-gulag.jpg`) · Sovrum 4 (second left, ex Allrum) Walter, IKEA HEMNES
   daybed along the west wall, its head end against the window wall short of the window board (#312, `DAYBED_Z`: more

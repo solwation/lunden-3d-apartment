@@ -3229,12 +3229,12 @@ export const CORE_C = {
   lights: [[-59.0, 24.2], [-55.5, 23.2]],
 };
 
-// The lightsaber in Sovrum 2 (#78, src/saber.js): since #324 on two pegboard hooks on the Nerf board's top row (the
+// The lightsaber in Sovrum 2 (#78, src/saber.js): since #324 on two pegboard hooks on the Nerf board's top row (#3562: to the left, its place painted on the board) (the
 // board's front face x 2.772, see TOYS.nerf: an armoury), the switched-off saber (its hilt) lying across them along z.
 // Hilt 30 cm, blade 90 cm; the blade colour is picked from `colors` each time it is taken down. `held` = where it sits
 // in the view (camera space).
 export const SABER = {
-  level: 1, x: 2.772, y: 1.72, z: 9.4, hilt: 0.3, blade: 0.9,
+  level: 1, x: 2.772, y: 1.64, z: 9.59, hilt: 0.3, blade: 0.9,
   colors: [0x3aa0ff, 0x44ff66, 0xff3030],
   held: { x: 0.26, y: -0.3, z: -0.5 },
   swingSpeed: 4, // rad/s of looking that counts as a swing
@@ -3244,19 +3244,22 @@ export const SABER = {
 
 // Toys you can take and use (src/toys.js, Holdables like the saber; sizes and spots are our picks).
 // Nerf (#86): a pegboard on Sovrum 2's west wall north of the gaming desk (z ≥ 10.83) and clear of the door leaf
-// (open, it lies along the wall up to z 8.61; on the east wall the MALM chest hid it); #324: 1.3 × 0.95 m (*guess*), the
-// lightsaber (SABER) on its top row, the blasters `spread` m apart below it (an armoury), with three foam blasters
-// (click = fire a dart that flies and lands), a dart bandolier and goggles. Wands (#87): three star wands
+// (open, it lies along the wall up to z 8.61; on the east wall the MALM chest hid it); #3562: a tool board of 0.84 × 0.78 m (*guess*;
+// it was 1.3 × 0.95), where each toy hangs before its own painted shadow with an outline and a name: the lightsaber (SABER) and the goggles at the top, three foam blasters below
+// (click = fire a dart that flies and lands), and the darts. Wands (#87): three star wands
 // and a unicorn headband on hooks on Sovrum 3's east wall, clear of the door's swing (click / waving =
 // sparkles + a pling). Flashlight (#89): on the hat shelf of the hall wardrobe by the front door (open
 // its sliding front first); click toggles one SpotLight that always exists (0 when off: no recompile).
 export const TOYS = {
   // face: +1 = the board faces east (on a west wall), −1 west
   // #236: three different models (`models`: a pistol, a drum blaster, a long one with a clip and a stock), each in its
-  // colour with side panels in `accents`, grey details and an orange muzzle; `shift` = m along the board per blaster
-  // (the long one sits further from the bandolier). Shapes after Nerf Elite 2.0 / N-Strike, sizes ours.
-  nerf: { level: 1, x: 2.752, face: 1, y: 1.35, z: 9.38, board: [1.3, 0.95], spread: 0.32, colors: [0xff7a1a, 0x1f8bff, 0xffd21a],
-    models: ['pistol', 'drum', 'long'], accents: [0xf2f2f2, 0xf2f2f2, 0x2f3338], shift: [0, 0, -0.08],
+  // colour with side panels in `accents`, grey details and an orange muzzle. `places`: where each one's origin hangs, m left of and above
+  // the board's middle; `hooks`: the two under it, along its barrel and up (through the trigger guard, under the barrel); `signs`: [name, left, up]. Shapes after Nerf Elite 2.0 / N-Strike, sizes ours.
+  nerf: { level: 1, x: 2.752, face: 1, y: 1.35, z: 9.39, board: [0.84, 0.78], colors: [0xff7a1a, 0x1f8bff, 0xffd21a],
+    models: ['pistol', 'drum', 'long'], accents: [0xf2f2f2, 0xf2f2f2, 0x2f3338],
+    places: [[-0.22, 0.13], [0.167, 0.13], [0.127, -0.17]], hooks: [[[-0.032, -0.042], [0.13, -0.018]], [[-0.038, -0.048], [0.175, 0]], [[-0.034, -0.044], [0.22, -0.042]]],
+    goggles: [-0.21, 0.29], darts: [-0.28, -0.2],
+    signs: [['LJUSSABELN', 0.2, 0.228], ['GLASÖGONEN', -0.21, 0.228], ['TRUMMAN', 0.2, -0.045], ['PISTOLEN', -0.2, -0.045], ['LÅNGSKJUTAREN', 0.13, -0.35], ['PILARNA', -0.28, -0.35]],
     // #714 play tuning guess: useful 25 m arc, 30 m/s launch and gentler foam-dart drop; server shares range.
     dart: { range: 25, speed: 30, gravity: 4, max: 8 }, held: { x: 0.18, y: -0.15, z: -0.45 },
     grip: [0, -0.088, 0.092] }, // model-local pistol grip center across blaster models; visual guess (#913)

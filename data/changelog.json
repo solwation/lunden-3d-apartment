@@ -1,4 +1,5 @@
 [
+  {"id": 2602, "date": "2027-01-01", "text": "Nerf-tavlan i Sovrum 2 är mindre och sorterad som en verktygstavla, med konturer och namnskyltar.", "issues": [3562]},
   {"id": 2601, "date": "2027-01-01", "text": "Olofs figur har fått en jämn hudfärg i nacken.", "issues": [3563], "group": "avatars"},
   {"id": 2600, "date": "2027-01-01", "group": "avatars", "text": "När du tittar ner ser du din egen kropp i samma kläder som i spegeln, och tränade armar syns på den nya figuren.", "issues": [3542]},
   {"id": 2599, "date": "2027-01-01", "text": "Mattor, gardiner, sängkläder och andra tyger har fått 25 nya färger och 7 nya mönster.", "issues": [3561]},

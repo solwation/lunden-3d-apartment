@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TOYS as T, LEVELS } from './config.js';
+import { SABER, TOYS as T, LEVELS } from './config.js';
 import { stepNerf, nerfFloor } from './nerf.js';
 import { groundY } from './surroundings.js';
 import { sfx } from './audio.js';
@@ -240,13 +240,13 @@ export function blasterModel(kind, color, accent, lite = false) {
 
 export class Blaster extends Holdable {
   constructor(scene, camera, i, darts) {
-    const N = T.nerf, y0 = LEVELS[N.level].floor + N.y, zc = N.z + (i - 1) * N.spread + N.shift[i], f = N.face, x = N.x;
+    const N = T.nerf, f = N.face, x = N.x, [a, v] = N.places[i], y = LEVELS[N.level].floor + N.y + v, z = N.z + f * a, long = N.models[i] === 'long';
     const model = blasterModel(N.models[i], N.colors[i], N.accents[i]);
     super(scene, camera, {
       name: 'blastern', backName: 'väggen', backVerb: 'hänga tillbaka blastern på', model,
-      home: { pos: new THREE.Vector3(x + f * 0.06, y0 + 0.02 - i * 0.22 + 0.15, zc), rot: new THREE.Euler(0, Math.PI / 2 * 0 + Math.PI, 0) },
+      home: { pos: new THREE.Vector3(x + f * 0.072, y, z), rot: new THREE.Euler(0, Math.PI / 2 * 0 + Math.PI, 0) },
       heldPose: { pos: new THREE.Vector3(N.held.x, N.held.y, N.held.z), rot: new THREE.Euler(0.05, 0.04, 0) },
-      pick: { pos: new THREE.Vector3(x + f * 0.07, y0 + 0.02 - i * 0.22 + 0.15, zc), size: [0.14, 0.2, N.models[i] === 'long' ? 0.52 : 0.36] },
+      pick: { pos: new THREE.Vector3(x + f * 0.07, y - 0.04, z + f * (long ? 0 : 0.025)), size: [0.14, 0.21, long ? 0.52 : 0.36] },
       cooldown: 0.35, useLabel: 'Skjut', grip: N.grip, // grip: the hand on its pistol grip (#195, #913)
     });
     this.darts = darts;
@@ -274,23 +274,58 @@ export class Blaster extends Holdable {
   }
 }
 
-/** The pegboard with the gear (bandolier, goggles) — static decoration around the blasters. */
+/** #3562: the board's face as a picture: a pegboard with each toy's shadow, its outline in the toy's colour, and its name. */
+function boardFace() {
+  const N = T.nerf, [w, h] = N.board, W = 1024, k = W / w, c = document.createElement('canvas'); c.width = W; c.height = Math.round(h * k);
+  const x = c.getContext('2d'), X = (a) => (w / 2 - a) * k, Y = (v) => (h / 2 - v) * k, hex = (n) => '#' + n.toString(16).padStart(6, '0'); // a: m left of the middle, v: above it
+  x.fillStyle = '#2b333b'; x.fillRect(0, 0, W, c.height);
+  x.fillStyle = '#1a1f25'; for (let a = -w / 2 + 0.02; a < w / 2; a += 0.025) for (let v = -h / 2 + 0.015; v < h / 2; v += 0.025) { x.beginPath(); x.arc(X(a), Y(v), 0.003 * k, 0, 7); x.fill(); }
+  x.lineJoin = 'round';
+  /** What `draw` fills, grown: 16 mm out in the toy's colour, 12 mm out in the shadow's. */
+  const shadow = (color, draw) => { for (const [out, ink] of [[0.016, hex(color)], [0.012, '#dfe4e8']]) { x.fillStyle = x.strokeStyle = ink; x.lineWidth = 2 * out * k; draw(); } };
+  const bar = (a, v, l, t) => { x.beginPath(); x.rect(X(a + l / 2), Y(v + t / 2), l * k, t * k); x.fill(); x.stroke(); };
+  for (const [i, [a, v]] of N.places.entries()) {
+    const model = blasterModel(N.models[i], N.colors[i], N.accents[i], true);
+    shadow(N.colors[i], () => model.traverse(({ geometry }) => {
+      const p = geometry?.attributes.position; if (!p) return;
+      for (let t = 0; t < p.count; t += 3) { x.beginPath(); for (let n = 0; n < 3; n++) x.lineTo(X(a - p.getZ(t + n)), Y(v + p.getY(t + n))); x.closePath(); x.fill(); x.stroke(); }
+    }));
+    model.traverse((m) => m.geometry?.dispose());
+  }
+  const y0 = SABER.y - N.y;
+  shadow(SABER.colors[0], () => bar(SABER.z - N.z, y0 + 0.012, SABER.hilt, 0.04));
+  shadow(0xffd21a, () => bar(...N.goggles, 0.16, 0.05));
+  shadow(0xff8a1a, () => { for (const dv of [0.05, -0.05]) bar(N.darts[0], N.darts[1] + dv, 0.17, 0.065); });
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${Math.round(0.021 * k)}px Arial, sans-serif`;
+  for (const [name, a, v] of N.signs) {
+    const l = x.measureText(name).width + 0.022 * k; x.fillStyle = '#f4f1e8'; x.beginPath(); x.roundRect(X(a) - l / 2, Y(v) - 0.0155 * k, l, 0.031 * k, 0.004 * k); x.fill();
+    x.fillStyle = '#20262c'; x.fillText(name, X(a), Y(v) + 0.001 * k);
+  }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  return map;
+}
+
+/** The pegboard with the gear (darts, goggles) — static decoration around the blasters. */
 export function nerfBoard() {
   const N = T.nerf, y0 = LEVELS[N.level].floor + N.y, [w, h] = N.board, f = N.face, g = new THREE.Group();
-  const board = mat(0xe8e2d6, { roughness: 0.9 });
-  g.add(box(0.02, h, w, N.x + f * 0.01, y0, N.z, board)); // floor + 0.875 … 1.825 (#324)
-  const peg = mat(0x2f3338);
-  for (let i = 0; i < 3; i++) for (const dz of [-0.12, 0.12]) g.add(box(0.06, 0.012, 0.012, N.x + f * 0.04, y0 + 0.02 - i * 0.22 + 0.11, N.z + (i - 1) * N.spread + N.shift[i] + dz, peg));
-  // a dart bandolier hanging in a curve, and safety goggles on a peg
-  const strap = mat(0x2a2d31, { roughness: 0.8 });
-  for (let k = 0; k < 7; k++) {
-    const u = k / 6, y = y0 + 0.38 - 0.42 * u; // short enough to clear the long blaster below it (#236)
-    g.add(box(0.015, 0.075, 0.05, N.x + f * 0.03, y, N.z + w / 2 - 0.06, strap));
-    g.add(box(0.012, 0.02, 0.012, N.x + f * 0.045, y, N.z + w / 2 - 0.06, tip));
+  g.add(box(0.02, h, w, N.x + f * 0.01, y0, N.z, mat(0x2b333b, { roughness: 0.8 }))); // floor + 0.96 … 1.74
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(0xffffff, { roughness: 0.8, map: boardFace() }));
+  face.rotation.y = f * Math.PI / 2; face.position.set(N.x + f * 0.0205, y0, N.z); g.add(face);
+  const peg = mat(0x8d969e, { roughness: 0.4, metalness: 0.6 }), at = (a) => N.z + f * a;
+  for (const [i, [a, v]] of N.places.entries()) for (const [u, up] of N.hooks[i]) g.add(box(0.085, 0.01, 0.01, N.x + f * 0.06, y0 + v + up, at(a + u), peg));
+  // two straps with seven darts each, and safety goggles on a peg
+  const strap = mat(0x2a2d31, { roughness: 0.8 }), [da, dv] = N.darts;
+  for (const row of [0.05, -0.05]) {
+    g.add(box(0.012, 0.022, 0.17, N.x + f * 0.034, y0 + dv + row - 0.008, at(da), strap));
+    for (let k = 0; k < 7; k++) g.add(box(0.012, 0.05, 0.012, N.x + f * 0.03, y0 + dv + row - 0.0075, at(da + (k - 3) * 0.023), foam), box(0.013, 0.015, 0.013, N.x + f * 0.03, y0 + dv + row + 0.025, at(da + (k - 3) * 0.023), tip));
   }
-  const goggles = mat(0xffd21a, { roughness: 0.4 }), lens = mat(0x2b3b4a, { roughness: 0.1, metalness: 0.3 });
-  g.add(box(0.04, 0.05, 0.16, N.x + f * 0.04, y0 + 0.38, N.z - w / 2 + 0.12, goggles), box(0.008, 0.035, 0.13, N.x + f * 0.062, y0 + 0.38, N.z - w / 2 + 0.12, lens));
-  return g;
+  const goggles = mat(0xffd21a, { roughness: 0.4 }), lens = mat(0x2b3b4a, { roughness: 0.1, metalness: 0.3 }), [ga, gv] = N.goggles;
+  g.add(box(0.04, 0.05, 0.16, N.x + f * 0.04, y0 + gv, at(ga), goggles), box(0.008, 0.035, 0.13, N.x + f * 0.062, y0 + gv, at(ga), lens));
+  // one mesh per material
+  const kinds = new Map(); for (const m of g.children) { m.updateMatrix(); (kinds.get(m.material) ?? kinds.set(m.material, []).get(m.material)).push(m.geometry.applyMatrix4(m.matrix)); }
+  const made = new THREE.Group();
+  for (const [material, list] of kinds) { const m = new THREE.Mesh(list.length > 1 ? mergeGeometries(list) : list[0], material); m.castShadow = m.receiveShadow = true; made.add(m); }
+  return made;
 }
 
 // ---------- magic wands ----------
