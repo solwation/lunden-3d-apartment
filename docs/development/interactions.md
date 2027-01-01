@@ -835,6 +835,7 @@ src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focu
                        Whole-layout reset also asks for confirmation, writes every registered home pose atomically, and rejects a changed global revision (#481).
                        tools/rearrangeresettest.html covers both confirmations, cancellation, followers and all-room reset.
                        Physical bounds ignore Ambilight; the TV targets support surfaces and follows the TV bench in the same saved batch, repairing legacy sunk TV poses on load (#478, tools/rearrangetvtest.html). Browser tests: tools/rearrangetest.html, tools/rearrangefollowtest.html;
+                       #3548: what hangs on a wall is listed in `placePiece` (`picture`, furniture.js; the Unreal layout reads the same list): wall lamps and the Nest Mini too. Its origin has to lie on the wall, which the hooks' do not.
                        #3529: every TV has both forms, `userData.mount` in furniture.js (`set(hung)` builds the other body the first time): aimed at a
                        wall it hangs there, level and without a foot; aimed at a top or the floor it stands on its foot. The pose says which, so the
                        shared layout has no field for it: `hangs()` = the origin within `REARRANGE.wallGap` of the parallel wall behind it (a foot needs
