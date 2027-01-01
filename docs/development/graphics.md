@@ -407,15 +407,13 @@ combed-back locks. Cost: short hair +660, bun +816 triangles (≤ +10 % of the h
 hair (the lifted tips included). Checks: `node --test tools/avatarshorthairtest.mjs` and
 `PLAYWRIGHT_MODULE=… tools/browsertest.sh node tools/avatarshorthairtest.cjs SITE OUT` ([views, sway and cost](../verification/2055/README.md)).
 
-### Butterfly wing hinges (#1925)
+### Butterflies (#1925, Foundry's since #3559)
 
-`butterflymodel.js` supplies shared authored contours and a bounded vertex hinge.
-Ambient body vertices retain their width while the wings rotate, with matching
-normal rotation and no geometry rebuild. Magic keeps the two transparent passes
-of its one 12-slot instanced mesh, one extra 12-float wing attribute and the existing
-64px atlas size. Its body strip stays fixed; each wing strip folds in three dimensions
-at the existing small effect scale on every axis. The same contours paint ordinary
-butterfly marks and collection previews. [Reviewed actual views and costs](../verification/1925/README.md).
+`butterflymodel.js` draws Realism Foundry 3D's butterflies (`src/realism-foundry-3d/butterfly.js`; improve them there, #3516):
+a brimstone and a small tortoiseshell for the cats, and the lighter tortoiseshell in greys for the wand, tinted per instance.
+Foundry's two relative wing shapes fold them (`foldButterfly`), so there is no shader of our own. The wand's 12 are one
+instanced draw with `morphTexture` and a fade. Cost: 368 / 760 triangles for a cat's, 370 for each of the wand's. The
+painted mark the wand leaves on a wall (`paintButterfly`) is our own 64 px picture.
 
 ### Sewn Pingping cushion (#1927)
 

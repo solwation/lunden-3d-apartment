@@ -333,14 +333,10 @@ climbing and chasing, never in water or on a road, the shy one); browser `tools/
 
 ### Butterfly surfaces (#1925)
 
-The existing yellow/orange chase companions use `src/butterflymodel.js` and the
-visual guesses in `BUTTERFLY_SURFACE`: one shared 82-triangle surface with a small
-body/antennae, wing contours and restrained vertex markings. `OutdoorCats.step`
-updates a single fold uniform while each wing pair turns around the body; the
-whole insect no longer narrows along X. Near/season/time/chase/visibility rules
-remain in the existing cat controller and brain. The collection uses the same
-surface/material recipe. Original-only ambient chase/gameplay: no public port.
-[Matched views, consumer checks, geometry/texture costs and limits](../verification/1925/README.md).
+The yellow and orange chase companions are Foundry's brimstone and small tortoiseshell (#3559, `src/butterflymodel.js`,
+`BUTTERFLY`: twice life size so that they are seen). `OutdoorCats.step` folds each one's wings by its cat's own time; the body
+stays still. Near/season/time/chase/visibility rules remain in the cat controller and brain, and the collection draws the
+same figure. Original-only ambient chase/gameplay: no public port.
 
 ### Feeding the outdoor cats raw fish (#1782)
 

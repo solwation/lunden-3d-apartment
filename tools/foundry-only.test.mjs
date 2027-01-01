@@ -20,6 +20,7 @@ const USERS = {
   'src/avatarwhiskers.js': 'the chosen beard and brows on the game\'s own head (growing them moves to Foundry: #3518)',
   'src/birdmodel.js': 'Foundry\'s birds as two poses a flock is drawn between',
   'src/bikemodel.js': 'the bicycle\'s options, origin, levels of detail and how each place draws it',
+  'src/butterflymodel.js': 'which species the cats chase, its size and beat, the spell\'s grey ones and the painted mark',
   'src/ponymodel.js': 'which coat and rug each of our ponies has, its calm movements, and the wind and flies on the shared coat',
   'src/riverfishmodel.js': 'which of Foundry\'s fish each species is, the instances in the river and the dark water over them',
   'src/scooters.js': 'the e-scooter\'s options and origin, its places, riding and tuning, and the screwdriver',

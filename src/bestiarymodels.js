@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PADDOCK } from './config.js';
-import { butterflyGeometry, hingeButterfly } from './butterflymodel.js';
+import { butterflyMesh, magicButterflies, foldButterfly } from './butterflymodel.js';
 // Recipes use the production geometry and material factories; no gameplay constructors/timers/audio.
 export async function createBestiaryModel(recipe) {
  let object, sharedGeometry = false, ownTextures = false;
@@ -12,8 +12,8 @@ export async function createBestiaryModel(recipe) {
   case 'fish': { const {caughtFishGeometry,fishSkin}=await import('./riverfishmodel.js'); object=mesh(caughtFishGeometry(recipe.name),fishSkin()); sharedGeometry=true; break; }
   case 'shark': object=mesh((await import('./sharksurface.js')).sharkBodyGeometry()); sharedGeometry=true; break;
   case 'pony': { const { ponyFigure } = await import('./ponymodel.js'), f = ponyFigure(PADDOCK.pony.animals.find(p=>p.name===recipe.name), 'full'); f.rug.visible=false; object=f.object; break; }
-  case 'butterfly': object=mesh(butterflyGeometry(),hingeButterfly(new THREE.MeshLambertMaterial({color:recipe.color,side:THREE.DoubleSide})));break;
-  case 'magicButterfly': { const {TEXTURES}=await import('./marks.js'); object=mesh(butterflyGeometry({magic:true}),hingeButterfly(new THREE.MeshBasicMaterial({map:TEXTURES.butterfly(),transparent:true,side:THREE.DoubleSide}),{magic:true}));ownTextures=true;break; }
+  case 'butterfly': object=butterflyMesh(recipe.species);sharedGeometry=true;break;
+  case 'magicButterfly': object=foldButterfly(magicButterflies(new THREE.MeshBasicMaterial({side:THREE.DoubleSide})),.19);break;
   case 'gull': { const {birdBody}=await import('./birdmodel.js');object=mesh(birdBody('gull',true),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide}));sharedGeometry=true;break; }
   case 'santa': object=(await import('./santa.js')).santaPortrait();ownTextures=true;break;
   case 'olof': { const {buildOlof}=await import('./olof.js'); object=buildOlof().object;break; }

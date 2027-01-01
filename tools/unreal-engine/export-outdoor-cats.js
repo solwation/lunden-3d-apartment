@@ -4,13 +4,13 @@
 // model stays for the coat master and Djurboken.
 import { OutdoorCatBrain } from '../../src/outdoorcatbrain.js';
 import { OutdoorCats } from '../../src/outdoorcats.js';
-import { BUTTERFLY_SURFACE, CAT_FISH, FOOTPRINTS, OUTDOOR_CATS, SEASON } from '../../src/config.js';
+import { BUTTERFLY, CAT_FISH, FOOTPRINTS, OUTDOOR_CATS, SEASON } from '../../src/config.js';
 import { BREEDS, shapeOf } from '../../src/cat.js';
 import { MAX_LEVEL } from '../../src/medalcatalog.js';
 import { huntNames } from '../../src/outdoorcathunt.js';
 import { catOut } from '../../src/footprinttrail.js';
-import { butterflyGeometry } from '../../src/butterflymodel.js';
-import { Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
+import { butterflyMesh, foldButterfly } from '../../src/butterflymodel.js';
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
 import { catHabitatFree } from '../../src/cathabitat.js';
 import { catRig } from './export-courtyard-cat.js';
 import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
@@ -179,13 +179,21 @@ export function flightRows(chases) {
     centre: webToUnrealRounded([c.q.x, c.ground, c.q.z]), amp: webToUnrealRounded([c.a, 0, c.b]), rate: [c.w1, c.w2, c.ph].map((v) => Math.round(v * 1e6) / 1e6) }));
 }
 
-/** #2926: the butterflies' meshes (src/butterflymodel.js butterflyGeometry, the colour outdoorcats.js gives a cat of its
- *  zone): one static mesh per colour, the web's tints as vertex colours times the colour, UV0.x the web's `wing` attribute
- *  (1 on the wings, which the material hinges as hingeButterfly does). Built on its own seeded random (three.js UUIDs), so
- *  the export's sequence for the other zones stays as it was. */
+/** #2926: the butterflies' meshes (src/butterflymodel.js butterflyMesh, #3559: Foundry's): one static mesh per kind with its
+ *  own vertex colours at the size the web draws it, UV0.x 1 on the wings, which the material hinges (Foundry's wing shapes
+ *  turn them the same way, about `hinge`). Built on its own seeded random (three.js UUIDs), so the export's sequence for
+ *  the other zones stays as it was. */
 export const BUTTERFLY_ZONE = 'utekatt-fjarilar';
 export const BUTTERFLY_NODES = { yellow: 'utekatt-fjaril-gul', orange: 'utekatt-fjaril-orange' };
 export const butterflyColour = (spec) => (spec.zone === 'innergården' ? 'yellow' : 'orange');
+/** How the web's wings turn, for the material: the hinge's distance from the middle (cm) and the beat's two angles (radians). */
+export function butterflyHinge() {
+  const mesh = butterflyMesh('yellow'), at = mesh.geometry.attributes.position, wings = mesh.geometry.morphAttributes.position[0];
+  const i = Array.from({ length: at.count }, (_, k) => k).find((k) => wings.getX(k));
+  const angle = (amount) => { const [c, sn] = foldButterfly(mesh, amount).morphTargetInfluences; return Math.round(Math.atan2(sn, 1 + c) * 1e4) / 1e4; };
+  const { min, max, hz, rest } = BUTTERFLY.fold;
+  return { hingeCm: Math.round(Math.abs(at.getX(i) - wings.getX(i)) * mesh.scale.x * 1e5) / 1e3, fold: { min: angle(min), max: angle(max), hz, rest: angle(rest) } };
+}
 function butterflyModel(formatVersion) {
   const random = Math.random;
   let seed = 2926;
@@ -196,15 +204,12 @@ function butterflyModel(formatVersion) {
     root.userData = { id: BUTTERFLY_ZONE, kind: 'zone', zone: BUTTERFLY_ZONE, formatVersion };
     let triangles = 0;
     for (const [colour, node] of Object.entries(BUTTERFLY_NODES)) {
-      const g = butterflyGeometry(), c = new Color(BUTTERFLY_SURFACE.colors[colour]), tint = g.attributes.color, wing = g.attributes.wing;
-      const rgb = new Float32Array(tint.count * 3), uv = new Float32Array(tint.count * 2);
-      for (let i = 0; i < tint.count; i++) {
-        rgb.set([tint.getX(i) * c.r, tint.getY(i) * c.g, tint.getZ(i) * c.b], i * 3);
-        uv[i * 2] = wing.getX(i);
-      }
-      g.setAttribute('color', new Float32BufferAttribute(rgb, 3));
+      const source = butterflyMesh(colour), wings = source.geometry.morphAttributes.position[0], g = new BufferGeometry(), k = source.scale.x;
+      const at = source.geometry.attributes.position, uv = new Float32Array(at.count * 2);
+      for (let i = 0; i < at.count; i++) if (wings.getX(i) || wings.getY(i)) uv[i * 2] = 1;
+      for (const name of ['position', 'normal', 'color']) g.setAttribute(name, source.geometry.attributes[name].clone());
+      g.scale(k, k, k);
       g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
-      g.deleteAttribute('wing');
       const material = new MeshStandardMaterial({ vertexColors: true, roughness: 1, side: DoubleSide });
       material.name = `${node}_vc`;
       const mesh = new Mesh(g, material);
@@ -326,7 +331,7 @@ export function exportOutdoorCats(formatVersion, nameMaterial, site) {
     cats,
     // #2926: the butterflies' zone and how they look and move (outdoorcats.js: drawn only while the cat is near; butterflymodel.js)
     butterflies: { zone: BUTTERFLY_ZONE, nodes: Object.values(BUTTERFLY_NODES), triangles: butterflies.triangles,
-      drawDistanceCm: C.near * 100, hingeCm: BUTTERFLY_SURFACE.hinge * 100, fold: { ...BUTTERFLY_SURFACE.fold }, flight: FLIGHT,
-      source: 'src/outdoorcatbrain.js outingAt, bfAt, poseAt; src/outdoorcats.js bfMesh; src/butterflymodel.js; src/config.js BUTTERFLY_SURFACE' },
+      drawDistanceCm: C.near * 100, ...butterflyHinge(), flight: FLIGHT,
+      source: 'src/outdoorcatbrain.js outingAt, bfAt, poseAt; src/outdoorcats.js bfMesh; src/butterflymodel.js; src/config.js BUTTERFLY' },
   } };
 }

@@ -398,17 +398,10 @@ head views. [Seated results](../validation/issue-1504/README.md), [pitch results
 
 ## Butterfly realism (#1925)
 
-After a changed collection model, verify old persisted96/320keys as well as fresh rendering. `tools/browsertest.sh node tools/butterflycache1938.cjs OUT` covers all three butterfly IDs through real old/current/fixed sources and IndexedDB, preserving discoveries/photos while version2 renews only the thumbnails. [Cache boundary evidence](../verification/1938/README.md).
-
 `node --test tools/outdoorcatbraintest.mjs` retains time/season/chasing behaviour.
-Through `tools/browsertest.sh`, run `node tools/butterflyrealismtest.cjs BASE OUT`
-for frozen-source matched whole/front/side/normal/wing-phase images, actual
-OutdoorCats.step and Marks.Flutter costs/pixels, near/hidden gates, pool/fade and
-both collection recipes. `tools/butterflymagicboundstest.cjs BASE OUT` checks full
-shader-deformed magic vertex bounds through actual instance/model matrices at four
-phases; this catches an unused flat-plane Z scale enlarging a newly folded wing.
-Both full camera/projection matrices and intended pixels are checked. No broad World,
-cat-art or magic-network suite is required. [Source hashes, reviewed images and limits](../verification/1925/README.md).
+`node --test tools/butterflymodel.test.mjs` checks size, sharing, the beat, the wand's greys and Unreal's hinge against the
+web's wings. Through `tools/browsertest.sh`, `node tools/butterfly3559browser.cjs BASE OUT.jpg` takes eight close-ups (the
+cats' open and folded, the wand's, the collection's) and checks draws, size, the pool of 12 and that they leave.
 
 ## Sewn Pingping cushion (#1927)
 

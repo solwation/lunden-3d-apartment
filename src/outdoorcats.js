@@ -7,7 +7,7 @@ import {catNoseShape,poseCatNuzzle} from './catnuzzlepose.js';
 import {Hearts} from './pingping.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { OUTDOOR_CATS, SEASON, CAT_FISH, BUTTERFLY_SURFACE, CAT_LIFE } from './config.js';
+import { OUTDOOR_CATS, SEASON, CAT_FISH, CAT_LIFE } from './config.js';
 import { furMaterial } from './catfur.js';
 import { moodOf, seedOf, sitChoice, stretchPose } from './catlife.js';
 import { BREEDS, createCatPuppet, catLabel } from './cat.js';
@@ -16,7 +16,7 @@ import { OutdoorCatBrain, turnTo } from './outdoorcatbrain.js';
 import { registerSeasonal } from './seasons.js';
 import { catOut } from './footprinttrail.js';
 import { sfx } from './audio.js';
-import { butterflyGeometry, hingeButterfly, butterflyFold } from './butterflymodel.js';
+import { butterflyMesh, foldButterfly, butterflyFold } from './butterflymodel.js';
 
 // #1767: outdoor cats. A few cats of their own roam the courtyard and the river park (OUTDOOR_CATS in config.js): each walks its loop
 // (outdoorcatroute.js, a pure function of the wall clock, so every visitor sees roughly the same cat), rests, washes, looks about or
@@ -82,7 +82,6 @@ export class OutdoorCats {
     this.lastEye = null;
     this.bound = null; // the outdoor cat that is the ordinary cat just now
     this.env = { now: () => this.now(), hour, month, ground, prey, perched, free, clear: (ax, az, bx, bz) => this.clearWay(ax, az, bx, bz), trees: this.climbable(feet, crowns) };
-    this.bfGeo = butterflyGeometry();
     this.cats = C.cats.map((spec, id) => this.makeCat(spec, id));
     this.nuzzle = new CatNuzzle({config:C.nuzzle,now:()=>this.now(),ground,clear:(c,...q)=>c.clearOut(...q),
       available:(c,active)=>!this.socialHidden&&this.isOut(c)&&c.alpha>.9&&c.h<.05&&!c.at?.surface&&!c.fish&&c!==this.bound&&Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>C.take+C.nuzzle.viewerGap&&(active?c.st==='social':c.st==='route'&& !['climb','chase','sleep','crouch','pounce'].includes(c.activity)),
@@ -139,7 +138,7 @@ export class OutdoorCats {
     group.traverse((o) => { if (o.isMesh) o.userData.noDetail = true; });
     this.scene.add(group);
     // #1772: the butterfly it chases (one mesh, drawn only near, only while it is about)
-    const bf = new THREE.Mesh(this.bfGeo, hingeButterfly(new THREE.MeshLambertMaterial({ color: spec.zone === 'innergården' ? BUTTERFLY_SURFACE.colors.yellow : BUTTERFLY_SURFACE.colors.orange, side: THREE.DoubleSide }))); // (a brimstone, a small tortoiseshell)
+    const bf = butterflyMesh(spec.zone === 'innergården' ? 'yellow' : 'orange'); // (a brimstone, a small tortoiseshell)
     Object.assign(bf, { visible: false, name: `butterfly-${spec.name}` }); bf.raycast = () => {}; bf.userData.noDetail = true;
     this.scene.add(bf);
     const c = new OutdoorCatBrain(spec, id, this.env);
@@ -332,7 +331,7 @@ export class OutdoorCats {
       bm.position.set(b.x, (Number.isFinite(by) ? by : 0) + b.y, b.z);
       bm.rotation.y = Math.atan2(b.x - (bm.userData.px ?? b.x), b.z - (bm.userData.pz ?? b.z)) || bm.rotation.y;
       bm.userData.px = b.x; bm.userData.pz = b.z;
-      bm.material.userData.butterflyFold.value = butterflyFold(c.t); // wings hinge; the body keeps its width
+      foldButterfly(bm, butterflyFold(c.t)); // wings hinge; the body keeps its width
     }
   }
 
@@ -405,5 +404,4 @@ export class OutdoorCats {
 }
 
 
-for(const [color,no,label] of [[BUTTERFLY_SURFACE.colors.yellow,60,'Gul fjäril'],[BUTTERFLY_SURFACE.colors.orange,61,'Orange fjäril']]) creature({id:`butterfly:${no===60?'yellow':'orange'}`,modelVersion:2,no,interactive:false,name:label,family:'insects',model:{kind:'butterfly',color},info:{size:'Liten lågpolymodell',weight:'Mycket lätt',where:no===60?'Gården':'Parken',when:'När en katt spanar och jagar',likes:'Att fladdra framför katten'},facts:['Katten kan följa fjärilen med blicken och jaga den.','Bara sedd: denna fjäril har ingen egen spelarinteraktion.']});
-export { butterflyGeometry };
+for(const [kind,no,label] of [['yellow',60,'Gul fjäril'],['orange',61,'Orange fjäril']]) creature({id:`butterfly:${kind}`,modelVersion:3,no,interactive:false,name:label,family:'insects',model:{kind:'butterfly',species:kind},info:{size:'Liten lågpolymodell',weight:'Mycket lätt',where:no===60?'Gården':'Parken',when:'När en katt spanar och jagar',likes:'Att fladdra framför katten'},facts:['Katten kan följa fjärilen med blicken och jaga den.','Bara sedd: denna fjäril har ingen egen spelarinteraktion.']});

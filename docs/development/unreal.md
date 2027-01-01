@@ -11708,10 +11708,10 @@ is still exported and imported for `catRig`, the coat master and Djurboken's car
   rising away after) is exported as its chases, not keys (`export-outdoor-cats.js` `flightRows`, `cats[].butterfly`):
   per chase the stretch it is about, the chase's start and end on the day's clock, the ellipse's centre (on the ground
   there) and half axes and the brain's `w1`, `w2`, `ph`; the brain's literal numbers are `FLIGHT`, and the bake checks
-  `flightAt` against the brain's own position at every 0.5 s sample. The zone `utekatt-fjarilar` holds `butterflyGeometry`
-  once per colour (the courtyard's yellow, the other cats' orange, `BUTTERFLY_SURFACE.colors`; the web's tints times the
-  colour as vertex colours, UV0.x its `wing`), imported by `cat_butterflies.py` with `M_LundenCatButterfly`: vertex
-  colour, two-sided, and `hingeButterfly`'s wing fold as a World Position Offset on the material's clock (phase per cat in
+  `flightAt` against the brain's own position at every 0.5 s sample. The zone `utekatt-fjarilar` holds the web's
+  `butterflyMesh` once per kind (#3559: Foundry's brimstone for the courtyard's cats, small tortoiseshell for the others, with
+  their vertex colours; UV0.x is 1 on the wings), imported by `cat_butterflies.py` with `M_LundenCatButterfly`: vertex
+  colour, two-sided, and the web's wing fold as a World Position Offset on the material's clock (phase per cat in
   custom primitive data 0). `build_outdoor_cats.py` gives every cat a butterfly actor (`outdoor-cat-butterfly:<name>`, no
   shadow, cull distance the web's `near`, 7 m: the web draws it only near); `BP_LundenOutdoorCat` `AdvanceButterfly`
   finds the chase on the day's clock (`FindBfKey`), flies it there by the same sums, heading along the ellipse, and shows
@@ -13688,7 +13688,7 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   Offset with the phase in custom primitive data 0). `FlyStep` circles each at 8–20 cm round the spot, bobs it 6 ± 4 cm
   off the surface, turns it along its circle and fades it in over 1/3 s and out over `MARKS.fade` s of its life;
   `DropTargetMarks` ends the ones at the target as it sinks (`DropFlies`). The surface's fold and atlas numbers are
-  copied from `BUTTERFLY_SURFACE` into `wand_magic.py`. A successful spell finds the magic butterfly card (#3293).
+  written in `wand_magic.py` (#1925's). The web's are Foundry's butterflies since #3559; Unreal still draws the painted ones. A successful spell finds the magic butterfly card (#3293).
   Magic breaks a coffee cup, a glass, a bottle or the coffee jug (#3240, "Darts break cups"); the cat's hiss is pending.
 - **Lightsaber (#3064).** `saber-contract.mjs` (`--check`; `tests/saber-contract.test.mjs`) builds the web's own `Saber` and
   writes `saber-contract.json`: every triangle of the hilt by material (metal, grip, the red button) in the model's frame and
