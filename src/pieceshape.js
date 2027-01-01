@@ -2,7 +2,7 @@
 // The furniture builder makes the new shape with its own cushions, seats, tops and footprint, and all of it takes the old one's place.
 import { configForm, validConfig } from './piececonfig.js';
 import { buildPiece, surfaceBox } from './furniture.js';
-import { restTarget } from './rest.js';
+import { reseat } from './rest.js';
 
 const KEYS = ['footprint', 'rest', 'surfaces', 'materialSurfaces'];
 
@@ -39,11 +39,8 @@ export function installShape(piece, world, ready) {
       for (const key of KEYS) data[key] = next[key];
       now = next;
       if (target) {
-        object.rotation.reorder('YXZ'); // (restTarget reads rotation.y; XYZ folds a saved half-turn into X and Z)
-        const { x, y, z } = object.position, placed = restTarget(object, { x, z, level: piece.level }, y);
         target.spots.forEach((s, i) => { if (s.taken) taken[i] = s.taken; });
-        placed.spots.forEach((s, i) => { const by = taken[i] ?? taken.at(-1); if (by) s.taken = by; });
-        target.spots.splice(0, target.spots.length, ...placed.spots);
+        reseat(object, target, taken, piece.level);
       }
       this.choice = choice;
       return true;

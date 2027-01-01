@@ -23,7 +23,7 @@ import { mergeGeometries as mergeFigureGeometries } from 'three/addons/utils/Buf
 import { buildBinderProp } from './catbinderprop.js';
 import { zzplant } from './zzplant.js';
 import { copperPot } from './plantpots.js';
-import { restTarget } from './rest.js';
+import { reseat, restTarget } from './rest.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { leafShape, ROUND } from './sillplants.js';
 import { addCushions, addFoldedThrow, addDrapedThrow } from './cushions.js';
@@ -1330,16 +1330,19 @@ function daybed() {
   g.add(topCloth.part(rbox(mw, sheetT, md - 0.008, 0, m1 + sheetT / 2 - 0.001, mz, topCloth.material(M.mattress), 0.002)));
   g.add(topCloth.part(rbox(mw, sheetDrop, 0.006, 0, m1 - sheetDrop / 2 + sheetT, mz + (md - 0.008) / 2 + 0.001, topCloth.material(M.mattress), 0.002)));
   const P = HD.pillow;
+  // #3523: what lies towards one end swaps ends with the `head` choice, so it stays out of the merged piece
+  const linen = [];
   const sleepPillow = furCloth.part(new THREE.Mesh(pillow(P.w, P.d, P.h, { seed: 1578, under: 0.2, uv: 0.8 }), furCloth.material(M.fur)));
   sleepPillow.position.set(P.x, m1 + sheetT, P.z);
-  g.add(sleepPillow);
+  g.add(sleepPillow); linen.push(sleepPillow);
   // the bedspread over the foot end (+x), quilted in channels, soft over the front edge and tucked in at the back
   // (#309, `duvet` in bedding.js: its length runs along x, so it is turned a quarter round; its −x side = the front)
   const sx0 = -0.48, sx1 = iw / 2 - 0.005, S = BEDDING.spread, st = S.th;
   const sp = new THREE.Mesh(duvetShape(md, sx1 - sx0, S.th, { r: 0.03, dropL: S.drop, dropR: 0, quilt: S.quilt, uv: 0.6, bump: 0.003, crumple: 0, seed: 12 }), spreadCloth.material(M.spread));
+  spreadCloth.part(sp);
+  sp.geometry.rotateY(Math.PI / 2); // in the piece's own axes, as bedcare.js creases it
   sp.position.set((sx0 + sx1) / 2, m1, mz);
-  sp.rotation.y = Math.PI / 2;
-  g.add(spreadCloth.part(sp));tagBedding(g,sp);
+  g.add(sp); linen.push(sp); tagBedding(g, sp);
   // cushions against the back: black, holographic lilac, a graphic one, a faux-fur one, a small muted pink one; real
   // cushion shapes (#309: `pillow` stood up, its face to the front, leaning back by `tilt`)
   const cushion = (w, h, d, x, y, z, mat, tilt, roll = 0, surface) => {
@@ -1348,7 +1351,7 @@ function daybed() {
     c.position.set(x, y, z);
     c.rotation.order = 'ZXY';
     c.rotation.set(Math.PI / 2 + tilt, 0, roll);
-    g.add(c);
+    g.add(c); linen.push(c);
   };
   cushion(0.46, 0.46, 0.15, -0.66, m1 + 0.22, z0 + 0.16, M.black, -0.18, 0, blackCloth);
   cushion(0.46, 0.46, 0.14, -0.2, m1 + 0.22, z0 + 0.17, M.holo, -0.2, 0.05, holoCloth);
@@ -1356,11 +1359,25 @@ function daybed() {
   const fur = furCloth.part(furCushion(0.19, furCloth.material(M.fur)));
   fur.position.set(0.68, m1 + st + 0.15, z0 + 0.2);
   fur.rotation.x = -0.25;
-  g.add(fur);
+  g.add(fur); linen.push(fur);
   cushion(0.34, 0.2, 0.1, -0.42, m1 + 0.11, z0 + 0.34, M.pink, -0.35, 0.08, pinkCloth);
   g.traverse((m) => { m.castShadow = m.receiveShadow = true; });
-  // Tilly's daybed (#72): lie along it, head at the −x end (feet towards +x)
-  g.userData.rest = { kind: 'lie', name: 'dagbädden', verb: 'lägga dig i', spots: [{ x: -W / 2 + 0.35, y: m1, z: 0, dir: [1, 0], body: m1 + BEDDING.spread.th - REST.avatarLieSink }] };
+  // The daybed (#72): lie along it, head at the −x end (feet towards +x), or the other way round (#3523)
+  const lie = (end) => ({ kind: 'lie', name: 'dagbädden', verb: 'lägga dig i', spots: [{ x: -end * (W / 2 - 0.35), y: m1, z: 0, dir: [end, 0], body: m1 + BEDDING.spread.th - REST.avatarLieSink }] });
+  g.userData.rest = lie(1);
+  (g.userData.keep ??= []).push(...linen);
+  const places = linen.map((m) => ({ m, x: m.position.x, roll: m.rotation.z }));
+  g.userData.variant = { surface: 'variant', form: configOf('daybed'), choice: 'original',
+    apply(choice) {
+      if (choice !== 'left') choice = 'original';
+      if (choice === this.choice) return false;
+      this.choice = choice;
+      const end = choice === 'left' ? -1 : 1;
+      for (const { m, x, roll } of places) { m.position.x = end * x; m.rotation.z = end * roll; m.updateMatrix(); }
+      g.userData.rest = lie(end);
+      if (g.userData.interact) reseat(g, g.userData.interact);
+      return true;
+    } };
   // the back (7 cm) and the two ends (9 cm, 0.83 m high) are plain walls, the mattress between them can be stood on from the
   // open front (#699, STAND_ON.daybed)
   const eb = 0.07, ee = 0.09;

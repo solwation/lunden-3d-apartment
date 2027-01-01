@@ -79,11 +79,19 @@ const desk = {
   decode: (choice) => ({ form: choice === 'corner' ? 'corner' : 'original' }), encode: (v) => v.form,
 };
 
+// The daybed's pillow end (#3523), seen from someone sitting on it. 'original' = right, as its builder makes it.
+const daybed = {
+  fields: [{ key: 'head', label: 'Huvudkudde', default: 'right', help: 'Höger och vänster sett från den som sitter på dagbädden.', choices: ['left', 'right'].map((value) => ({ value, label: VALUES[value] })) }],
+  fixed: {}, problem: () => '',
+  decode: (choice) => ({ head: choice === 'left' ? 'left' : 'right' }), encode: (v) => (v.head === 'left' ? 'left' : 'original'),
+};
+
 const FORMS = {
   sofa: form('sofa', { leave: ['fabric', 'detail'], limits: { width: [2, 3.4], depth: [0.8, 1] }, defaults: { width: L.sofaWidth, depth: L.depth }, problem: seatWidth }),
   armchair: form('sofa', { leave: ['fabric', 'detail', 'chaiseWidth', 'chaiseDepth'], fixed: { chaise: 'none', seats: 1 }, limits: { width: [0.8, 1.2], depth: [0.8, 1] }, defaults: { width: L.chairWidth, depth: L.depth } }),
   bunk,
   tillydesk: desk,
+  daybed,
 };
 
 const serials = new Map(), byId = new Map();

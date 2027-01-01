@@ -42,3 +42,19 @@ export function migrateVeronaLayout(state) {
   return { ...state, revision: state.revision + 1, pieces,
     migrations: { ...state.migrations, veronaModules: 1 } };
 }
+
+// #3523 (the user): the daybed stands along Livia's west wall, where its pillow end points at the door. Lay the pillow at the
+// window once; a daybed that stands anywhere else, or whose pillow end somebody chose, is left alone.
+export function migrateDaybedHead(state) {
+  if (!state?.pieces || state.migrations?.daybedHead) return state;
+  const id = Object.keys(state.pieces).find((key) => key.startsWith('f-daybed-')), at = state.pieces[id];
+  if (!at || at.stored || state.materials?.[id]?.variant || !Array.isArray(at.pos) || !Array.isArray(at.quat)) return state;
+  const [x, y, z] = at.pos, turn = 2 * Math.atan2(at.quat[1], at.quat[3]);
+  if (!(x > 0.2 && x < 1.2 && y > 3 && y < 3.6 && z > 1 && z < 3.3 && Math.cos(turn - Math.PI / 2) > 0.99)) return state;
+  const revision = state.revision + 1;
+  return { ...state, revision, materials: { ...state.materials, [id]: { ...state.materials?.[id], variant: { choice: 'left', revision } } },
+    migrations: { ...state.migrations, daybedHead: 1 } };
+}
+
+/** Every one-time change of a saved layout, the same in the client's cache and the shared-layout endpoint. */
+export const migrateLayout = (state) => migrateDaybedHead(migrateVeronaLayout(migratePosterLayout(state)));

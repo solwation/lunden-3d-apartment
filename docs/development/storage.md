@@ -1302,6 +1302,11 @@ BUNK_LINEN_SURFACES enrolls only the two actual movable MYDAL IDs, each with low
 
 DAYBED_LINEN_SURFACES whitelists only the actual `f-daybed-1-0.66-11.078700000000001-0-0` object and eight explicit existing surface IDs. The existing version1/cloth preset catalogue, per-surface revision checks, legacy pose-only writes, conflict state and accepted offline cache remain unchanged. The daybed has no generic frame textile surface: wood, drawers, knobs and neighboring beds are excluded. Private handles restore Original independently without resetting placement. Worker-first f116267c05905f6a59e3d6491337ec784d54d2ce actually deployed2026-10-14T12:23:49.1410089Z, versionf3a39e4b-3f43-49fc-b4bb-52d7d1455c55, run38563417647/job115849954165 before any requiring client. Only local Worker test writes are allowed.
 
+The daybed's pillow end (#3523) is its `variant` choice: `original` = the right end seen from someone sitting on it, `left` = the other. The builder moves the unmerged bedding
+and `reseat` (src/rest.js) moves the place to lie. `migrateDaybedHead` (src/layoutmigrations.js) laid the pillow at the window once in the home's saved layout. All
+one-time layout changes run through `migrateLayout`, in the client and in the Worker.
+
+
 ### Focused-input viewport diagnosis (#669)
 
 CrashLog.layoutMeasure adds only optional numeric editing0/1: a genuinely focused visible document with an active editable text/textarea/contenteditable field, excluding disabled/readonly/inputmode-none controls. No input text, value, id or selector is collected. The public Worker projects exactly0/1; missing/invalid legacy fields remain missing and do not retroactively classify old reports. Other report fields, caps, dedup and lifecycle/heartbeat thresholds remain unchanged.

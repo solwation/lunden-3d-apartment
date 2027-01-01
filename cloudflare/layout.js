@@ -1,6 +1,6 @@
 import { MATERIAL_VERSION, validMaterialChoice } from '../src/materialcatalog.js';
 import { isPrivateCode, isPrivateCredential } from '../src/privatecodes.js';
-import { LEGACY_POSTER_GROUP, migratePosterLayout, migrateVeronaLayout } from '../src/layoutmigrations.js';
+import { LEGACY_POSTER_GROUP, migrateLayout } from '../src/layoutmigrations.js';
 
 // Shared furniture arrangement (#465). One atomic, revision-checked batch per confirmed move.
 // The public cheat is a game mechanic, not authentication; bound all input and retain server authority.
@@ -10,7 +10,7 @@ const view = state => ({ ...state, materialVersion: MATERIAL_VERSION });
 export async function layoutFetch(request, storage, headers = {}) {
   const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   let state = await storage.get('furniture-layout') ?? { revision: 0, pieces: {} };
-  const migrated = migrateVeronaLayout(migratePosterLayout(state));
+  const migrated = migrateLayout(state);
   if (migrated !== state) { await storage.put('furniture-layout', migrated); state = migrated; }
   if (request.method === 'GET') return reply(view(state));
   if (request.method !== 'PUT') return reply({ error: 'method' }, 405);

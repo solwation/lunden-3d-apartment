@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import * as THREE from 'three';
 import { CUSHIONS, LANDSKRONA as L } from '../../src/config.js';
-import { CONFIG_IDS, configForm, configOf, validConfig } from '../../src/piececonfig.js';
+import { CONFIG_IDS as WEB_IDS, configForm, configOf, validConfig } from '../../src/piececonfig.js';
 import { sofa, sofaLegs, sofaSeats } from '../../src/foundry-sofa.js';
 import { webToUnrealRounded as point } from './coordinates.mjs';
 import { corner } from './desk-corner.mjs';
@@ -92,6 +92,9 @@ function meshes() {
 }
 
 const type = (id) => id.split('-')[1];
+/** Options the web has and Unreal does not show yet, each with its porting issue. */
+const LATER = new Set(['daybed']); // #3525
+const CONFIG_IDS = WEB_IDS.filter((id) => !LATER.has(type(id)));
 /** The pieces whose shape Unreal can change, and their forms. */
 const KINDS = { sofa: 'sofa', armchair: 'armchair', bunk: 'bunk', tillydesk: 'desk' }, form = (id) => KINDS[type(id)];
 function sample(kind, choice) {

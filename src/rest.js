@@ -43,6 +43,14 @@ export function restTarget(obj, item, levelFloor) {
     get blocked() { return spots.every((sp) => sp.taken?.()); }, blockedText: R.blockedText ?? 'Upptaget' }; // every spot taken (#445: the cushion box's lid open)
 }
 
+/** The same target after its piece changed shape where it stands: new spots, still taken by whoever had them (by number). */
+export function reseat(object, target, taken = target.spots.map((s) => s.taken), level = target.level) {
+  object.rotation.reorder('YXZ'); // (restTarget reads rotation.y; XYZ folds a saved half-turn into X and Z)
+  const { x, y, z } = object.position, placed = restTarget(object, { x, z, level }, y);
+  placed.spots.forEach((s, i) => { const by = taken[i] ?? taken.at(-1); if (by) s.taken = by; });
+  target.spots.splice(0, target.spots.length, ...placed.spots);
+}
+
 /** The spot a look ray points at (nearest to the ray), skipping ones the cat sits on (or someone else, `taken`, #438). */
 export function chooseSpot(target, ray, catPos) {
   let best = null, bestD = Infinity;

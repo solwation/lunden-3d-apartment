@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { CONFIG_IDS, configForm, configOf, shownFields, validConfig } from '../src/piececonfig.js';
 import { validMaterialChoice } from '../src/materialcatalog.js';
 import { FOUNDRY_PARAMETERS } from '../src/foundry-parameters.js';
+import { migrateLayout } from '../src/layoutmigrations.js';
 
 const id = (type) => CONFIG_IDS.find((x) => x.startsWith(`f-${type}-`)), sofa = configOf('sofa');
 
@@ -52,4 +53,16 @@ test('the shared layout accepts exactly what the form can save', () => {
   assert.equal(!!ok('sofa', 'width=2;seats=4'), false, 'seats too narrow to sit in');
   assert.equal(!!ok('armchair', 'chaise=left'), false);
   assert.equal(!!ok('sofa', 'loft-none-0'), false);
+});
+
+test("#3523: the daybed's pillow end is a saved choice, and Livia's is laid at the window once", () => {
+  const key = id('daybed'), form = configOf('daybed'), h = Math.SQRT1_2;
+  for (const c of ['original', 'left']) { assert.equal(form.encode(form.decode(c)), c); assert.ok(validMaterialChoice(key, 'variant', c)); }
+  assert.ok(!validMaterialChoice(key, 'variant', 'right'));
+  const home = (entry, more = {}) => ({ revision: 658, pieces: { [key]: { pos: [0.7, 3.25, 1.7], quat: [0, h, 0, h], revision: 569, ...entry } }, ...more });
+  const done = migrateLayout(home());
+  assert.deepEqual([done.revision, done.materials[key].variant, done.migrations.daybedHead], [659, { choice: 'left', revision: 659 }, 1]);
+  assert.equal(migrateLayout(done), done, 'once');
+  for (const other of [home({ pos: [0.66, 3.25, 11.08] }), home({ quat: [0, -h, 0, h] }), home({ stored: true }), home({}, { materials: { [key]: { variant: { choice: 'original', revision: 3 } } } }), { revision: 1, pieces: {} }])
+    assert.equal(migrateLayout(other), other);
 });
