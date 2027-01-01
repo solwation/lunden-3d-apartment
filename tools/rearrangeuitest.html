@@ -1,10 +1,12 @@
-<!doctype html><html lang="sv"><meta charset="utf-8"><title>Rearrangement UI test</title><pre id="out">running…</pre><script src="./secret-test-inputs.js"></script><script type="module">
+<!doctype html><html lang="sv"><meta charset="utf-8"><title>Rearrangement UI test</title><pre id="out">running…</pre><script src="./rearrangesetup.js"></script><script type="module">
 // no &test: landscape-phone viewport and touch target layout assertions require 844x390
 const lines=[];let pass=true;const check=(ok,text)=>{lines.push((ok?'PASS':'FAIL')+' '+text);pass&&=!!ok},wait=ms=>new Promise(r=>setTimeout(r,ms));
 try{
- const {codes}=secretTestInputs();
+ sessionStorage.setItem('lunden.nameSkipped','1'); // the name dialog would cover the HUD
  const f=document.createElement('iframe');f.width=844;f.height=390;f.src='../index.html?life&shot&cloud=';document.body.append(f);await new Promise(r=>f.onload=r);while(!f.contentWindow.__app)await wait(100);
- const w=f.contentWindow,d=f.contentDocument,A=w.__app,R=A.rearrange,T=await w.eval("import('three')");d.documentElement.requestFullscreen=undefined;d.getElementById('start-touch').click();const click=id=>d.getElementById(id).click(),key=(code,k)=>d.dispatchEvent(new w.KeyboardEvent('keydown',{code,key:k,bubbles:true}));
+ const w=f.contentWindow,d=f.contentDocument,A=w.__app,R=A.rearrange,T=await w.eval("import('three')");d.documentElement.requestFullscreen=undefined;
+ A.showOverlay(true);d.getElementById('start-touch').click(); // &shot starts without the start screen, and only leaving it turns the touch layout on
+ const click=id=>d.getElementById(id).click(),key=(code,k)=>d.dispatchEvent(new w.KeyboardEvent('keydown',{code,key:k,bubbles:true}));
  const score=d.getElementById('score'),button=d.getElementById('terminal-btn'),sb=score.getBoundingClientRect(),bb=button.getBoundingClientRect();
  check(button.parentElement===score&&bb.width>=36&&bb.height>=36&&bb.top>=sb.top&&bb.bottom<=sb.bottom&&bb.left>=sb.left&&bb.right<=sb.right,'touch console control sits completely inside the score badge with a reachable target');
  check(d.elementFromPoint(bb.x+bb.width/2,bb.y+bb.height/2)===button,'score pointer-events do not prevent tapping the embedded console button');
@@ -19,11 +21,11 @@ try{
  const ev=new w.KeyboardEvent('keydown',{code:'Enter',key:'Enter',bubbles:true,repeat:true});d.dispatchEvent(ev);check(term.hidden,'held (repeating) Enter does not open the console');
  key('Backquote','§');check(!d.getElementById('terminal').hidden,'Swedish § physical key opens console');click('terminal-close');
  key('Unidentified','§');check(!d.getElementById('terminal').hidden,'§ key value also opens console when browser code differs');click('terminal-close');
- click('terminal-btn');d.getElementById('terminal-code').value=codes[0];d.getElementById('terminal-form').requestSubmit();A.step(0);
+ setupRearrangeForFixture(R,w);A.step(0); // the admin login itself: tools/privatecodetest.cjs
  check(R.enabled&&!d.getElementById('rearrange-help').hidden&&d.getElementById('rearrange-step').textContent==='1. Välj ett föremål','unlock flows straight into clear selection step without an extra menu');
  key('Enter','Enter');check(term.hidden&&R.enabled,'Enter in rearrange mode does not open the console menu');
  check(d.getElementById('rearrange-rotate').hidden&&d.getElementById('rearrange-cancel').hidden,'idle edit toolbar presents menu/done without irrelevant move controls');
- check(['rotate','raise','lower','variant','material-confirm','cancel','menu','finish'].every(n=>d.getElementById('rearrange-'+n).dataset.key)&&[...d.querySelectorAll('#rearrange-help button[data-key]')].every(b=>w.getComputedStyle(b,'::after').display==='none'),'#1582: every edit button carries its key name, hidden in touch mode');
+ check(['rotate','raise','lower','cancel','store','storage','configure','menu','finish'].every(n=>d.getElementById('rearrange-'+n).dataset.key)&&[...d.querySelectorAll('#rearrange-help button[data-key]')].every(b=>w.getComputedStyle(b,'::after').display==='none'),'#1582: every edit button carries its key name, hidden in touch mode');
  const piece=R.pieces.find(p=>p.item.type==='coffeetable'),before=piece.object.matrixWorld.clone();R.begin(piece);A.step(0);
  check(d.getElementById('rearrange-step').textContent.includes('2. Placera '+piece.name)&&!d.getElementById('rearrange-rotate').hidden&&!d.getElementById('rearrange-cancel').hidden&&d.getElementById('turn-btn').hidden,'selected step names the item and exposes one consistent rotate/cancel pair');
  const turn=R.turn;click('rearrange-rotate');check(R.turn>turn,'visible rotate button rotates the preview');click('rearrange-cancel');
@@ -33,11 +35,6 @@ try{
  click('terminal-restore');check(!d.getElementById('terminal-confirm').hidden&&d.getElementById('terminal-confirm-text').textContent.includes(piece.name),'restoring still requires confirmation naming the selected item');click('terminal-confirm-no');click('terminal-close');A.step(0);
  click('rearrange-finish');check(!R.enabled&&!R.selected&&!R.ghost.visible&&piece.object.matrixWorld.equals(before)&&d.getElementById('rearrange-help').hidden,'Done exits and discards only the unsaved preview');
  const form=d.querySelector('#terminal form');click('terminal-btn');check(form.getBoundingClientRect().height<=f.height-32&&w.getComputedStyle(form).overflowY==='auto','console fits landscape phone height with scrollable content');click('terminal-close');
- // Exercise the other real input after all original layout/menu actions, with a fresh locked state.
- check(R.unlocked&&w.localStorage.getItem('lunden.furniture.unlocked')===null,'first private form input keeps unlock only in page memory');
- R.unlocked=false;w.localStorage.removeItem('lunden.furniture.unlocked');click('terminal-btn');code.value=codes[1];code.form.requestSubmit();A.step(0);
- check(R.enabled&&R.unlocked&&term.hidden&&w.localStorage.getItem('lunden.furniture.unlocked')===null,'second private form input enables real rearrangement and keeps page unlock');
- check(codes.every(input=>!A.cheatNote.commands.some(c=>c.code===input)&&!d.getElementById('cheat-note-text').textContent.includes(input)),'neither private input is listed on the public graffiti');
  R.enable(false);
  document.getElementById('out').textContent=lines.join('\n')+'\n'+(pass?'ALL PASS':'SOME FAILED');
 }catch(e){document.getElementById('out').textContent=lines.join('\n')+'\nFAIL '+e.stack}
