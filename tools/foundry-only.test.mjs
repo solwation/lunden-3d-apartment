@@ -21,7 +21,7 @@ const USERS = {
   'src/bottles.js': 'the home\'s bottles: sizes, colours, labels and places (stretching them moves to Foundry: #3520)',
   'src/cups.js': 'the home\'s cups: colours, coffee and places',
   'src/curtains.js': 'Livia\'s lace curtains: cloth, colour, rail, drawing and daylight',
-  'src/furniture.js': 'the home\'s sofa and armchair: options and place',
+  'src/furniture.js': 'the home\'s sofa, armchair and bedside chest: options, place and what lies in the drawers',
   'src/loftmodel.js': 'the loft bed\'s options, bedding state and place',
   'src/piececonfig.js': 'Swedish names for Foundry\'s own options',
   'src/xmastree.js': 'the tree\'s size, lights, season and place',

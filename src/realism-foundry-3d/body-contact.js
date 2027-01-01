@@ -4,6 +4,7 @@ import { figurePart } from './merged-figure.js'
 import { cross, unit } from './patches.js'
 import { crossings, sitSteps } from './skeleton.js'
 import { drain, mapped, never } from './steps.js'
+import { reach } from './jackets.js'
 import { skirtHanger } from './skirt.js'
 
 // The seat's own middle and radius, in front of the origin, and how thick a surface and a stool's pad are.
@@ -280,7 +281,7 @@ export function contacts(root, skeleton) {
       // How much of the calves may lie into each other before they flatten: cloth gives more than skin.
       give: (figurePart(root, 'Trousers') ? .035 : .02) + soft,
       soft,
-      skirted: !!figurePart(root, 'Skirt'),
+      skirted: !!(figurePart(root, 'Coattails') ?? figurePart(root, 'Skirt')),
       * gap(from) {
         // The other leg stands still while this one looks for its place.
         const yours = legs[1](), now = [yours[0].position[0], yours[0].position.at(-1), yours[0].position.at(-2)].join()
@@ -441,9 +442,9 @@ export function contacts(root, skeleton) {
     })
     // Legs that cross or slope down to a ring rest on the front of the seat, not on what hangs beyond it.
     const lowest = over => Math.min(...points().filter(q => !over || Math.hypot(q[0], q[2] - SEAT.z) < SEAT.radius).map(q => q[1]))
-    const skirt = figurePart(root, 'Skirt'), hands = ['left', 'right'].filter(side => !held.includes(side)), { crossing, board, ring } = plan ?? {}
+    const coat = figurePart(root, 'Coattails'), skirt = coat ?? figurePart(root, 'Skirt'), hands = ['left', 'right'].filter(side => !held.includes(side)), { crossing, board, ring } = plan ?? {}
     const arms = {}, shoes = ring && Object.fromEntries(['left', 'right'].map(side => [side, limb(worn(), RegExp('^' + side + '(Foot|Toes)'))]))
-    let top, cloth, solids
+    let top, cloth, solids, panelHeight
     const known = new Map()
     function* rested() {
       if (skirt) {
@@ -461,7 +462,11 @@ export function contacts(root, skeleton) {
       if (spent()) yield
       top = [...points(), ...skirt ? each(over.position) : []]
       // Between crossed legs the nearest point alone does not tell on which side of the cloth a finger is.
-      if (plan) solids = yield* distances((skirt ? [skirt, figurePart(root, 'Legs')] : surfaces).map(mesh => corners({ ...posed(mesh), index: mesh.geometry.index.array })), spent)
+      if (coat && !plan) {
+        const { position } = posed(coat)
+        panelHeight = reach(coat.geometry.index.array, each(position).map(p => new Vector3(...p)), ['x', 'z', 'y'])
+      }
+      if (plan) solids = yield* distances((skirt ? [skirt, figurePart(root, 'Legs') ?? figurePart(root, 'Trousers')] : surfaces).map(mesh => corners({ ...posed(mesh), index: mesh.geometry.index.array })), spent)
     }
     // From the cloth, or straight down to a level. every measures all points anew.
     function* gaps(side, level, every) {
@@ -497,6 +502,7 @@ export function contacts(root, skeleton) {
           }
           least = Math.min(least, [0, 1, 2].reduce((sum, k) => sum + (p[k] - nearest.position[at + k])*nearest.normal[at + k], 0))
         }
+        if (panelHeight && level === undefined) for (const [x, y, z] of points) least = Math.min(least, y - Math.max(panelHeight(x, z), panelHeight(x + Math.sign(x)*.004*size, z)) - .008*size)
         found.set(name, least)
       }
       return found

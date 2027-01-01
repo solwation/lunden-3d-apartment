@@ -154,7 +154,7 @@ function* addEarrings(metal, pearls, skinTris, sp, ears, o, { hs, low, headBone 
 }
 
 /** Fits a necklace around the neck base and upper chest, clear of skin, shirt and collar. Follows upperChest. */
-function* addNecklace(metal, pearls, torsoTris, o, { neck, neckZ, s, low, ucBone }, spent) {
+function* addNecklace(metal, pearls, torsoTris, o, { neck, neckZ, s, low, isChild, ucBone }, spent) {
   metal.bone = pearls.bone = ucBone
   const ahead = V(0, 0, -1)
   // Core point deep inside the upper chest: rays outward from `core` hit chest, collarbones,
@@ -256,6 +256,24 @@ function* addNecklace(metal, pearls, torsoTris, o, { neck, neckZ, s, low, ucBone
     }
   } else if (o.necklace === 'pearls') {
     const beadR = 5.2*s, dense = yield* sampleLoop(64*s, beadR + .3*s, 128), len = [0]
+    // The full-width rays leave air under a round bead on a sloping shoulder.
+    // Settle the child's strand against the closest shirt or skin before spacing the pearls.
+    if (isChild) {
+      const tri = new Triangle(), q = V(), nearest = V(), pad = 12*s
+      for (const p of dense) {
+        if (spent()) yield
+        const local = within(torsoTris, p.toArray().map(x => x - pad), p.toArray().map(x => x + pad))
+        let gap = pad
+        for (let i = 0; i < local.length; i += 9) {
+          tri.a.fromArray(local, i)
+          tri.b.fromArray(local, i + 3)
+          tri.c.fromArray(local, i + 6)
+          const distance = tri.closestPointToPoint(p, q).distanceTo(p)
+          if (distance < gap) { gap = distance; nearest.copy(q) }
+        }
+        if (gap < pad) p.addScaledVector(nearest.sub(p).normalize(), gap - beadR - .95*s)
+      }
+    }
     for (let i = 1; i <= dense.length; i++) len.push(len.at(-1) + dense[i - 1].distanceTo(dense[i % dense.length]))
     const total = len.at(-1), count = max(12, Math.round(total/(beadR*2.04)))
     const cols = low ? 5 : 10, rows = low ? 3 : 6
@@ -265,10 +283,12 @@ function* addNecklace(metal, pearls, torsoTris, o, { neck, neckZ, s, low, ucBone
       while (j + 1 < dense.length && len[j + 1] < target) j++
       const p = dense[j % dense.length], q = dense[(j + 1) % dense.length]
       const f = (target - len[j])/max(1e-9, len[j + 1] - len[j]), c = p.clone().lerp(q, f)
-      const dir = c.clone().sub(core), dist = dir.length()
-      dir.divideScalar(dist)
-      const need = coreHit(dir, beadR) + beadR + .8*s
-      if (need > dist) c.copy(core).addScaledVector(dir, need)
+      if (!isChild) {
+        const dir = c.clone().sub(core), dist = dir.length()
+        dir.divideScalar(dist)
+        const need = coreHit(dir, beadR) + beadR + .8*s
+        if (need > dist) c.copy(core).addScaledVector(dir, need)
+      }
       ball(pearls, NECK.pearl, c, beadR, beadR, beadR, cols, rows)
     }
   } else if (o.necklace === 'gold-chain') {
@@ -278,7 +298,7 @@ function* addNecklace(metal, pearls, torsoTris, o, { neck, neckZ, s, low, ucBone
 }
 
 /** Fits a band ring around the proximal phalanx of the chosen finger. Follows that proximal finger bone. */
-function* addRing(metal, skinGeo, skinIndex, skinTies, o, { joints, number, s, low }, spent) {
+function* addRing(metal, skinGeo, skinIndex, skinTies, o, { joints, number, s, low, isChild }, spent) {
   const [side, finger] = o.ring.split('-')
   const cap = finger[0].toUpperCase() + finger.slice(1)
   const proxName = side + cap + 'Proximal', nextName = side + cap + (finger === 'thumb' ? 'Distal' : 'Intermediate')
@@ -313,6 +333,8 @@ function* addRing(metal, skinGeo, skinIndex, skinTies, o, { joints, number, s, l
   const c2 = slice2.length ? mean(slice2) : a.clone().lerp(b, (tMid + tHi)/2)
   const axis = c2.distanceTo(c1) > 1 ? c2.clone().sub(c1).normalize() : boneDir.clone()
   const center = c1.clone().lerp(c2, .5)
+  // Smaller hands leave less space between fingers. Use a slimmer band a little farther from the web.
+  if (isChild) center.addScaledVector(boneDir, boneLen*.12)
 
   // Collect triangles strictly on this finger (never coarse bridging triangles to a neighbouring finger).
   const shape = new Triangle(), nearest = V()
@@ -336,7 +358,7 @@ function* addRing(metal, skinGeo, skinIndex, skinTies, o, { joints, number, s, l
   u.addScaledVector(axis, -u.dot(axis)).normalize()
   const v = axis.clone().cross(u).normalize()
 
-  const n = low ? 12 : 24, halfW = 1.8*s, thick = 1.35*s, clear = (low ? .75 : .55)*s
+  const n = low ? 12 : 24, halfW = 1.8*s, thick = (isChild ? .9 : 1.35)*s, clear = (low ? .75 : .55)*s
   const raw = []
   for (let i = 0; i < n; i++) {
     if (spent()) yield
@@ -513,7 +535,7 @@ function* addWatch(metal, watch, root, skinIndex, o, ctx, spent) {
  * Adds any worn jewellery (earrings, necklace, ring, bracelet, wristwatch) to a human figure
  * before posing, fitted to the actual drawn skin and clothes. Adds no meshes if none is worn.
  */
-export function* dressJewellery(root, mesh, o, { joints, number, headScale, ears, skinIndex, skinTies, watchHex }, spent) {
+export function* dressJewellery(root, mesh, o, { joints, number, headScale, isChild, ears, skinIndex, skinTies, watchHex }, spent) {
   const any = o.earrings !== 'none' || o.necklace !== 'none' || o.ring !== 'none' || o.bracelet !== 'none' || o.watch !== 'none'
   if (!any) return
   if (spent()) yield
@@ -533,9 +555,9 @@ export function* dressJewellery(root, mesh, o, { joints, number, headScale, ears
     const fHit = hit(skinTris, V(0, neck.y - 14*s, neck.z + 220), V(0, 0, -1))
     const bHit = hit(skinTris, V(0, neck.y - 14*s, neck.z - 220), V(0, 0, 1))
     const neckZ = Number.isFinite(fHit) && Number.isFinite(bHit) ? (neck.z + 220 - fHit + neck.z - 220 + bHit)/2 : neck.z
-    yield* addNecklace(metal, pearls, torsoTris, o, { neck, neckZ, s, low, ucBone: number('upperChest') }, spent)
+    yield* addNecklace(metal, pearls, torsoTris, o, { neck, neckZ, s, low, isChild, ucBone: number('upperChest') }, spent)
   }
-  if (o.ring !== 'none') yield* addRing(metal, skinGeo, skinIndex, skinTies, o, { joints, number, s, low }, spent)
+  if (o.ring !== 'none') yield* addRing(metal, skinGeo, skinIndex, skinTies, o, { joints, number, s, low, isChild }, spent)
   if (o.bracelet !== 'none') yield* addBracelet(metal, root, skinIndex, o, { joints, number, s, low }, spent)
   if (o.watch !== 'none') yield* addWatch(metal, watch, root, skinIndex, o, { joints, number, s, low, hexes: watchHex }, spent)
 

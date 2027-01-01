@@ -25,7 +25,7 @@ export const gazeShares = { neck: .4, eyes: .14 }
 /** The hand turns round what it holds to meet the forearm: so much of the way, and so far at the most. */
 export const roundGrip = { share: .85, most: .9 }
 // An arm beside them: how far out, the elbow's bend, and how far each finger curls.
-const hanging = { out: .07, elbow: .2, curl: .22 }
+const hanging = { out: .03, elbow: .2, curl: .22 }
 // The way of a hand from where it lies to beside them, as shares of it: when it is up, when it starts to turn, when it is
 // out, when it is back, when it starts down and when the arm is as good as hanging. wide and lift carry it round what lies between.
 const clear = { up: .25, turns: .1, out: .5, back: .8, down: .3, hangs: .75, wide: .06, lift: .07 }

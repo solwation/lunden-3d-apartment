@@ -189,7 +189,7 @@ export function wardrobeFill({ along, a0, a1, mid, depth, outward, y0, rodY, she
 
 /**
  * A drawer's contents in its own frame (x across, z from −0.018 back to −0.018 − depth, floor at `y`): `what` is
- * 'tees' | 'socks' | 'underwear' | 'pyjamas' | 'jeans' | 'toys' | 'crafts' | 'nightstand' | 'basketshoes' | 'hair'.
+ * 'tees' | 'socks' | 'underwear' | 'pyjamas' | 'jeans' | 'toys' | 'crafts' | 'nightstand' | 'bedside' | 'basketshoes' | 'hair'.
  */
 export function drawerFill(what, { w, depth, h, y }, who, seed = 1) {
   const R = rng(seed), p = new Pack(), zc = -0.018 - depth / 2, z0 = -0.018 - depth + 0.02, z1 = -0.038;
@@ -258,6 +258,9 @@ export function drawerFill(what, { w, depth, h, y }, who, seed = 1) {
       p.box(0.025, 0.035, 0.025, x, y, z, pick(R, bright));
       p.cyl(0.006, 0.025, x, y + 0.035, z, 0x111111, 'y', 6);
     }
+  } else if (what === 'bedside') { // a narrow one (#3524): two books, a torch
+    stack(p, 2, 0.14, 0.022, 0.2, -w / 2 + 0.085, y, zc - 0.03, [0xc084fc, 0xf9a8d4], R);
+    p.cyl(0.013, 0.11, w / 2 - 0.06, y + 0.013, zc, 0x7dd3fc, 'z', 10); p.cyl(0.019, 0.035, w / 2 - 0.06, y + 0.019, zc + 0.07, 0xf2f2f2, 'z', 10);
   } else if (what === 'nightstand') { // books, a charger, a glasses case
     stack(p, 3, 0.15, 0.025, 0.21, -w / 2 + 0.1, y, zc, [0x6d597a, 0xb56576, 0x355070], R);
     p.box(0.16, 0.035, 0.06, w / 2 - 0.12, y, zc - 0.05, 0x222222);

@@ -229,7 +229,10 @@ export function figurePart(root, name) {
   const geometry = new BufferGeometry()
   for (const [key, { array, itemSize, normalized }] of Object.entries(figure.geometry.attributes))
     geometry.setAttribute(key, new BufferAttribute(array.subarray(span[0]*itemSize, (span[0] + span[1])*itemSize), itemSize, normalized))
-  geometry.setIndex(Array.from(figure.geometry.index.array).filter(i => i >= span[0] && i < span[0] + span[1]).map(i => i - span[0]))
+  const all = figure.geometry.index.array, index = new (span[1] > 65535 ? Uint32Array : Uint16Array)(all.length)
+  let count = 0
+  for (let k = 0; k < all.length; k++) if (all[k] >= span[0] && all[k] < span[0] + span[1]) index[count++] = all[k] - span[0]
+  geometry.setIndex(new BufferAttribute(index.slice(0, count), 1))
   return { name, geometry, isSkinnedMesh: figure.isSkinnedMesh, skeleton: figure.skeleton }
 }
 

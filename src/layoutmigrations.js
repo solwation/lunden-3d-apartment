@@ -56,5 +56,24 @@ export function migrateDaybedHead(state) {
     migrations: { ...state.migrations, daybedHead: 1 } };
 }
 
+// #3524 (the user): KULLEN is the bedside table between Livia's daybed and the window wall. The gap there is 20 cm, so the daybed,
+// the MALM at its foot and the plant on it move 17 cm towards the door, once, and only from exactly where they stood.
+const KULLEN = FURNITURE.find((item) => item.type === 'kullen'), SHIFT = 0.17;
+export const KULLEN_ID = `f-kullen-${KULLEN.level}-${KULLEN.x}-${KULLEN.z}-0-0`;
+export const KULLEN_PLACE = { pos: [0.202 + 0.004 + KULLEN.d / 2, 3.25, 0.65], quat: [0, Math.SQRT1_2, 0, Math.SQRT1_2] }; // the back to the west wall, the drawers to the room
+export function migrateKullen(state) {
+  if (!state?.pieces || state.migrations?.kullen || state.pieces[KULLEN_ID]) return state;
+  const from = { 'f-daybed-': [0.7, 1.7, Math.PI / 2], 'f-malm-1-0.7-': [0.7, 3, 0], 'f-pot-malm-1-0': [0.46, 2.96] }, pieces = { ...state.pieces }, revision = state.revision + 1;
+  for (const [prefix, [x, z, yaw]] of Object.entries(from)) {
+    const id = Object.keys(pieces).find((key) => key.startsWith(prefix)), at = pieces[id];
+    const there = at && !at.stored && Array.isArray(at.pos) && Array.isArray(at.quat) && at.pos[1] > 3 && at.pos[1] < 5 && Math.hypot(at.pos[0] - x, at.pos[2] - z) < 0.02
+      && (yaw === undefined || Math.cos(2 * Math.atan2(at.quat[1], at.quat[3]) - yaw) > 0.999);
+    if (there) pieces[id] = { ...at, pos: [at.pos[0], at.pos[1], at.pos[2] + SHIFT], revision };
+    else if (yaw !== undefined) return state; // another arrangement: the chest waits at its first place
+  }
+  pieces[KULLEN_ID] = { ...structuredClone(KULLEN_PLACE), revision };
+  return { ...state, revision, pieces, migrations: { ...state.migrations, kullen: 1 } };
+}
+
 /** Every one-time change of a saved layout, the same in the client's cache and the shared-layout endpoint. */
-export const migrateLayout = (state) => migrateDaybedHead(migrateVeronaLayout(migratePosterLayout(state)));
+export const migrateLayout = (state) => migrateKullen(migrateDaybedHead(migrateVeronaLayout(migratePosterLayout(state))));

@@ -297,7 +297,7 @@ material/              screenshots of our choices in Peab's option portal (local
   by the door, #329, `HOOKS`, `src/hooks.js`): a sage waffle dressing gown and a navy hoodie (hung by its hood), three hooks empty,
   clear of the switch · Sovrum 3 (second right) Livia & Tuva, bunk (unicorn sheets), an IKEA ALEX desk under the window
   with crafts and a kids' chair (#92), see-through grey lace curtains with roses on a black rod (#3522)
-  ([photo](../gardin-spets-gra-sovrum3.jpg), cropped, with the view outside covered), an IKEA KULLEN chest wanted by the daybed's pillow
+  ([photo](../gardin-spets-gra-sovrum3.jpg), cropped, with the view outside covered), a white IKEA KULLEN chest as bedside table between the daybed's head and the window wall (#3524, `kullen`)
   ([pictures](../kullen-byra-vit-35x49.jpg), 80309241; SOURCED: 35 wide × 40 deep × 49 cm high, drawers 30 × 34 cm inside), a birch hook rail with white hooks on wardrobe G's end by the door: a pink zip hoodie and a rainbow
   tote, two hooks empty (#330, `KID_HOOKS`), a round dusty-pink short-pile rug Ø 160 (guess) out in the room under the bunk's ladder (#318)
   (#310, `shape: 'round'` on a `rug` item; `src/rugs.js` `rugLift`: the cat's floor spots and things put on the floor stand on a rug) ·

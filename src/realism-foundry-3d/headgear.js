@@ -402,7 +402,10 @@ export function* dressNeckPhones(root, mesh, o, { joints, number, headScale, ski
   const neck = V(...joints[number('neck')]).multiplyScalar(1000), head = V(...joints[number('head')]).multiplyScalar(1000)
   const shW = (joints[number('leftUpperArm')][0] - joints[number('rightUpperArm')][0])*500
   const boxLow = [-260*s, neck.y - 260*s, neck.z - 220*s], boxHigh = [260*s, head.y + 40*s, neck.z + 240*s]
-  const skinTris = yield* partsWithin(root, ['Skin'], skinIndex, boxLow, boxHigh, spent), torso = yield* partsWithin(root, [...torsoParts, 'Scarf'], skinIndex, boxLow, boxHigh, spent)
+  const layers = [...torsoParts, 'Scarf']
+  const necklace = isChild && o.necklace !== 'none'
+  if (necklace) layers.push('Jewellery', 'Pearls')
+  const skinTris = yield* partsWithin(root, ['Skin'], skinIndex, boxLow, boxHigh, spent), torso = yield* partsWithin(root, layers, skinIndex, boxLow, boxHigh, spent)
 
   // Lowest point of the chin and centre of the neck base.
   const sp = root.getObjectByName('Skin').geometry.attributes.position
@@ -437,7 +440,8 @@ export function* dressNeckPhones(root, mesh, o, { joints, number, headScale, ski
     const middle = V(side*cupX, cupY, meanZ)
     const at = (u, v, d) => middle.clone().addScaledVector(right, u).addScaledVector(high, v).addScaledVector(out, d)
     const into = out.clone().negate()
-    const depth = (u, v) => 120 - min(220, hit(near, at(u, v, 120), into))
+    // The cushion spans several rays. Allow for a narrow chain between samples.
+    const depth = (u, v) => 120 + (necklace ? 2.5*hs : 0) - min(220, hit(near, at(u, v, 120), into))
     let face = -Infinity
     for (let i = 0; i < 24; i++) for (const f of [0, .5, .82, 1]) {
       face = max(face, depth(f*ring[0]*cos(tau*i/24), f*ring[1]*sin(tau*i/24)) + 11.5*hs)

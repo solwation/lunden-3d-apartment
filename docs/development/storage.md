@@ -1306,6 +1306,8 @@ The daybed's pillow end (#3523) is its `variant` choice: `original` = the right 
 and `reseat` (src/rest.js) moves the place to lie. `migrateDaybedHead` (src/layoutmigrations.js) laid the pillow at the window once in the home's saved layout. All
 one-time layout changes run through `migrateLayout`, in the client and in the Worker.
 
+`migrateKullen` (#3524) gives Livia's KULLEN its place at the daybed's head and moves the daybed, the MALM and the plant on it 17 cm towards the door, once, and only when they stand exactly where they did. In any other arrangement, and without a saved layout, KULLEN stands by the east wall. Test: `cloudflare/kullen.test.mjs`.
+
 
 ### Focused-input viewport diagnosis (#669)
 

@@ -1,4 +1,4 @@
-import { MathUtils, Quaternion, Vector3 } from 'three'
+import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 
 // Keeps an empty hand of a posed person out of their own hips, thighs and trunk, clothes included. The body is a few
 // shapes round its bones, learnt from the finished surface: how far out it is in `bands` along the bone and `sectors`
@@ -19,30 +19,35 @@ const limb = /^(left|right)(Shoulder|UpperArm|LowerArm|Hand|Thumb|Index|Middle|R
  * Call seated() once with the bones as they sit.
  */
 export function ownBody(p, mesh, size, hands) {
-  const { geometry, skeleton } = mesh, { position, skinIndex, skinWeight } = geometry.attributes, v = () => new Vector3()
+  const { geometry, skeleton } = mesh, { position, skinIndex, skinWeight } = geometry.attributes, v = () => new Vector3(), names = skeleton.bones.map(({ name }) => name)
+  // Of each bone: part of the body, or of which empty hand.
+  const kinds = names.map(name => limb.test(name) ? /(Shoulder|Arm|Eye)$/.test(name) ? null : hands.find(side => name.startsWith(side)) : 'body')
   const body = [], all = { left: [], right: [] }
   for (let i = 0; i < position.count; i++) {
-    const { name } = skeleton.bones[skinIndex.getX(i)], at = v().fromBufferAttribute(position, i)
-    if (!limb.test(name)) {
-      body.push({ name, i, at })
-      continue
-    }
-    const side = hands.find(side => name.startsWith(side))
-    if (side && !/(Shoulder|Arm|Eye)$/.test(name)) all[side].push({ name, from: at, at: at.clone().sub(p.rest.get(name)), far: Infinity })
+    const kind = kinds[skinIndex.getX(i)]
+    if (kind === 'body') body.push(i)
+    else if (kind) all[kind].push(i)
   }
+  const made = new Float32Array(3*body.length), folded = new Float32Array(3*body.length)
+  body.forEach((i, n) => { made[3*n] = position.getX(i); made[3*n + 1] = position.getY(i); made[3*n + 2] = position.getZ(i) })
   const tips = Object.fromEntries(hands.map(side => {
-    const picked = []
+    const mine = all[side], far = new Float32Array(mine.length).fill(Infinity), picked = []
     // Each as far as can be from those picked before.
-    for (let next = all[side][0]; picked.length < Math.min(points, all[side].length);) {
-      picked.push({ name: next.name, at: next.at, now: v() })
-      for (const point of all[side]) point.far = Math.min(point.far, point.from.distanceToSquared(next.from))
-      next = all[side].reduce((a, b) => b.far > a.far ? b : a)
+    for (let next = 0; picked.length < Math.min(points, mine.length);) {
+      const i = mine[next], name = names[skinIndex.getX(i)], x = position.getX(i), y = position.getY(i), z = position.getZ(i)
+      picked.push({ name, at: v().set(x, y, z).sub(p.rest.get(name)), now: v() })
+      next = 0
+      for (let n = 0; n < mine.length; n++) {
+        const k = mine[n]
+        far[n] = Math.min(far[n], (position.getX(k) - x)**2 + (position.getY(k) - y)**2 + (position.getZ(k) - z)**2)
+        if (far[n] > far[next]) next = n
+      }
     }
     return [side, picked]
   }))
 
-  const at = name => p.rest.get(name), low = at('leftUpperLeg').y, waist = Math.max(at('spine').y, low + .05*size), wears = body.some(({ name }) => soft.test(name))
-  const round = (name, from, top, bottom, takes) => ({ name, rest: at(name), x: from.x, z: from.z, top, long: top - bottom, takes, far: null, sat: null, place: v(), turn: new Quaternion(), back: new Quaternion() })
+  const at = name => p.rest.get(name), low = at('leftUpperLeg').y, waist = Math.max(at('spine').y, low + .05*size), isSoft = names.map(name => soft.test(name)), wears = body.some(i => isSoft[skinIndex.getX(i)])
+  const round = (name, from, top, bottom, takes) => ({ name, rest: at(name), x: from.x, z: from.z, top, long: top - bottom, takes: names.map(name => [takes(name, -1), takes(name, 1)]), far: null, sat: null, place: v(), turn: new Quaternion(), back: new Quaternion() })
   const shapes = [
     // The cloth between the legs belongs to neither.
     ...['left', 'right'].map(side => round(side + 'UpperLeg', at(side + 'UpperLeg'), low, at(side + 'LowerLeg').y, (name, x) => name === side + 'UpperLeg' || !leg.test(name) && (side === 'left' ? x > 0 : x < 0))),
@@ -52,35 +57,40 @@ export function ownBody(p, mesh, size, hands) {
   ]
   const way = v(), place = v(), out = v(), most = v()
 
-  /** How far out the body is round each bone, its points where `where` puts them. */
-  function learn(key, where) {
+  /** How far out the body is round each bone, its points in `from` as made, or as its bones are now when `now`. */
+  function learn(key, from, now) {
     for (const shape of shapes) {
-      const far = new Float32Array(bands*sectors), wide = shape[key] = new Float32Array(bands*sectors)
-      for (const point of body) {
-        if (!shape.takes(point.name, point.at.x) || !where(point, shape, place)) continue
-        const x = place.x - shape.x, z = place.z - shape.z, t = (shape.top - place.y)/shape.long
+      const far = new Float32Array(bands*sectors), wide = shape[key] = new Float32Array(bands*sectors), { takes, back, rest } = shape
+      for (let n = 0; n < body.length; n++) {
+        const bone = skinIndex.getX(body[n])
+        if (!takes[bone][made[3*n] > 0 ? 1 : 0] || now && isSoft[bone]) continue
+        place.fromArray(from, 3*n)
+        if (now) place.sub(shape.place).applyQuaternion(back).add(rest)
+        const t = (shape.top - place.y)/shape.long
         if (t < 0 || t > 1) continue
-        const i = Math.min(bands - 1, Math.floor(t*bands))*sectors + Math.floor((Math.atan2(x, z)/(2*Math.PI) + 1)*sectors + .5)%sectors
-        far[i] = Math.max(far[i], Math.hypot(x, z))
+        const x = place.x - shape.x, z = place.z - shape.z, i = Math.min(bands - 1, Math.floor(t*bands))*sectors + Math.floor((Math.atan2(x, z)/(2*Math.PI) + 1)*sectors + .5)%sectors
+        far[i] = Math.max(far[i], x*x + z*z)
       }
       // A low-detail surface has few points: each counts for what is next to it too.
-      for (let band = 0; band < bands; band++) for (let k = 0; k < sectors; k++) for (const b of [band - 1, band, band + 1]) if (b >= 0 && b < bands) for (const by of [sectors - 1, 0, 1]) {
-        const i = band*sectors + k
-        wide[i] = Math.max(wide[i], far[b*sectors + (k + by)%sectors])
+      for (let band = 0; band < bands; band++) for (let k = 0; k < sectors; k++) {
+        let most = 0
+        for (let b = Math.max(0, band - 1); b <= Math.min(bands - 1, band + 1); b++) for (const by of [sectors - 1, 0, 1]) most = Math.max(most, far[b*sectors + (k + by)%sectors])
+        wide[band*sectors + k] = Math.sqrt(most) + (wears && now && leg.test(shape.name) ? lies : 0)
       }
-      if (wears && key === 'sat' && leg.test(shape.name)) for (let i = 0; i < wide.length; i++) wide[i] += lies
     }
   }
-  /** Where a point of the body is now, in the frame that a shape's bone has as made. */
-  function folded({ name, i, at }, shape, into) {
-    if (soft.test(name)) return false
-    into.set(0, 0, 0)
-    for (let k = 0; k < 4; k++) {
-      const share = skinWeight.getComponent(i, k), bone = share && p.bones.get(skeleton.bones[skinIndex.getComponent(i, k)].name)
-      if (bone) into.addScaledVector(out.copy(at).sub(p.rest.get(bone.name)).applyMatrix4(bone.matrixWorld), share)
+  /** Where every point of the body but a skirt's is now. */
+  function fold() {
+    const moves = skeleton.bones.map(({ name }) => p.bones.has(name) ? p.bones.get(name).matrixWorld.clone().multiply(new Matrix4().makeTranslation(p.rest.get(name).clone().negate())) : null)
+    for (let n = 0; n < body.length; n++) {
+      const i = body[n]
+      out.set(0, 0, 0)
+      for (let k = 0; k < 4; k++) {
+        const share = skinWeight.getComponent(i, k), move = share && moves[skinIndex.getComponent(i, k)]
+        if (move) out.addScaledVector(place.fromArray(made, 3*n).applyMatrix4(move), share)
+      }
+      out.toArray(folded, 3*n)
     }
-    into.sub(shape.place).applyQuaternion(shape.back).add(shape.rest)
-    return true
   }
   function locate() {
     for (const shape of shapes) {
@@ -102,11 +112,12 @@ export function ownBody(p, mesh, size, hands) {
     return -along + Math.sqrt(along*along + edge*edge - r*r)
   }
 
-  learn('far', ({ at }, shape, into) => into.copy(at))
+  learn('far', made, false)
   return {
     seated() {
       locate()
-      learn('sat', folded)
+      fold()
+      learn('sat', folded, true)
     },
     /** How the empty hand on that side has to move to be out of the body, into `by`. Whether it has to at all. */
     wayOut(side, by, seated) {

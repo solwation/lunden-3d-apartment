@@ -17,7 +17,7 @@ const stops = list => y => {
   return mix(v, w, (a - y)/(a - b))
 }
 
-export const jacketCuts = ['none', 'blazer', 'zip']
+export const jacketCuts = ['none', 'blazer', 'zip', 'coat']
 export const pocketSquareStyles = ['none', 'folded', 'peaked']
 export const lapelFlowerColours = { red: 0xb52424, white: 0xf2eee4, ochre: 0xd99b26, purple: 0x6b3a8c }
 
@@ -64,14 +64,14 @@ export function armOf(ring, skin, { elbow, wrist, bones: [upper, lower] }, mm) {
   const rim = ring.map(p => { const f = frame(max(0, p.clone().sub(top).dot(first))), q = p.clone().sub(f.at); return [q.dot(f.across), q.dot(f.ahead)] })
   // The rim is cut at a slant. The first straight row lies below all of it.
   const from = max(...ring.map(p => p.clone().sub(top).dot(first)))
-  const row = (s, room, straight = 0, extra = 0, crease = false) => {
+  const row = (s, room, straight = 0, extra = 0, crease = false, flex = 42) => {
     const f = frame(s), slab = []
     for (const p of near) {
       const q = p.clone().sub(f.at)
       if (abs(q.dot(f.down)) < 16*mm && q.length() < 90*mm) slab.push([q.dot(f.across), q.dot(f.ahead)])
     }
     const [x, z] = [0, 1].map(k => { const v = slab.map(p => p[k]), a = min(...v), b = max(...v); return [(a + b)/2, (b - a)/2] })
-    const share = round(255*ease(s, bend - 42*mm, bend + 42*mm)), tie = share === 255 ? [[lower, 0, 0, 0], [255, 0, 0, 0]] : share ? [[lower, upper, 0, 0], [share, 255 - share, 0, 0]] : [[upper, 0, 0, 0], [255, 0, 0, 0]]
+    const share = round(255*ease(s, bend - flex*mm, bend + flex*mm)), tie = share === 255 ? [[lower, 0, 0, 0], [255, 0, 0, 0]] : share ? [[lower, upper, 0, 0], [share, 255 - share, 0, 0]] : [[upper, 0, 0, 0], [255, 0, 0, 0]]
     return angles.map((a, i) => {
       // Two oblique rolls across the inside of the elbow. Both run
       // through the rows bound to both bones, so they close on a bend.
@@ -86,20 +86,21 @@ export function armOf(ring, skin, { elbow, wrist, bones: [upper, lower] }, mm) {
 }
 
 /** A long sleeve from the row `rim` of vertices already in the cut. Ends in a cuff `short` of the wrist. */
-export function* sleeve(cut, rim, arm, { room, extra = 0, short, cuff, tone, low, mm }, spent) {
+export function* sleeve(cut, rim, arm, { room, extra = 0, tapered, short, cuff, tone, low, mm }, spent) {
   const end = arm.length - short*mm, start = arm.from + 14*mm, band = end - cuff.deep*mm
-  const count = low ? 2 : 4, fold = low ? [-38, 0, 38] : [-54, -36, -18, 0, 18, 36, 54]
+  // A coat needs room across a bent elbow even at low detail.
+  const count = low ? 2 : 4, fold = tapered && low ? [-42, -20, 0, 20, 42, 68] : low ? [-38, 0, 38] : [-54, -36, -18, 0, 18, 36, 54]
   const spaced = (a, b) => Array.from({ length: count }, (_, i) => a + (b - a)*i/count), folds = fold.map(d => arm.bend + d*mm).filter(s => s > start + 9*mm)
   // The elbow can lie just below the cut, so there may be no room for rows above its folds.
   const rows = [...folds[0] - start > 40*mm ? spaced(start, folds[0]) : [start], ...folds, ...spaced(folds.at(-1), band).slice(1)]
-    .map(s => [s, room, tone, 1 - ease(s, start, arm.bend + 36*mm)])
+    .map(s => [s, room, tone, 1 - (tapered ? ease(s, start - 14*mm, arm.bend + 8*mm) : ease(s, start, arm.bend + 36*mm))])
   // The cuff stands proud or draws the cloth in, turns at its edge and goes on inside.
   rows.push([band, room, tone*.8], [band + 1.5*mm, room + cuff.proud, tone*cuff.tone], [end - 1.5*mm, room + cuff.proud, tone*cuff.tone],
     [end, room + cuff.proud - 1.2, tone*cuff.tone*.8], [end - 1*mm, room + cuff.proud - 3, tone*.5], [end - 22*mm, room + cuff.proud - 3.5, tone*.4])
   let last = rim
   for (const [s, out, shade, straight] of low ? rows.filter((_, i) => i !== rows.length - 5 && i !== rows.length - 3) : rows) {
     if (spent()) yield
-    const next = arm.row(s, max(1, out)*mm, straight, extra*mm, s < band).map(([p, tie]) => cut.add(p, cut.dye ? cut.dye.clone().multiplyScalar(shade) : shade, tie))
+    const next = arm.row(s, max(1, out)*mm, straight, extra*mm, s < band, tapered ? 72 : 42).map(([p, tie]) => cut.add(p, cut.dye ? cut.dye.clone().multiplyScalar(shade) : shade, tie))
     cut.join(last, next)
     last = next
   }
@@ -168,8 +169,9 @@ export function reach(index, points, [u, v, w], from = -Infinity) {
 /** How far to each side of the middle a jacket leaves the shirt open at a height, and where it closes. */
 export function frontOf(kind, { neck, hem }, mm) {
   const centre = mean(neck), front = neck.filter(p => p.z > centre.z), throat = min(...front.filter(p => abs(p.x) < 25*mm).map(p => p.y))
-  const side = max(...neck.map(p => p.x)), low = mean(hem).y, close = mix(throat, low, kind === 'blazer' ? .56 : .16)
-  const width = kind === 'blazer' ? stops([[centre.y + 40*mm, side], [throat, side*.97], [close, 46*mm], [low - 30*mm, 74*mm]])
+  const side = max(...neck.map(p => p.x)), low = mean(hem).y, close = mix(throat, low, kind !== 'zip' ? .56 : .16)
+  const width = kind === 'coat' ? stops([[centre.y + 40*mm, side], [throat, side*.97], [close, 24*mm], [low - 30*mm, 42*mm]])
+    : kind !== 'zip' ? stops([[centre.y + 40*mm, side], [throat, side*.97], [close, 46*mm], [low - 30*mm, 74*mm]])
     : stops([[centre.y + 40*mm, 40*mm], [throat, 30*mm], [close, 0], [low - 30*mm, 0]])
   return { centre, throat, close, low, width, open: p => p.z > centre.z ? abs(p.x) - width(p.y) : 1 }
 }
@@ -217,7 +219,9 @@ export function* jacketShell(cut, { index: whole, points: drawn, normals: facing
   // A coarse triangle can reach across the opening or its end. Cut the front there first.
   let index = whole
   const points = drawn.slice(), normals = facing.slice()
-  for (const [part, all] of [[p => p.x, false], [p => p.y - front.close, true]]) {
+  const cuts = [[p => p.x, false], [p => p.y - front.close, true]]
+  if (front.seam) cuts.push([p => p.y - front.seam, true])
+  for (const [part, all] of cuts) {
     const next = [], cuts = new Map(), across = (a, b) => {
       const key = min(a, b) + ',' + max(a, b)
       if (!cuts.has(key)) {
@@ -242,7 +246,14 @@ export function* jacketShell(cut, { index: whole, points: drawn, normals: facing
     }
     index = next
   }
-  const made = new Map(), field = points.map(front.open), lift = points.map((p, i) => p.clone().addScaledVector(normals[i], out*mm))
+  const made = new Map(), lift = points.map((p, i) => p.clone().addScaledVector(normals[i], out*mm))
+  if (front.seam) {
+    for (const [i, p] of points.entries()) if (abs(p.y - front.seam) < 1e-7) lift[i].y = front.seam
+    const above = []
+    for (let i = 0; i < index.length; i += 3) if ([0, 1, 2].every(k => points[index[i+k]].y >= front.seam - 1e-7)) above.push(index[i], index[i+1], index[i+2])
+    index = above
+  }
+  const field = points.map(front.open)
   const own = i => { if (!made.has(i)) made.set(i, cut.add(lift[i], 1, points[i])); return made.get(i) }
   const between = (a, b) => {
     const key = min(a, b) + ',' + max(a, b)
@@ -276,6 +287,16 @@ export function* jacketShell(cut, { index: whole, points: drawn, normals: facing
     for (let k = 0; k < 3; k++) flat[shell[i + k]].add(side)
   }
   const along = Array.from({ length: count }, () => new Vector3()), rim = [...edges.values()].filter(([a, b]) => !(held.has(a) && held.has(b)))
+  if (front.seam) {
+    // At the hip the coat continues into moving panels. Follow the open boundary from
+    // one front to the other, leaving the two placket turns on the upper piece.
+    const bottom = rim.filter(([a, b]) => cut.points[a].y === front.seam && cut.points[b].y === front.seam)
+    const chain = new Map(bottom), ends = new Set(chain.values())
+    front.edge = []
+    for (let i = bottom.find(([a]) => !ends.has(a))[0]; i !== undefined; i = chain.get(i)) front.edge.push(i)
+    if (cut.points[front.edge[0]].x > 0) front.edge.reverse()
+    for (let i = rim.length - 1; i >= 0; i--) if (chain.has(rim[i][0])) rim.splice(i, 1)
+  }
   for (const [a, b] of rim) { const way = cut.points[b].clone().sub(cut.points[a]); along[a].add(way); along[b].add(way) }
   const turned = new Map()
   for (const i of new Set(rim.flat())) {
@@ -355,7 +376,7 @@ export function* lapels(cut, { shell, front, neck, low, mm, facing = cut }, spen
   }
   if (low) return
   // Pocket flaps, as far out as the front still faces forward.
-  const h = front.low + 96*mm
+  const h = front.seam ? front.seam + 53*mm : front.low + 96*mm
   let wide = 90*mm
   while (wide < 200*mm && z(wide + 4*mm, h) > front.centre.z + 25*mm) wide += 4*mm
   for (const s of [1, -1]) {
@@ -402,10 +423,11 @@ export function* fastenings(cut, { kind, shell, points, front, low, mm }, spent)
     return
   }
   // On the wearer's left front, as on a man's or a plain jacket.
-  for (const drop of [0, 92]) {
+  const pitch = kind === 'coat' ? (front.close - front.seam - 19*mm)/(2*mm) : 92
+  for (const drop of kind === 'coat' ? [0, pitch, 2*pitch] : [0, 92]) {
     if (spent()) yield
-    const h = front.close - drop*mm, x = -(front.width(h) + 16*mm), length = low ? 6 : 14
-    if (h < front.low + 30*mm) continue
+    const h = front.close - drop*mm, x = -(front.width(h) + (kind === 'coat' ? 23 : 16)*mm), length = low ? 6 : 14
+    if (h < (front.seam ? front.seam + 12*mm : front.low + 30*mm)) continue
     const disc = (radius, lift, tone) => Array.from({ length }, (_, i) => {
       const a = i*tau/length, px = x + radius*mm*sin(a), py = h + radius*mm*cos(a)
       return cut.add(new Vector3(px, py, z(px, py) + lift*mm), tone, new Vector3(x, h, z(x, h) - 6*mm))

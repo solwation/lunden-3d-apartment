@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # The browser and the Unreal exporter both load plain ESM. Bundle the locked
 # Foundry source (including finishes.ts), leaving Three.js to the host import map.
-#   tools/build-foundry.sh mug|winter|loft-bed|sofa|people|curtain [--check]   → src/foundry-<module>.js
+#   tools/build-foundry.sh mug|winter|loft-bed|sofa|people|curtain|chest [--check]   → src/foundry-<module>.js
 set -eu
 cd "$(dirname "$0")/.."
 case "${1:-}" in
-  mug|winter|loft-bed|sofa|people|curtain) module=$1 ;;
-  *) echo 'Usage: tools/build-foundry.sh mug|winter|loft-bed|sofa|people|curtain [--check]' >&2; exit 2 ;;
+  mug|winter|loft-bed|sofa|people|curtain|chest) module=$1 ;;
+  *) echo 'Usage: tools/build-foundry.sh mug|winter|loft-bed|sofa|people|curtain|chest [--check]' >&2; exit 2 ;;
 esac
 dest=src/foundry-$module.js
 tmp=$(mktemp)

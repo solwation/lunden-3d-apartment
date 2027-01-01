@@ -7550,6 +7550,10 @@ export const FURNITURE = [
   // bunk room with its back against the bunk's free short end (MYDAL posts reach l/2 + post = 1.055 m from its
   // centre), centred on the bunk, facing into the room. Sovrum 3 faces south, Sovrum 2 north.
   { type: 'malm', level: 1, room: 'Sovrum 3', x: 0.2 + 0.5, z: 0.47 + 1.05 + 1.06 + 0.25, rot: 180, w: 0.8, h: 1.24, d: 0.5, seed: 70, deco: 'unicorn' },
+  // Livia's bedside table (#3524, the user; docs/kullen-byra-vit-35x49.jpg): IKEA KULLEN, white, two drawers, 35 × 40 × 49 cm (ikea.com).
+  // At home it stands between the daybed's head and the window wall (KULLEN_PLACE, src/layoutmigrations.js). In the first
+  // furnishing the bunk fills that corner, so here it has its back to the east wall (face x 2.6067), clear of the rug.
+  { type: 'kullen', level: 1, room: 'Sovrum 3', x: 2.6067 - 0.004 - 0.2, z: 3.1, rot: 90, w: 0.35, h: 0.49, d: 0.4, seed: 35, fill: ['bedside', 'pyjamas'] },
   // Livia's pineapple mirror (#412, PINEAPPLE_MIRROR): centred on the west wall (inner face x 0.202) between the MALM's
   // front (z 3.08) and wardrobe G (z 4.21); the oval's centre 1.45 m up (*guess*, child height)
   { type: 'pineapple', level: 1, x: 0.202, z: (3.08 + 4.21) / 2, y: 1.45, rot: -90 },

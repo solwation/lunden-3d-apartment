@@ -117,6 +117,8 @@ Retain private measurements, scene bindings, textures and gameplay in this host.
 - For `curtain` (#3522), trace `LacePanel` in `src/curtains.js` and `CURTAINS` in `src/config.js`. Rebuild with
   `bash tools/build-curtain.sh`, run `node --test tools/curtainwindtest.mjs` and repeat the
   [room views](docs/verification/3522/README.md), close to the window too.
+- For `chest` (#3524), trace `kullen` in `src/furniture.js`. Rebuild with `bash tools/build-chest.sh`, open both
+  drawers and repeat the [room views](docs/verification/3524/README.md).
 - For `winter` (#3444), trace `src/xmastree.js`, `src/christmas.js` and
   `tools/unreal-engine/export-instances.js`. Run `bash tools/build-winter.sh`, then
   `node --test tools/xmastreetest.mjs` and `tools/christmastest.html`. If the crown changed,

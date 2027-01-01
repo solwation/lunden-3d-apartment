@@ -73,6 +73,29 @@ export function strandTexture() {
   return strands
 }
 
+let gloss
+// The roots end below this in both textures. The layer inside hanging hair uses the rows above, which reflect no light of their own.
+const DEEP = .045
+/** How rough the same strands are (green, as glTF has it), so that a highlight breaks up between them and along them. Blue is 1 only in the deep rows. */
+export function strandFinish() {
+  if (gloss) return gloss
+  const size = 256, data = new Uint8Array(size*size*4)
+  for (let x = 0, i = 0; x < size; i++) {
+    // As wide as in strandTexture. Neighbouring strands share some of their lift.
+    const wide = min(size - x, 2 + Math.floor(3.4*jitter(i, 1))), own = jitter(i, 21), phase = 9*jitter(i, 22)
+    for (let k = 0; k < wide; k++, x++) for (let y = 0; y < size; y++) {
+      const v = (y + .5)/size, patchy = noise(v*9 + phase, i*.35, 2.5) + .5*noise(v*31, i*.9, 7.5)
+      const at = 4*(y*size + x)
+      data[at] = data[at+3] = 255
+      data[at+1] = Math.round(255*(v < DEEP ? .95 : clamp(.6 + .32*(own - .5) + .36*patchy, .3, .95)))
+      data[at+2] = v < DEEP ? 255 : 0
+    }
+  }
+  gloss = Object.assign(new DataTexture(data, size, size), { name: 'strand finish', wrapS: RepeatWrapping,
+    magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true })
+  return gloss
+}
+
 /** How far the surface lies from a centre in every direction: the nearest or the farthest hit. */
 function* radii(triangles, centre, far, spent, cols = 128, rows = 64) {
   const grid = new Float32Array(cols*rows).fill(far ? 0 : Infinity)
@@ -220,6 +243,35 @@ function fringeAt(cut, u, v, line) {
   return [mix(.62 - .35*u, .5 - 1.5*u, v), mix(.42, line + .06 + .20*u, v), 2 + 5*sin(PI*min(1, .75*v + .1))]
 }
 
+/**
+ * The outside of a jacket worn over a shirt, with its collar behind the neck: the knitted stand of a zip jacket, or one that is turned down.
+ * `cover` is triangles like those of the shirt. `lean(p)` moves a place on a hanging lock straight out to where it clears the collar.
+ */
+function overJacket(shirt, kind, chest, gathered) {
+  const all = shirt.flat(), top = max(...all.map(p => p[1])), ring = all.filter(p => p[1] > top - 34), middle = (min(...ring.map(p => p[2])) + max(...ring.map(p => p[2])))/2
+  // How far above the rim of the shirt's neck and how far outside it, as in jackets.js.
+  const profile = kind === 'zip' ? [[-46, 30], [-6, 17], [20, 14], [41, 12]] : [[-60, 50], [-32, 53], [-6, 47], [20, 34], [34, 23]], STEPS = 24
+  const round = a => {
+    const near = ring.filter(([x, , z]) => cos(atan2(x, z - middle) - a) > .94 && hypot(x, z - middle) < 95)
+    if (!near.length) return
+    const y = max(...near.map(p => p[1]))
+    return [y, max(...near.filter(p => p[1] > y - 8).map(([x, , z]) => hypot(x, z - middle)))]
+  }
+  const rims = Array.from({ length: STEPS + 1 }, (_, i) => round(mix(.36, 1.64, i/STEPS)*PI))
+  const rows = rims.map((rim, i) => { const a = mix(.36, 1.64, i/STEPS)*PI; return rim && profile.map(([up, out]) => [(rim[1] + out)*sin(a), rim[0] + up, middle + (rim[1] + out)*cos(a)]) })
+  const collar = rows.slice(1).flatMap((row, i) => row && rows[i] ? row.slice(1).flatMap((p, k) => [[rows[i][k], row[k], p], [rows[i][k], p, rows[i][k + 1]]]) : [])
+  const lean = p => {
+    const z = p[2] - middle, a = ((atan2(p[0], z) % TAU) + TAU) % TAU, f = (a/PI - .36)/1.28*STEPS, i = Math.floor(f), [one, two] = [rims[i], rims[i + 1]]
+    if (!one || !two) return p
+    const [rim, r] = lerp(one, two, f - i), up = p[1] - rim, k = profile.findIndex(([at]) => at > up), [high, last] = profile.at(-1)
+    const out = k < 0 ? last : k ? mix(profile[k-1][1], profile[k][1], (up - profile[k-1][0])/(profile[k][0] - profile[k-1][0])) : profile[0][1]
+    const far = hypot(p[0], z), push = max(0, r + out + 5 - far)*(1 - ease(up, high, high + 75))*ease(up, profile[0][0] - 110, profile[0][0])*ease(f, 0, 3)*(1 - ease(f, STEPS - 3, STEPS))
+    // A band round the neck keeps it from spreading over the shoulders.
+    return gathered ? [p[0]*(1 + .35*push/far), p[1], p[2] - push*max(.5, -z/far)] : [p[0]*(1 + push/far), p[1], p[2] + z*push/far]
+  }
+  return { cover: [...shirt.map(t => t.map(p => add(p, unit(sub(p, chest)), 12))), ...collar], lean }
+}
+
 /** Triangles of a shirt, in millimetres with the eyes at 0, moved out to where a tail lies on the hood. `top` is the highest place of the shirt. */
 function overHood(shirt, top) {
   const all = shirt.flat(), ring = all.filter(p => p[1] > top - 30), middle = (min(...ring.map(p => p[2])) + max(...ring.map(p => p[2])))/2
@@ -233,6 +285,8 @@ function overHood(shirt, top) {
 /**
  * The hair of one head. skin and shirt are lists of triangles in local millimetres.
  * length scales how far it hangs and stands off the head, from about .5 to 1.3.
+ * jacket is the cut of one worn over the shirt: long hair lies outside it and its collar. gathered is for
+ * headphones round the neck, which hold that hair together.
  * seed gives the hairline its own height, point and bays. 0 is the even one.
  * grid is the length that decides how many rows hanging hair gets. Keep it the same and every length has the same mesh, to morph between.
  * Returns position, uv, tones and index, or null for a shaved head.
@@ -240,7 +294,7 @@ function overHood(shirt, top) {
 export function growHair(name, head) { return drain(growHairSteps(name, head)) }
 
 /** The same hair in steps. It yields wherever `spent()` is true. */
-export function* growHairSteps(name, { skin, shirt, hood, age, figure, seed = 0, detail = 'high', length = 1, grid = length }, spent = never) {
+export function* growHairSteps(name, { skin, shirt, hood, jacket = 'none', gathered = false, age, figure, seed = 0, detail = 'high', length = 1, grid = length }, spent = never) {
   const cut = hairStyles[name]
   if (!cut) return null
   const style = length === 1 ? cut : { ...cut, top: cut.top*length, front: cut.front*length, sides: cut.sides*length, fall: cut.fall && { ...cut.fall, length: cut.fall.length*length } }
@@ -382,7 +436,8 @@ export function* growHairSteps(name, { skin, shirt, hood, age, figure, seed = 0,
   }
   if (fall) {
     // What hangs is walked down strand by strand. Each step keeps its length and never enters the clothes.
-    const low = shirt.flat(), cover = hood && !hangs ? overHood(shirt, hood) : shirt, chest = [0, max(...low.filter(p => abs(p[0]) > 90).map(p => p[1])) - 130, low.reduce((s, p) => s + p[2], 0)/low.length]
+    const low = shirt.flat(), chest = [0, max(...low.filter(p => abs(p[0]) > 90).map(p => p[1])) - 130, low.reduce((s, p) => s + p[2], 0)/low.length]
+    const { cover: outer, lean } = jacket === 'none' ? { cover: shirt } : overJacket(shirt, jacket, chest, gathered), cover = hood && !hangs ? overHood(outer, hood) : outer
     const under = [...cover, ...skin.filter(t => t.every(p => p[1] < -128 && p[1] > -260 && abs(p[0]) < 90))].filter(t => t.every(p => abs(p[0]) < 205 && p[1] > -620))
     const reach = yield* radii(under, chest, true, spent)
     const clear = (p, gap) => { const d = sub(p, chest), r = hypot(...d), least = reach(d); return least && r < least + gap ? add(chest, d, (least + gap)/r) : p }
@@ -410,11 +465,14 @@ export function* growHairSteps(name, { skin, shirt, hood, age, figure, seed = 0,
         const a = from + u*(TAU - 2*from), over = 108*(FREE - ROOT), gone = (long(u)*share + over)*v, down = gone - over
         const off = mix(-2, 4.5, ease(min(FREE, ROOT + gone/108), .7, 1.2)) + far
         if (down <= 0) return lock(a, ROOT + gone/108, off)
-        const [swing, waves] = fall.wave ?? [1.5, 1], wave = swing*ease(v, .15, .55)*sin(TAU*waves*v + 1.7*sin(5*a))
+        // Each part of the hair waves in its own time, in and out and from side to side, so that the two halves never mirror each other.
+        // Headphones round the neck keep it from swaying sideways.
+        const [swing, waves] = fall.wave ?? [1.5, 1], turn = TAU*waves*v*share + 1.3*sin(5*a + 1) + 2.4*noise(a*1.7, 4.5, seed*.7), free = swing*ease(v, .15, .55)
+        const wave = free*sin(turn), sway = (gathered ? 0 : fall.wave ? .9 : .4)*free*sin(turn + 1.9)
         // Off the skull and in under the jaw and the nape. Long hair is swept behind the shoulders.
         const swept = ease(fall.length, 130, 240)*ease(down, 25, 150), to = PI + (a - PI)*(1 - .46*swept), top = lock(to, FREE, off)
         const belly = .035*sin(PI*clamp(down/120)), x = 1 + belly - .17*ease(down, 50, 230), z = 1 + belly*.6 - .24*ease(down, 40, 170)
-        return [centre[0] + (top[0] - centre[0])*x + wave*sin(to), top[1] - down, centre[2] + (top[2] - centre[2])*z + wave*cos(to) - .05*down]
+        return [centre[0] + (top[0] - centre[0])*x + wave*sin(to) + sway*cos(to), top[1] - down, centre[2] + (top[2] - centre[2])*z + wave*cos(to) - sway*sin(to) - .05*down]
       }
       // End the underlayer sooner than the outer locks. Each lock narrows
       // along its own wave and settles on the garment, including fine strays.
@@ -424,13 +482,15 @@ export function* growHairSteps(name, { skin, shirt, hood, age, figure, seed = 0,
         const lines = []
         for (let i = 0; i <= across; i++) {
           if (spent()) yield
+          // A stray is one path with two edges, so that it cannot open where it meets the shoulder.
+          if (loose && i) { lines.push(lines[0].map(([x, y, z], j) => [x + .5*(1 - j/rows), y, z + .3*(1 - j/rows)])); continue }
           const s = i/across, crest = base || loose ? 1 : sin(PI*s)
           const line = Array.from({ length: rows + 1 }, (_, j) => {
             const v = j/rows, weight = ease(v, .1, .6)
             const drift = (.004 + .011*shift)*weight*sin(v*10 + shift*TAU)
             const at = base ? s : middle + drift + (s - .5)*half*2*(1 - .95*ease(v, .48, 1))
-            const lift = far*(.45 + .55*crest)*sin(PI*v) - (loose ? 2 : 0)
-            return hang(at, v, lift, share)
+            const lift = base ? (fine ? -6 : -2)*ease(v, .25, .55) : far*(loose && gathered ? .3 : 1)*(.45 + .55*crest)*sin(PI*v) - (loose ? 2 : 0)
+            return lean ? lean(hang(at, v, lift, share)) : hang(at, v, lift, share)
           })
           // Fair the kinks where a lock leaves the scalp or turns to
           // meet a shoulder. Settle again outside any contact surface.
@@ -438,12 +498,14 @@ export function* growHairSteps(name, { skin, shirt, hood, age, figure, seed = 0,
             lerp(p, lerp(line[j-1], line[j+1], .5), .55))
           lines.push(settle(smooth, j => 3 + far*crest*sin(PI*j/rows), -1.1))
         }
+        const pointAt = (s, v) => lines[Math.round(s*across)][Math.round(v*rows)]
         yield* sheet.patch(across, rows, (s, v) => {
-          const point = lines[Math.round(s*across)][Math.round(v*rows)]
+          const point = pointAt(s, v)
           // Every lock catches the light in its own places, and the worn ends are paler.
           const gleam = base ? 1 : (.93 + .16*v)*(1 + .09*noise(v*6 + shift*40, shift*90, 1.5))
-          return [...point, tone*gleam*(base || loose ? 1 : .56 + .6*sin(PI*s))]
-        }, (s, v) => [shift + (base ? 4 : loose ? .03 : .22)*s, .08 + .51*v + .41*ease(v, .72, 1)])
+          // The layer inside gets little light where it hangs free above the shoulders. At low detail it also fills the gaps between the locks.
+          return [...point, tone*gleam*(base ? mix(1, fine ? .6 : .9, ease(v, .2, .5)*(1 - .8*ease(-point[1], 105, 150))) : loose ? 1 : .56 + .6*sin(PI*s))]
+        }, (s, v) => [shift + (base ? 4 : loose ? .03 : .22)*s, base && fine && v > .2 && v < .78 && pointAt(s, v)[1] > -125 ? .5*DEEP : .08 + .51*v + .41*ease(v, .72, 1)])
       }
       yield* lay(samples(54, 26, 14), 0, 0, 0, .79, .69, 0)
       const locks = samples(40, 22, 9)

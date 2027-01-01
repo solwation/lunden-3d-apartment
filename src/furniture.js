@@ -18,6 +18,7 @@ import { profilePath, profileCanvas, profileCanvasSize } from './resourceprofile
 import { sfx } from './audio.js';
 import { mergeStatic } from './merge.js';
 import { configOf } from './piececonfig.js';
+import { chest as foundryChest } from './foundry-chest.js';
 import { sofa as foundrySofa, sofaLegs } from './foundry-sofa.js';
 import { mergeGeometries as mergeFigureGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildBinderProp } from './catbinderprop.js';
@@ -2478,6 +2479,20 @@ function malm(item, lights) {
   return g;
 }
 
+/** IKEA KULLEN (#3524): Foundry's chest of drawers in the product's size. Each drawer slides out with E; `fill` = what is in them from the top. */
+function kullen(item) {
+  const { root: g, drawers, top, footprint } = foundryChest({ width: item.w, depth: item.d, height: item.h, drawers: item.fill.length });
+  g.userData = { targets: [], keep: [], surfaces: [{ x0: top.x[0] + 0.02, x1: top.x[1] - 0.02, z0: top.z[0] + 0.02, z1: top.z[1] - 0.02, y: top.y }], footprint: [footprint] };
+  drawers.forEach(({ node, travel, space: { x, y, z } }, i) => {
+    const d = new Openable({ name: 'lådan', object: node, mode: 'drawer', out: [0, 0, travel], speed: 3 });
+    d.contents = drawerFill(item.fill[i], { w: x[1] - x[0], depth: z[1] - z[0], h: y[1] - y[0], y: y[0] }, personFor(item.room), item.seed + i);
+    d.contents.position.z = z[1] + 0.018; d.contents.visible = false;
+    node.add(d.contents); g.userData.targets.push(d); g.userData.keep.push(node);
+  });
+  g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
+  return g;
+}
+
 /** A themed lamp and a pot plant on a MALM's top (MALM_DECO). The lamp stays its own group (its E target, a lamp of
  * its own); the plant is a Thing you can take (things.js), back on 'byrån'. */
 function malmDeco(g, item, lights) {
@@ -4058,7 +4073,7 @@ function aborgtable(item, lights) {
   return aborgTableModel(item, lights, () => { const f = flower(); mergeStatic(f); return f; });
 }
 
-const BUILDERS = { tillydesk, batmanchair, pineapple: pineappleMirror, aborgtable, aborgchair, randerstable, tubelamp, dani, secretary, winerack, besta, painting, pictures, palm, zzplant, sofa, armchair, ottoman, floorlamp, sidetable, coffeetable, veronasofa, slattable, parasol, planter, dynbox, weberkettle, bed, skansnasTable, skansnasChair, bunk, daybed, kposters, smastad, rug, ragrund, coatrack, shoerack, byas, tv, nordkisa, worklamp, walllamp, symfonisk, gamingdesk, gamingchair, nordli, malm, alex, kidchair, vanity, vanitystool, laptop, photoframe, huego, nesthub, nestmini, hookrail, towelhooks, stringshelf, klk, cleaning, xmastree };
+const BUILDERS = { kullen, tillydesk, batmanchair, pineapple: pineappleMirror, aborgtable, aborgchair, randerstable, tubelamp, dani, secretary, winerack, besta, painting, pictures, palm, zzplant, sofa, armchair, ottoman, floorlamp, sidetable, coffeetable, veronasofa, slattable, parasol, planter, dynbox, weberkettle, bed, skansnasTable, skansnasChair, bunk, daybed, kposters, smastad, rug, ragrund, coatrack, shoerack, byas, tv, nordkisa, worklamp, walllamp, symfonisk, gamingdesk, gamingchair, nordli, malm, alex, kidchair, vanity, vanitystool, laptop, photoframe, huego, nesthub, nestmini, hookrail, towelhooks, stringshelf, klk, cleaning, xmastree };
 
 /** An invisible thin box over a table top (raycast target for putting a cup down, #90). Local rect. */
 export function surfaceBox(r, list) {

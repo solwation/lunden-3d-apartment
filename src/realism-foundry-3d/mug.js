@@ -1,4 +1,4 @@
-import { Group, Mesh } from 'three'
+import { Group, Mesh, Vector3 } from 'three'
 import { grid, handleGeometry } from './handle.ts'
 import { material } from './materials.js'
 import { glaze as applyGlaze } from './glaze.js'
@@ -107,7 +107,10 @@ function plan(options) {
   const outside = [], inside = arc(...rim, HALF, Math.PI - lean, 10)
   if (!bowl) {
     const corner = Math.min(.008, .3 * inner(floor))
-    outside.push(...arc(outer(edge) - edge * stretch(edge), edge, edge, -HALF, -lean, 6))
+    // Move one row from the round base to the end of the glaze pool.
+    const low = edge * (1 - Math.sin(lean)), stop = low + .004
+    outside.push(...arc(outer(low) - edge / stretch(low), edge, edge, -HALF, -lean, 5))
+    outside.push([outer(stop), stop, Math.cos(lean), -Math.sin(lean)])
     inside.push(...arc(inner(floor + corner) - corner * stretch(floor), floor + corner, corner, -lean, -HALF, 10, -1))
   } else {
     const steps = Math.min(32, Math.max(12, Math.round(segments / 3)))
@@ -152,13 +155,61 @@ export function cavityRadius({ profile, floor, rim }, y) {
   return a[1] === b[1] ? a[0] : b[0] + (a[0] - b[0]) * (y - b[1]) / (a[1] - b[1])
 }
 
+// A potter pulls the strap wide under the thumb. Keep the two X
+// contacts and the slender grip used by mug-grip.js. The round neck
+// continues into the existing wall fillet at either end.
+function pulledHandle({ centre, attachment, handle, tube, body, fillet, wall, bend, segments }) {
+  // The handle is a half circle. Its lower arm may bend up to a round wall.
+  const neck = tube * .78, around = 24
+  const geometry = handleGeometry({
+    body, tube: neck, around, bends: segments <= 40 ? 32 : 40, fillet, depth: .4 * wall, tilt: [bend, 0],
+    path: along => ({ x: centre, y: attachment, radius: handle, angle: Math.PI * (along - .5) - bend * Math.max(0, 1 - 2 * along) })
+  })
+  const { position: p, normal } = geometry.attributes
+  const spread = Math.max(0, Math.min(.34, (tube - .004) / tube))
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) - centre, y = p.getY(i) - attachment
+    if (x <= 0) {
+      // Spread the two pads along the wall, keeping each sample at
+      // its original distance from the cavity, even on a round cup.
+      const z = p.getZ(i), r = Math.hypot(p.getX(i), z)
+      const gap = r - body.at(p.getY(i))
+      const pad = Math.max(0, Math.min(1, 1 - gap / fillet))
+      const flare = Math.max(0, Math.min(.38, .8 * r / (neck + fillet) - 1))
+      const side = z * (1 + flare * pad * pad)
+      p.setXYZ(i, Math.sqrt(r * r - side * side), p.getY(i), side)
+      continue
+    }
+    const radius = Math.hypot(x, y), c = (radius - handle) / neck, s = p.getZ(i) / neck
+    const t = Math.min(1, x / radius * (2 - Math.min(1, spread * 6)))
+    const pull = t * t * (2 - t * t)
+    const thickness = neck + (tube - neck) * pull
+    const width = thickness + tube * spread * pull
+    const r = handle + thickness * c * (1 + spread * pull * s * s)
+    p.setXYZ(i, centre + x * r / radius, attachment + y * r / radius, width * s)
+  }
+  // Sample both sides of the UV seam together. Keep the wall normals
+  // where the pads enter the cup.
+  const row = around + 1, across = new Vector3(), along = new Vector3(), tmp = new Vector3()
+  for (let i = 2 * row; i < p.count - 2 * row; i++) {
+    const j = i % row, start = i - j
+    across.fromBufferAttribute(p, start + (j + 1) % around)
+      .sub(tmp.fromBufferAttribute(p, start + (j + around - 1) % around))
+    along.fromBufferAttribute(p, i + row).sub(tmp.fromBufferAttribute(p, i - row))
+    const n = across.cross(along).normalize()
+    normal.setXYZ(i, n.x, n.y, n.z)
+  }
+  return geometry
+}
+
 // Metres, base centre on the origin, +Y up and handle toward +X. The silhouette
 // is a straight taper with a round rim, or a round bowl on a small foot. The handle
 // is a half circle whose centre lies 2 mm outside the rim, so it reaches
 // radius + 2 mm + handle + tube.
 export function mug(options = {}) {
   const { glaze = 'creamware', interior = 'creamware' } = options
-  const { radius, height, wall, floor, handle, tube, attachment, segments, body, outside, inside, centre, fillet, bend } = plan(options)
+  const dimensions = plan(options)
+  const { radius, height, wall, floor, segments, body, outside, inside } = dimensions
 
   // A foot ring carries the mug. The middle is raised by a quarter of the floor.
   const ring = outside[0][0], rise = floor / 4, width = .002
@@ -169,12 +220,6 @@ export function mug(options = {}) {
   }
   underside.push([ring, 0, 0, -1])
 
-  // The handle is a half circle. Its lower arm may bend up to a round wall.
-  const swept = handleGeometry({
-    body, tube, fillet, depth: .4 * wall, tilt: [bend, 0],
-    path: along => ({ x: centre, y: attachment, radius: handle, angle: Math.PI * (along - .5) - bend * Math.max(0, 1 - 2 * along) })
-  })
-
   const root = new Group()
   root.name = 'Coffee mug'
   const coat = material(glaze), lining = material(interior)
@@ -183,14 +228,18 @@ export function mug(options = {}) {
     // One turn is U 0–1 and the full height is V 0–1, ready for a wrapped decoration.
     ['Body', turn(outside, segments, (r, y, u) => [u, y / height]), coat],
     ['Base', turn(underside, segments, planar), coat],
-    ['Handle', swept, coat],
+    ['Handle', pulledHandle(dimensions), coat],
     ['Cavity', turn(inside, segments, (r, y, u) => [u, y / height]), lining]
   ]) {
-    applyGlaze(finish, shape, name === 'Handle' ? null : (y, r, up) => {
+    applyGlaze(finish, shape, (y, r, up) => {
+      if (name === 'Handle') {
+        const gap = r - body.at(y)
+        return [gap < 0 ? 0 : .68 * Math.min(1, gap / .0006) * Math.exp(-gap / .0018)]
+      }
       if (name === 'Base') return [0, y < rise * .3 ? 1 : 0]
       if (y > height - wall / 2) return [-up * up]
       if (name === 'Cavity') return [Math.exp(-((y - floor) / .006)) * Math.min(1, r / (radius * .4))]
-      return [0, y < .00015 ? 1 : 0]
+      return [Math.exp(-Math.abs(y - .0014) / .0018), y < .00015 ? 1 : 0]
     })
     const mesh = new Mesh(shape, finish)
     mesh.name = name
