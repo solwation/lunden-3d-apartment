@@ -19,8 +19,12 @@ const USERS = {
   'src/avatarhumanlook.js': 'a player\'s look as Foundry\'s options, and what the release lacks',
   'src/avatarwhiskers.js': 'the chosen beard and brows on the game\'s own head (growing them moves to Foundry: #3518)',
   'src/birdmodel.js': 'Foundry\'s birds as two poses a flock is drawn between',
+  'src/bestiarymodels.js': 'the duck on its card in the binder',
   'src/bikemodel.js': 'the bicycle\'s options, origin, levels of detail and how each place draws it',
   'src/butterflymodel.js': 'which species the cats chase, its size and beat, the spell\'s grey ones and the painted mark',
+  'src/catfigure.js': 'which of Foundry\'s cats each breed and coat is, and what the game\'s cat does as the model\'s own movements',
+  'src/duckfigure.js': 'what the game\'s ducks do as the model\'s own movements',
+  'src/ducks.js': 'the drake and the hen made a little at a time, their place and light',
   'src/ponymodel.js': 'which coat and rug each of our ponies has, its calm movements, and the wind and flies on the shared coat',
   'src/riverfishmodel.js': 'which of Foundry\'s fish each species is, the instances in the river and the dark water over them',
   'src/scooters.js': 'the e-scooter\'s options and origin, its places, riding and tuning, and the screwdriver',
@@ -45,6 +49,8 @@ const USERS = {
   'tools/unreal-engine/avatar-person.mjs': 'export to Unreal',
   'tools/unreal-engine/avatar-whiskers.mjs': 'export to Unreal',
   'tools/unreal-engine/even-glaze.js': 'the mug\'s gloss as one value for Unreal',
+  'tools/unreal-engine/export-courtyard-cat.js': 'export to Unreal',
+  'tools/unreal-engine/export-river-ducks.js': 'export to Unreal',
   'tools/unreal-engine/furniture-shapes.mjs': 'export to Unreal',
 };
 
