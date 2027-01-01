@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   LAUNDRY, WARDROBE, LEVELS, UNIT_TOP, SOFFITS, DOOR_HEIGHT, DOOR_TRIM, EXT_DOOR_HEAD, WINDOWS, WINDOW_TOP_HUNG_MAX, BLINDS, RADIATOR, CABINET_HEIGHT, BASE_CABINET, SHELF_HEIGHT, TOILET,
   STAIR, COLORS, FENCE_HEIGHT, SITE, OUTDOOR, WALK, CABINET_FIXES, KLK, SEASON, FINISH, OPTIONS, EXTRA_WALLS, SLIDE_FLIP, ROOM_RENAMES, EXTRA_ROOMS, ROOM_DIVIDERS, CORE, PORTIK,
-  STANDARD, VISIT_UNITS, L1201, HUS_L, storeyFloor, HUS_L_REVEAL, VENTS, TILED_ROOMS, LIGHTING, SMOKE_ALARM,
+  STANDARD, VISIT_UNITS, L1201, HUS_L, storeyFloor, HUS_L_REVEAL, VENTS, TILED_ROOMS, LIGHTING, SMOKE_ALARM, HALL_CARE,
 } from './config.js';
 import { registerRail, thinRail } from './avatarstairs.js'; // #2172
 import { buildStairs, buildHandrails, handrailRuns, stairHeight, stairUnderside } from './stairs.js';
@@ -16,7 +16,7 @@ import { sfx } from './audio.js';
 import { SwingDoor, SlidingDoor, wardrobeDoors } from './doors.js';
 import { fitPrivacyDoors } from './doorfittings.js';
 import { buildExterior, husLLayout } from './exterior.js';
-import { buildFurniture, furnitureParts, surfaceBox } from './furniture.js';
+import { buildFurniture, furnitureParts, jacket, surfaceBox } from './furniture.js';
 import { buildHallWall } from './keycabinet.js';
 import { mergeStatic } from './merge.js';
 import { architectureEdges } from './architectureedges.js';
@@ -320,9 +320,12 @@ function hallWardrobeContents(group, w) {
   const origin = w.along ? new THREE.Vector3(m, w.y0, w.back) : new THREE.Vector3(w.back, w.y0, m);
   // the rod's free half-length: inside the ends and their jamb lips (#537), so no coat reaches into them (#610)
   const hl = (w.b - w.a) / 2 - w.t - WARDROBE.railLip;
-  w.spec.hall={origin,dir,slot:[-hl+.06,1.712,Math.abs(w.front-w.back)/2]};
+  // #3532: the life jacket hangs side-on (turned π/2), so its own back and front are what take room along the rod
+  const { min, max } = new THREE.Box3().setFromObject(jacket(HALL_CARE.jacket.len, HALL_CARE.jacket.color, HALL_CARE.jacket.kind));
+  const at = -min.z + HALL_CARE.rodGap;
+  w.spec.hall={origin,dir,slot:[-hl+at,1.712,Math.abs(w.front-w.back)/2]};
   const P = new Pack();
-  hallWardrobe(P, { hl, depth: Math.abs(w.front - w.back), rodY: 1.712, rodZ: Math.abs(w.front - w.back) / 2, shelfY: 1.8, topY: w.y1 - w.y0 - w.t, reserveCoat:true });
+  hallWardrobe(P, { hl, depth: Math.abs(w.front - w.back), rodY: 1.712, rodZ: Math.abs(w.front - w.back) / 2, shelfY: 1.8, topY: w.y1 - w.y0 - w.t, reserved: at + max.z });
   w.spec.contentsBox = new THREE.Box3(); // in plan coordinates: tools/hangtest.html keeps it inside the carcass (#610)
   for (const m of P.meshes(frameMatrix(dir, origin))) { m.userData.noArchitectureEdges = true; m.geometry.computeBoundingBox(); w.spec.contentsBox.union(m.geometry.boundingBox); group.add(m); }
 }
