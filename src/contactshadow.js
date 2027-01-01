@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CONTACT_SHADOW } from './config.js';
+import { CONTACT_SHADOW, PIECE_COPIES } from './config.js';
 
 // Contact shadows under loose furniture (#1075). Every floor-standing piece gets soft multiply-blended rounded rectangles
 // over its collision footprint; all of them are one InstancedMesh (a single draw call) inside the furniture group, so F
@@ -48,7 +48,7 @@ export function shadowRects(rects) {
  * add it as the LAST child of the furniture group so the pieces' world matrices are current when it refreshes.
  */
 export function buildContactShadows(entries, C = CONTACT_SHADOW) {
-  const spare = 6; // a piece can get more parts than it had when it is rebuilt (#3484: a chaise on a sofa without one)
+  const spare = 6 + PIECE_COPIES.max; // a piece can get more parts than it had when it is rebuilt (#3484: a chaise on a sofa without one); copies (#3545)
   let parts, local;
   const lay = () => {
     parts = entries.flatMap((e) => shadowRects(e.rects).map((r) => ({ e, r })));
@@ -105,6 +105,12 @@ export function buildContactShadows(entries, C = CONTACT_SHADOW) {
     e.rects = rects; lay();
     if (parts.length > capacity) { e.rects = had; lay(); return; }
     measure(); mesh.count = mesh.userData.parts = parts.length; refresh();
+  };
+  /** A piece that came later (#3545), and one that is gone for good. */
+  mesh.userData.add = (added) => { entries.push(...added); lay(); if (parts.length > capacity) { entries.splice(-added.length); lay(); return; } measure(); mesh.count = mesh.userData.parts = parts.length; refresh(); };
+  mesh.userData.drop = (object) => {
+    for (let i = entries.length - 1; i >= 0; i--) { let o = entries[i].object; while (o && o !== object) o = o.parent; if (o) entries.splice(i, 1); }
+    lay(); measure(); mesh.count = mesh.userData.parts = parts.length; refresh();
   };
   mesh.userData.parts = parts.length;
   return mesh;

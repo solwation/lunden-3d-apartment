@@ -4139,6 +4139,11 @@ export function standingOn(m, skip) {
 export function buildPiece(item, lights = []) {
   const obj = BUILDERS[item.type](item, lights);
   if(obj.userData.bedCareCount)obj.traverse(m=>{if(m.isMesh&&!m.geometry.attributes.bedCare)m.geometry.setAttribute('bedCare',new THREE.BufferAttribute(new Uint8Array(m.geometry.attributes.position.count),1));});
+  if (item.copy) { // #3545: what you can take from a piece (bottles, a pot plant) is not copied with it, unless it is the piece (a photo in its frame)
+    const loose = (obj.userData.things ?? []).map((t) => t.model), within = (o) => { for (; o && o !== obj; o = o.parent) if (loose.includes(o)) return true; return false; };
+    let own = false; obj.traverse((o) => { own ||= o.isMesh && !within(o); });
+    if (own) for (const o of loose) o.removeFromParent();
+  }
   if (item.type !== 'parasol') mergeStatic(obj, obj.userData.keep ?? []);
   return obj;
 }
@@ -4159,6 +4164,77 @@ function rugLiftFor(item, obj, toWorld) {
   return h;
 }
 
+/** The lists that buildFurniture gives the flat, empty. */
+export const furnitureLists = () => ({ group: new THREE.Group(), segments: [[], []], footprints: [[], []], lights: [], interactives: [], surfaces: [], rearrangeSurfaces: [], things: [], movable: [], shadowed: [] });
+
+/** Build one piece and put it in its place in the flat, and what belongs to it in `lists` (also a copy made later, #3545). */
+export function placePiece(item, lists, ids = new Map()) {
+  const { group, segments, footprints, lights, interactives, surfaces, rearrangeSurfaces, things, movable, shadowed } = lists;
+  const obj = buildPiece(item, lights);
+  // #1383: only whole simple models opt into phone LOD. Keep detachable contents and independently movable frames on their existing policy.
+  obj.userData.phoneDetailUnit = item.type !== 'parasol' && !['things','frames','wallMirrors'].some(k=>obj.userData[k]?.length);
+  const yaw = THREE.MathUtils.degToRad(item.rot ?? 0) + Math.PI; // local +z = facing
+  if (obj.userData.footprint?.length && !CONTACT_SHADOW.skip.includes(item.type)) { // a contact shadow if it stands on the floor (#1075)
+    obj.updateMatrixWorld(true);
+    const base = obj.position.y, low = new THREE.Box3().setFromObject(obj).min.y; // (the floor is at 0 here, the piece's origin at `base`)
+    // #1569: a piece with switchable shapes gives each shape's own rectangles, drawn only while that shape is shown
+    if (low < CONTACT_SHADOW.maxBase) for (const s of obj.userData.shadowParts ?? [{ object: obj, rects: obj.userData.footprint }]) shadowed.push({ object: s.object, rects: s.rects, base: -base });
+  }
+  if (item.walls) keepInside(obj, item, yaw); // plants by a wall: no leaves through it (#137)
+  obj.rotation.y = yaw;
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const toWorld = (lx, lz) => [item.x + c * lx + s * lz, item.z - s * lx + c * lz];
+  const lift = rugLiftFor(item, obj, toWorld); // standing on a rug: on top of it, not in the pile (#317)
+  obj.userData.floorRugLift = lift; // #1008: retain the original floor anchor when a rug later moves
+  const floor = LEVELS[item.level].floor + lift;
+  obj.position.set(item.x, floor + obj.position.y, item.z);
+  for (const r of obj.userData.surfaces ?? []) { // tables a cup can stand on (#90)
+    const m = surfaceBox(r, surfaces);
+    m.userData.surface += obj.position.y; // its height in the world (upstairs too, #269)
+    (r.gate ?? obj).add(m); // `gate`: a group the piece shows only while the surface is there (the secretary's open flap, #447)
+    if (r.gate) { m.userData.gate = true; r.mesh = m; m.userData.occupied = () => standingOn(m, obj); m.userData.door = r.door; } // (E on it = on the flap / lid it lies on)
+  }
+  for (const r of obj.userData.rearrangeSurfaces ?? []) {
+    const m = surfaceBox(r, rearrangeSurfaces);
+    m.userData.surface += obj.position.y;
+    m.userData.rearrangeType = r.type;
+    m.userData.supportArea = r.supportArea;
+    obj.add(m);
+  }
+  if (obj.userData.rest) obj.userData.interact = restTarget(obj, item, obj.position.y); // local seats follow the placed piece, including outdoor offsets
+  if (obj.userData.interact) { // E targets among the furniture (the TV, seats, beds)
+    obj.traverse((m) => { m.userData.door ??= obj.userData.interact; }); // drawers in a bed keep their own (#103)
+    interactives.push(obj.userData.interact);
+  }
+  for (const t of obj.userData.targets ?? []) { t.level = item.level; interactives.push(t); } // several E targets of their own (cabinet doors, #104)
+  group.add(obj);
+  const baseId = `f-${item.type}-${item.level}-${item.x}-${item.z}`;
+  const serial = ids.get(baseId) ?? 0; ids.set(baseId, serial + 1);
+  for (const [i, object] of (obj.userData.frames ?? [obj]).entries()) {
+    const suffix = item.type === 'kposters' ? 'poster-' + object.userData.posterId : i;
+    movable.push({ id: `${baseId}-${serial}-${suffix}`, item, object, level: item.level, part: !!obj.userData.frames, // (part: one of several pictures)
+      picture: ['pictures', 'painting', 'kposters', 'pineapple', 'winerack', 'besta', 'stringshelf'].includes(item.type), name: item.type === 'pictures' ? 'tavlan' : obj.userData.interact?.name ?? item.type });
+  }
+  // Decorative wall mirrors are independent of the furniture below them (#479).
+  for (const [i, m] of (obj.userData.wallMirrors ?? []).entries()) {
+    group.attach(m.object);
+    movable.push({ id: `${baseId}-${serial}-mirror-${i}`, item: { type: 'mirror', level: item.level },
+      object: m.object, level: item.level, picture: true, name: m.name });
+  }
+  things.push(...(obj.userData.things ?? [])); // small things you can take (bottles, glasses, #152)
+  // footprint rectangles → world-space collision segments
+  const stand = STAND_ON[item.type]; // low enough to jump up on (#693): its top y rides on the segments (5th number) and the footprint
+  obj.userData.standTop = stand;
+  for (const r of obj.userData.footprint ?? []) {
+    const pts = [toWorld(r.x0, r.z0), toWorld(r.x1, r.z0), toWorld(r.x1, r.z1), toWorld(r.x0, r.z1)];
+    const top = stand !== undefined && !r.solid ? stand : undefined; // (a `solid` rectangle: a backrest, an arm, a headboard stays a wall, #699)
+    if (top !== undefined) pts.top = floor + top;
+    for (let i = 0; i < 4; i++) segments[item.level].push(top !== undefined ? [...pts[i], ...pts[(i + 1) % 4], pts.top] : [...pts[i], ...pts[(i + 1) % 4]]);
+    footprints[item.level].push(pts);
+  }
+  return obj;
+}
+
 /** The loose furniture in one synchronous call (tests, tools). */
 export function buildFurniture() {
   const parts = furnitureParts();
@@ -4167,78 +4243,13 @@ export function buildFurniture() {
 
 /** buildFurniture in parts (#1133, #1161): yields progress between batches of pieces. */
 export function* furnitureParts() {
-  const group = new THREE.Group();
-  const segments = [[], []], footprints = [[], []];
-  const lights = [], interactives = [], surfaces = [], rearrangeSurfaces = [], things = [], movable = [];
-  const ids = new Map(), shadowed = [];
-  const n = FURNITURE.length;
+  const lists = furnitureLists(), ids = new Map(), n = FURNITURE.length;
   for (let i = 0; i < n; i++) {
-    const item = FURNITURE[i];
-    const obj = buildPiece(item, lights);
-    // #1383: only whole simple models opt into phone LOD. Keep detachable contents and independently movable frames on their existing policy.
-    obj.userData.phoneDetailUnit = item.type !== 'parasol' && !['things','frames','wallMirrors'].some(k=>obj.userData[k]?.length);
-    const yaw = THREE.MathUtils.degToRad(item.rot ?? 0) + Math.PI; // local +z = facing
-    if (obj.userData.footprint?.length && !CONTACT_SHADOW.skip.includes(item.type)) { // a contact shadow if it stands on the floor (#1075)
-      obj.updateMatrixWorld(true);
-      const base = obj.position.y, low = new THREE.Box3().setFromObject(obj).min.y; // (the floor is at 0 here, the piece's origin at `base`)
-      // #1569: a piece with switchable shapes gives each shape's own rectangles, drawn only while that shape is shown
-      if (low < CONTACT_SHADOW.maxBase) for (const s of obj.userData.shadowParts ?? [{ object: obj, rects: obj.userData.footprint }]) shadowed.push({ object: s.object, rects: s.rects, base: -base });
-    }
-    if (item.walls) keepInside(obj, item, yaw); // plants by a wall: no leaves through it (#137)
-    obj.rotation.y = yaw;
-    const c = Math.cos(yaw), s = Math.sin(yaw);
-    const toWorld = (lx, lz) => [item.x + c * lx + s * lz, item.z - s * lx + c * lz];
-    const lift = rugLiftFor(item, obj, toWorld); // standing on a rug: on top of it, not in the pile (#317)
-    obj.userData.floorRugLift = lift; // #1008: retain the original floor anchor when a rug later moves
-    const floor = LEVELS[item.level].floor + lift;
-    obj.position.set(item.x, floor + obj.position.y, item.z);
-    for (const r of obj.userData.surfaces ?? []) { // tables a cup can stand on (#90)
-      const m = surfaceBox(r, surfaces);
-      m.userData.surface += obj.position.y; // its height in the world (upstairs too, #269)
-      (r.gate ?? obj).add(m); // `gate`: a group the piece shows only while the surface is there (the secretary's open flap, #447)
-      if (r.gate) { m.userData.gate = true; r.mesh = m; m.userData.occupied = () => standingOn(m, obj); m.userData.door = r.door; } // (E on it = on the flap / lid it lies on)
-    }
-    for (const r of obj.userData.rearrangeSurfaces ?? []) {
-      const m = surfaceBox(r, rearrangeSurfaces);
-      m.userData.surface += obj.position.y;
-      m.userData.rearrangeType = r.type;
-      m.userData.supportArea = r.supportArea;
-      obj.add(m);
-    }
-    if (obj.userData.rest) obj.userData.interact = restTarget(obj, item, obj.position.y); // local seats follow the placed piece, including outdoor offsets
-    if (obj.userData.interact) { // E targets among the furniture (the TV, seats, beds)
-      obj.traverse((m) => { m.userData.door ??= obj.userData.interact; }); // drawers in a bed keep their own (#103)
-      interactives.push(obj.userData.interact);
-    }
-    for (const t of obj.userData.targets ?? []) { t.level = item.level; interactives.push(t); } // several E targets of their own (cabinet doors, #104)
-    group.add(obj);
-    const baseId = `f-${item.type}-${item.level}-${item.x}-${item.z}`;
-    const serial = ids.get(baseId) ?? 0; ids.set(baseId, serial + 1);
-    for (const [i, object] of (obj.userData.frames ?? [obj]).entries()) {
-      const suffix = item.type === 'kposters' ? 'poster-' + object.userData.posterId : i;
-      movable.push({ id: `${baseId}-${serial}-${suffix}`, item, object, level: item.level,
-        picture: ['pictures', 'painting', 'kposters', 'pineapple', 'winerack', 'besta', 'stringshelf'].includes(item.type), name: item.type === 'pictures' ? 'tavlan' : obj.userData.interact?.name ?? item.type });
-    }
-    // Decorative wall mirrors are independent of the furniture below them (#479).
-    for (const [i, m] of (obj.userData.wallMirrors ?? []).entries()) {
-      group.attach(m.object);
-      movable.push({ id: `${baseId}-${serial}-mirror-${i}`, item: { type: 'mirror', level: item.level },
-        object: m.object, level: item.level, picture: true, name: m.name });
-    }
-    things.push(...(obj.userData.things ?? [])); // small things you can take (bottles, glasses, #152)
-    // footprint rectangles → world-space collision segments
-    const stand = STAND_ON[item.type]; // low enough to jump up on (#693): its top y rides on the segments (5th number) and the footprint
-    obj.userData.standTop = stand;
-    for (const r of obj.userData.footprint ?? []) {
-      const pts = [toWorld(r.x0, r.z0), toWorld(r.x1, r.z0), toWorld(r.x1, r.z1), toWorld(r.x0, r.z1)];
-      const top = stand !== undefined && !r.solid ? stand : undefined; // (a `solid` rectangle: a backrest, an arm, a headboard stays a wall, #699)
-      if (top !== undefined) pts.top = floor + top;
-      for (let i = 0; i < 4; i++) segments[item.level].push(top !== undefined ? [...pts[i], ...pts[(i + 1) % 4], pts.top] : [...pts[i], ...pts[(i + 1) % 4]]);
-      footprints[item.level].push(pts);
-    }
+    placePiece(FURNITURE[i], lists, ids);
     if ((i + 1) % 10 === 0 && i + 1 < n) yield (i + 1) / n;
   }
-  group.add(buildContactShadows(shadowed)); // last child: the pieces' matrices are current when it follows them (#1075)
-  linkPatioTextiles(movable); // #1015: canonical outdoor cushion choices also drive stored copies.
-  return { object: group, segments, footprints, lights, interactives, surfaces, rearrangeSurfaces, things, movable };
+  const { group: object, shadowed, ...rest } = lists;
+  object.add(buildContactShadows(shadowed)); // last child: the pieces' matrices are current when it follows them (#1075)
+  linkPatioTextiles(rest.movable); // #1015: canonical outdoor cushion choices also drive stored copies.
+  return { object, ...rest };
 }

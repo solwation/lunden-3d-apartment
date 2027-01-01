@@ -237,7 +237,7 @@ export class Nests {
    * (the #speech element for bubbles) }. */
   constructor(targets, ctx) {
     Object.assign(this, ctx, { speakers: targets.map((t) => t.nest), last: null, spoken: [], synth: undefined, onAnswer: null });
-    for (const s of this.speakers) s.onPress = (sp) => this.press(sp);
+    for (const s of this.speakers) this.listen(s);
     this.voices = [];
     const load = () => { this.voices = window.speechSynthesis?.getVoices().filter((v) => /^sv/i.test(v.lang)) ?? []; };
     if ('speechSynthesis' in window) { load(); window.speechSynthesis.addEventListener?.('voiceschanged', load); }
@@ -250,6 +250,10 @@ export class Nests {
     this.idle = 0; // seconds of the display's idle cycle (the photo now and then)
     for (const s of this.speakers) if (s.type === 'hub') this.draw(s, 0);
   }
+  listen(s) { s.onPress = (sp) => this.press(sp); }
+  /** #3545: a copy, and one that is thrown away. */
+  add(s) { this.listen(s); this.speakers.push(s); if (s.type === 'hub') this.draw(s, 0); }
+  drop(s) { const i = this.speakers.indexOf(s); if (i !== -1) this.speakers.splice(i, 1); }
 
   /** Every answer possible right now: { key, text, sound?, weight }. */
   answers(sp) {

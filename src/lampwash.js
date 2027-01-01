@@ -35,11 +35,12 @@ export function cast(segs, ox, oz, dx, dz, max) { // (also the windows' sky ligh
 }
 
 /** The GLSL added to a lit material: declarations (after <common>) and the light (after <lights_fragment_end>). */
-function chunks(n, boxes, sfx) {
+function chunks(n, boxes, sfx, spare) {
   const head = /* glsl */ `
     uniform highp sampler2D uLampData${sfx}; // per lamp (x): row 0 x y z range, row 1 colour × intensity and how much shows, row 2 ray origin x z, level, the y between its levels, rows 3-4 the shade (axis + inner cos; outer cos, leak, up, boost; boost 0 = bare)
     uniform highp sampler2D uLampVis${sfx};  // per lamp (row): the distance along each of LW_RAYS rays to what stops it
     #define LW_COUNT${sfx} ${n}
+    ${spare ? `uniform int uLampCount${sfx}; // how many of them there are: room is kept for copies (#3545)` : ''}
     #define LW_RAYS${sfx} ${W.rays}.0
     vec3 lampWash${sfx}(vec3 viewPos, vec3 viewNormal) {
       mat3 rt = transpose(mat3(viewMatrix));
@@ -47,6 +48,7 @@ function chunks(n, boxes, sfx) {
       vec3 sum = vec3(0.0);
       if (!(${boxes.map((box) => `(p.x > ${box.x0.toFixed(3)} && p.x < ${box.x1.toFixed(3)} && p.z > ${box.z0.toFixed(3)} && p.z < ${box.z1.toFixed(3)} && p.y > ${box.y0.toFixed(3)} && p.y < ${box.y1.toFixed(3)})`).join(' || ')})) return sum;
       for (int i = 0; i < LW_COUNT${sfx}; i++) {
+        ${spare ? `if (i >= uLampCount${sfx}) break;` : ''}
         vec4 b = texelFetch(uLampData${sfx}, ivec2(i, 1), 0);
         if (b.w < 0.002) continue;
         vec4 c = texelFetch(uLampData${sfx}, ivec2(i, 2), 0);
@@ -89,7 +91,7 @@ function chunks(n, boxes, sfx) {
  */
 export function buildLampWashes(scene, world, entries, opts = {}) {
   const used = entries.filter((e) => e.k);
-  const n = Math.max(1, used.length), RAYS = W.rays, sfx = opts.suffix ?? '';
+  const spare = opts.spare ?? 0, n = Math.max(1, used.length + spare), RAYS = W.rays, sfx = opts.suffix ?? '';
   const { x: SX, z: SZ } = world?.size ?? {}, [zN, zS] = W.facade;
   const levelOf = (d) => (d.object.position.y > LEVELS[0].floor + 1.6 ? 1 : 0);
   const vis = new Float32Array(n * RAYS), data = new Float32Array(n * 5 * 4);
@@ -124,11 +126,27 @@ export function buildLampWashes(scene, world, entries, opts = {}) {
   };
   const top = LEVELS[1].floor + LEVELS[1].ceiling;
   const box = opts.boxes ?? [{ x0: -0.05, x1: SX + 0.05, z0: -0.05, z1: SZ + 0.05, y0: LEVELS[0].floor - 0.1, y1: top + 0.1 }];
-  const wash = new LampWashes(used, n, data, tex(data, n, 5, THREE.RGBAFormat), tex(vis, RAYS, n, THREE.RedFormat), chunks(n, box, sfx), sfx);
+  const wash = new LampWashes(used, n, data, tex(data, n, 5, THREE.RGBAFormat), tex(vis, RAYS, n, THREE.RedFormat), chunks(n, box, sfx, spare), sfx);
+  if (spare) wash.uniforms[`uLampCount${sfx}`] = { value: used.length };
   wash.relocate = (lamps) => {
     used.forEach((e, i) => { if (lamps.has(e.lamp)) { bake(e, i); wash.set(i, wash.k[i], wash.pool[i]); } });
     wash.uniforms[`uLampData${sfx}`].value.needsUpdate = true;
     wash.uniforms[`uLampVis${sfx}`].value.needsUpdate = true;
+  };
+  /** Lamps that came later (#3545); false when there is no room. */
+  wash.add = (more) => {
+    if (used.length + more.length > n || !spare) return false;
+    for (const e of more) { used.push(e); wash.k.push(0); wash.pool.push(0); bake(e, used.length - 1); }
+    wash.uniforms[`uLampCount${sfx}`].value = used.length;
+    wash.relocate(new Set());
+    return true;
+  };
+  /** Forget lamps (#3545): the last ones take their places. */
+  wash.drop = (lamps) => {
+    for (let i = used.length - 1; i >= 0; i--) if (lamps.has(used[i].lamp)) { used.splice(i, 1); wash.k.splice(i, 1); wash.pool.splice(i, 1); }
+    used.forEach((e, i) => { bake(e, i); wash.set(i, wash.k[i], wash.pool[i]); });
+    if (spare) wash.uniforms[`uLampCount${sfx}`].value = used.length;
+    wash.relocate(new Set());
   };
   return wash;
 }

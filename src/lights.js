@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LEVELS, SOFFITS, LIGHTING as L, DOOR_TRIM, STAIR } from './config.js';
+import { LEVELS, SOFFITS, LIGHTING as L, DOOR_TRIM, STAIR, PIECE_COPIES } from './config.js';
 import { lampMaterials, lampGlows } from './interior.js';
 import { sfx } from './audio.js';
 import { stairHeight } from './stairs.js';
@@ -373,20 +373,19 @@ export class Lights {
       }
     });
     // extra pendants (over the dining table)
-    const holds = [];
-    for (const p of L.pendants) {
-      const R = room(p.level, p.room);
+    const hang = this.hang = (p) => { // one pendant: { p, R, hold, from, mats } (also a copy of one later, #3545)
+      const R = room(p.level, p.room), mats = R.mats.length;
       // #1106: each pendant is built into a group of its own (the builders below add to `scene` — this one), made a
       // movable piece after the loop (pendants.js)
       const scene = new THREE.Group(); // (shadows the real scene inside this loop)
-      holds.push({ p, R, hold: scene, from: R.lamps.length });
+      const made = { p, R, hold: scene, from: R.lamps.length, mats };
       const y = ceilingAt(p.level, p.x, p.z);
       const shade = new THREE.MeshStandardMaterial({ color: 0xe9e9e6, roughness: 0.6, side: THREE.DoubleSide });
       R.mats.push(shade);
-      if (p.style === 'copper3') { this.copperPendants(scene, R, p, y, shade); continue; }
-      if (p.style === 'silvia') { this.silviaPendant(scene, R, p, y); continue; }
-      if (p.style === 'drum') { R.mats.pop(); this.drumShade(scene, R, p, y); continue; }
-      if (p.style === 'spots') { R.mats.pop(); this.spotBar(scene, R, p, y); continue; } // (its lenses glow, no shade)
+      if (p.style === 'copper3') { this.copperPendants(scene, R, p, y, shade); return made; }
+      if (p.style === 'silvia') { this.silviaPendant(scene, R, p, y); return made; }
+      if (p.style === 'drum') { R.mats.pop(); this.drumShade(scene, R, p, y); return made; }
+      if (p.style === 'spots') { R.mats.pop(); this.spotBar(scene, R, p, y); return made; } // (its lenses glow, no shade)
       const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, p.drop, 6), new THREE.MeshStandardMaterial({ color: p.cord ?? 0x222222 }));
       cord.position.set(p.x, y - p.drop / 2, p.z);
       if (p.style === 'string') {
@@ -419,7 +418,7 @@ export class Lights {
         holder.position.set(p.x, top - (p.bulbDrop - p.bulb / 2) / 2, p.z);
         scene.add(plate, wire, cup, cone, ...rims, bulb, holder);
         R.lamps.push({ pos: new THREE.Vector3(p.x, top - p.bulbDrop, p.z), ...L.pendant, level: p.level }); // (the string lamp: a bare filament bulb in an open weave, no shade)
-        continue;
+        return made;
       }
       if (p.style === 'paper') {
         // folded white paper shade (#134): a barrel of staggered rings → diamond pleats, lit from inside
@@ -432,13 +431,15 @@ export class Lights {
         hook.position.set(p.x, y - 0.014, p.z);
         scene.add(cord, lamp, hook);
         R.lamps.push({ pos: new THREE.Vector3(p.x, y - p.drop - p.h / 2, p.z), ...L.pendant, shade: L.shades.paper, level: p.level });
-        continue;
+        return made;
       }
       const cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.22, 32, 1, true), shade);
       cone.position.set(p.x, y - p.drop - 0.05, p.z);
       scene.add(cord, cone);
       R.lamps.push({ pos: new THREE.Vector3(p.x, y - p.drop - 0.2, p.z), ...L.pendant, shade: L.shades.cone, level: p.level });
-    }
+      return made;
+    };
+    const holds = L.pendants.map(hang);
     // #1106: the pendants as pieces for Möblera om (main.js adds `pendants` to the movable furniture); their light
     // anchors are the ones their builder added to the room
     this.pendants = holds.map(({ p, R, hold, from }, i) => {
@@ -466,16 +467,13 @@ export class Lights {
       ...this.floorLamps.flatMap((f) => f.room.lamps.map((lamp) => ({ owner: f, lamp, k: f.spec.wash ?? 1 }))), // every pool anchor (the bench light has several)
       ...[...this.rooms.values()].flatMap((R) => R.lamps.map((lamp) => ({ owner: R, lamp, k: 1 }))),
       ...this.screens.map((owner) => ({ owner, lamp: owner.lamp, k: 1 })), // #2199: every TV's coloured spill
-    ]);
+    ], { spare: PIECE_COPIES.lamps });
     this.wash.lamps = this.wash.entries.map((e) => e.owner); // (tests)
-    this.shadePools = new ShadePools(this.wash.entries, (level) => LEVELS[level].floor, ceilingAt); // (#2191: the shaded lamps' floor / ceiling pools)
-    if (this.shadePools.mesh) scene.add(this.shadePools.mesh);
-    this.halos = new IndoorHalos(this.wash.entries, { lowMemory });
-    if (this.halos.mesh) scene.add(this.halos.mesh);
-    quality?.register('lamp halos', { cost: 'one indoor halo draw', apply: (level) => { this.halos.level = level; this.halos.commit(); } });
+    this.scene = scene;
+    this.layers();
+    quality?.register('lamp halos', { cost: 'one indoor halo draw', apply: (level) => { this.haloLevel = this.halos.level = level; this.halos.commit(); } });
     for (const R of this.rooms.values()) for (const m of R.mats) shadeEmission(m);
     for (const f of this.floorLamps) shadeEmission(f.spec.shade);
-    this.scene = scene;
     this.patchIn = 0; // frames to the next look for new materials to give the lamps' light
     // the lit parts of every lamp are never culled as small far-away detail (#294, detail.js)
     for (const m of [...[...this.rooms.values()].flatMap((R) => R.mats), ...this.floorLamps.flatMap((f) => [f.spec.shade, ...(f.spec.glows ?? [])])]) if (m) m.userData.lamp = true;
@@ -792,6 +790,54 @@ export class Lights {
     return this.floorLamps.some((f) => f.room.on && shown(f) && f.room.lamps[0]?.level === level && this.lampRoom(f.room.lamps[0]) === name);
   }
 
+  /** What is drawn for every lamp besides its light: the pools on floor and ceiling and the halos. Again when there are more or fewer lamps (#3545). */
+  layers() {
+    const before = this.halos;
+    for (const old of [this.shadePools?.mesh, before?.mesh]) if (old) { this.scene.remove(old); old.geometry.dispose(); }
+    this.shadePools = new ShadePools(this.wash.entries, (level) => LEVELS[level].floor, ceilingAt); // (#2191: the shaded lamps' floor / ceiling pools)
+    this.halos = new IndoorHalos(this.wash.entries, { lowMemory: this.lowMemory });
+    if (before) Object.assign(this.halos, { level: this.haloLevel ?? before.level, daylight: before.daylight, enabled: before.enabled });
+    for (const { mesh } of [this.shadePools, this.halos]) if (mesh) this.scene.add(mesh);
+  }
+  /** #3545: a copy of a small lamp, a ceiling lamp or a TV shines like its original. */
+  addLamps(entries, mats) {
+    for (const m of mats) { shadeEmission(m); m.userData.lamp = true; }
+    if (this.wash.add(entries)) this.layers();
+  }
+  addFloorLamp(spec) {
+    const f = new FloorLamp(spec);
+    this.floorLamps.push(f);
+    this.addLamps(f.room.lamps.map((lamp) => ({ owner: f, lamp, k: spec.wash ?? 1 })), [spec.shade, ...(spec.glows ?? [])].filter(Boolean));
+    return f;
+  }
+  addScreen(target) { const s = new ScreenSpill(target); this.screens.push(s); this.addLamps([{ owner: s, lamp: s.lamp, k: 1 }], []); }
+  /** spec: as in LIGHTING.pendants, in the room it hangs in. Returns the piece for Möblera om. */
+  addPendant(spec, world) {
+    const { p, R, hold, from, mats } = this.hang(spec), lamps = R.lamps.slice(from), pendant = new Pendant(p, R, hold, lamps, world), own = R.mats.slice(mats);
+    pendant.onMove = (moved) => this.wash.relocate(new Set(moved));
+    pendant.mats = own;
+    for (const m of own) setGlow(m, R.on);
+    this.scene.add(pendant.object);
+    this.addLamps(lamps.map((lamp) => ({ owner: R, lamp, k: 1 })), own);
+    return pendant.piece;
+  }
+  /** The lamps in `object` are gone for good. */
+  dropLamps(object) {
+    const within = (o) => { for (; o; o = o.parent) if (o === object) return true; return false; }, gone = new Set(), { pendant } = object.userData;
+    for (const list of [this.floorLamps, this.screens]) for (let i = list.length - 1; i >= 0; i--) {
+      const x = list[i]; if (!within(x.spec?.object ?? x.tv.pickable)) continue;
+      for (const l of x.room?.lamps ?? [x.lamp]) gone.add(l);
+      list.splice(i, 1);
+    }
+    if (pendant) {
+      for (const l of pendant.lamps) gone.add(l);
+      pendant.room.lamps = pendant.room.lamps.filter((l) => !gone.has(l)); pendant.room.mats = pendant.room.mats.filter((m) => !pendant.mats?.includes(m));
+      this.scene.remove(object);
+    }
+    if (!gone.size) return;
+    for (const s of this.slots) if (gone.has(s.lamp)) { s.lamp = null; s.f = 0; }
+    this.wash.drop(gone); this.layers();
+  }
   /** The room a lamp is in (cached; lamps on a window board are just outside the room map: the room in front). */
   lampRoom(lamp) {
     if (lamp.roomName === undefined) {
@@ -870,7 +916,7 @@ export class Lights {
       if (owner.recolored) this.wash.recolor(i);
       let f = 0;
       for (const s of this.slots) if (s.lamp === lamp) f += s.f;
-      const on = (owner instanceof FloorLamp ? (shown(owner) ? owner.k : 0) : owner.on ? 1 : 0) * supply;
+      const on = (owner instanceof FloorLamp ? (shown(owner) ? owner.k : 0) : owner.on && !lamp.away ? 1 : 0) * supply; // (away: in Förrådet)
       this.wash.set(i, on, Math.min(1, f));
       this.shadePools.set(lamp, on);
       this.halos.set(i, on);

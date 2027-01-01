@@ -85,6 +85,15 @@ export class DetailCuller {
     this.last = new THREE.Vector3(1e9, 0, 0);
     this.moving = []; // the items under a root with userData.moving
     this.movers = []; // those roots: their matrices are brought up to date before they are judged (no render has run yet)
+    this.qualityScale = 1.0;
+    const sources = this.collect(root);
+    this.outsideScale = lowMemory ? D.lowMemoryOutside ?? 1 : 1;
+    this.proxies = [];
+    this.proxySources = lowMemory ? sources : null;
+  }
+
+  /** What is judged in `root`. Also for a piece of furniture made later (#3545; on a phone it gets no merged proxy). */
+  collect(root) {
     root.updateMatrixWorld(true);
     const furniture = [], unitOf = new Map(), itemOf = new Map(); // (#1540: the furnishings' merged outside proxies)
     const walk = (o, moving, unit) => {
@@ -115,10 +124,17 @@ export class DetailCuller {
       else { this.items.push(it); if (moving) this.moving.push(it); }
     };
     walk(root, false, null);
-    this.qualityScale = 1.0;
-    this.outsideScale = lowMemory ? D.lowMemoryOutside ?? 1 : 1;
-    this.proxies = [];
-    this.proxySources = lowMemory ? { furniture, unitOf, itemOf } : null;
+    return { furniture, unitOf, itemOf };
+  }
+  add(root) {
+    const from = this.items.length;
+    this.collect(root);
+    for (const it of this.items.slice(from).flatMap((x) => [x, ...(x.parts ?? [])])) if (it.baseCut !== Infinity) it.cut = Math.max(it.near ?? D.minDist * 0.8, it.baseCut * this.qualityScale);
+    this.refresh();
+  }
+  drop(root) {
+    const within = (o) => { for (; o; o = o.parent) if (o === root) return true; return false; };
+    for (const key of ['items', 'moving']) this[key] = this[key].filter((it) => !within(it.o));
   }
 
   /** #1540 (phones): build the furnishings' merged outside proxies under `parent`, once, after lowmemory.js has packed the

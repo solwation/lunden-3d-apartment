@@ -82,6 +82,7 @@ import { BedCare } from './bedcare.js';
 import { HallCare } from './hallcare.js';
 import { CrashClock, crashView } from './ridecrash.js';
 import { Rearrange } from './rearrange.js';
+import { Copies } from './copies.js';
 import { plantPieces } from './plantpieces.js';
 import { StorageView } from './storageview.js';
 import { StoragePile } from './storagepile.js';
@@ -2930,14 +2931,20 @@ for (const piece of world.furniture.movable) {
   if (piece.item.type === 'bunk') installLoft(piece, world, lowMemory ? 'low' : 'high');
   else if (CONFIG_IDS.includes(piece.id) && !piece.object.userData.variant) installShape(piece, world, (made) => { lights.wash?.patch(made); visitLights.wash?.patch(made); }); // #3484
 }
-const rearrange = new Rearrange({ scene, camera, world, player, life, marks, materialOnly: [...curtainMaterialTargets, ...towelMaterialTargets],
+let storageView = null; // Förrådet's view, below
+let detail = null; // small-detail culling (#189), set up once everything is built (below)
+// #3545: what a copy of a piece of furniture is connected to, like the originals when the page was built
+const copies = new Copies({ scene, camera, world, life, lights, visitLights, sonos, nests, handWash, watering, bedCare, holdables, detail: () => detail, loftDetail: lowMemory ? 'low' : 'high',
+  addLaptop: (l) => { if (laptops.includes(l)) return; l.onClip = (key) => bump('clips', 1, key); laptops.push(l); },
+  dropLaptop: (l) => { const i = laptops.indexOf(l); if (i !== -1) laptops.splice(i, 1); } });
+const rearrange = new Rearrange({ scene, copies, camera, world, player, life, marks, materialOnly: [...curtainMaterialTargets, ...towelMaterialTargets],
   carryables: () => [...holdables, ...cups.cups, ...life.views.values(), fruit.carryable, ...fruit.placed],
   // #1601: the reason (truthy) Möblera om cannot start or act now, shown to the player instead of a silent no
   busy: () => (heldItem() ? 'Lägg ifrån dig det du håller först.' : rest.active ? 'Res dig först.' : drawing.active ? 'Avsluta teckningen först.' : !world.furnitureOn ? 'Visa möblerna med F först.' : ''),
   changed: (changes) => {
     if (rest.active && changes.some(({ p }) => p.object === rest.target?.pickable)) standUp();
     if (drawing.active && !shown(drawing.paper)) endDraw('Escape'); // #3503: someone put the desk away
-    quietStored();
+    quietStored(); storageView?.refresh();
     shadowState.hold = 1.5;
     lights.wash.relocate(new Set(world.lamps.flatMap((s) => s.lamp?.room.lamps ?? [])));
     document.dispatchEvent(new Event('furniture-moved'));
@@ -3010,8 +3017,10 @@ const adminReports = new AdminReports({ help: () => chat?.help ?? '', form: docu
   changed: on => { rearrange.unlocked = on; if (!on) rearrange.enable(false); editUI(); },
 });
 // Förrådet (#3481): the view over what is put away, and the heap in the basement
-const storageView = new StorageView({ el: document.getElementById('storage-view'), renderer, pieces: () => rearrange.storedPieces(), close: () => showStorage(false),
-  pick: (piece) => { if (rearrange.take(piece)) showStorage(false); editUI(); } });
+storageView = new StorageView({ el: document.getElementById('storage-view'), renderer, rearrange, close: () => showStorage(false),
+  pick: (piece) => { if (rearrange.take(piece)) showStorage(false); else storageView.tell(rearrange.message); editUI(); },
+  copy: (piece) => { if (rearrange.duplicate(piece)) showStorage(false); else storageView.tell(rearrange.message); editUI(); }, // #3545
+  discard: async (piece) => { await rearrange.discard(piece); storageView.refresh(); storageView.tell(rearrange.message); editUI(); } });
 garage.pile = new StoragePile({ garage, renderer, lowMemory, pieces: () => rearrange.storedPieces() });
 function showStorage(show, byKey = 'button') {
   if (show === storageView.open || (show && (!rearrange.enabled || reading || drawing.active || rearrange.saving))) return;
@@ -3034,12 +3043,13 @@ function showConfigure(show, piece = rearrange.selected?.piece ?? rearrange.targ
   if (!show && binderFreed) { binderFreed = false; if (byKey === 'Escape') { overlay.hidden = true; armEl.hidden = false; } else canvas.requestPointerLock()?.catch(() => { armEl.hidden = false; }); }
   editUI();
 }
+function copyPiece() { if (rearrange.duplicate()) editUI(); } // #3545
 async function storePiece(piece = rearrange.selected?.piece ?? rearrange.target?.piece) { const saved = rearrange.store(piece); editUI(); await saved; editUI(); }
 const editHelp = document.getElementById('rearrange-help'), editToggle = document.getElementById('rearrange-toggle');
 let editMenuPiece = null, resetFurnitureRequest = null, editHUDKey = '';
 let chat = null; // the console as a chat (#675, src/chat.js), set up with the ghosts below
 function renderRearrangeHUD() {
-  const p=rearrange.selected?.piece,aimed=p??rearrange.target?.piece,can=rearrange.configurable(aimed)&&!aimed.materialOnly,key=`${rearrange.enabled}|${rearrange.saving}|${p?.id??''}|${can?aimed.id:''}|${reading}|${rearrange.storedPieces().length}`;
+  const p=rearrange.selected?.piece,aimed=p??rearrange.target?.piece,can=rearrange.configurable(aimed)&&!aimed.materialOnly,key=`${rearrange.enabled}|${rearrange.saving}|${p?.id??''}|${can?aimed.id:''}|${!!rearrange.selected?.copy||rearrange.copyable(aimed)}|${reading}|${rearrange.storedPieces().length}`;
   if(key===editHUDKey)return;editHUDKey=key;
   editHelp.hidden=!rearrange.enabled||reading;
   document.getElementById('rearrange-step').textContent=rearrange.saving?'Sparar möbleringen…':p?`2. Placera ${p.name}`:'1. Välj ett föremål';
@@ -3047,6 +3057,7 @@ function renderRearrangeHUD() {
   const configure=document.getElementById('rearrange-configure');configure.hidden=!can||!!rearrange.selected?.config;configure.disabled=rearrange.saving;if(can)configure.textContent=`Konfigurera ${aimed.name}`; // #3484
   for(const id of ['rearrange-raise','rearrange-lower']){const b=document.getElementById(id);b.hidden=!p?.pendant;b.disabled=rearrange.saving;} // a pendant's height (#1106)
   const store=document.getElementById('rearrange-store'),storage=document.getElementById('rearrange-storage'),stored=rearrange.storedPieces().length; // #3481
+  const copy=document.getElementById('rearrange-copy');copy.hidden=!rearrange.copyable(aimed)||!!rearrange.selected?.copy;copy.disabled=rearrange.saving; // #3545
   store.hidden=!p||!!p.stored;store.disabled=rearrange.saving;storage.hidden=!!p;storage.disabled=rearrange.saving;storage.textContent=stored?`Förrådet (${stored})`:'Förrådet';
   document.getElementById('rearrange-menu').disabled=rearrange.saving;
 }
@@ -3177,6 +3188,7 @@ document.getElementById('terminal-cancel-move').addEventListener('click', () => 
 document.getElementById('rearrange-cancel').addEventListener('click', () => { rearrange.cancel(); rearrange.say('Flytten avbröts. Välj ett föremål.'); editUI(); });
 document.getElementById('rearrange-store').addEventListener('click', () => storePiece());
 document.getElementById('rearrange-storage').addEventListener('click', () => showStorage(true));
+document.getElementById('rearrange-copy').addEventListener('click', copyPiece);
 { // a tap turns a step, holding it down turns freely (#3494)
   const b = document.getElementById('rearrange-rotate'); let spun = false;
   b.addEventListener('pointerdown', (e) => { if (e.button) return; spun = false; b.setPointerCapture?.(e.pointerId); rearrange.holdTurn(true); });
@@ -3225,10 +3237,11 @@ document.addEventListener('keydown', (e) => {
   const enterKey = (e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === 'Enter') && !e.isComposing && !rearrange.enabled
     && !e.target?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]') && (locked || !e.target?.closest?.('button, a[href], summary'));
   if ((e.code === 'Backquote'||e.key === '§'||enterKey) && active() && !reading && !drawing.active && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); showTerminal(true); return; }
-  if (rearrange.enabled && !reading && ['KeyR', 'KeyX', 'KeyF', 'KeyL', 'KeyB', 'KeyK', 'Home', 'PageUp', 'PageDown'].includes(e.code)) {
+  if (rearrange.enabled && !reading && ['KeyR', 'KeyX', 'KeyF', 'KeyL', 'KeyB', 'KeyK', 'KeyN', 'Home', 'PageUp', 'PageDown'].includes(e.code)) {
     e.preventDefault(); e.stopImmediatePropagation();
     if (!e.repeat && e.code === 'KeyL') storePiece();
     if (!e.repeat && e.code === 'KeyB') showStorage(true);
+    if (!e.repeat && e.code === 'KeyN') copyPiece();
     if (!e.repeat && e.code === 'KeyK') showConfigure(true);
     if (e.code === 'PageUp' || e.code === 'PageDown') rearrange.raise(e.code === 'PageUp' ? 1 : -1); // a pendant's height (#1106)
     if (!e.repeat && e.code === 'KeyR') rearrange.rotate();
@@ -4005,7 +4018,6 @@ setInterval(() => { if (!statsEl.hidden) renderStats(statsBody); }, 250);
 const clock = new THREE.Clock();
 let lastLevel = -1, lastRoom = null, lastRoof = null, roofName = null;
 setRoomTotal(world.roomMaps.reduce((n, m) => n + new Set(m.rooms.map((r) => r.name)).size, 0) + garage.roomNames.length + 2); // + the garage's (#357), Trapphus and Hiss (#415)
-let detail = null; // small-detail culling (#189), set up once everything is built (below)
 let lastHeld = null;
 const tmpV = new THREE.Vector3();
 const nearFixed = params0.has('near') ? Number(params0.get('near')) : null; // &near=m (#1276): pin the near plane (comparison shots)

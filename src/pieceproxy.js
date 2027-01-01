@@ -88,9 +88,12 @@ export function pictureOf(renderer, piece, size = 256) {
     const sun = new THREE.DirectionalLight(0xfff4e4, 2.1); sun.position.set(-2, 4, 5);
     studio.scene.add(new THREE.HemisphereLight(0xffffff, 0xb8ada0, 2.1), sun, studio.group);
   }
+  const merged = piece.holdable?.pot && !piece.object.children.some((c) => c.visible) ? piece.object.children : []; // (a pot in its window is drawn with the others there, #3545)
+  for (const c of merged) c.visible = true;
   const { scene, camera, group } = studio, meshes = solidMeshes(piece.object), own = [], b = boundsOf(meshes);
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
   if (b.isEmpty()) return canvas;
+  for (const c of merged) c.visible = false;
   own.push(...studioCopies(meshes, group, (_, common) => new THREE.MeshLambertMaterial(common)));
   const centre = b.getCenter(new V()), flat = piece.picture || piece.item.type === 'mirror', rug = piece.item.type === 'rug';
   const from = (rug ? new V(0.25, 1.6, 1) : flat ? new V(0.12, 0.06, 1) : new V(0.55, 0.42, 1)).normalize();

@@ -2970,6 +2970,30 @@ view of what is there. A press on a thing takes it in hand as an ordinary move; 
   piece ids and the order they were put away, so everyone sees the same heap. No targets; it blocks the way one metre inside the door.
 - Check: `node tools/storage3481browser.cjs http://localhost:8137 OUT [function|phone|heap]` and `cloudflare/layout.test.mjs`.
 
+### Copies and the view over everything (#3545)
+
+- **A copy is an entry in the shared layout.** Its id says what it is: `f-copy-<number>-<the original's id without "f-">`
+  (`src/piececopy.js`, read by the browser and the Worker). An older page ignores it. A copy of a copy is a copy of the original,
+  with the shape and materials of the piece it was made from. A pose and a choice are saved the way an original's are, so moving,
+  Konfigurera and Förrådet need nothing of their own.
+- **Making one.** "Skapa kopia" (`N`, the button in the help panel, or a card in the view) puts a copy in hand under the rules of a
+  piece taken out of Förrådet. It exists once it is put down; cancelled or refused it is gone. Two players who get the same number
+  both keep theirs: the second takes the next one.
+- **`src/copies.js`** builds it while the page runs, with the original's builder (`placePiece`), and connects what it does: seats,
+  beds, lamps, speakers, drawers, screens, watering. Pictures, posters and mirrors share the original's meshes. What can be taken
+  from a piece stays with the original, and a copied screen shows its own programme. Only the basketball holder and the Christmas
+  tree cannot be copied. `drop` takes everything back out of the same lists; add a new list there as well as in `build`.
+- A copy belongs to no floor: one taken from Förrådet is built again for the floor (a ceiling lamp: the room) one stands in.
+- **Lamps.** The lamps' light has room for `PIECE_COPIES.lamps` more (`lampwash.js` `add` / `drop`, a count in the shader). The
+  floor pools and halos are built again when a lamp comes or goes (`Lights.layers`).
+- **Limits.** At most `PIECE_COPIES.max` copies. Only a copy that lies in Förrådet can be thrown away (`remove: true`), after a second
+  press. "Återställ allt" puts the copies in Förrådet.
+- **The view** (`storageview.js`) has a card for every kind of piece in the home: put away first, then by name, with "Utplacerad" and
+  how many there are. Pieces share a card when they are built alike and have the same choices (`kindOf`). "Dölj utplacerade" is
+  remembered per player. A picture is made when its card comes into view. The heap in the basement still shows only what is put away.
+- Check: `node tools/copies3545browser.cjs http://localhost:8137 OUT [function|kinds|phone]` (`kinds` copies every kind of piece and
+  fails if anything of it is left behind) and `cloudflare/layout.test.mjs`.
+
 ## Konfigurera (#3484)
 
 In Möblera om a piece of furniture can be configured as well as moved: **Konfigurera \<name\>** (K) for the piece aimed at or held, the

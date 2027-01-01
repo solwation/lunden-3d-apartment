@@ -6,6 +6,9 @@ const { loadSecretTestInputs } = createRequire(import.meta.url)('../tools/secret
 const { codes } = loadSecretTestInputs();
 if (!codes.every(isPrivateCode)) throw new Error('Secret test input does not match the current verifier');
 import { DrawingRoom } from './worker.js';
+import { PIECE_COPIES } from '../src/config.js';
+import { CONFIG_IDS } from '../src/piececonfig.js';
+import { copyId } from '../src/piececopy.js';
 const request = (moves, code=codes[0], ip='local') => new Request('https://test/furniture', { method:'PUT', headers:{'CF-Connecting-IP':ip}, body:JSON.stringify({code,moves}) });
 const move = (id, base=0, x=3) => ({id,base,pos:[x,0,3],quat:[0,0,0,1]});
 function room() {
@@ -483,4 +486,25 @@ test('loft desks save separately per bunk and preserve the original bedding (#34
   assert.equal(state.materials[first][linen].choice, 'upholstery-sand');
   assert.equal(state.materials[second].variant.choice, 'loft-none-0');
   assert.deepEqual(state.pieces, {});
+});
+test('#3545: a copy is an ordinary entry with the choices of its original; only a copy in Förrådet can be removed',async()=>{
+ const {instance:r}=room(),read=async()=>await(await r.fetch(new Request('https://test/furniture'))).json();
+ const sofa=CONFIG_IDS.find(id=>id.startsWith('f-sofa-')),copy=copyId(1,sofa);let n=0;const put=(body)=>r.fetch(new Request('https://test/furniture',{method:'PUT',headers:{'CF-Connecting-IP':'copy-'+n++},body:JSON.stringify({code:codes[0],...body})}));
+ const made={moves:[move(copy)],materials:[{id:copy,surface:'textile',choice:'upholstery-olive',base:0}]};
+ const both=await Promise.all([put(made),put(made)]);assert.deepEqual(both.map(x=>x.status),[200,409],'two players get a number each');
+ assert.equal((await read()).materials[copy].textile.choice,'upholstery-olive');
+ assert.equal((await put({materials:[{id:copyId(2,'f-hat-1'),surface:'textile',choice:'upholstery-olive',base:0}]})).status,400);
+ const remove=(id,base)=>put({moves:[{id,base,remove:true}]});
+ assert.equal((await remove(copy,1)).status,409,'not while it stands out');
+ assert.equal((await put({moves:[{...move(copy,1),stored:true},{...move(sofa),stored:true}]})).status,200);
+ assert.equal((await remove(copy,1)).status,409);assert.equal((await remove(sofa,2)).status,400,'an original is never removed');
+ assert.equal((await put({moves:[{id:copy,base:2,remove:1}]})).status,400);
+ assert.equal((await remove(copy,2)).status,200);
+ const state=await read();assert.equal(copy in state.pieces,false);assert.equal(copy in state.materials,false);assert.equal(state.pieces[sofa].stored,true);
+});
+test('#3545: the home has a limit for copies, and those there are can still be moved',async()=>{
+ const {instance:r}=room(),id=n=>copyId(n,'f-sofa-0-1-2-0-0'),ids=Array.from({length:PIECE_COPIES.max},(_,i)=>id(i+1));
+ assert.equal((await r.fetch(request(ids.map(i=>move(i)),codes[0],'many-1'))).status,200);
+ const full=await r.fetch(request([move(id(900))],codes[0],'many-2'));assert.equal(full.status,409);assert.equal((await full.json()).error,'copies');
+ assert.equal((await r.fetch(request([move(ids[0],1,7)],codes[0],'many-3'))).status,200);
 });

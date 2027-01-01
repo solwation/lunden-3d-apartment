@@ -1018,11 +1018,17 @@
     #storage-view .dialog-close { position: static; }
     .storage-empty { max-width: 46ch; font-size: 16px; }
     .storage-grid { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); grid-auto-rows: max-content; gap: 12px; padding: 4px 4px 24px; }
-    .storage-grid button { display: flex; flex-direction: column; align-items: stretch; gap: 1px; padding: 8px 10px 10px; border: 1px solid #cfc7b8; border-radius: 10px; background: #fffdf8; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
-    .storage-grid button:hover { border-color: #4c6857; } .storage-grid button:focus-visible { outline: 3px solid #4c6857; outline-offset: 1px; }
+    .storage-grid article { display: flex; flex-direction: column; align-items: stretch; gap: 1px; padding: 8px 10px 10px; border: 1px solid #cfc7b8; border-radius: 10px; background: #fffdf8; }
+    .storage-grid article.out { background: #f6f2ea; }
+    #storage-view article button, .storage-toggle { margin-top: 6px; min-height: 36px; padding: 6px 8px; border: 1px solid #9fb0a5; border-radius: 8px; background: #fff; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
+    #storage-view .storage-take { border-color: #3f5d4c; background: #3f5d4c; color: #fff; } #storage-view .storage-remove { border-color: #c9a79c; color: #8a3322; }
+    #storage-view .storage-toggle { margin: 4px 60px 0 auto; white-space: nowrap; }
+    #storage-view button:hover { border-color: #4c6857; } #storage-view button:focus-visible { outline: 3px solid #4c6857; outline-offset: 1px; }
+    .storage-grid small { margin-bottom: auto; }
     .storage-picture { aspect-ratio: 1; display: block; } .storage-picture canvas { display: block; width: 100%; height: 100%; }
+    .storage-state { min-height: 20px; } .storage-state i { padding: 1px 7px; border-radius: 99px; background: #dbe5dd; color: #2c4437; font: 600 12px/1.5 system-ui, sans-serif; }
     .storage-grid small { opacity: .7; } .storage-grid b { overflow-wrap: anywhere; hyphens: auto; min-width: 0; }
-    @media (max-height: 460px) { #storage-view h1 { font-size: 20px; } #storage-view header p { margin-bottom: 6px; } .storage-grid { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 8px; } }
+    @media (max-height: 460px) { #storage-view h1 { font-size: 20px; } #storage-view header p { margin-bottom: 6px; } .storage-grid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; } #storage-view article button { padding: 6px 2px; font-size: 14px; } }
     /* #3484: Konfigurera, one piece of furniture and its options */
     #configure-view { position: fixed; inset: 0; z-index: 46; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(340px, 34vw, 460px); box-sizing: border-box; padding: var(--st) var(--sr) 0 var(--sl); background: #f1ede5; color: #26312d; font: 15px/1.4 system-ui, sans-serif; }
     #configure-view[hidden], #configure-view [hidden] { display: none; }
@@ -1515,8 +1521,8 @@
     </div>
   </div>
   <div id="storage-view" hidden role="dialog" aria-modal="true" aria-labelledby="storage-title">
-    <header><div><h1 id="storage-title">Förrådet</h1><p class="storage-count"></p></div><button type="button" class="dialog-close" aria-label="Stäng">×</button></header>
-    <p class="storage-empty" hidden>Förrådet är tomt. Välj en möbel eller en tavla i möbleringsläget och tryck på Till Förrådet. Det du ställer undan ligger också i en hög i vårt förråd i källaren.</p>
+    <header><div><h1 id="storage-title">Förrådet</h1><p class="storage-count"></p></div><button type="button" class="storage-toggle"></button><button type="button" class="dialog-close" aria-label="Stäng">×</button></header>
+    <p class="storage-empty" hidden>Inget är undanställt. Välj en möbel eller en tavla i möbleringsläget och tryck på Till Förrådet. Det du ställer undan ligger också i en hög i vårt förråd i källaren.</p>
     <div class="storage-grid"></div>
   </div>
   <div id="configure-view" hidden role="dialog" aria-modal="true" aria-labelledby="configure-title">
@@ -2056,8 +2062,8 @@
     <button id="terminal-btn" aria-label="Öppna konsolen">&gt;_</button>
     <div id="rearrange-help" hidden role="region" aria-label="Möblera om"><strong id="rearrange-step">1. Välj ett föremål</strong><span id="rearrange-status" aria-live="polite"></span>
       <div class="rearrange-actions"><button id="rearrange-rotate" data-key="R" title="Vrid (håll in för att vrida fritt)" hidden>Vrid</button><button id="rearrange-raise" data-key="PgUp" type="button" title="Höj" hidden>Höj</button><button id="rearrange-lower" data-key="PgDn" type="button" title="Sänk" hidden>Sänk</button><button id="rearrange-configure" data-key="K" type="button" hidden>Konfigurera</button>
-        <button id="rearrange-cancel" data-key="X" hidden>Avbryt flytt</button><button id="rearrange-store" data-key="L" type="button" hidden>Till Förrådet</button><button id="rearrange-storage" data-key="B" type="button">Förrådet</button><button id="rearrange-menu" data-key="§">Meny</button><button id="rearrange-finish" data-key="Esc" class="primary">Klart</button></div>
-      <small class="keyboard-hint">E: välj / placera · K: konfigurera · R: vrid 45° · hjul: vrid fritt · taklampa: hjul / PgUp / PgDn höjd, Skift + hjul vrid · X: avbryt · L: till Förrådet · B: öppna Förrådet · §: meny · Esc: klart</small>
+        <button id="rearrange-cancel" data-key="X" hidden>Avbryt flytt</button><button id="rearrange-store" data-key="L" type="button" hidden>Till Förrådet</button><button id="rearrange-copy" data-key="N" type="button" hidden>Skapa kopia</button><button id="rearrange-storage" data-key="B" type="button">Förrådet</button><button id="rearrange-menu" data-key="§">Meny</button><button id="rearrange-finish" data-key="Esc" class="primary">Klart</button></div>
+      <small class="keyboard-hint">E: välj / placera · K: konfigurera · R: vrid 45° · hjul: vrid fritt · taklampa: hjul / PgUp / PgDn höjd, Skift + hjul vrid · X: avbryt · L: till Förrådet · N: skapa kopia · B: öppna Förrådet · §: meny · Esc: klart</small>
     </div>
     <div id="crosshair"></div>
     <div id="badges" aria-live="polite"></div>

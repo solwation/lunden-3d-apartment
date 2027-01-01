@@ -12,7 +12,7 @@ async function open(browser, size, query, extra = {}) {
   if (fs.existsSync(three)) await ctx.route('https://cdn.jsdelivr.net/npm/three@*/**', (r) => r.fulfill({ path: three + new URL(r.request().url()).pathname.split(/three@[^/]+\//)[1] }));
   page.start = async () => { await page.goto(`${game}/?test=lazy&shot&freeze&month=6&day=15&time=14&mess=0&weather=clear&${query}`, { waitUntil: 'commit' }); await page.waitForFunction(() => window.__app?.rearrange?.pieces && window.__app.renderer && window.__app.world?.garage?.pile, null, { timeout: 90000 }); };
   await page.start();
-  await page.evaluate(() => { const R = __app.rearrange; clearInterval(R.timer); R.url = null; R.unlocked = true; R.enable(true); window.piece = (t) => R.pieces.find((p) => p.item.type === t); });
+  await page.evaluate(() => { const R = __app.rearrange; clearInterval(R.timer); R.url = null; R.unlocked = true; R.enable(true); window.piece = (t) => R.pieces.find((p) => p.item.type === t); window.openStore = () => { document.getElementById('rearrange-storage').click(); const b = document.querySelector('.storage-toggle'); if (b.textContent.startsWith('Dölj')) b.click(); }; }); // (only what is put away, #3545)
   return page;
 }
 async function functions(browser) {
@@ -29,14 +29,14 @@ async function functions(browser) {
   check(first.ok && first.hidden && first.after < first.before, 'a table put away takes no room', [first.before, first.after]);
   check(first.loose > 0 && first.shown && first.fallen.every((d) => d > 0.1), 'what lay on it lies lower, still there', first.fallen.map((d) => +d.toFixed(2)));
   check(first.bench && first.tvStored && !first.tvOn && first.list.includes('TV:n'), 'the TV follows its bench and is off', first.said);
-  await p.evaluate(() => document.getElementById('rearrange-storage').click());
+  await p.evaluate(() => openStore());
   await p.waitForFunction(() => document.querySelectorAll('.storage-grid canvas').length === 3, null, { timeout: 20000 });
   check(await p.evaluate(() => [...document.querySelectorAll('.storage-grid canvas')].every((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n > 1000; })), 'every picture shows something');
   await p.keyboard.press('Escape');
   check(await p.evaluate(() => document.getElementById('storage-view').hidden), 'Escape closes the view');
   const took = await p.evaluate(async () => {
     const R = __app.rearrange, table = piece('coffeetable'); document.getElementById('arm').hidden = true; if (!R.enabled) R.enable(true);
-    document.getElementById('rearrange-storage').click(); document.querySelector(`[data-piece="${table.id}"]`).click();
+    openStore(); document.querySelector(`[data-piece="${table.id}"]`).click();
     const inHand = R.selected?.piece === table && document.getElementById('storage-view').hidden && R.ghost.children.length > 0; R.cancel();
     const back = table.stored && !table.object.visible && R.storedPieces().includes(table);
     R.take(table); const pose = table.object.matrixWorld.clone(); pose.elements[12] -= 0.6; R.candidate = pose; R.valid = true; const placed = await R.confirm();
@@ -87,12 +87,12 @@ async function phone(browser) {
   const p = await open(browser, { width: 844, height: 390 }, 'at=3.8,10.0,0,-15,0&touch', { hasTouch: true, isMobile: true });
   await p.evaluate(() => document.body.classList.add('touch'));
   const seen = () => p.evaluate(() => [...document.querySelectorAll('#rearrange-help button')].filter((b) => b.offsetWidth).map((b) => { const r = b.getBoundingClientRect(); return { id: b.id, text: b.innerText, ok: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && r.height >= 32 }; }));
-  await p.evaluate(async () => { document.getElementById('hud').hidden = false; document.querySelectorAll('[role=dialog]').forEach((d) => { d.hidden = true; }); const R = __app.rearrange; for (const t of ['sofa', 'palm', 'bunk', 'cleaning', 'klk', 'painting', 'pendant', 'bed']) await R.store(piece(t)); document.getElementById('rearrange-storage').click(); });
+  await p.evaluate(async () => { document.getElementById('hud').hidden = false; document.querySelectorAll('[role=dialog]').forEach((d) => { d.hidden = true; }); const R = __app.rearrange; for (const t of ['sofa', 'palm', 'bunk', 'cleaning', 'klk', 'painting', 'pendant', 'bed']) await R.store(piece(t)); openStore(); });
   await p.waitForFunction(() => document.querySelectorAll('.storage-grid canvas').length === 8, null, { timeout: 30000 });
   check(await p.evaluate(() => [...document.querySelectorAll('.storage-grid b')].every((b) => b.scrollWidth <= b.clientWidth + 1)), 'every name fits its card'); await p.screenshot({ path: `${out}/forradet-telefon.png` });
   await p.evaluate(() => document.querySelector('#storage-view .dialog-close').click());
   const idle = await seen(); check(idle.some((b) => b.id === 'rearrange-storage' && b.text.includes('(8)')) && idle.every((b) => b.ok), 'the way in is on the screen, with the number', idle);
-  await p.evaluate(() => { document.getElementById('rearrange-storage').click(); document.querySelector('.storage-grid button').click(); });
+  await p.evaluate(() => { openStore(); document.querySelector('.storage-grid button').click(); });
   const taken = await seen(); check(taken.some((b) => b.id === 'rearrange-cancel') && !taken.some((b) => b.id === 'rearrange-storage') && taken.every((b) => b.ok), 'a thing taken out can be turned and put back', taken);
   await p.evaluate(() => { const R = __app.rearrange; R.cancel(); R.begin(piece('armchair')); document.getElementById('rearrange-menu').click(); document.getElementById('terminal-close').click(); });
   const held = await seen(); check(held.some((b) => b.id === 'rearrange-store') && held.every((b) => b.ok), 'a held thing can be put away', held);
