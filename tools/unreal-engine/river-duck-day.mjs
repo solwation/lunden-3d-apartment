@@ -1,41 +1,45 @@
 // #2662: a whole day of the web's local mallard flock for Unreal, without three.js (export-river-ducks.js adds the models;
 // node tools/unreal-engine/river-duck-day-test.mjs runs it on the web's analytic river ground).
 import { DuckFlock, DUCKS } from '../../src/duckbrain.js';
-import { DuckKiss, duckBill } from '../../src/duckkiss.js';
-import { duckModel } from '../../src/duckmodel.js';
+import { DuckKiss } from '../../src/duckkiss.js';
 import { duckHabitat } from '../../src/duckhabitat.js';
 import { riverAt, waterYAt, deckAt } from '../../src/riverbridge.js';
 import { onRoad } from '../../src/roads.js';
 import { DuckActivity, DUCK_MOTION, wakeVertices, wakeVertexCount } from '../../src/duckmotion.js';
 import { duckNight, DUCK_LIFE } from '../../src/ducklife.js';
-import { PLAYER } from '../../src/config.js';
+import { DUCK_MODEL, PLAYER } from '../../src/config.js';
 import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
 
 const M = DUCK_MOTION, mean = ([a, b]) => a + b / 2;
-export const DUCK_GAITS = ['idle', 'swim', 'waddle', 'flap', 'eat']; // the rig's own clips (ducks.js setupRigged)
-// Clips baked from duckPose / duckSleepPose on top of a rig clip, at a fixed length; the day scales each instance's play
-// rate to its seeded duration. `side` is DuckActivity's random side (preen), the sleep's side is the sex's (ducks.js).
-export const DUCK_POSES = [
-  { name: 'sleep', base: 'idle', seconds: 4 },
-  { name: 'dabble', base: 'idle', kind: 'dabble', seconds: mean(M.dur.dabble) },
-  { name: 'preen', base: 'idle', kind: 'preen', side: 1, seconds: mean(M.dur.preen) },
-  { name: 'preenLeft', base: 'idle', kind: 'preen', side: -1, seconds: mean(M.dur.preen) },
-  { name: 'shake', base: 'idle', kind: 'shake', seconds: mean(M.dur.shake) },
-  { name: 'takeoff', base: 'flap', kind: 'takeoff', seconds: mean(M.dur.takeoff) },
-  // #2943: the swim stroke (duckPose's surge, neck and head bob and roll, ducks.js's DUCKS.bob) on the rig's swim clip.
-  // b.phase grows at DUCKS.swimSpeed x DUCKS.phaseSwim rad/s; the roll's half-rate period (2.96 s) and the swim clip's
-  // 1.2 s only loop together at whole numbers, so the clip is five swim cycles (6 s) with two roll periods, its phase
-  // rate STROKE_CYCLES x 4 pi / 6 s (4.19 rad/s, 1.4 % under the web's 4.25).
-  { name: 'stroke', base: 'swim', stroke: true, seconds: 6, cycles: 2 },
+const STEPS = 6, STRIDE = 0.19 * DUCK_MODEL.size; // m: two steps of Foundry's duck (duck-rig.js `stride`)
+// The clips Unreal plays, each baked from src/duckfigure.js at a fixed length; the day scales each instance's play rate to
+// its seeded duration. `brain`: what the bird does, `kind`/`side`: DuckActivity's behaviour and its random side, `loop`: it goes
+// round. `strokes`/`walk`: whole paddle turns and metres in the clip, at the web's own pace (DUCK_MODEL.stroke, DUCKS.speed).
+// A bird that stands still, eats, preens or rushes off uses one clip on land and in the water: its body lies as high.
+export const DUCK_BAKES = [
+  { name: 'idle', loop: true, seconds: 12 },
+  { name: 'swim', loop: true, seconds: 6, brain: { swimming: true, moving: true, kissing: true }, strokes: 5 },
+  { name: 'waddle', loop: true, seconds: STEPS * STRIDE / DUCKS.speed, brain: { moving: true }, walk: STEPS * STRIDE },
+  { name: 'flap', loop: true, seconds: mean(M.dur.shake), kind: 'shake' },
+  { name: 'eat', seconds: DUCKS.eat, brain: { eating: DUCKS.eat } },
+  { name: 'sleep', loop: true, seconds: 14, brain: { sleeping: true } },
+  { name: 'dabble', kind: 'dabble', seconds: mean(M.dur.dabble), brain: { swimming: true } },
+  { name: 'preen', kind: 'preen', side: 1, seconds: mean(M.dur.preen) },
+  { name: 'preenLeft', kind: 'preen', side: -1, seconds: mean(M.dur.preen) },
+  { name: 'shake', kind: 'shake', seconds: mean(M.dur.shake) },
+  { name: 'takeoff', kind: 'takeoff', seconds: mean(M.dur.takeoff) },
+  { name: 'stroke', loop: true, seconds: 6, brain: { swimming: true, moving: true }, strokes: 7 }, // #2943
+  { name: 'upend', kind: 'dabble', side: -1, seconds: mean(M.dur.dabble), brain: { swimming: true } },
 ];
-export const DUCK_CLIPS = [...DUCK_GAITS, ...DUCK_POSES.map((p) => p.name)];
+export const DUCK_CLIPS = DUCK_BAKES.map((p) => p.name);
 // #3193: whole simulation steps per sample, each at most DUCKS.maxStep (the brains clamp a longer dt), so the simulated
 // time is the day's own (a rounded 2.5 = 3 steps of 0.1 s per 0.25 s sample once ran the flock 1.2 times too fast)
 const DAY = 86400, STEP = 0.25, PER = Math.ceil(STEP / DUCKS.maxStep - 1e-9), SIM = STEP / PER, WARM_FROM = 18, TOL_CM = 2, TOL_DEG = 2;
 
 /** Which clip a bird shows (ducks.js update: resting behaviour, roost sleep, else its gait) and its play rate. A swimming
- *  bird strokes (#2943) unless it is greeting its mate: duckPose gives a kissing bird the neutral pose and no bob. */
+ *  bird strokes (#2943) unless it is greeting its mate: duckfigure.js holds a kissing bird's head still. */
 function clipOf(b, a) {
+  if (a.kind === 'dabble' && a.side < 0) return [DUCK_CLIPS.indexOf('upend'), mean(M.dur.dabble) / a.dur];
   if (a.kind === 'dabble' || a.kind === 'shake') return [DUCK_CLIPS.indexOf(a.kind), mean(M.dur[a.kind]) / a.dur];
   if (a.kind === 'preen') return [DUCK_CLIPS.indexOf(a.side < 0 ? 'preenLeft' : 'preen'), mean(M.dur.preen) / a.dur];
   if (b.sleeping) return [DUCK_CLIPS.indexOf('sleep'), 1];
@@ -76,8 +80,7 @@ export function duckDay(ground) {
   const birds = flock.brains.map(({ id, female, pair, mate }) => ({ id, female, pair, mate, s: [], calls: [], hearts: [] }));
   let now = (WARM_FROM - 24) * 3600, seed = KISS_SEED, quackCooldown = 0;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const bill = duckBill(duckModel(false).attributes.position);
-  const kiss = new DuckKiss({ config: DUCKS.kiss, bill, habitat, seen: () => true, random, burst: (p) => {
+  const kiss = new DuckKiss({ config: DUCKS.kiss, bill: DUCK_MODEL.bill, habitat, seen: () => true, random, burst: (p) => {
     if (now >= 0 && now <= DAY) birds[flock.brains.indexOf(p.birds[0])].hearts.push({ t: roundCm(now), cm: webToUnrealRounded([p.point.x, p.point.y + DUCKS.kiss.heartLift, p.point.z]) });
   } });
   const tick = (hour) => {
@@ -104,7 +107,7 @@ export function duckDay(ground) {
   }
   const T = M.takeoff, K = DUCKS.kiss;
   return {
-    version: 2, source: 'src/duckbrain.js DuckFlock; src/duckmotion.js DuckActivity, duckPose; src/ducklife.js duckNight, duckSleepPose; src/ducks.js update, feed',
+    version: 2, source: 'src/duckbrain.js DuckFlock; src/duckmotion.js DuckActivity; src/duckfigure.js; src/ducklife.js duckNight; src/ducks.js update, feed',
     clipNames: DUCK_CLIPS, stepSeconds: STEP, daySeconds: DAY, toleranceCm: TOL_CM, drawDistanceCm: DUCKS.draw * 100,
     takeoff: { disturbCm: T.disturb * 100, disturbCmPerSec: T.disturbSpeed * 100, maxCmPerSec: T.maxSpeed * 100,
       heightCm: DUCKS.maxFeedHeight * 100, cooldownSeconds: T.cooldown, seconds: mean(M.dur.takeoff), alertSeconds: DUCK_LIFE.alert },

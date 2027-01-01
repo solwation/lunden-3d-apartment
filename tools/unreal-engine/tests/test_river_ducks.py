@@ -103,8 +103,8 @@ def bone(figure, suffix):
 
 def nose_alignment(figure, yaw):
     bones = [figure.get_bone_name(i) for i in range(figure.get_num_bones())]
-    head = next(name for name in bones if str(name).endswith("Joint_Head"))
-    tail = next(name for name in bones if str(name).endswith("Joint_Tail"))
+    head = next(name for name in bones if str(name).endswith("Head"))
+    tail = next(name for name in bones if str(name).endswith("Tail"))
     direction = figure.get_socket_location(head) - figure.get_socket_location(tail)
     desired = math.radians(yaw)
     return (direction.x * math.cos(desired) + direction.y * math.sin(desired)) / math.hypot(direction.x, direction.y)
@@ -198,7 +198,7 @@ def run():
             out = {"scene": label, "duck": ident, "hour": round(clock / 3600, 4), "key": key, "clip": clip,
                    "rate": rate, "offBakedCm": round((here - where).length(), 2), "clipTime": round(phase, 3),
                    "expectedClipTime": round(expected, 3), "playedS": round(played, 3), "headingDot": round(nose_alignment(figure, yaw), 3),
-                   "head": list(bone(figure, "Joint_Head").to_tuple()), "tail": list(bone(figure, "Joint_Tail").to_tuple()),
+                   "head": list(bone(figure, "Head").to_tuple()), "tail": list(bone(figure, "Tail").to_tuple()),
                    "cm": [here.x, here.y, here.z]}
             anim = figure.get_anim_instance()
             out["anim"] = anim.get_class().get_name() if anim else None
@@ -209,7 +209,7 @@ def run():
                 # #3194: the sleep pose eases in (DUCK_LIFE.poseEase) over the idle clip, as the web's sleepWeight
                 out["sleepWeightAtJoin"] = round(patrol.get_editor_property("OverlayWeight"), 3)
                 yield from await_value(lambda: patrol.get_editor_property("OverlayWeight") > .95, 8, f"{label}: the sleep pose did not settle")
-                out.update({"head": list(bone(figure, "Joint_Head").to_tuple()), "tail": list(bone(figure, "Joint_Tail").to_tuple())})
+                out.update({"head": list(bone(figure, "Head").to_tuple()), "tail": list(bone(figure, "Tail").to_tuple())})
             u.log("LUNDEN_RIVER_DUCKS_SCENE " + json.dumps(out))
             need(drift < .12 * rate + .05, f"{label}: clip time {phase:.2f} s, not {expected:.2f} s")
             if RHI and picture_too:
@@ -238,22 +238,22 @@ def run():
             raise RuntimeError("The mallard's clip does not advance in PIE")
         i = span_of(day, clip("stroke"), 6)
         swim = yield from scene(focal, (day["times"][i] + day["times"][i + 1]) / 2, "stroke", "swim")
-        # #2943: the stroke bobs the body (DUCKS.bob 1.5 cm, the surge and the roll) on the swimming bird
+        # #2943: the stroke bobs the body (duck-rig.js swim: .4 cm up and down, on a bird 63 cm long) on the swimming bird
         figure0 = one(world, f"river-duck:{focal['id']}").skeletal_mesh_component
         heights = []
         for _ in range(16):
             yield from seconds(world, .1)
-            heights.append(bone(figure0, "Joint_Body").z - figure0.get_owner().get_actor_location().z)
+            heights.append(bone(figure0, "Hips").z - figure0.get_owner().get_actor_location().z)
         bob = max(heights) - min(heights)
         result["scenes"].append({"scene": "stroke-bob", "duck": focal["id"], "bodyBobCm": round(bob, 2)})
-        need(bob > 1.5, f"The swimming mallard does not bob: {bob:.2f} cm")
+        need(bob > .3, f"The swimming mallard does not bob: {bob:.2f} cm")
         need(swim["headingDot"] > .85, f"The swimming mallard faces away from its heading: {swim['headingDot']}")
         # #3194: the stroke to the eat clip fades over 0.18 s (src/ducks.js fadeOut / fadeIn), not in one frame (slow motion,
         # so the fade spans many frames whatever the editor's frame time)
         fp, ff = one(world, f"river-duck-patrol:{focal['id']}"), one(world, f"river-duck:{focal['id']}").skeletal_mesh_component
 
         def head_local():
-            return u.MathLibrary.inverse_transform_location(ff.get_world_transform(), bone(ff, "Joint_Head"))
+            return u.MathLibrary.inverse_transform_location(ff.get_world_transform(), bone(ff, "Head"))
         u.GameplayStatics.set_global_time_dilation(world, .1)
         yield from seconds(world, .03)
         start = head_local()
@@ -408,7 +408,7 @@ def run():
         yield from await_value(lambda: patrol.get_editor_property("Wingbeats") == 1, 2, "The take-off made no wing sound")  # #2943
         need(names[patrol.get_editor_property("ActiveClip")] == "takeoff", "The startled mallard did not play its take-off")
         yield from seconds(world, .9)
-        lifted = bone(bird.skeletal_mesh_component, "Joint_Body").z - bird.get_actor_location().z
+        lifted = bone(bird.skeletal_mesh_component, "Hips").z - bird.get_actor_location().z
         flight = {"scene": "takeoff", "duck": focal["id"], "bodyAboveFeetCm": round(lifted, 1)}
         need(lifted > 29 + 40, f"The startled mallard did not lift off: body {lifted:.1f} cm over its feet")
         if RHI:
@@ -452,13 +452,13 @@ def run():
         def facing(bird, other):
             """How straight the bird's nose (tail to head) points at the other bird (1 = straight at it)."""
             f = bird.skeletal_mesh_component
-            nose, to = bone(f, "Joint_Head") - bone(f, "Joint_Tail"), other.get_actor_location() - bird.get_actor_location()
+            nose, to = bone(f, "Head") - bone(f, "Tail"), other.get_actor_location() - bird.get_actor_location()
             return (nose.x * to.x + nose.y * to.y) / max(1e-3, math.hypot(nose.x, nose.y) * math.hypot(to.x, to.y))
-        # (the web's bills meet: the feet stay 2 x duckBill z apart, about 1.1 m)
+        # (the web's bills meet: the feet stay 2 x DUCK_MODEL.bill.z apart, about 0.6 m)
         greeting = {"scene": "greeting", "female": female["id"], "male": mate["id"], "hour": round(when / 3600, 5),
                     "apartCm": round(math.hypot(apart.x, apart.y), 1), "greetings": len(female["hearts"]),
                     "facing": [round(facing(she, he), 3), round(facing(he, she), 3)]}
-        need(80 < greeting["apartCm"] < 130 and min(greeting["facing"]) > .95, f"The greeting pair is not bill to bill: {greeting}")
+        need(45 < greeting["apartCm"] < 80 and min(greeting["facing"]) > .95, f"The greeting pair is not bill to bill: {greeting}")
         yield from seconds(world, .45)
         if RHI:
             heading = math.degrees(math.atan2(apart.y, apart.x)) + 90
