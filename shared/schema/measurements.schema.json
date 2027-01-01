@@ -891,9 +891,9 @@
                     "choices": { "type": "array", "minItems": 2, "items": { "type": "object", "additionalProperties": false, "required": ["id", "name"],
                       "properties": { "id": { "type": "string" }, "name": { "type": "string" } } } },
                     "shag": { "type": "string", "description": "Node of the zone l1007-rug-pile: Lång lugg, which wears the chosen textile" },
-                    "tall": { "type": "object", "additionalProperties": false, "required": ["choice", "name", "node"],
-                      "description": "A textile choice that is its own tinted plush (the living-room rug's Blågrå långlugg)",
-                      "properties": { "choice": { "type": "string" }, "name": { "type": "string" }, "node": { "type": "string" } } }
+                    "tall": { "type": "object", "additionalProperties": false, "required": ["choice", "name", "node", "lift"],
+                      "description": "A textile choice that is its own tinted plush (the living-room rug's Blågrå långlugg, Livia's flowers); lift = how much higher its top is than the flat rug's (cm, #3525)",
+                      "properties": { "choice": { "type": "string" }, "name": { "type": "string" }, "node": { "type": "string" }, "lift": { "type": "number" } } }
                   } },
                 "choices": { "type": "array", "minItems": 2, "items": {
                   "type": "object", "additionalProperties": false, "required": ["id", "name", "png", "repeat"],
