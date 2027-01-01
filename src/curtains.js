@@ -125,7 +125,7 @@ function printTexture(theme, ground, ink) {
       wrap(x, y, 8, () => { g.fillStyle = cream; g.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? 2 : 5, a = (k / 10) * Math.PI * 2; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.fill(); });
     }
   } else if (theme === 'starwars') {
-    // Walter & Kian (Sovrum 2): Star Wars / gaming sci-fi motif on dark navy
+    // Kian & Tuva (Sovrum 2): Star Wars / gaming sci-fi motif on dark navy
     const r = rng(77);
     const cyan = '#00f0ff', lime = '#a3e635', amber = '#fbbf24', slate = '#475569', red = '#ef4444', white = '#f8fafc';
     // Starfield background
@@ -209,7 +209,7 @@ function printTexture(theme, ground, ink) {
       wrap(x, y, 25, () => invader(1.3, col));
     }
   } else if (theme === 'kpop') {
-    // Tilly (Sovrum 4): K-pop & dark violet/lilac theme
+    // Walter (Sovrum 4): K-pop & dark violet/lilac theme
     const r = rng(280);
     const lilac = '#c084fc', neonPurple = '#a855f7', pink = '#f472b6', white = '#f8fafc', cyan = '#38bdf8';
     // Korean finger heart

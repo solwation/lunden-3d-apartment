@@ -52,7 +52,7 @@ URL parameters (debugging / screenshots):
 - `&test[=lazy]` — test mode for headless runs (#703, `src/testmode.js`): only the drawing gets cheaper (no antialiasing, no shadows, quality pinned to 0 unless `&quality=` is given, no start warm-up); game logic, collision, network and timing are unchanged. `=lazy` also skips the loop's own `render()` (logic frames still run). `__app.testMode.setFull(true/false)` = quality 3 + shadows for a real screenshot, `.draw()` renders one frame. Never with `perfcount`, `turntest`, `phonememtest`, `glrestoretest` or pixel comparisons ([verification](verification.md)).
 - `&warm` — run the start's shader / upload warm-up (#432) in headless Chrome too (it skips it otherwise).
 - `&fall=h` — drop from h m (default 5) above the ground where you start (#361; with `&at=`): over 3 m it hurts.
-- `&hoop` — the basketball hoop up out front. `&car` — our car parked in front of the house. `&water` — turn on every tap and shower. `&tv` — switch the TV on. `&laptop` — Tilly's laptop on. `&secret=i` — the secret drawer shows surprise i (SECRET.items, with `&open`).
+- `&hoop` — the basketball hoop up out front. `&car` — our car parked in front of the house. `&water` — turn on every tap and shower. `&tv` — switch the TV on. `&laptop` — Sovrum 4's laptop on. `&secret=i` — the secret drawer shows surprise i (SECRET.items, with `&open`).
 - `&phone` — the short touch-only start screen. `&install` — show the iPhone install sheet. `&note` — open the changelog note. `&pet` (with `&cat=`) — the cat is being petted.
 - `&clip=y` — clip everything above height y (cut-away plan view, e.g.
   `?shot&at=2.87,6.35,0,-90,16&clip=2.5` for Entréplan from above, `clip=5.6` + feet 19 for Övre plan).

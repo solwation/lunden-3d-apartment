@@ -13,9 +13,9 @@ const RULE = 'Read AGENTS.md "Improve models in Foundry, never here".';
 // done here, the reason names the issue that moves it; never add to that part.
 const USERS = {
   'src/avatarbuild.js': 'the figure code\'s height and build as body-shape options',
-  'src/avatarfootik.js': 'the ground under the game\'s feet for foot-contact (its stair-edge rule moves to Foundry: #3519)',
+  'src/avatarfootik.js': 'the ground under the game\'s feet for foot-contact',
   'src/avatarhaircut.js': 'the chosen hairstyle, colour and length on the game\'s own head (its dye and hat fitting move to Foundry: #3518)',
-  'src/avatarhuman.js': 'the game\'s pose, light and fading on the shared person (its body solving moves to Foundry: #3519)',
+  'src/avatarhuman.js': 'the game\'s pose, light and fading on the shared person',
   'src/avatarhumanlook.js': 'a player\'s look as Foundry\'s options, and what the release lacks',
   'src/avatarwhiskers.js': 'the chosen beard and brows on the game\'s own head (growing them moves to Foundry: #3518)',
   'src/bikemodel.js': 'the bicycle\'s options, origin, levels of detail and how each place draws it',
@@ -24,7 +24,7 @@ const USERS = {
   'src/contents.js': 'the hall wardrobe\'s coats: cuts, colours, sizes and places',
   'src/cups.js': 'the home\'s cups: colours, coffee and places',
   'src/curtains.js': 'Livia\'s lace curtains: cloth, colour, rail, drawing and daylight',
-  'src/furniture.js': 'the home\'s sofa, armchair, bedside chest, bookcase, desk and desk chair: options, place and what lies in the drawers',
+  'src/furniture.js': 'the home\'s sofa, armchair, bedside chest, bookcase, desk, desk chair, TV bench and Walter\'s chest: options, place and what lies in the drawers',
   'src/lights.js': 'the spotlight bar\'s and the lampshade\'s place, colours, aim and light',
   'src/loftmodel.js': 'the loft bed\'s options, bedding state and place',
   'src/piececonfig.js': 'Swedish names for Foundry\'s own options',

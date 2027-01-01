@@ -5,7 +5,7 @@ import { Holdable, setHeld } from './holdable.js';
 import { badge } from './stats.js';
 import { groundY } from './surroundings.js';
 
-// Tilly's basketball (BASKET): it rests in a wall holder over her daybed (Sovrum 4). Taken, a click shoots it
+// Sovrum 4's basketball (BASKET): it rests in a wall holder over the daybed (Sovrum 4). Taken, a click shoots it
 // (touch: the action button), right click / the 🏀 button bounces it on the floor in front of you (dribbling). Out
 // of the hand it is a ball: gravity, bounces off every surface of the world (the raycast meshes marks.js has, glass
 // and doors included), rolls out and lies still; it comes back into the hand by itself when it passes close to it

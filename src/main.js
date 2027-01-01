@@ -699,7 +699,7 @@ jetpack.onIndoors = () => badge('🚀 Här inne går det inte att flyga', false)
 jetpack.onRoofed = () => badge('🚀 Inte inomhus', false); // Space under the garage's ceiling (#441)
 fall.onWake.push(() => jetpack.goHome());
 fall.onWake.push(() => binoculars.setZoom(false)); // #1706
-// the Spider-Man suit in Walter & Kian's MALM drawer (#597): E on / off like the jetpack; climbs façades, shoots webs
+// the Spider-Man suit in Kian & Tuva's MALM drawer (#597): E on / off like the jetpack; climbs façades, shoots webs
 const suit = new SpiderSuit({ scene, camera, player, drawer: scene.getObjectByName('spidersuit-drawer'), button: document.getElementById('web-btn') });
 suit.onWear = () => badge(touch.enabled ? '🕷 Dräkten på: klättra på ytterväggar, 🕸 skjuter nät, hoppknappen hoppar' : '🕷 Dräkten på: klättra på ytterväggar, klicka för nät, Mellanslag hoppar och släpper', false);
 const flare = params0.has('noflare') ? null : new Flare({ scene, camera, day, player, weather, lowMemory }); // lens flare looking towards the sun (#1283)
@@ -1120,7 +1120,7 @@ saber.onBurn = () => bump('cuts'); // the lightsaber's marks (#96)
 toys.darts.onSplash = () => bump('splashes'); // a Nerf dart's paint splash (#98)
 drawing.onDrawn = () => bump('drawn'); // a drawing changed and kept (#93)
 { const mocca = world.lids.find((l) => l.kind === 'coffee'); if (mocca) mocca.onBrewed = () => { bump('brews'); bump('handBrew'); }; } // a full jug brewed; handBrew: the first pot by hand (#334)
-// Tilly's basketball over her daybed; the hoop out front rises while it is out of its holder (basket.js)
+// Sovrum 4's basketball over the daybed; the hoop out front rises while it is out of its holder (basket.js)
 const hoop = new Hoop();
 scene.add(hoop.object);
 if (params0.has('hoop')) hoop.update(10, true); // &hoop: up from the start (screenshots)
@@ -1542,7 +1542,7 @@ document.getElementById('to-start')?.addEventListener('click', () => {
 const params = new URLSearchParams(location.search);
 if (params.has('shot')) { overlay.hidden = true; if (loadingEl && startupSceneReady) loadingEl.hidden = true; }
 if (params.has('tv')) for (const t of world.furnitureTargets) if (t.kind === 'tv') t.toggle();
-// Tilly's laptop (#283): every clip kind seen counts once (stats `clips`); &laptop switches it on (screenshots)
+// Sovrum 4's laptop (#283): every clip kind seen counts once (stats `clips`); &laptop switches it on (screenshots)
 const laptops = [...new Set(world.furnitureTargets.filter((t) => t.kind === 'laptop').map((t) => t.laptop))];
 for (const l of laptops) l.onClip = (key) => bump('clips', 1, key);
 if (params.has('laptop')) for (const l of laptops) l.set(true);
@@ -2885,7 +2885,7 @@ function toggleFurniture(on = !world.furnitureOn) {
   }
   if (!on && cat.visible && !(cat.released || cat.leaving)) cat.hide(); // (Any cat just put down walks off, #1061) // the cat goes too (and stops purring); none turn up until F is back
   if (!on) for (const t of world.furnitureTargets) if ((t.kind === 'tv' || t.kind === 'pc') && t.isOpen) t.toggle(); // screens off
-  if (!on) for (const l of laptops) l.set(false); // Tilly's laptop too (#283)
+  if (!on) for (const l of laptops) l.set(false); // Sovrum 4's laptop too (#283)
   if (!on) { nests.hush(); lightModes.release(); } // the smart speakers stop talking (#325), their light mode lets go (#1176)
   if (!on) world.hob?.set(false); // the hob stays (Peab's kitchen), but off
   if (!on) chicken?.reset(); // home to the fridge, no smoke
@@ -2924,7 +2924,7 @@ for (const piece of [...world.furniture.movable, ...curtainMaterialTargets, ...t
   surface.prepare = mesh => { lights.wash?.patch(mesh); visitLights.wash?.patch(mesh); };
 }
 world.furniture.movable.push(...lights.pendants); // the pendants move too (#1106)
-// #1568: Tilly's basketball holder is a wall piece like the posters; the ball's home is local to it, so it follows
+// #1568: Sovrum 4's basketball holder is a wall piece like the posters; the ball's home is local to it, so it follows
 world.furniture.movable.push(ball.holderMovable());
 world.furniture.movable.push(...plantPieces(sillPots, things, world.furniture.movable)); // #3492: every pot plant
 for (const piece of world.furniture.movable) {
@@ -4044,7 +4044,7 @@ function step(dt) {
   const fov = binoculars.fov(PLAYER.fov + TURBO.fov * turbo.k);
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   updateCameraNear();
-  const clipsNear = laptops.some((l) => l.on && l.screen.getWorldPosition(tmpV).distanceTo(camera.position) < LAPTOP.near); // Tilly's clips playing near (#283)
+  const clipsNear = laptops.some((l) => l.on && l.screen.getWorldPosition(tmpV).distanceTo(camera.position) < LAPTOP.near); // its clips playing near (#283)
   sonos.setDuck(turbo.active ? 0.3 : car.radio.playing && car.occupied ? CAR.music.duckHouse : clipsNear ? LAPTOP.duck : nests.talkingNear(camera.position) ? NEST.duck : (vacuum.running && vacuum.nearSonos(sonos)) ? 0.45 : 1); // (sitting in the car with its music on, #268; vacuum motor nearby, #390)
   car.radio.setDuck(turbo.active ? 0.3 : 1);
   for (const d of world.doors) d.update(dt);

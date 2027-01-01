@@ -653,7 +653,7 @@ src/flightcamera.js    (#3475: the flight in the third person, `JETPACK.view`) `
                        (ghosts.showSelf, with the pack and flames the others see) shows meanwhile, without the first-person flames and glow
                        (`jetpack.seen`). Test: `node --test src/flightcamera.test.mjs`
 src/spidersuit.js      the Spider-Man suit (#597, SPIDER, all values *guess*): our own drawing (red top with web lines + a small spider,
-                       blue under it, no licensed artwork) folded in the second drawer of Walter & Kian's MALM (furniture.js names
+                       blue under it, no licensed artwork) folded in the second drawer of Kian & Tuva's MALM (furniture.js names
                        that drawer box 'spidersuit-drawer'; its pick box only answers with the drawer open). E puts it on anywhere
                        (the jetpack's flow: `dropTarget` "Ta av dig dräkten" lays it folded in front of you, keep.js part
                        `spidersuit`, F home to the drawer); hand.js `suitHands` = red gloves, blue sleeve. `player.suit` = it:
@@ -758,7 +758,7 @@ src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focu
                        `confirm` are unchanged, so a red piece cannot be placed. The brightness highlight is no longer put on the preview.
                        #3531: the floor or a top behind a wall or an opaque door leaf (`wallAhead`) is no valid place, so nothing lands out of sight. Tests: `node --test tools/ghostlines.test.mjs`,
                        `tools/ghostlines3521browser.cjs GAME OUT [pictures|draws|numbers]`.
-                       #1563: the laptop uses a separate rearrangement target on Tilly's vanity. After the 5 cm grid
+                       #1563: the laptop uses a separate rearrangement target on Sovrum 4's vanity. After the 5 cm grid
                        and rotation, its base and open lid must fit the free top ahead of the mirror. The ordinary
                        narrow cup surface stays unchanged; the laptop also follows the vanity when it is moved.
                        Confirmed world poses update footprints, seat targets, surface heights, light anchors/washes, rug data
@@ -855,7 +855,7 @@ src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focu
                        #1569, #3508: Olof's desk has the two shapes Rakt and Hörn; they are chosen in Konfigurera (#3484) and saved as
                        the surface `variant`. #1582: each
                        `#rearrange-help` button has `data-key` shown as a CSS `::after` label, hidden under `body.touch`.
-                       #1568: Tilly's basketball holder (`ball.holder`, src/basket.js `basketHolderFrame`) is a wall piece (`picture: true`, id
+                       #1568: Sovrum 4's basketball holder (`ball.holder`, src/basket.js `basketHolderFrame`) is a wall piece (`picture: true`, id
                        `f-basketholder-1-0.2-0-0`, pushed to `world.furniture.movable` in src/main.js before `new Rearrange`, type `basketholder`) placed
                        like a poster: origin on the wall, local +z out. The ball's home is local to the holder (`homeParent`/`local`, `Basketball.goHome`
                        adds the model to the holder), so a ball at rest moves with it and "lägga tillbaka" lands at the new place. A ball out of the
@@ -1149,7 +1149,7 @@ Skirt and dress (#2157): the trouser models gain `legs` 3 (Kjol: an A-line skirt
                        Component screenshots: `tools/avatarmouthtest.cjs BASE OUT` on `tools/avatarmouth.html` (four facial-hair variants
                        shut / open, a talked line's rhythm and caps); in the app: `tools/avatarmouthgametest.cjs GAME WORKER` (a module
                        peer's line, "skriver…", the hall mirror).
-src/basket.js          Tilly's basketball (BASKET): a Holdable in a wall holder over her daybed; click shoots it on an arc
+src/basket.js          Sovrum 4's basketball (BASKET): a Holdable in a wall holder over the daybed; click shoots it on an arc
                        through the point you look at (near the rim: at the rim, coming down at `entry`), right click / the
                        🏀 button (#power-btn, its icon = the held thing's `altIcon`) dribbles; out of the hand it bounces off
                        every raycast surface (`marks.segment`, glass and doors too), rolls out, lies still (placed), and is
@@ -1348,7 +1348,7 @@ tools/calendartest.html headless test: today's date at the start, pick a date on
 
 ## Recent implementation notes
 
-Tilly posters (#493): separate unmerged planes with stable per-art ids (suffix poster-nova/moon/bloom/lumi/starlyt). src/layoutmigrations.js retires only the former group id from cached and shared layouts, restoring default posters without overwriting later individual moves. Worker persists migration once and rejects writes by old group clients.
+Sovrum 4's posters (#493): separate unmerged planes with stable per-art ids (suffix poster-nova/moon/bloom/lumi/starlyt). src/layoutmigrations.js retires only the former group id from cached and shared layouts, restoring default posters without overwriting later individual moves. Worker persists migration once and rejects writes by old group clients.
 
 Artwork across storeys (#494): pictures/painting/individual kposters validate the entire preview against the destination floor and ceiling. Their current movable level is inferred from saved world Y in the disjoint LEVELS intervals on every apply, while homeLevel/home retain their original storey and matrix. Stable ids and layout schema remain unchanged; shared config item.level is never mutated. tools/artleveltest.html verifies both directions, destination selection, boundaries, reach, cancel, shared sync/reload and original restore.
 
@@ -1394,7 +1394,7 @@ Top-right segmented badge (#582, unified by #707): `#hud-top` holds only the pau
   path, so a walk just fails and a sprint clears it (3.2 m/s in the original #696 proof, now4.8 m/s outdoors); the suit's jump walks over it. The path is the
   body's radius on both sides + its 0.44 m depth). Space is always `preventDefault`ed in play (it never scrolls
   or presses a focused button) and the Space that stands you up from a seat is no jump.
-  #693, #699: landing on low things (`STAND_ON` in config.js: sofa, armchair and ottoman at 0.45 m, the TV bench 0.74 m, the IDANÄS bed 0.64 m (+ a rug's few cm), Tilly's daybed 0.59 m; the courtyard's benches 0.46 m; #701 the patio lounge's seat cushions 0.42 m and its slatted table 0.40 m, the courtyard's four raised beds 0.5 m; #702 the living room's coffee table 0.47 m): the plain
+  #693, #699: landing on low things (`STAND_ON` in config.js: sofa, armchair and ottoman at 0.45 m, the TV bench 0.74 m, the IDANÄS bed 0.64 m (+ a rug's few cm), Sovrum 4's daybed 0.59 m; the courtyard's benches 0.46 m; #701 the patio lounge's seat cushions 0.42 m and its slatted table 0.40 m, the courtyard's four raised beds 0.5 m; #702 the living room's coffee table 0.47 m): the plain
   jump reaches them, the suit's jump goes far above; tables (0.75 m), shelves, walls and fences are no platforms (a wall keeps its
   plain collision). Only a footprint rectangle without `solid: true` is standable (#699): the builders mark the sofa's / armchair's
   backrest strip and arms (`seatRects`), the bed's headboard and the daybed's back and ends `solid` (walls as before; the daybed is
@@ -2289,7 +2289,7 @@ cushion maps. [Loaded/missing/late consumers and cache evidence](../verification
 ## Representative palm and two-hand grip audit (#914)
 
 `tools/palmhuggriptest.cjs GAME OUT` exercises actual Hand with three production representatives:
-Tilly's basketball (`Basketball`, `handPose: 'palm'`), Pingping penguin cushion (`Pingping`, `handPose: 'hug'`),
+Sovrum 4's basketball (`Basketball`, `handPose: 'palm'`), Pingping penguin cushion (`Pingping`, `handPose: 'hug'`),
 and Miele the family cat (`MieleHeld`, `handPose: 'hug'`). It verifies rest, throw/hug actions,
 and camera translation/rotation without the full apartment.
 
@@ -2514,7 +2514,7 @@ E/touch on each of the seven registered computers, within `COMPUTER_MEDIA.reach`
 Olof's desk corner in Sovrum 4 (#1566) is the seventh: its landscape monitor is the
 app screen, and the Batman chair is the ordinary seat in front of it; its screens, case
 RGB and LED strip follow the same power snapshot (#1576, `src/tillydesk.js` `deskPower`).
-E/touch anywhere on the desk reaches the computer ([furniture](furniture.md#tillys-personal-desk-corner-1557)).
+E/touch anywhere on the desk reaches the computer ([furniture](furniture.md#personal-desk-corner-in-sovrum-4-1557)).
 All start off: the first interaction requests shared power-on without opening a modal;
 the next opens app selection. Walking near or sitting in a gaming/bunk chair never
 powers a registered station on. The laptop keyboard toggles shared power, and every

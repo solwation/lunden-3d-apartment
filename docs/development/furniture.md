@@ -75,7 +75,7 @@ src/openables.js       Openable (#103): the shared helper for fronts that open w
                        HAVBÄCK tall cabinet (`havback`, #293), the laundry sink cabinet, the washer/dryer doors and the hall's EL/C cabinet (`buildElCabinet`: fuse box, router) with it
                        (`openFront`, hollow `shell` carcasses); `contents` (a mesh): only drawn while the front is
                        (partly) open (#228)
-                       furniture.js `addDrawer` / `addDoor` for furniture (NORDKISA, NORDLI, ALEX, IDANÄS foot end, the BESTÅ TV bench's six, #3493, and Tilly's NORDLI's seven, #3504)
+                       furniture.js `addDrawer` / `addDoor` for furniture (NORDKISA, NORDLI, ALEX, IDANÄS foot end) and `drawerChest` for Foundry's chest (KULLEN, #3524, the BESTÅ TV bench's six, #3493, and Walter's NORDLI's seven, #3504; #3517)
 src/stuff.js           what is inside wardrobes and drawers (#228, STUFF): `Pack` (tinted boxes merged into one vertex-coloured
                        mesh, no raycast; `rbox` = rounded, #240: folded stacks, shoes; socks are capsules; `model` = a shared model with its own colours), `garment` (#3510: Realism Foundry 3D's `onHanger` at low detail, origin = the rod's centre), `stack`, `rolls`, `shoes`; `wardrobeFill` (world.js: clothes on the rod,
                        hat shelf, shoes — by the room's person, `personFor`), `drawerFill` (addDrawer `fill`: tees, socks,
@@ -144,7 +144,7 @@ tools/bestatest.html   headless test: the BESTÅ display cabinet's six doors ope
                        lit glass section switch with the room (#191)
 ```
 
-## Tilly's personal desk corner (#1557)
+## Personal desk corner in Sovrum 4 (#1557)
 
 `src/tillydesk.js` builds `tillydesk` and `batmanchair`; `TILLY_DESK` in config
 centralizes every dimensional assumption, including the east-wall placement north

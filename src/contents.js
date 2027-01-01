@@ -216,25 +216,6 @@ export function mediaRouter(P, { hw, y, zb }) {
   for (let i = 0; i < 2; i++) P.box(0.17, 0.045, 0.17, -hw + 0.12 + i * 0.2, y + 0.0225, zb + 0.25, CONTENTS.besta.napkins.colours[i + 1]); // paper napkins
 }
 
-/** A high drawer with two stacks of board games and puzzles (#3493). */
-export function gameBoxes(P, { hw, y, zb }) {
-  const rand = rng(59);
-  for (const [s, list] of [[-1, CONTENTS.media.boxes.slice(0, 3)], [1, CONTENTS.media.boxes.slice(3)]]) {
-    let yy = y;
-    for (const [h, color, lid] of list) {
-      const x = s * hw / 2 + (rand() - 0.5) * 0.008, z = zb + 0.155;
-      P.box(0.25, h, 0.27, x, yy + h / 2, z, color);
-      P.box(0.14, 0.002, 0.1, x, yy + h + 0.001, z + 0.03, lid); // the title on the lid
-      yy += h + 0.001;
-    }
-  }
-}
-
-/** A high drawer with folded throws for the sofa, two stacks (#3493). */
-export function throws(P, { hw, y, zb, depth }) {
-  CONTENTS.media.throws.forEach((color, i) => P.box(hw - 0.03, 0.055, depth - 0.07, (i % 2 ? 1 : -1) * hw / 2, y + 0.0275 + Math.floor(i / 2) * 0.057, zb + 0.02 + (depth - 0.07) / 2, color));
-}
-
 /** Behind the BESTÅ's wooden doors (#231): board games and puzzles stacked, photo albums in a row, napkins.
  * Cabinet frame: columns centred at ±col/2 (inner half-width chw), sections' inner floors at yb (bottom) and yt
  * (top), from the back zb to the front zf. Only the compartment behind one door: `top` or the bottom, `side` −1 left / +1 right. */

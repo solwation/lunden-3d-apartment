@@ -1,6 +1,6 @@
 import { FURNITURE } from './config.js';
 
-// #493: the old single root could move every Tilly poster off its wall.
+// #493: the old single root could move every poster in Sovrum 4 off its wall.
 // New per-art ids deliberately cannot collide with that old group id.
 export const LEGACY_POSTER_GROUP = 'f-kposters-1-0-0-0-0';
 export function migratePosterLayout(state) {

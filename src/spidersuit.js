@@ -1,5 +1,5 @@
 // The Spider-Man suit (#597, SPIDER in config): our own drawing (a red top with black web lines and a small black spider,
-// blue below; no licensed artwork), folded in the second drawer of Walter & Kian's MALM (Sovrum 2, furniture.js names the
+// blue below; no licensed artwork), folded in the second drawer of Kian & Tuva's MALM (Sovrum 2, furniture.js names the
 // drawer 'spidersuit-drawer'). Open the drawer, E on it puts it on (the jetpack's flow, jetpack.js): the hands turn red
 // and blue (hand.js `suitHands`). E with nothing else to do (touch: the action button "Ta av dig dräkten") lays it down
 // folded in front of you, indoors or out, and it stays there (keep.js keeps the spot across a page-made reload); E on it

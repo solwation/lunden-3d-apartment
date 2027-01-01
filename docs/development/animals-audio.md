@@ -165,7 +165,7 @@ src/catcards.js        legacy cat-photo data model (#1249, #1254–#1257); its f
                        'catPhotos' are COPIED in once (`migrate`, flag `lunden.catCards.migrated` in RESET_KEEP, ids `legacy-<id>` so no
                        duplicates): kept → saved, 'Miele' → her slot, the rest (no breed was stored) → the legacy page (`CAT_CARD.legacy`),
                        none deleted. Weights / facts in CAT_CARD are typical breed figures, all *guess*. Test: `node --test tools/catcardstest.mjs`.
-src/laptop.js          Tilly's laptop on the vanity (#283, LAPTOP): an unbranded rose-gold laptop with stickers; `Feed` draws "Klipp",
+src/laptop.js          Sovrum 4's laptop on the vanity (#283, LAPTOP): an unbranded rose-gold laptop with stickers; `Feed` draws "Klipp",
                        an invented short-video app (no real brand / people) on a canvas — eight canvas clips (`CLIPS`) in a phone
                        column, user, caption, likes, progress bar — swiping up every `swipe` s; two E targets (kind 'laptop'): the
                        screen (on, then the next clip) and the keyboard (on / off); a quiet beat per clip (sfx.beat), the Sonos
@@ -210,7 +210,7 @@ tools/mieletest.html   headless test of Miele (#328, &miele): her coat, first si
                        (+100), F while held, the rarity (seeded draws, ~1 in 68), the daily guarantee (#1134) and the lock
 tools/sonostest.html   headless test: music in all three speakers, songs, volume, panel, pause, upstairs, F; each channel
                        rendered offline (only outside --virtual-time-budget; there it says SKIP)
-tools/laptoptest.html  headless test: Tilly's laptop (#283) on with E on the screen, swipes by itself and with E, every clip kind
+tools/laptoptest.html  headless test: Sovrum 4's laptop (#283) on with E on the screen, swipes by itself and with E, every clip kind
                        counted once, off with the keyboard, not through the wall from Sovrum 2, F
 tools/nesttest.html    headless test (#325): aim at the display and both round speakers, press: an answer, the wake light, the
                        caption / bubble, the (mocked) speech call, counted, the Sonos ducked, quiet after; 300 presses never repeat;

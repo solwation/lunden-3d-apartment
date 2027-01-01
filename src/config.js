@@ -153,7 +153,7 @@ export const WINDOWS = [
   { level: 0, facade: 'south', x: 3.85, sill: 0.6, head: 2.6, transom: 0.45, split: 0.35, opens: 'a', max: 4, blind: 'light' }, // Vardagsrum
   { level: 1, facade: 'north', x: 1.80, sill: 0.9, head: 2.25, transom: 0, blind: 'dark' },   // Sovrum 3
   { level: 1, facade: 'north', x: 3.85, sill: 0.7, head: 2.25, transom: 0, blind: 'dark' },   // Sovrum 1
-  { level: 1, facade: 'south', x: 1.45, sill: 0.7, head: 2.4, transom: 0.4, blind: 'dark' },  // Allrum = Sovrum 4 (Tilly)
+  { level: 1, facade: 'south', x: 1.45, sill: 0.7, head: 2.4, transom: 0.4, blind: 'dark' },  // Allrum = Sovrum 4 (Walter)
   // Sovrum 2 (#353, architecture review Issue 10): the user's word (#107) is that it is SMALLER than Sovrum 4's; the
   // original L1007 sheet already draws it so — its opening ~1.41 m (x 3.142…4.552, data/plan.json) against Sovrum 4's
   // ~1.61 m — so the drawing governs (the user, #353): the PDF opening and the sheet's BH 0.7. The width is read off the
@@ -228,7 +228,7 @@ export const CURTAINS = [
   { level: 1, room: 'Sovrum 1', materialId: 'f-curtain-bedroom1', facade: 'north', theme: 'jungle', rail: [2.7017, 5.5514], west: 2.71, stop: 2.72, meet: 3.855, east: 5.32, z: 0.6, glass: [3.15, 4.56], stack: 0.22,
     top: 2.36, drop: 0.015, fullness: 1.4, amp: 0.028, tile: 0.7, speed: 0.38,
     colors: { ground: '#2f7c86', track: 0xf3f2ee, glow: 0x3fa3ad, warm: 0xffc27a }, glow: { day: 0.18, lamp: 0.08 } },
-  // Sovrum 2 (Walter & Kian, L1 South): Star Wars / gaming sci-fi motif on dark navy
+  // Sovrum 2 (Kian & Tuva, L1 South): Star Wars / gaming sci-fi motif on dark navy
   { level: 1, room: 'Sovrum 2', materialId: 'f-curtain-bedroom2', facade: 'south', theme: 'starwars', rail: [2.7517, 5.5514], west: 2.77, stop: 2.78, meet: 3.85, east: 5.53, z: 12.12, glass: [3.22, 4.47], stack: 0.22,
     top: 2.76, drop: 0.02, fullness: 1.4, amp: 0.028, tile: 0.65, speed: 0.38,
     colors: { ground: '#141a29', track: 0xf3f2ee, glow: 0x223254, warm: 0xffc27a }, glow: { day: 0.15, lamp: 0.07 } },
@@ -241,7 +241,7 @@ export const CURTAINS = [
     lace: { cloth: 1.4, colour: 'grey', rod: 'black', sweep: 0.45, shadow: 0.6 }, dim: 0.25,
     top: 2.37, drop: 0.015, fullness: 1.4, amp: 0.028, tile: 1.4, speed: 0.38,
     colors: { track: 0x1d1d20, glow: 0x8d8792, warm: 0xffc27a }, glow: { day: 0.3, lamp: 0.08 } },
-  // Sovrum 4 (Tilly, L1 South): K-pop & dark violet/lilac theme
+  // Sovrum 4 (Walter, L1 South): K-pop & dark violet/lilac theme
   { level: 1, room: 'Sovrum 4', materialId: 'f-curtain-bedroom4', facade: 'south', theme: 'kpop', rail: [0.202, 2.6317], west: 0.22, stop: 0.23, meet: 1.45, east: 2.61, z: 12.12, glass: [0.72, 2.19], stack: 0.22,
     top: 2.76, drop: 0.02, fullness: 1.4, amp: 0.028, tile: 0.6, speed: 0.38,
     colors: { ground: '#201826', track: 0xf3f2ee, glow: 0x3d2b4c, warm: 0xffc27a }, glow: { day: 0.15, lamp: 0.07 } },
@@ -3351,11 +3351,11 @@ export const CAR = {
   cabin: { shut: { db: -18, cutoff: 800 }, open: { db: -3, cutoff: 5500 }, thunderDb: -12 },
 };
 
-// Where Tilly's daybed stands along Sovrum 4's west wall (#312, #459): its centre's z, clear of the south window's
+// Where Sovrum 4's daybed stands along Sovrum 4's west wall (#312, #459): its centre's z, clear of the south window's
 // curtains (rail z 12.12, folds and wave depth). The basketball holder and the posters follow it.
 export const DAYBED_Z = 12.2337 - 0.12 - 2.07 / 2;
 
-// Tilly's basketball (src/basket.js, the user): a size 6 ball (Ø 23 cm) in a wall holder over her daybed (Sovrum 4's
+// Sovrum 4's basketball (src/basket.js, the user): a size 6 ball (Ø 23 cm) in a wall holder over the daybed (Sovrum 4's
 // west wall, x 0.202, centred on the bed, ball centre `y` over the floor). Click shoots it on an arc through the point
 // you look at, coming down onto it at `entry` rad (the rim) or `flat` (anything else); speed up to maxSpeed m/s,
 // ± jitter of it; right click / the
@@ -4204,7 +4204,7 @@ export const HAND_SURFACE = {
 
 // What is in the wardrobes and drawers (#228, src/stuff.js): shared colours, and per person (by room) the clothes:
 // `size` (1 adult, ~0.65 a child), garment colours, what hangs on the rod, folded colours, shoes, socks, underwear.
-// Who sleeps where: CLAUDE.md. Our picks.
+// Who sleeps where: docs/development/plan-material.md (#3546). Our picks.
 export const STUFF = {
   sole: 0x2a2a2a,
   boxes: [0xd9cbb5, 0xf2f2f2, 0xb7c9d6],
@@ -4214,19 +4214,18 @@ export const STUFF = {
     { who: 'Sarah & Olof', rooms: ['Sovrum 1'], size: 1, hang: ['shirt', 'dress', 'trousers', 'jacket'],
       colors: [0xf5f5f0, 0x9fb7d0, 0x2e3a4f, 0x6b8f71, 0xd8b4a0, 0x8c2f39, 0x1f1f1f],
       folded: [0xf2f2f2, 0x2e3a4f, 0x9fb7d0, 0x6b8f71, 0x1f1f1f, 0xd8b4a0], shoes: [0x3b2a1e, 0x1f1f1f, 0xe8e2d6] },
-    { who: 'Walter & Kian', rooms: ['Sovrum 2'], size: 0.68, hang: ['tee', 'shirt', 'trousers', 'jacket'],
-      colors: [0x1d3557, 0x2a9d8f, 0xe63946, 0x6c757d, 0x111111, 0xf4a261, 0x3a86ff],
-      folded: [0x1d3557, 0xe63946, 0x6c757d, 0x2a9d8f, 0x111111, 0xf1faee], shoes: [0x1d3557, 0x111111, 0xe63946],
-      socks: [0x111111, 0x1d3557, 0xe63946, 0x6c757d, 0xf1faee], under: [0x1d3557, 0x6c757d, 0x2a9d8f, 0x111111] },
-    { who: 'Livia & Tuva', rooms: ['Sovrum 3'], size: 0.64, hang: ['dress', 'tee', 'shirt', 'trousers'],
+    { who: 'Kian & Tuva', rooms: ['Sovrum 2'], size: 0.66, hang: ['tee', 'dress', 'trousers', 'jacket'],
+      colors: [0x2a9d8f, 0xe63946, 0xffe66d, 0x6c757d, 0x111111, 0xa2d2ff, 0x3a86ff],
+      folded: [0x2a9d8f, 0xe63946, 0x95e1d3, 0x6c757d, 0xffe66d, 0xf1faee], shoes: [0x111111, 0xff70a6, 0xe63946],
+      socks: [0x111111, 0x95e1d3, 0xe63946, 0x6c757d, 0xffe66d], under: [0xffffff, 0x6c757d, 0x2a9d8f, 0xa2d2ff] },
+    { who: 'Livia', rooms: ['Sovrum 3'], size: 0.64, hang: ['dress', 'tee', 'shirt', 'trousers'],
       colors: [0xffafcc, 0xcdb4db, 0xffe66d, 0x95e1d3, 0xffffff, 0xa2d2ff, 0xff70a6],
       folded: [0xffafcc, 0xcdb4db, 0xffe66d, 0x95e1d3, 0xa2d2ff, 0xffffff], shoes: [0xff70a6, 0xcdb4db, 0xffffff],
       socks: [0xffafcc, 0xffe66d, 0xcdb4db, 0xffffff, 0x95e1d3], under: [0xffffff, 0xffafcc, 0xcdb4db, 0xa2d2ff] },
-    // Tilly (15, #281): black, lilac, denim, neon green, white, charcoal, a muted pink accent
-    { who: 'Tilly', rooms: ['Sovrum 4'], size: 0.76, hang: ['jacket', 'tee', 'shirt', 'trousers'],
-      colors: [0x18181b, 0xb79cff, 0x4a6fa5, 0xa3e635, 0xf2f0ec, 0x3a3a40, 0xd8a1b0],
-      folded: [0x18181b, 0xb79cff, 0x4a6fa5, 0xa3e635, 0xf2f0ec, 0x3a3a40], shoes: [0x18181b, 0xf2f0ec, 0xb79cff],
-      socks: [0x18181b, 0xf2f0ec, 0xb79cff, 0xa3e635], under: [0xf2f0ec, 0x18181b, 0xb79cff] },
+    { who: 'Walter', rooms: ['Sovrum 4'], size: 0.68, hang: ['tee', 'shirt', 'trousers', 'jacket'],
+      colors: [0x1d3557, 0x2a9d8f, 0xe63946, 0x6c757d, 0x111111, 0xf4a261, 0x3a86ff],
+      folded: [0x1d3557, 0xe63946, 0x6c757d, 0x2a9d8f, 0x111111, 0xf1faee], shoes: [0x1d3557, 0x111111, 0xe63946],
+      socks: [0x111111, 0x1d3557, 0xe63946, 0x6c757d, 0xf1faee], under: [0x1d3557, 0x6c757d, 0x2a9d8f, 0x111111] },
   ],
 };
 
@@ -4332,7 +4331,7 @@ export const SCORE = {
     airfried: 6, // a batch of fish fingers done in the air fryer (#287): the first time, then `again` per batch
     friesCooked: 8, // a basket of Aviko fries cooked golden (#301): the first time, then `again` per batch
     toaster: 5, // the toaster's lever pushed down, plugged in (#401): the first time, then `again` per toast
-    clips: 2, // per kind of clip seen on Tilly's laptop (#283); no points for repeats (they come by themselves)
+    clips: 2, // per kind of clip seen on Sovrum 4's laptop (#283); no points for repeats (they come by themselves)
     fruit: 3, // a piece of fruit from the bowl eaten up (#326): per kind (apple, pear, orange, clementine, banana), then `again`
     nest: 4, // per smart speaker asked something (#325), then `again`
     flights: 25, // the first take-off with the jetpack (#359); no `again` (landing on each roof scores as `roofs`)
@@ -5627,7 +5626,7 @@ export const PADDOCK = {
   stile: { w: 1.0, minSpan: 1.9, rise: 0.38, tread: 0.3, platform: 0.25, reach: 0.95, post: 0.95 },
 };
 
-// The Spider-Man suit (#597, src/spidersuit.js): folded in the second drawer of Walter & Kian's MALM (Sovrum 2; the
+// The Spider-Man suit (#597, src/spidersuit.js): folded in the second drawer of Kian & Tuva's MALM (Sovrum 2; the
 // MALM entry's `suit: true`). E puts it on / lays it down folded (like the jetpack, `drop` m in front of the feet).
 // With it on, outdoors only: walking into the façade of a building listed in roofs.js (a roof surface above you behind
 // the wall) holds you on it; W / the stick up climbs, S down, A / D sideways, Space lets go; within `reach` m of a roof's
@@ -6122,9 +6121,7 @@ export const VISIT_LIGHTS = {
 // Sizes of the things from their real counterparts (a DVD case 135 × 190 × 14 mm, a blu-ray 128 × 148 × 12, a
 // game case 135 × 170 × 14, the console the size of a PS5 slim lying down); the rest is a look, not measured.
 export const CONTENTS = {
-  media: { // the TV bench's drawers; `boxes` [height, colour, lid] board games, `throws` folded from below (#3493)
-    boxes: [[0.065, 0x1e5631, 0xf4f1e8], [0.05, 0xb8342f, 0xf7dc6f], [0.045, 0x2f5d8a, 0xf4f1e8], [0.07, 0x7a4c9a, 0xf7dc6f], [0.05, 0xe0b23a, 0x2d2d2d]],
-    throws: [0x8a8f94, 0xd8cfbf, 0x4b5a50, 0xefe9dd],
+  media: { // the TV bench's drawers (#231, #3493); its board games and throws come with Foundry's model
     film: { len: 0.19, h: 0.135, t: 0.014 }, bluray: { len: 0.148, h: 0.128, t: 0.012 }, game: { len: 0.17, h: 0.135, t: 0.014 },
     filmColours: [0x2f5d8a, 0xb8342f, 0xe0b23a, 0x2d2d2d, 0x4c8a4a, 0x7a4c9a, 0xf2f2ee, 0x1c1c1c, 0xd35400, 0x16a085],
     console: { w: 0.36, h: 0.085, d: 0.22 }, router: { w: 0.2, h: 0.04, d: 0.13, aerial: 0.1 },
@@ -6302,8 +6299,8 @@ export const HOOKS = { w: 0.62, h: 0.075, y: 1.72, hooks: 5, board: 0xc9a77c,
 // The kids' hook rails (#330, the same builder; a FURNITURE item's `set` picks one, merged over HOOKS): on the wardrobe's
 // exposed end by the room door — the strips of wall between door and wardrobe are too narrow (~13 / 17 cm past the
 // architrave and switch). Four hooks at kid height (`y`, *guess*), two left empty; kids' garments `scale`d down (*guess*).
-// Sovrum 2 (Walter & Kian): a dark grey board, black hooks (the room's black lamps), a charcoal hoodie with a small red
-// print and a navy cap with a white badge. Sovrum 3 (Livia & Tuva): a pale birch board, white hooks (its white lamps), a
+// Sovrum 2 (Kian & Tuva): a dark grey board, black hooks (the room's black lamps), a charcoal hoodie with a small red
+// print and a navy cap with a white badge. Sovrum 3 (Livia): a pale birch board, white hooks (its white lamps), a
 // pink zip hoodie with a white zip and a lilac print, a cream tote with a rainbow.
 export const KID_HOOKS = {
   sovrum2: { w: 0.5, y: 1.45, hooks: 4, board: 0x3a3b3e, hook: 0x141416,
@@ -6502,7 +6499,7 @@ export const LIGHTING = {
   spot: { intensity: 1, range: 5, color: 0xffcf98 },
   bounce: { intensity: 1.15, range: 5, color: 0xffd9ae, down: 0.7 },
   floorLamp: { intensity: 1.6, range: 5, color: 0xffd59a },
-  // Lit mirrors (#339, the user: their light and mirror images were too strong): the Badrum's Slot 50 LED, Tilly's
+  // Lit mirrors (#339, the user: their light and mirror images were too strong): the Badrum's Slot 50 LED, Sovrum 4's
   // Hollywood mirror (VANITY) and the Klk's LED mirror (KLK). `shade` scales the LED / bulbs' emissive colour (they
   // stay a lamp of their own, at dusk too), `reflect` = their mirror image's brightness (×, the Reflector), `glass` = the
   // glints material on their glass (emissive, roughness: a softer hotspot from the pool light), `light` = the Badrum
@@ -6573,7 +6570,7 @@ export const LIGHTING = {
     { level: 0, room: 'Vardagsrum', x: 3.64, z: 10.56, style: 'silvia', d: 0.5, h: 0.41, bottom: 1.6, rows: 7,
       cup: 0.1, cord: 0xf2f2f0, copper: 0xc98a66, inner: 0xf3ede6, replaces: true },
     // the folded white paper pendant (#134, docs/taklampa-vit-veckad-papper.png; Le Klint style), moved from the living
-    // room to Walter & Kian's room (#1105): in the free floor between the door, the gaming desk (z ≥ 10.75), the bunk
+    // room to Kian & Tuva's room (#1105): in the free floor between the door, the gaming desk (z ≥ 10.75), the bunk
     // (x ≥ 4.55, z ≥ 10.05) and the MALM (x ≥ 4.65) — the room's own dome hung 0.4 m from the bunk. 45 × 32 cm are
     // *guesses*; the 40 cm cord (*guess*, shorter than the living room's 55 cm under this 2.8 m ceiling) puts the shade's
     // bottom ~2.08 m up. It replaces the room's ceiling dome.
@@ -6938,7 +6935,7 @@ export const PILLOWS = {
 // ~7–8 cm), hanging `drop` over the mattress sides (Sovrum 1: down to the IDANÄS frame's edge; the bunks: to the side
 // rails), turned back `fold` m at the head end; `bump` = the low unevenness on top. The mattresses get rounded edges
 // (`mattressR`) in a pale ticking (`ticking`) with a fitted sheet (`sheet` colour per set) over the top `sheetH` of it.
-// Tilly's bedspread is quilted in channels `quilt` m apart. The bunks' pillows are 50 × 60 (`bunkPillow`).
+// Sovrum 4's bedspread is quilted in channels `quilt` m apart. The bunks' pillows are 50 × 60 (`bunkPillow`).
 // #1019: semantic groups of the existing IDANÄS linen; originals remain builder-specific.
 export const DOUBLE_BED_LINEN = [
   { id: 'linen-sheet', name: 'Lakanet' },
@@ -6978,7 +6975,7 @@ export const BEDDING = {
 // each end at both bunks, a straight three-rung ladder on the room side by the foot end
 export const MYDAL = { W: 0.97, L: 2.07, H: 1.57, post: 0.055, base: [0.2, 1.1], mattress: 0.12, board: 0.09 };
 
-// Tilly's daybed (#280, docs/hemnes-dagbadd-vit.jpg): IKEA HEMNES dagbädd m 3 lådor/2 madrasser, vit, 80 × 200,
+// Sovrum 4's daybed (#280, docs/hemnes-dagbadd-vit.jpg): IKEA HEMNES dagbädd m 3 lådor/2 madrasser, vit, 80 × 200,
 // 207 × 89 × 83 cm (ikea.com). White frame, the back and the ends vertical beadboard (`groove` m apart) in a flat frame
 // with a top rail, the ends' cap overhanging a little; an arched apron under the top mattress, the second mattress in the
 // pull-out behind it, three drawers with round dark grey knobs (Ø `knob`). Heights of the parts are *guesses* from the
@@ -7018,7 +7015,7 @@ export const HEMNES_DAYBED = {
   colors: { frame: 0xf3f2ee, mattress: 0xf6f6f3, knob: 0x55585c,
     black: 0x18181b, fur: 0xe8e2d8, pink: 0xc7949f },
   fabric: 'duskFade', // #3539 (the user 2027-01-01, docs/sangklader-fladerbuske.jpg): IKEA FLÄDERBUSKE, drawn by Foundry
-  // #1578: Tilly's bed has a fitted bottom sheet over the top mattress and one sleeping pillow at the head (-x) end, in front
+  // #1578: Sovrum 4's bed has a fitted bottom sheet over the top mattress and one sleeping pillow at the head (-x) end, in front
   // of the decorative cushions (those stay as they are). The sheet is in the top mattress's cover colour (`colors.mattress`), the pillow in
   // the lilac pillowcase of `fabric`. All sizes in m are *guesses*: `sheet` = [thickness, front drop],
   // `pillow` = { w along the bed, d across it, h in the middle, x / z centre }.
@@ -7050,16 +7047,16 @@ export const STAND_ON = {
   coffeetable: 0.47,                                        // ILVA Woodstock (#410): item.h of the one coffee table
 };
 
-// Tilly's chest (#3504, Sarah): IKEA NORDLI chest of 7 drawers, anthracite, art. 892.480.45, 80 × 47 × 122 cm with a 9 cm plinth and
-// drawers 37 cm deep (ikea.com); it replaced the white SMÅSTAD wardrobe (#305, #311, docs/smastad-platsa-garderob.jpg). `rows`, top
-// row first, = what lies in each drawer (stuff.js `drawerFill`): five rows with the four small drawers in the two at the top, the exact
-// colours and the grip grooves are *guesses*.
-export const TILLY_CHEST = {
-  plinth: 0.09, top: 0.02, depth: 0.37, color: 0x3c3e42, groove: 0x17181a,
-  rows: [['socks', 'underwear'], ['hair', 'socks'], ['tees'], ['jeans'], ['pyjamas']],
+// Walter's chest in Sovrum 4 (#3504, Sarah): IKEA NORDLI chest of 7 drawers, anthracite, art. 892.480.45, 80 × 47 × 122 cm with a 9 cm plinth and
+// drawers 37 cm deep (ikea.com), all of it Foundry's `slot` chest; it replaced the white SMÅSTAD wardrobe (#305, #311, docs/smastad-platsa-garderob.jpg). `rows`, top
+// row first, = what lies in each drawer (stuff.js `drawerFill`), `seed` = how it lies: five rows with the four small drawers in the two at
+// the top. The colour (Foundry's) and the grips are *guesses*.
+export const WALTER_CHEST = {
+  colour: 'charcoal', seed: 305,
+  rows: [['socks', 'underwear'], ['bedside', 'socks'], ['tees'], ['jeans'], ['pyjamas']],
 };
 
-// Tilly's K-pop posters (#280, the user): invented groups only — no real idols' names, faces, photos or logos. Each is
+// Sovrum 4's K-pop posters (#280, the user): invented groups only — no real idols' names, faces, photos or logos. Each is
 // drawn on one canvas atlas (src/furniture.js `kposterTexture`), taped to the wall (A2 42 × 59.4, A3 29.7 × 42 cm).
 // `wall`: 'west' (face x 0.202) or 'north' (face z 7.804) of Sovrum 4; `at` = z (west) or x (north) of the centre,
 // `y` = centre height over the floor. Over the daybed around the basketball holder (DAYBED_Z, y 1.5), north of it and on the
@@ -7116,12 +7113,12 @@ export const NYMANE_WALL = {
   colors: { white: 0xf2f2ef, black: 0x1c1c1e }, cordColors: { white: 0xe8e6e0, black: 0x222224 },
   light: { intensity: 0.9, range: 3.5, color: 0xffd59a, shade: 'reading' }, // weaker than the floor lamp: one GU10 bulb; throws a tight arc (#2191)
   berths: [
-    { room: 'Sovrum 3', color: 'white', x: 0.2, head: 0.47 + 0.05, dir: 1, rot: -90 },   // Livia & Tuva, west wall
-    { room: 'Sovrum 2', color: 'black', x: 5.55, head: 12.23 - 0.05, dir: -1, rot: 90 }, // Walter & Kian, east wall
+    { room: 'Sovrum 3', color: 'white', x: 0.2, head: 0.47 + 0.05, dir: 1, rot: -90 },   // Livia, west wall
+    { room: 'Sovrum 2', color: 'black', x: 5.55, head: 12.23 - 0.05, dir: -1, rot: 90 }, // Kian & Tuva, east wall
   ],
 };
 
-// Tilly's vanity (#282, the user): an IKEA ALEX desk, white, 100 × 48 × 76 cm (ikea.com; a column of five drawers at
+// Sovrum 4's vanity (#282, the user): an IKEA ALEX desk, white, 100 × 48 × 76 cm (ikea.com; a column of five drawers at
 // one end, two legs at the other — drawer heights are guesses) against Sovrum 4's east wall (face x 2.632) south of the
 // door's swing, with make-up on it; a Hollywood mirror over it (glass 60 × 80 cm, thin white frame, globe LED bulbs
 // all round — size, bulb count and height are guesses) that is a lamp of its own (E on it; at dusk like the other small
@@ -7193,7 +7190,7 @@ export const TILLY_DESK = {
     screenOff: 0x000000, unlit: 0x24272e },
 };
 
-// Tilly's laptop on the vanity (#283, src/laptop.js): a thin unbranded rose-gold laptop, 30 × 21 cm, lid open ~110°,
+// Sovrum 4's laptop on the vanity (#283, src/laptop.js): a thin unbranded rose-gold laptop, 30 × 21 cm, lid open ~110°,
 // two stickers on the lid. E on the screen: on, then the next clip; E on the keyboard: on / off. On, it shows an invented
 // short-video app ("Klipp": no real brand, no real people) — a phone-shaped column of canvas-drawn clips that swipes up
 // to the next one every `swipe` s (the slide takes `slide` s), redrawn at `fps`; each clip has a quiet beat (`bpm`,
@@ -7242,13 +7239,10 @@ export const XMAS_TREE = {
 };
 
 // The living room's TV bench (#3493, Sarah): IKEA BESTÅ storage combination with drawers, white, fronts Hedeviken and legs Stubbarp in
-// oak veneer, art. 694.218.52, 180 × 42 × 74 cm (ikea.com). `frames` of 60 cm, `leg` 10 cm under a 64 cm frame; each frame has a 26
-// and a 38 cm front (`fronts`, m; BESTÅ's two front heights that fill 64 cm). Which of them is on top, the leg's shape and place and the
-// colours are *guesses*; no handles (IKEA sells knobs separately). `front` = their thickness, `gap` between them, `board` the white board's.
-export const TV_BENCH = {
-  frames: 3, board: 0.016, front: 0.018, gap: 0.004, fronts: [0.26, 0.38],
-  leg: { h: 0.1, r: 0.02, inset: 0.045 }, white: 0xf2f2ef, oak: 0xc8a273,
-};
+// oak veneer, art. 694.218.52, 180 × 42 × 74 cm (ikea.com). Three 60 cm frames side by side on 10 cm legs, each with a 26 and a 38 cm front
+// (BESTÅ's two front heights that fill 64 cm): `rows` = drawers per row from the top, `heights` = the fronts without the 4 mm between
+// them, m. Which front is on top, the legs' shape and place and the colours are *guesses*; no handles (IKEA sells knobs separately).
+export const TV_BENCH = { rows: [3, 3], heights: [0.256, 0.376] };
 
 export const FURNITURE = [
   // Vardagsrum: sofa with its back to the window (south wall, clear of curtains #459), chaise in the SE corner
@@ -7547,11 +7541,11 @@ export const FURNITURE = [
     cols: 1, rows: 1, atlas: 'textures/angsgras-sovrum1.jpg', grid: [1, 1], order: [0] },
   // Bunks: long side against the side wall, head end against the façade (the user's wish);
   // the ladder ends up on the room side at the foot end.
-  { type: 'bunk', level: 1, x: 0.2 + 0.5, z: 0.47 + 1.05, rot: 180, w: 0.9, l: 2.0, sheets: 'unicorn' }, // Sovrum 3 (Livia & Tuva)
+  { type: 'bunk', level: 1, x: 0.2 + 0.5, z: 0.47 + 1.05, rot: 180, w: 0.9, l: 2.0, sheets: 'unicorn' }, // Sovrum 3 (Livia)
   // a NYMÅNE wall lamp at every berth (#219): white in Sovrum 3, black in Sovrum 2
   ...NYMANE_WALL.berths.flatMap((b) => NYMANE_WALL.mattress.map((m, i) => ({ type: 'walllamp', level: 1, color: b.color, room: b.room,
     x: b.x, z: b.head + b.dir * NYMANE_WALL.fromHead, y: m + NYMANE_WALL.aboveMattress, rot: b.rot, berth: i ? 'överslafen' : 'underslafen' }))),
-  // Livia & Tuva's desk (#92): IKEA ALEX, white, 132 × 58 (ikea.com; the 76 cm height and drawer sizes are
+  // Livia's desk (#92): IKEA ALEX, white, 132 × 58 (ikea.com; the 76 cm height and drawer sizes are
   // guesses), under the window against the north wall, east of the bunk; a white kids' swivel chair in
   // front (a seat, #71) and crafts on the top, the middle left free for the drawing paper (#93)
   // Philips 32" PFS6906 (#100, Elgiganten: 3-sided Ambilight, thin silver bezel; panel ~71 × 41 cm), wall-mounted on
@@ -7591,11 +7585,11 @@ export const FURNITURE = [
   // Livia's pineapple mirror (#412, PINEAPPLE_MIRROR): centred on the west wall (inner face x 0.202) between the MALM's
   // front (z 3.08) and wardrobe G (z 4.21); the oval's centre 1.45 m up (*guess*, child height)
   { type: 'pineapple', level: 1, x: 0.202, z: (3.08 + 4.21) / 2, y: 1.45, rot: -90 },
-  // Sovrum 2 (Walter & Kian). watch.z: a seat in the lower bunk (local z, level with the desk's monitor)
+  // Sovrum 2 (Kian & Tuva). watch.z: a seat in the lower bunk (local z, level with the desk's monitor)
   // for watching films on the PC
   { type: 'bunk', level: 1, x: 5.55 - 0.5, z: 12.23 - 1.05 - 0.08, rot: 0, w: 0.9, l: 2.0, sheets: 'vader', watch: { z: -0.3 } },
   { type: 'malm', level: 1, room: 'Sovrum 2', x: 5.55 - 0.5, z: 12.23 - 1.05 - 1.06 - 0.25 - 0.08, rot: 0, w: 0.8, h: 1.24, d: 0.5, seed: 90, deco: 'vader', suit: true }, // its MALM (#235); the Spider-Man suit in a drawer (#597)
-  // Walter & Kian's neon print "EAT SLEEP GAME REPEAT" (#430, docs/tavla-sovrum2-eat-sleep-game-repeat.webp): ~40 × 50 cm
+  // Kian & Tuva's neon print "EAT SLEEP GAME REPEAT" (#430, docs/tavla-sovrum2-eat-sleep-game-repeat.webp): ~40 × 50 cm
   // outside (*guess*, the user: "40x50 ca"), a thin black frame (~2 cm face, no passe-partout, *guess* from the photo), the
   // print filling it. On the east wall (inner face x 5.551) centred between wardrobe L's south face (z 8.504, plan.json) and
   // the MALM's front (z 9.87 − 0.25 = 9.62); centre 1.55 m up (*guess*, a little over the pineapple mirror's 1.45 of #412:
@@ -7603,14 +7597,14 @@ export const FURNITURE = [
   // photo's print cropped inside the frame and straightened (720 × 920 px = 36 × 46 cm).
   { type: 'pictures', level: 1, x: 5.551, z: (8.504 + 9.62) / 2, y: 1.55, rot: 90, w: 0.4, h: 0.5, gap: 0, frame: 0.02, depth: 0.025,
     rough: 0.5, cols: 1, rows: 1, atlas: 'textures/eat-sleep-game-repeat-sovrum2.jpg', grid: [1, 1], order: [0] },
-  // Walter & Kian's poster "THE GULAG" (#694, docs/tavla-sovrum2-the-gulag.jpg): ~42 × 59 cm (*guess*, A2-ish; the real size is
+  // Kian & Tuva's poster "THE GULAG" (#694, docs/tavla-sovrum2-the-gulag.jpg): ~42 × 59 cm (*guess*, A2-ish; the real size is
   // unknown, the aspect 0.71 is the photo's), a printed board with a dark edge, no frame or mount (*guess* from the photo).
   // On the west wall (inner face x 2.7517) centred over the gaming desk (z 11.45); the monitor's top is at 1.21 (desk 0.75 +
   // arm 0.12 + 0.34), so the bottom sits at 1.40 → centre 1.695 (*guess*), top 1.99 under the soffit. textures/the-gulag-sovrum2.jpg
   // = the photo's poster straightened and cropped (720 × 1010 px).
   { type: 'pictures', level: 1, x: 2.752, z: 12.23 - 0.7 - 0.08, y: 1.695, rot: -90, w: 0.42, h: 0.59, gap: 0, frame: 0, depth: 0.02,
     rough: 0.45, cols: 1, rows: 1, atlas: 'textures/the-gulag-sovrum2.jpg', grid: [1, 1], order: [0] },
-  // Walter & Kian's gaming corner (#77, #84, #459): a black desk 140 × 70 along the west wall (opposite the bunk),
+  // Kian & Tuva's gaming corner (#77, #84, #459): a black desk 140 × 70 along the west wall (opposite the bunk),
   // moved 8 cm north of the south window wall to clear the curtains, facing east; curved 34" ultrawide on a monitor arm, RGB
   // tower at the window end (out of the bunk's line of sight), keyboard, mouse, headset, speakers (sizes
   // our pick). E opens the shared YouTube/game selector (#1488). The black/green
@@ -7618,21 +7612,21 @@ export const FURNITURE = [
   // swings the monitor round towards it and plays a film.
   { type: 'gamingdesk', mediaId:'pc-home', level: 1, x: 2.75 + 0.35, z: 12.23 - 0.7 - 0.08, rot: -90, w: 1.4, d: 0.7, fps: 12 },
   { type: 'gamingchair', level: 1, x: 2.75 + 0.35 + 0.62, z: 12.23 - 0.7 - 0.08, rot: 90 },
-  // Sovrum 4 (Tilly): IKEA HEMNES dagbädd m 3 lådor, vit, 207 × 89 × 83 cm (ikea.com, HEMNES_DAYBED), back to the
+  // Sovrum 4 (Walter): IKEA HEMNES dagbädd m 3 lådor, vit, 207 × 89 × 83 cm (ikea.com, HEMNES_DAYBED), back to the
   // west wall, charcoal and lilac bedding (#280), its head end by the window (#312, DAYBED_Z). rot = the way the seat faces.
   { type: 'daybed', level: 1, x: 0.2 + 0.46, z: DAYBED_Z, rot: -90 },
-  // Tilly's vanity (#282, VANITY): against the east wall (face x 2.632) south of the door's swing, short of the window
+  // Sovrum 4's vanity (#282, VANITY): against the east wall (face x 2.632) south of the door's swing, short of the window
   // corner; the drawer column at the north end, the free end (the laptop, #283) towards the window; the stool in front
   { type: 'vanity', level: 1, x: 2.632 - VANITY.d / 2 - 0.004, z: 11.45, rot: 90 },
   { type: 'vanitystool', level: 1, x: 2.632 - VANITY.d - 0.2, z: 11.55, rot: -90 },
   { type: 'tillydesk', mediaId: 'pc-olof', level: 1, ...TILLY_DESK.at }, // Olof's own setup; a shared computer (#1566)
   { type: 'batmanchair', level: 1, ...TILLY_DESK.chairAt },
-  // her chest (#3504, TILLY_CHEST): by the north wall in the NW corner, its west side 4 mm off the west wall (face x 0.202); it faces
+  // Walter's chest (#3504, WALTER_CHEST): by the north wall in the NW corner, its west side 4 mm off the west wall (face x 0.202); it faces
   // the room (south). The middle stays where the 57 cm deep wardrobe's was (5 cm more behind it): saved layouts name the piece by it
   { type: 'smastad', level: 1, x: 0.202 + 0.004 + 0.8 / 2, z: 7.804 + 0.004 + 0.57 / 2, rot: 180, w: 0.8, d: 0.47, h: 1.22 },
   // her K-pop posters (#280, KPOP_POSTERS): world coordinates, so the item sits at the origin unturned (rot 180 = yaw 0)
   { type: 'kposters', level: 1, x: 0, z: 0, rot: 180 },
-  // Tilly's laptop (#283, LAPTOP) on the vanity's free end (vanity-local x 0.29), turned 15° towards the stool
+  // Sovrum 4's laptop (#283, LAPTOP) on the vanity's free end (vanity-local x 0.29), turned 15° towards the stool
   { type: 'laptop', mediaId:'laptop-home', level: 1, x: 2.632 - VANITY.d / 2 - 0.004 - 0.02, z: 11.45 + 0.29, y: VANITY.h, rot: 75 },
   // Matplats: IKEA SKANSNÄS (#62/#63), closed (150 cm), the short end to the kitchen window and a little
   // west of its centre so the east chairs clear the kitchen fronts (x 4.95); two chairs on each long
