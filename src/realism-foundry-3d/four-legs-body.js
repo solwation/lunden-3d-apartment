@@ -22,7 +22,7 @@ export function tailOf({ tail }) {
 /** Everything below the head that the skin is made of. Each part knows its joint and its region. */
 export function torsoOf(b) {
   const parts = [], m = b.muscle, g = b.bone, foot = b.foot
-  const T = b.build, add = (d, k, cell, more) => parts.push({ d, k: k*T, cell: cell*T**.8, ...more })
+  const T = b.build, add = (d, k, cell, more) => parts.push({ d, k: k*T, cell: cell*T**.8*(b.loose ?? 1), ...more })
   const run = (a, b, from, to) => (x, y, z) => [[from, 1 - along(a, b, x, y, z)], [to, along(a, b, x, y, z)]]
   const { fore, hind, neck, head, tail } = b
   const mix = (p, q, t) => p.map((v, i) => v + (q[i] - v)*t), off = (p, x, y, z) => [p[0] + x, p[1] + y, p[2] + z]

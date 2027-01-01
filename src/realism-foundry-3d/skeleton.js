@@ -359,6 +359,7 @@ function* restHand(p, side, size, board, gap, spent) {
  * Sits down with the soles on the floor, or hanging when the seat is too high for them.
  * under() gives the lowest point of the lap as posed, over(x, z) its height at a place, and
  * gaps(side) how far each part of the hand is from the cloth, as a map from bone to metres.
+ * lap is how far from hip to knee a hand lies on its thigh, unless the knees are crossed or there is a board.
  * rested() are steps to take once the legs lie still. In a skirt knees is how far from the middle they go when the legs meet. Its cloth spans the thighs and carries the thumbs too.
  *
  * plan holds what differs from that: crossing [side, 'knee' or 'ankle'] with between to measure the legs, press() to
@@ -371,7 +372,7 @@ export function sit(p, seat, size, { gaps, ...surfaces }) {
 }
 
 /** The same in steps. Here gaps(side) is made in steps too. */
-export function* sitSteps(p, seat, size, { under, over, gaps, hands, knees, rested, plan = {} }, spent = never) {
+export function* sitSteps(p, seat, size, { under, over, gaps, hands, knees, rested, lap = .52, plan = {} }, spent = never) {
   const sides = ['left', 'right'], ankle = p.rest.get('leftFoot').y, start = p.place('hips')
   const { crossing, between, ring, board, rest = [] } = plan, raise = { left: 0, right: 0 }
   p.bend('hips', [1, 0, 0], -.16)
@@ -508,7 +509,7 @@ export function* sitSteps(p, seat, size, { under, over, gaps, hands, knees, rest
       } }, spent)
     }
     // Under a low table the hand draws back on the thigh, and then turns in over the lap, to stay outside the edge.
-    if (!board) yield* lay(.52, 0)
+    if (!board) yield* lay(lap, 0)
     else {
       let fits = false
       for (const at of [[.52, 0], [.44, 0], [.36, 0], [.28, 0], [.36, .5], [.32, .5]]) {

@@ -2,8 +2,8 @@ import { bump, clamp, ease, noise } from './fur.js'
 
 // Colours of the cats' coats. Stripes and points are worked out at every vertex and hair, so no coat needs a picture.
 const dark = { nose: 0x2a2120, eye: 0x9c9a3c, claw: 0xb9aa9c, rim: 0x1d1615, pinna: 0xb58a7e }
-const pink = { nose: 0xc98680, eye: 0xa9a648, claw: 0xd9cabf, rim: 0x8a5a52, pinna: 0xc99c8f }
-const brick = { nose: 0xa8604f, eye: 0xb0902f, claw: 0xb9aa9c, rim: 0x2c201c, pinna: 0xbd9081 }
+const pink = { nose: 0xa87c74, eye: 0xa9a648, claw: 0xd9cabf, rim: 0x8a5a52, pinna: 0xc99c8f }
+const brick = { nose: 0x805449, eye: 0x9d9042, claw: 0xb9aa9c, rim: 0x2c201c, pinna: 0xbd9081 }
 const brown = [['under', 0xb59b77, .8], ['stripes', 0x2a211b, .86], ['cheeks', 0xcdbb9c, .7], ['lips', 0xe6dccb, .9]]
 const white = ['belly', 'chest', 'socks', 'muzzle', 'blaze'].map(name => [name, 0xf1ede5])
 /** Each coat is a ground colour with layers on top. `eye` is the eye colour that usually goes with it. */
@@ -32,20 +32,24 @@ const edge = (v, soft) => ease(v, -soft, soft)
 /** One dark band for every step of t, `share` of it wide. */
 const band = (t, share, soft = .16) => edge(Math.cos(2*Math.PI*t) - Math.cos(Math.PI*share), soft*2)
 const body = p => p.trunk + p.arm + p.thigh - p.arm*p.trunk - p.thigh*p.trunk
-/** A mackerel tabby: a dark line along the back, ribs down the sides, rings on legs and tail, an M on the brow. */
+/** A mackerel tabby: a dark line along the back, ribs down the sides, rings on legs and tail, an M on the brow.
+ * Long hair draws the lines out, so there they are broader and fewer. */
 function stripes(p) {
-  const [x, y, z] = p.at, wave = .28*noise(x/5, y/5, z/5) + .1*p.n, side = Math.abs(x)
+  const [x, y, z] = p.at, wave = .2*noise(x/5, y/5, z/5) + .06*p.n, side = Math.abs(x), far = p.long > 1.5 ? 1.4 : 1, more = p.long > 1.5 ? .16 : 0
   const flank = clamp(body(p)), h = p.height
-  const spine = flank*ease(h, .88, .99)*(1 - ease(side + .25*p.n, .55, 1.15))
-  const gaps = .55 + .45*ease(noise(x/3 + 7, y/3, z/2.2), -.45, -.05)
-  const ribs = flank*band((z + .16*(y - 20))/3.1 + wave, .46 - .12*ease(1 - h, .2, .9))*ease(h + .05*p.n, .16, .4)*gaps
-  const rings = p.leg*band(y/2.6 + .6*wave, .42)*ease(p.knee, .12, .35)*(1 - .8*p.inside)*gaps
-  const tail = p.tail*Math.max(band(p.tailAt*6.5 + .3*wave, .45), ease(p.tailAt, .86, .93), .75*ease(p.up, .2, .8))
-  const collar = p.neck*(1 - p.trunk*.6)*band((p.hz + .4*p.hy)/2.7 + wave, .38)*ease(p.hy, -4, -1)*ease(side + .4*p.n, 1.2, 2.2)
-  const X = side/p.face, Y = p.hy/p.face, Z = p.hz/p.face
-  // Lines from the brow over the crown, and two from the corner of the eye across the cheek.
-  const brow = p.head*ease(Y, 1.25, 1.9)*band(X/.92 + .5 + .12*p.n, .42)*(1 - ease(X, 2.2, 2.9))*ease(Z, -.5, .6)
-  const cheek = p.head*ease(X, 2.05, 2.5)*(1 - ease(Z, 5.6, 6.1))*band((Y + .22*(5.6 - Z))/1.25 + .42 + .1*p.n, .36)*(1 - ease(Y, .9, 1.5))*ease(Y, -2.3, -1.6)
+  const spine = Math.max(flank, p.neck)*ease(h, .88, .99)*(1 - ease(side + .25*p.n, .55, 1.1))
+  const gaps = .5 + .5*ease(noise(x/3 + 7, y/3, z/2.2), -.4, -.15)
+  const ribs = flank*band((z + .16*(y - 20))/2.7/far + wave/far, .44 + more - .14*ease(1 - h, .2, .9), .1)*ease(h + .05*p.n, .16, .4)*gaps
+  const rings = p.leg*band(y/2.4/far + .6*wave, .4 + more, .1)*ease(p.knee, .12, .35)*(1 - .8*p.inside)*gaps
+  const tail = p.tail*Math.max(band(p.tailAt*6.5/far + .3*wave, .45 + .5*more, .1), ease(p.tailAt, .86, .93), .75*ease(p.up, .2, .8))
+  const collar = p.neck*(1 - p.trunk*.6)*band((p.hz + .4*p.hy)/2.5/far + wave/far, .38 + more, .1)*ease(p.hy, -4, -1)*ease(side + .4*p.n, 1.2, 2.2)
+  const X = side/p.face, Y = p.hy/p.face, Z = p.hz/p.face, line = (d, r) => 1 - ease(Math.abs(d), .55*r, 1.25*r), n = .07*p.n
+  // The M stands on the brow: a leg above each eye and a V down between them. From its tops, lines run back between the ears.
+  const back = ease(6.2 - Z, .3, 1.6), legs = line(X - 1.5 + n, .25)*ease(Y, 1.5, 1.8), vee = line((Y - 1.8 - .78*X)*.8 + n, .24)*(1 - ease(X, 1.45, 1.6))
+  const crown = back*Math.max(line(X - .5 + n, .24), line(X - 1.45 + n, .26), .8*line(X - 2.3 + n, .2))
+  const brow = p.head*ease(Y, 1.3, 1.6)*Math.max(legs, vee, crown)*(1 - ease(X, 2.5, 3))*ease(Z, .2, 1.4)
+  // Two lines from the corner of the eye across the cheek.
+  const cheek = p.head*ease(X, 2.3, 2.75)*(1 - ease(Z, 5.2, 5.9))*Math.max(line(Y - .45 - .1*(5.4 - Z) + n, .2), line(Y + .85 - .05*(5.4 - Z) + n, .2), .8*line(Y + 1.9 + n, .2)*ease(4 - Z, 0, 1))
   return Math.max(spine, ribs, rings, tail, collar, brow, cheek, .55*p.ear)
 }
 const points = p => Math.max(p.ear, p.tail*ease(p.tailAt + .05*p.n, -.05, .18), p.leg*(1 - ease(p.knee + .08*p.n, .25, 1.05)), p.head*(1 - ease(Math.hypot(p.at[0]/p.face/2.5, (p.hy/p.face + .1)/2.5, (p.hz/p.face - 7.6)/3.3) + .06*p.n, .72, 1.08)))

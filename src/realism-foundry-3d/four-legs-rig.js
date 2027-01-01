@@ -101,7 +101,7 @@ export function rigOf(b, frame, scale) {
     // A gallop gathers and stretches the back once a stride, and leaves the ground at both ends of it.
     const gather = fast*walking*Math.cos(2*Math.PI*(step - .93)), leap = fast*walking*.05*tall*Math.cos(4*Math.PI*(step - .4))
     const sit = front*(1 - hips)
-    const shoulderY = Math.max(eat ? low.chest : -Infinity, mix(low.chest, S0.y, front) + p.breath - dip*front + leap - .05*tall*gather - .1*tall*eat*front + .3*tall*pounce), hipY = mix(mix(low.hips, low.sit, front), H0.y, hips) - dip*(1 - .25*p.crouch)*hips + leap + .02*tall*gather
+    const shoulderY = Math.max(eat || p.crouch ? low.chest : -Infinity, mix(low.chest, S0.y, front) + p.breath - dip*front + leap - .05*tall*gather - .1*tall*eat*front + .3*tall*pounce), hipY = mix(mix(low.hips, low.sit, front), H0.y, hips) - dip*(1 - .25*p.crouch)*hips + leap + .02*tall*gather
     const upright = b.upright ?? 0, bendLoin = (.36 + .36*upright)*sit + .3*gather, bendChest = (.3 + .34*upright)*sit + .24*gather
     let from = -1.4, to = 1.4
     const height = a => {
@@ -135,11 +135,15 @@ export function rigOf(b, frame, scale) {
       for (let i = 0; i < 14; i++) { const a = (least + most)/2; bow(a); if (lips.clone().applyQuaternion(world.Head).y + place.Head.y > .05*tall) least = a; else most = a }
       bow(least*eat)
     }
-    inside('Jaw', 'Head', turnX(frame.open + p.jaw*.42))
+    inside('Jaw', 'Head', turnX(mix(frame.shut ?? frame.open, frame.open + .42, p.jaw)))
     for (const [side, s] of [['Left', 1], ['Right', -1]]) {
       inside('Ear' + side, 'Head', new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), s*((b.ear.kind === 'hanging' ? (b.ear.out ?? 0) - .2 : 0) + .4*down*low.ear + .12*p.ears + p.tilt*-.2*s)).multiply(turnX((b.ear.kind === 'hanging' ? -.25 : .25)*p.ears)).multiply(turnY(s*(s > 0 ? p.earLeft : p.earRight))))
       inside('EarTip' + side, 'Ear' + side, new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), s*(down*low.ear - .08)))
-      for (const [lid, a] of [['UpperLid', 1], ['LowerLid', -1]]) inside(lid + side, 'Head', turnY(s*frame.yaw).multiply(turnX(a*(1 - p.eyes)*(a > 0 ? frame.lids[0] : frame.lids[1]))).multiply(turnY(-s*frame.yaw)))
+      for (const [lid, a] of [['UpperLid', 1], ['LowerLid', -1]]) {
+        // The lids turn about the line between the corners of the eye.
+        const line = turnY(s*frame.yaw).multiply(turnZ(s*(frame.eyes?.tilt ?? 0)))
+        inside(lid + side, 'Head', line.clone().multiply(turnX(a*(1 - p.eyes)*(a > 0 ? frame.lids[0] : frame.lids[1]))).multiply(line.invert()))
+      }
     }
 
     // Tail.
@@ -162,7 +166,7 @@ export function rigOf(b, frame, scale) {
       const ground = b.tail.r[0] + (b.tail.r[1] - b.tail.r[0])*((i + 1)/6)**.8 + .2
       const rise = Math.max(mix(up[i], flat, curl ? seated - sit : seated), held ? -2 : Math.asin(clamp((ground - place[name].y)/l, -1, .9)))
       at += seated*mix(.24*(i > 0), [1, .5, .42, .45, .6, .65][i], p.wrap)*(b.tail.curl ? 1 - p.look : 1)
-      const swing = mix(at, -1 - .42*(i + .5), ring) + p.wag*(1 - high*(b.tail.curl ? 1 : .5))*(.25 + .75*(i/5))
+      const swing = mix(at, -1.45 - .5*(i + .5), ring) + p.wag*(1 - high*(b.tail.curl ? 1 : .5))*(.25 + .75*(i/5))
       const next = new Vector3(-Math.sin(swing)*Math.cos(rise), Math.sin(rise), -Math.cos(swing)*Math.cos(rise))
       const orientation = between(dir, X, next, new Vector3(Math.cos(swing), 0, -Math.sin(swing)))
       set(name, curl ? orientation.premultiply(curl) : orientation)
@@ -244,13 +248,13 @@ export function rigOf(b, frame, scale) {
   /** Rolls a lying body into a ring to its left: the back outside, the legs tucked in and the nose by the tail. */
   function roll(k) {
     const was = Object.fromEntries(order.map(name => [name, joints[name].quaternion.clone()])), turned = {}
-    const ring = { Hips: [-1, .5, -.1], Loin: [0, .6, 0], Chest: [1, .55, .05], Neck: [1.6, .3, .75], Nape: [2.2, .2, .8], Head: [2.75, .3, .35] }
+    const ring = { Hips: [-1.3, .5, -.1], Loin: [-.1, .6, 0], Chest: [1.15, .5, .1], Neck: [2, .25, .65], Nape: [2.8, .1, .75], Head: [3.45, .25, .4] }
     for (const [name, [yaw, over, down]] of Object.entries(ring)) {
       turned[name] = turnY(yaw).multiply(turnZ(over)).multiply(turnX(down))
       const up = parent[name]
       joints[name].quaternion.copy(was[name]).slerp(up ? turned[up].clone().invert().multiply(turned[name]) : turned[name], k)
     }
-    const fold = { Shoulder: .2, UpperArm: .5, Forearm: -2, Wrist: 1.1, FrontPaw: .4, Thigh: -1.05, Shin: .75, Hock: -1.15, HindPaw: .2 }
+    const fold = { Shoulder: .3, UpperArm: .9, Forearm: -2.35, Wrist: 1.5, FrontPaw: .5, Thigh: -1.05, Shin: .75, Hock: -1.15, HindPaw: .2 }
     for (const [name, a] of Object.entries(fold)) for (const side of ['Left', 'Right']) joints[name + side].quaternion.slerp(turnX(a), k)
     // The tail keeps its way over the ground.
     joints.Tail1.quaternion.copy(was.Hips.clone().multiply(was.Tail1)).premultiply(joints.Hips.quaternion.clone().invert())

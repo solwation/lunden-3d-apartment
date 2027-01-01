@@ -1,3 +1,4 @@
+import { Color } from 'three'
 import { ages, bodyOf, breeds, partsOf } from './cat-body.js'
 import { coats, eyeColours, masks } from './cat-coat.js'
 import { animalSteps } from './four-legs.js'
@@ -34,12 +35,16 @@ export const motions = {
   Sleep: [3.6, t => ({ hips: 0, chest: 0, curl: 1, eyes: 0, breath: .003*wave(t) }), true],
   Carried: [3, t => ({ hips: 0, held: 1, turn: .2*Math.sin(2*Math.PI*t), wag: .15*Math.sin(2*Math.PI*t) }), true]
 }
+/** How wide the pupils are: thin slits in the sun, almost round in the dark or at play. */
+export const pupils = { usual: { slit: .34, tall: 1.35 }, slits: { slit: .13, tall: 1.4 }, round: { slit: 1.4, tall: 1.4 } }
 const kind = {
   name: 'Cat', lithe: true, whiskers: true, breeds, partsOf, coats, masks, poses, bodyOf,
-  defaults: { breed: 'shorthair', age: 'adult', eyes: 'usual', motions: 'none' }, choices: { age: ages, eyes: eyeColours, motions: { none: 1, all: 1 } }, motions,
+  defaults: { breed: 'shorthair', age: 'adult', eyes: 'usual', pupils: 'usual', motions: 'none', meshes: 'merged' }, choices: { age: ages, eyes: eyeColours, pupils, motions: { none: 1, all: 1 } }, motions,
   skinOf: ({ breed, age }) => breed + ' ' + age,
-  coloursOf: (coat, { eyes }) => eyes === 'usual' ? coat : { ...coat, eye: eyeColours[eyes] },
-  eye: { open: [.63, .47], slit: .34, tilt: .13, thin: .7, aside: .13, liner: [1, 1, .9, .5, .2, .06, 0] }
+  // The eyes of a kitten are still on their way from blue.
+  coloursOf: (coat, { eyes, age }) => ({ ...coat, eye: eyes !== 'usual' ? eyeColours[eyes] : age === 'kitten' ? new Color(coat.eye).lerp(new Color(0x50798f), .85).getHex() : coat.eye }),
+  eyeOf: o => pupils[o.pupils],
+  eye: { thin: .7, aside: .07, liner: [1, 1, .9, .5, .2, .06, 0] }
 }
 
 /** One cat, facing +Z with the paws on Y=0. Returns { root, joints, setPose, withers, nose, box, stride }.

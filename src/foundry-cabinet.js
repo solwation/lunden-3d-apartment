@@ -15,6 +15,40 @@ function part(parent, name, geometry, material) {
   parent.add(mesh);
   return mesh;
 }
+function eased(w, h, d, r) {
+  const half = [w / 2, h / 2, d / 2], position = [], normal = [], uv = [], index = [];
+  const at = (face, sign2) => sign2.map((s, k) => s * (k === face ? half[k] : half[k] - r));
+  function add(points, way) {
+    const start = position.length / 3, n = new T.Vector3(...way).normalize();
+    const [a, b, c] = points.map((p) => new T.Vector3(...p)), out = b.sub(a).cross(c.sub(a)).dot(n) > 0;
+    for (const p of points) {
+      const [u, v] = Math.abs(n.x) > 0.9 ? [2, 1] : Math.abs(n.y) > 0.9 ? [0, 2] : [0, 1];
+      position.push(...p);
+      normal.push(...n);
+      uv.push(p[u] / half[u] / 2 + 0.5, p[v] / half[v] / 2 + 0.5);
+    }
+    for (let k = 2; k < points.length; k++) index.push(start, start + (out ? k - 1 : k), start + (out ? k : k - 1));
+  }
+  const sign = (k, a, l, b, m, c) => {
+    const s = [];
+    s[k] = a;
+    s[l] = b;
+    s[m] = c;
+    return s;
+  };
+  for (const k of [0, 1, 2]) for (const a of [-1, 1]) {
+    const l = (k + 1) % 3, m = (k + 2) % 3;
+    add([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([b, c]) => at(k, sign(k, a, l, b, m, c))), sign(k, a, l, 0, m, 0));
+    for (const b of [-1, 1]) {
+      const near = sign(k, a, l, b, m, -1), far = sign(k, a, l, b, m, 1);
+      add([at(k, near), at(k, far), at(l, far), at(l, near)], sign(k, a, l, b, m, 0));
+      if (!k) for (const s of [near, far]) add([0, 1, 2].map((face) => at(face, s)), s);
+    }
+  }
+  const g = new T.BufferGeometry();
+  for (const [name, list, size] of [["position", position, 3], ["normal", normal, 3], ["uv", uv, 2]]) g.setAttribute(name, new T.Float32BufferAttribute(list, size));
+  return g.setIndex(index);
+}
 function batch(parent, low) {
   const pieces = /* @__PURE__ */ new Map();
   function add(material, geometry) {
@@ -23,9 +57,9 @@ function batch(parent, low) {
     return geometry;
   }
   function box(material, w, h, d, x, y, z, radius = 0) {
-    let g = radius && !low ? new RoundedBoxGeometry(w, h, d, 1, radius) : new T.BoxGeometry(w, h, d);
+    let g = radius && !low ? radius <= 2e-3 ? eased(w, h, d, radius) : new RoundedBoxGeometry(w, h, d, 1, radius) : new T.BoxGeometry(w, h, d);
     if (material.userData.tile) metric(g, material.userData.tile);
-    if (radius && !low) g = mergeVertices(g);
+    if (radius > 2e-3 && !low) g = mergeVertices(g);
     return add(material, g.translate(x, y, z));
   }
   function rod(material, r, a, b, sides = low ? 8 : 16) {
@@ -204,11 +238,11 @@ function notched(w, h, side, low) {
   return mergeVertices2(new T2.ExtrudeGeometry(shape, { depth: DOOR, bevelEnabled: false, curveSegments: q }));
 }
 function cabinet(options = {}) {
-  const { width = 2.451, depth = 0.37, height = 1.2, doors = "wood,glass,wood", shelves = 2, plinth = 0.095, opening = "slide", base = "plinth", look = "flush", hinges = "", shares = "", bare = 0, colour = "oak", detail = "high" } = options;
+  const { width = 2.451, depth = 0.37, height = 1.2, doors = "wood,glass,wood", shelves = 2, plinth = 0.095, opening = "slide", hinges = "", bare = 0, colour = "oak", detail = "high" } = options;
+  let { base = "plinth", look = "flush", shares = "" } = options;
   if (!inside(width, 0.6, 3.6) || !inside(depth, 0.28, 0.6) || !inside(height, 0.6, 2.2) || !inside(plinth, 0.04, 0.3)) throw RangeError("Check size");
-  if (base !== "plinth" && opening === "slide") throw RangeError("Legs need opening: hinge");
   if (!["slide", "hinge"].includes(opening) || !["plinth", "legs", "squareLegs"].includes(base)) throw RangeError("Check opening and base");
-  if (!["flush", "cover", "shadow"].includes(look) || look !== "flush" && opening === "slide") throw RangeError("cover and shadow need opening: hinge");
+  if (!["flush", "cover", "shadow"].includes(look)) throw RangeError("Check look");
   if (typeof doors !== "string" || !/^(wood|glass|open|drawers)(,(wood|glass|open|drawers)){0,3}$/.test(doors)) throw RangeError("Use one of wood, glass, open or drawers per section, e.g. wood,glass,wood");
   if (opening === "slide" && /open|drawers/.test(doors)) throw RangeError("open and drawers need opening: hinge");
   if (!Number.isInteger(shelves) || !inside(shelves, 0, 5)) throw RangeError("Check shelves");
@@ -216,7 +250,12 @@ function cabinet(options = {}) {
   const kinds = doors.split(","), section = width / kinds.length, open = section - 2 * SIDE, hinge = opening === "hinge";
   if (typeof hinges !== "string" || hinges && (!/^[lr]+$/.test(hinges) || hinges.length !== kinds.length)) throw RangeError("Use l or r per section, e.g. lrr");
   if (!Number.isInteger(bare) || !inside(bare, 0, kinds.length)) throw RangeError("bare is the number of a section without shelves, or 0");
-  if (typeof shares !== "string" || shares && (!hinge || !/^\d+(,\d+){0,3}$/.test(shares) || shares.split(",").length !== kinds.length)) throw RangeError("Use one whole number per section, e.g. 2,3, with opening: hinge");
+  if (typeof shares !== "string" || shares && (!/^\d+(,\d+){0,3}$/.test(shares) || shares.split(",").length !== kinds.length)) throw RangeError("Use one whole number per section, e.g. 2,3");
+  if (!hinge) {
+    base = "plinth";
+    look = "flush";
+    shares = "";
+  }
   const split = shares ? shares.split(",").map(Number) : kinds.map(() => 1), whole = split.reduce((a, b) => a + b);
   if (hinge ? !split.every((part2) => inside(width * part2 / whole, 0.3, 0.9)) : !inside(section, 0.6, 1.2)) throw RangeError(hinge ? "Each section needs 30 to 90 cm" : "Each section needs 60 to 120 cm");
   const low = detail === "low", edge = 9e-4, root = new T2.Group();

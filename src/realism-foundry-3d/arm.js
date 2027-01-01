@@ -64,19 +64,30 @@ export function facingOf(along, palm, into) {
 }
 
 // So much of their own curl the fingers keep in a hand laid flat, and the thumb: nobody presses them down.
-const curlLeft = { finger: .2, thumb: .6 }
+const curlLeft = { finger: .2, thumb: .28 }
 /** The turns of the fingers' joints of a hand laid flat, each finger and the thumb along the palm. */
 export function flatFingers({ rest }, side, palm) {
   const turns = new Map(), way = new Vector3(), long = [['Proximal', 'Intermediate'], ['Intermediate', 'Distal'], ['Distal', '']], thumb = [['Metacarpal', 'Proximal'], ['Proximal', 'Distal'], ['Distal', '']]
   for (const digit of ['Index', 'Middle', 'Ring', 'Little', 'Thumb']) {
-    let before = new Quaternion()
+    let before = new Quaternion(), finger
     const keeps = digit === 'Thumb' ? curlLeft.thumb : curlLeft.finger
     for (const [name, next] of digit === 'Thumb' ? thumb : long) {
       const from = rest.get(side + digit + name), to = rest.get(side + digit + next)
       if (!from) continue
       // The last joint has nothing beyond it to aim: it goes on as the one before.
       const turn = before.clone()
-      if (to) turn.setFromUnitVectors(way.subVectors(to, from).normalize(), ahead.copy(way).addScaledVector(palm, (keeps - 1)*way.dot(palm)).normalize())
+      if (to) {
+        const into = way.subVectors(to, from).normalize().dot(palm)
+        ahead.copy(way)
+        if (digit === 'Thumb') ahead.addScaledVector(palm, (keeps - 1)*into).normalize()
+        else {
+          // The outer joints of a curled finger point nearly straight into the palm, so the first one says which way it goes.
+          finger ??= ahead.addScaledVector(palm, -into).normalize().clone()
+          const down = keeps*Math.asin(Math.min(1, into))
+          ahead.copy(finger).multiplyScalar(Math.cos(down)).addScaledVector(palm, Math.sin(down))
+        }
+        turn.setFromUnitVectors(way, ahead)
+      }
       turns.set(side + digit + name, before.clone().invert().multiply(turn))
       before = turn
     }

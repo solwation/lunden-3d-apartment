@@ -1097,7 +1097,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
     if (kept || panels || front) root.userData.skirt = kept || panels || front
   }
   if (spent()) yield
-  // The eyes look a little toward each other, as at somebody a pace away. The lids shade them.
+  // At rest both pupils face forward along +Z. The live eye bones steer the gaze.
   const fine = o.eyeDetail === 'high', iris = new Color(eyeColours[o.eyes]).multiplyScalar(1.5), white = new Color(0xbfbab4), turn = [Math.cos(eyeShape.turn), Math.sin(eyeShape.turn)]
   const eyes = { position: [], normal: [], colours: [], uv: [], index: [] }, fringe = { position: [], normal: [], colours: [], index: [] }
   // The same with closed lids, and the bone that carries each vertex: a live eye turns in its socket.

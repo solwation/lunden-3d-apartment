@@ -16,6 +16,8 @@ import { drain, never } from './steps.js'
 // origin.
 
 const sides = ['left', 'right']
+/** How far along the thigh a hand can rest: no nearer the hip than there is thigh clear of a coat, or of the gathers of a skirt. */
+const lapRange = { apart: .28, crossed: .2, skirt: .4, most: .6 }
 const { clamp, lerp } = MathUtils
 const v = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), q = () => new Quaternion()
 const X = v(1, 0, 0), Y = v(0, 1, 0), Z = v(0, 0, 1)
@@ -143,18 +145,25 @@ function measured(root, height) {
 
 /**
  * How a person made standing sits on a seat, thighs on it and free hands on the thighs, as plain data for livePose.
- * It takes as long as a whole person does to make, so do it in the same worker. seat: { height, legs } as `human` has them.
+ * It takes as long as a whole person does to make, so do it in the same worker. seat: { height, legs } as `human` has them,
+ * and lap, how far along the thigh from hip to knee a free hand lies: .52, or less to keep
+ * the arm outside the edge of a low table. With legs apart it goes down to .28, with crossed ankles .2 and in a skirt .4.
  */
 export function seatedPose(root, seat, options) { return drain(seatedPoseSteps(root, seat, options)) }
 
 /** The same in steps. It yields wherever `spent()` is true. */
-export function* seatedPoseSteps(root, { height: seat, legs }, { height } = {}, spent = never) {
+export function* seatedPoseSteps(root, { height: seat, legs, lap }, { height } = {}, spent = never) {
   const { bones, figure, size, held } = measured(root, height), least = figure.name === 'Child' ? .26 : seatRange[0]
   if (!(seat >= least && seat <= seatRange[1])) throw RangeError(`Expected a seat from ${least} to ${seatRange[1]}`)
+  if (lap !== undefined) {
+    if (legs?.endsWith('knee')) throw RangeError('Hands on crossed knees have places of their own. Leave out lap or cross the ankles')
+    const near = lapRange[['Coattails', 'ApronSkirt', 'Skirt'].some(name => figurePart(root, name)) ? 'skirt' : legs && legs !== 'apart' ? 'crossed' : 'apart']
+    if (!(lap >= near && lap <= lapRange.most)) throw RangeError(`Expected lap from ${near} to ${lapRange.most}`)
+  }
   if (spent()) yield
   const p = neutral(bones)
   p.bones.get('hips').updateMatrixWorld(true)
-  yield* contacts(root, new Skeleton([...p.bones.values()])).settleSteps(p, seat, size, held, legs && legs !== 'apart' ? restPlan({ seat, rest: 'none', legs, feet: 'floor' }, held) : undefined, spent)
+  yield* contacts(root, new Skeleton([...p.bones.values()])).settleSteps(p, seat, size, held, legs && legs !== 'apart' ? restPlan({ seat, rest: 'none', legs, feet: 'floor' }, held) : undefined, spent, lap)
   return { hips: p.bones.get('hips').position.toArray(), turns: Object.fromEntries([...p.bones].filter(([name]) => !/^Skirt|Eye$/.test(name)).map(([name, { quaternion }]) => [name, quaternion.toArray()])) }
 }
 

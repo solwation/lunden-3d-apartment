@@ -5954,7 +5954,7 @@ function* restHand(p, side, size, board, gap, spent) {
   swing += 0.02;
   yield* layPalm(p, side, size, { height, gap, place: place2, thumb: true, flat: true, inner }, spent);
 }
-function* sitSteps(p, seat, size, { under: under2, over, gaps, hands, knees, rested, plan: plan2 = {} }, spent = never) {
+function* sitSteps(p, seat, size, { under: under2, over, gaps, hands, knees, rested, lap: lap2 = 0.52, plan: plan2 = {} }, spent = never) {
   const sides3 = ["left", "right"], ankle = p.rest.get("leftFoot").y, start = p.place("hips");
   const { crossing, between, ring, board, rest = [] } = plan2, raise = { left: 0, right: 0 };
   p.bend("hips", [1, 0, 0], -0.16);
@@ -6104,7 +6104,7 @@ function* sitSteps(p, seat, size, { under: under2, over, gaps, hands, knees, res
         return along3;
       } }, spent);
     };
-    if (!board) yield* lay(0.52, 0);
+    if (!board) yield* lay(lap2, 0);
     else {
       let fits = false;
       for (const at of [[0.52, 0], [0.44, 0], [0.36, 0], [0.28, 0], [0.36, 0.5], [0.32, 0.5]]) {
@@ -6620,7 +6620,7 @@ function contacts(root, skeleton) {
     }
   }
   const settle = (p, seat, size, held, plan2) => drain(settleSteps(p, seat, size, held, plan2));
-  function* settleSteps(p, seat, size, held, plan2, spent = never) {
+  function* settleSteps(p, seat, size, held, plan2, spent = never, rests) {
     const surfaces = (!figurePart(root, "Trousers") ? ["Briefs", "Legs"] : figurePart(root, "Legs") ? ["Trousers", "Legs"] : ["Trousers"]).map((name) => figurePart(root, name));
     const shins = new Set(all.flatMap((b, i) => /LowerLeg|Foot|Toes/.test(b.name) ? [i] : []));
     const lap2 = surfaces.map(({ geometry }) => {
@@ -6699,6 +6699,7 @@ function contacts(root, skeleton) {
       knees: skirt ? together() : void 0,
       hands,
       rested,
+      lap: rests,
       under: lowest,
       gaps,
       over: (x, z) => Math.max(...top.filter((q2) => Math.hypot(q2[0] - x, q2[2] - z) < 0.035 * size).map((q2) => q2[1])),
@@ -8773,7 +8774,7 @@ var { abs: abs9, cos: cos8, sin: sin8, sqrt: sqrt2, max: max9, min: min9, PI: PI
 var clamp7 = (x, a = 0, b = 1) => min9(b, max9(a, x));
 var mix8 = (a, b, t) => a + (b - a) * t;
 var bump2 = (x, r) => Math.exp(-(x * x) / (r * r));
-var eyeShape = { radius: 15.4, iris: 5.95, pupil: 1.95, cornea: 7.8, turn: 0.037 };
+var eyeShape = { radius: 15.4, iris: 5.95, pupil: 1.95, cornea: 7.8, turn: 0 };
 var { radius: R, iris: IRIS, cornea: DOME } = eyeShape;
 var globe = (across2, up2) => sqrt2(max9(0, R * R - across2 * across2 - up2 * up2));
 var rise = (out) => mix8(globe(IRIS, 0) + sqrt2(max9(0, DOME * DOME - out * out)) - sqrt2(DOME * DOME - IRIS * IRIS), globe(out, 0) + 0.04, ease7(out, 5.1, 7.3));
@@ -12882,17 +12883,27 @@ function facingOf(along3, palm, into) {
   ahead2.copy(along3).addScaledVector(faces, -along3.dot(faces)).normalize();
   return into.setFromRotationMatrix(axes.makeBasis(ahead2, faces, beside.crossVectors(ahead2, faces)));
 }
-var curlLeft = { finger: 0.2, thumb: 0.6 };
+var curlLeft = { finger: 0.2, thumb: 0.28 };
 function flatFingers({ rest }, side, palm) {
   const turns = /* @__PURE__ */ new Map(), way = new Vector327(), long = [["Proximal", "Intermediate"], ["Intermediate", "Distal"], ["Distal", ""]], thumb3 = [["Metacarpal", "Proximal"], ["Proximal", "Distal"], ["Distal", ""]];
   for (const digit of ["Index", "Middle", "Ring", "Little", "Thumb"]) {
-    let before = new Quaternion6();
+    let before = new Quaternion6(), finger;
     const keeps = digit === "Thumb" ? curlLeft.thumb : curlLeft.finger;
     for (const [name, next] of digit === "Thumb" ? thumb3 : long) {
       const from = rest.get(side + digit + name), to = rest.get(side + digit + next);
       if (!from) continue;
       const turn3 = before.clone();
-      if (to) turn3.setFromUnitVectors(way.subVectors(to, from).normalize(), ahead2.copy(way).addScaledVector(palm, (keeps - 1) * way.dot(palm)).normalize());
+      if (to) {
+        const into = way.subVectors(to, from).normalize().dot(palm);
+        ahead2.copy(way);
+        if (digit === "Thumb") ahead2.addScaledVector(palm, (keeps - 1) * into).normalize();
+        else {
+          finger ??= ahead2.addScaledVector(palm, -into).normalize().clone();
+          const down2 = keeps * Math.asin(Math.min(1, into));
+          ahead2.copy(finger).multiplyScalar(Math.cos(down2)).addScaledVector(palm, Math.sin(down2));
+        }
+        turn3.setFromUnitVectors(way, ahead2);
+      }
       turns.set(side + digit + name, before.clone().invert().multiply(turn3));
       before = turn3;
     }
