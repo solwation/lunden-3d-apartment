@@ -3724,6 +3724,10 @@ export const RESET_KEEP = [
   'lunden.changelogSeen', 'lunden.changelogSeenT', 'lunden.installSkipped', 'lunden.mapShown', // conveniences
 ];
 
+/** #3547: for a texture painted once with thousands of small strokes: paint on the processor as it goes. Otherwise Chrome queues the
+ *  strokes for the graphics card, where they hold up the first shader programs (the rugs #3169 and the leaves #1133 do the same). */
+export const CPU_CANVAS = { willReadFrequently: true };
+
 // Performance (#189): small meshes (radius < maxR m) are not drawn once they would look smaller than `k`
 // (radius / distance, ~0.6° across), never nearer than `minDist`; meshes up to `maxOcclude` inside the flat are
 // not drawn from outside unless seen through a façade opening; re-checked after the camera moved `move` m.
@@ -3787,8 +3791,9 @@ export const MIRROR_VIEW = { maxDist: 6 };
 // `timeout` ms at most for any compile wait (a wait that never ends kept the warm-up in `compiling` for ever). Not measured on a device.
 // `desktop` (#3314): desktops slice their compile stages too, with this larger per-frame budget (a weak laptop's whole-scene
 // compile was one 31 s frame before Chrome killed the tab). *guess*: a good GPU finishes ~400 programs in a few dozen frames.
-export const WARM = { frames: 3, sliceMs: 8, programs: 4, compileMs: 20, batch: 8, drawObjects: 120, drawVertices: 200000, ready: 1500, timeout: 8000,
+export const WARM = { behind: { programs: 4, compileMs: 12 }, frames: 3, sliceMs: 8, programs: 4, compileMs: 20, batch: 8, drawObjects: 120, drawVertices: 200000, ready: 1500, timeout: 8000,
   desktop: { programs: 16, compileMs: 60, timeout: 60000, stall: 6000 } }; // (#3386) `timeout`: ms at most for all of a desktop's programs, before the first draw; `stall`: go on after this long without another ready program (*guess*)
+// `behind` (#3547): new programs / ms per frame while somebody plays and the rest of the site's programs are prepared (*guess*: under a frame at 60 Hz).
 // `budget` (#592, tools/perfcount.html fails past it): per view at the highest quality level, `calls` draw calls and
 // `tris` triangles at any perfcount spot, `texMB` the estimated GPU memory of every material's textures (w × h × 4 bytes
 // + mips, capped at the device's texture size); `lowMemory` the same on phones (`?lowmem`). About 20 % over what the

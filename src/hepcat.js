@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SITE as S } from './config.js';
+import { CPU_CANVAS } from './config.js';
 
 // HepCat Store (#127, #261; rebuilt from the user's photos in #1533: docs/foton/hepcat-store-fasad-mot-lunden.jpg and
 // docs/foton/hepcat-store-gavel-nr21-soder.jpg). The two SITE.blocks footprints are kept: the brick house (one storey and
@@ -51,7 +52,7 @@ export function hepcatTexture() {
   layout(s);
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', CPU_CANVAS);
   g.fillStyle = WHITE; g.fillRect(0, 0, W, H);
   const M = s.M, rand = rng(1533);
   const inPanel = ([x, y, w, h], draw) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y + h); g.scale(p, -p); draw(w / p, h / p); g.restore(); };

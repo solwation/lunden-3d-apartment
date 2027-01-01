@@ -1,6 +1,7 @@
 // #2070: shared ceramic surfaces; metric layout is independent of the colour grain.
 import * as THREE from 'three';
 import { TILE_SURFACE as S } from './config.js';
+import { CPU_CANVAS } from './config.js';
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -19,7 +20,7 @@ export function tileTexture({ tw, th, nx = 1, ny = 1, bond = false, color, vary 
   const W = Math.round(tw * nx * ppm), H = Math.round(th * ny * ppm);
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', CPU_CANVAS);
   const rand = rng(seed);
   const tpx = W / nx, tpy = H / ny;
   for (let r = 0; r < ny; r++) {

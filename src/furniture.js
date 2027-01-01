@@ -57,6 +57,7 @@ import { pineappleMirror } from './pineapple.js';
 import { pillow, duvet as duvetShape, tagBedding } from './bedding.js';
 import { drawerFill, personFor, rng } from './stuff.js';
 import { Pack, mediaDrawer, mediaConsole, mediaRouter, gameBoxes, throws, bestaContents, attachContents } from './contents.js';
+import { CPU_CANVAS } from './config.js';
 
 // Loose furniture, built from rounded boxes. Every piece is modelled in a local frame
 // where the sitter faces +z, x is across, y up; config gives position + facing.
@@ -692,7 +693,7 @@ function ginghamTexture(b) {
 function chintzTexture(b) {
   const N = 512, c = document.createElement('canvas');
   c.width = c.height = N;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', CPU_CANVAS);
   g.fillStyle = b.ground; g.fillRect(0, 0, N, N);
   let seed = 21;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -740,7 +741,7 @@ function chintzTexture(b) {
 function melangeTexture(hex) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
-  const g = c.getContext('2d'), base = new THREE.Color(hex);
+  const g = c.getContext('2d', CPU_CANVAS), base = new THREE.Color(hex);
   g.fillStyle = base.getStyle(); g.fillRect(0, 0, 128, 128);
   let seed = 5;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -2860,7 +2861,7 @@ export function vanitystool() {
 function archRugTexture(item) {
   const ppm = 2048 / item.w, c = document.createElement('canvas');
   c.width = 2048; c.height = Math.round(item.d * ppm);
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', CPU_CANVAS);
   g.fillStyle = item.color;
   g.fillRect(0, 0, c.width, c.height);
   const rows = item.fields, cell = c.height / rows.length, pitch = item.pitch * ppm, h = cell / 2;

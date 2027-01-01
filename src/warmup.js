@@ -23,11 +23,14 @@ import { WARM } from './config.js';
 // #3386: desktops slice the draw stage too (as one frame it hung for over 37 s on Intel UHD), behind the cover, and
 //     compile without waiting between slices.
 // #697: phones start immediately and keep the loading cover until all slices finish; main.js then draws the real view.
+// #3547: every device waits only for the programs of what is drawn from where one starts (a strong desktop compiled the whole
+//     site's ~355 behind the cover, 30-70 s in two crash reports; an iPhone its ~145). `rest`: the others compile behind play afterwards,
+//     nearest first, a few at a time, for the screen and the mirrors, with the first-focus variants. iPhones leave them for first use (#3391, memory).
 // Headless test browsers skip it (minutes of SwiftShader, nobody looks), `&warm` forces it.
 export class WarmUp {
   /** `mirrorTarget()` → the render target mirrors draw into (or null); `log(text)` for `&perf`; `sliced` = phones (#669). */
-  constructor({ renderer, scene, camera, mirrorTarget = () => null, prepare = () => {}, compileExtras = null, skip = false, lazyHidden = false, compileActiveOnly = false, sliced = false, slicedCompile = true, log = null, onSlowFrame = () => {} }) {
-    Object.assign(this, { renderer, scene, camera, mirrorTarget, prepare, compileExtras, lazyHidden, compileActiveOnly, sliced, slicedCompile: sliced || slicedCompile, log, onSlowFrame });
+  constructor({ renderer, scene, camera, mirrorTarget = () => null, prepare = () => {}, compileExtras = null, skip = false, lazyHidden = false, compileActiveOnly = false, rest = false, sliced = false, slicedCompile = true, log = null, onSlowFrame = () => {} }) {
+    Object.assign(this, { renderer, scene, camera, mirrorTarget, prepare, compileExtras, lazyHidden, compileActiveOnly, rest, sliced, slicedCompile: sliced || slicedCompile, log, onSlowFrame });
     this.budget = sliced ? { programs: WARM.programs, compileMs: WARM.compileMs } : WARM.desktop; // new programs / ms per frame (#3314)
     this.state = skip ? 'skipped' : 'pending'; // → compiling → draw (→ drawing) → mirror → compiling → mirror-draw (→ drawing) → textures → uploading → done
     // #3391: step() runs after tick(). Let it pick the active layers before collecting the first batch.
@@ -36,6 +39,8 @@ export class WarmUp {
     this.job = null;
     this.targets = []; // #1514: render targets whose compile stage has started (null = the screen)
     this.late = []; // #1514: renderables added after that start, compiled a few per frame for each of those targets
+    this.prepared = new Set(); // #3547: what the screen's compile stage took
+    this.lateWaiting = false; // #3547: the last slice behind play is not compiled yet
   }
 
   get done() { return this.state === 'done' || this.state === 'skipped'; }
@@ -74,18 +79,22 @@ export class WarmUp {
   }
 
   /** Compile queued late objects (#1514): at most `this.budget` new programs / ms per call, for every started
-   *  target. Called by `tick()` and, after the warm-up, by the game loop. Returns true when it compiled something. */
-  lateSlice() {
-    if (!this.late.length) return false;
-    const r = this.renderer, t0 = performance.now(), n0 = r.info.programs?.length ?? 0;
+   *  target. Called by `tick()` and, after the warm-up, by the game loop. Returns true when it compiled something.
+   *  #3547: a slice waits for the last one, so a frame that needs a program never queues behind the whole site; `idle` = nobody
+   *  is playing (the menu is open): the larger budget. */
+  lateSlice(idle = false) {
+    if (!this.late.length || this.lateWaiting) return false;
+    const r = this.renderer, t0 = performance.now(), n0 = r.info.programs?.length ?? 0, made = new Set();
+    const budget = this.sliced || idle || !this.done ? this.budget : WARM.behind;
     try {
       while (this.late.length) {
         const batch = this.late.splice(0, WARM.batch).filter((o) => o.parent); // (taken down again meanwhile: nothing to prepare)
         for (const o of batch) this.prepare(o); // their final material keys (#668: the lamp washes patch new materials)
-        for (const target of this.targets) if (batch.length) this.compileObjects(batch, target);
-        if ((r.info.programs?.length ?? 0) - n0 >= this.budget.programs || performance.now() - t0 > this.budget.compileMs) break;
+        for (const target of this.targets) if (batch.length) this.compileObjects(batch, target).forEach((m) => made.add(m));
+        if ((r.info.programs?.length ?? 0) - n0 >= budget.programs || performance.now() - t0 > budget.compileMs) break;
       }
     } catch (e) { this.log?.(`warm-up: late compile failed: ${e?.message}`); this.late.length = 0; }
+    if (this.done && (r.info.programs?.length ?? 0) > n0) { this.lateWaiting = true; this.whenReady(made, WARM.ready).then(() => { this.lateWaiting = false; }); }
     this.onSlowFrame();
     return true;
   }
@@ -108,10 +117,22 @@ export class WarmUp {
       }
       case 'mirror-draw': return this.startDraw(this.mirrorTarget(), 'textures');
       case 'textures':
+        if (this.rest) this.queueRest();
         if (this.lazyHidden) { this.state = 'done'; this.log?.(`warm-up: hidden textures left for later, ${this.renderer.info.memory.textures} on the GPU`); return false; }
         this.state = 'uploading'; this.uploadTextures(); return false;
       default: return false;
     }
+  }
+
+  /** #3547: what the compile stages left out, nearest first, for `lateSlice`. */
+  queueRest() {
+    const { x, y, z } = this.camera.position, at = new Map();
+    const far = (o) => { const e = o.matrixWorld.elements; return Math.hypot(e[12] - x, e[13] - y, e[14] - z); };
+    // (with first-focus variants everything goes round once more: what is compiled already costs nothing)
+    const rest = this.renderables().filter((o) => (this.compileExtras || !this.prepared.has(o)) && !this.late.includes(o));
+    for (const o of rest) at.set(o, far(o));
+    this.late.push(...rest.sort((a, b) => at.get(a) - at.get(b)));
+    this.prepared.clear();
   }
 
   /** Explicit preloads only. In particular, the desktop mirror avatar (#1558) can be
@@ -150,7 +171,7 @@ export class WarmUp {
     try {
       // (a stand-in for the scene that holds just these objects: the lights and fog still come from the real scene)
       const visit=f=>objects?objects.forEach(f):this.scene.traverse(f);
-      const input=this.compileExtras?{traverseVisible() {},traverse:f=>visit(o=>{
+      const input=this.compileExtras&&(this.done||!this.rest)?{traverseVisible() {},traverse:f=>visit(o=>{
         f(o);
         // First-focus materials use the same real lighting/fog and this exact object's program.
         // Returned materials join the existing readiness wait and sliced compile budget.
@@ -187,6 +208,7 @@ export class WarmUp {
     const finish = () => { this.job = null; this.state = next; this.log?.(`warm-up: programs${target ? ' (mirror)' : ''} ${Math.round(performance.now() - t)} ms, ${r.info.programs.length} in all`); };
     if (this.slicedCompile) {
       const items = this.compileActiveOnly ? this.activeRenderables(true) : this.renderables();
+      if (!target) items.forEach((o) => this.prepared.add(o));
       this.job = { target, items, i: 0, n: items.length, waiting: false, finish, materials: new Set() };
       return;
     }

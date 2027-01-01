@@ -4372,7 +4372,7 @@ const siteInstances = lowMemory ? null : installSiteInstanceBatch(renderer, scen
 const warm = new WarmUp({ renderer, scene, camera, mirrorTarget,
   compileExtras: skipWarmUp ? null : interactionOutline.warmCompiler(renderer, scene), // #1508: first-focus variants share the existing compile/readiness budget
   prepare: (root = scene) => { lights.wash?.patch(root); visitLights.wash?.patch(root); }, // (#668: both lamp washes' periodic patch, now; #1514: one late object)
-  skip: skipWarmUp, lazyHidden: true, compileActiveOnly: appleTouch, sliced: lowMemory, log: perfEl ? (t) => console.log(t) : null,
+  skip: skipWarmUp, lazyHidden: true, compileActiveOnly: true, rest: !appleTouch, sliced: lowMemory, log: perfEl ? (t) => console.log(t) : null,
   onSlowFrame: () => clock.getDelta() }); // (a slow warm-up frame is no reason to lower the resolution)
 posters.onBuilt = (p) => warm.add(p.mesh); // #1514: saved drawings arrive from IndexedDB during/after the compile stages
 freeSceneGeometryCopies(scene, renderer); // normals / uv / colours leave the CPU after the first upload (#628 phones, #3320 desktops)
@@ -4414,13 +4414,13 @@ function frame(raw) {
   viewportBinding.flush(); // catch up before the first uncovered frame; include resize work in its CPU diagnostics
   // only while playing, after the warm-up, and not with a pinned level
   // #1510: explicit holds; an active frame feeds its interval and the previous frame's main-thread work (lastFrameMs)
-  const hold = document.hidden ? 'hidden' : !overlay.hidden ? 'menu' : pinned !== null ? 'pinned' : !warm.done ? 'warmup'
+  const hold = document.hidden ? 'hidden' : !overlay.hidden ? 'menu' : pinned !== null ? 'pinned' : !warm.done || (!lowMemory && warm.late.length) ? 'warmup' // (#3547: preparing the rest is no reason to lower the quality)
     : lowMemory && (reading || portraitCover.matches) ? 'covered' : null;
   if (hold) quality.pause(hold);
   else quality.update(raw, lastFrameMs);
   if (!startupSceneReady && warm.blocksView) window.__lundenLoading?.advance?.(0.9 + 0.1 * warm.progress); // #3386: the bar moves and the start's time limits count from the last progress
   if (!warm.done && warm.tick()) hitch.frameInfo.warm = true;
-  else if (warm.done) warm.lateSlice(); // #1514: late drawings' programs, a few per frame
+  else if (warm.done) warm.lateSlice(!overlay.hidden); // #1514: late drawings' programs, a few per frame; #3547: and the rest of the site's
   hitch.phase('adapt');
   step(dt);
   wetEnv.rain = weather.rain; wetEnv.kind = weather.kind; wetEnv.temp = weather.temp ?? 10; // #2018

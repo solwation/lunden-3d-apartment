@@ -127,6 +127,7 @@ export function buildLampWashes(scene, world, entries, opts = {}) {
   const top = LEVELS[1].floor + LEVELS[1].ceiling;
   const box = opts.boxes ?? [{ x0: -0.05, x1: SX + 0.05, z0: -0.05, z1: SZ + 0.05, y0: LEVELS[0].floor - 0.1, y1: top + 0.1 }];
   const wash = new LampWashes(used, n, data, tex(data, n, 5, THREE.RGBAFormat), tex(vis, RAYS, n, THREE.RedFormat), chunks(n, box, sfx, spare), sfx);
+  if (scene) (wash.all = scene.userData.lampWashes ??= []).push(wash); // #3547: one order for every material
   if (spare) wash.uniforms[`uLampCount${sfx}`] = { value: used.length };
   wash.relocate = (lamps) => {
     used.forEach((e, i) => { if (lamps.has(e.lamp)) { bake(e, i); wash.set(i, wash.k[i], wash.pool[i]); } });
@@ -184,8 +185,11 @@ class LampWashes {
   /** What lamp i shows through the shaders now (tests). */
   shown(i) { return this.data[(this.n + i) * 4 + 3]; }
 
-  /** Give every lit material under `root` the lamps' light (once per material; a compiled one is recompiled). */
-  patch(root) {
+  /** Give every lit material under `root` the lamps' light (once per material; a compiled one is recompiled). The scene's
+   *  other washes come along, always in the same order: in two orders the same shader was compiled twice (#3547). */
+  patch(root) { for (const wash of this.all ?? [this]) wash.patchOwn(root); }
+
+  patchOwn(root) {
     const { head, body } = this.glsl, uniforms = this.uniforms, sfx = this.sfx;
     root.traverse((o) => {
       if (!o.material) return;

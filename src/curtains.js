@@ -5,6 +5,7 @@ import { LEVELS, SOFFITS, CURTAIN_LIGHT as LIGHT, MATERIAL_LIBRARY } from './con
 import { sfx } from './audio.js';
 import { materialChoices } from './materialcatalog.js';
 import { CurtainDraught } from './curtainwind.js'; // #2198
+import { CPU_CANVAS } from './config.js';
 
 const fabricMaps = new Map();
 function fabricMap(choice, tile) {
@@ -40,7 +41,7 @@ function rng(seed) {
 function printTexture(theme, ground, ink) {
   const S = 1024, c = document.createElement('canvas');
   c.width = c.height = S;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', CPU_CANVAS);
   g.fillStyle = ground;
   g.fillRect(0, 0, S, S);
 

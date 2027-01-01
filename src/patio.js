@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PATIO as P, SHADE_CANOPY_TEXTILES } from './config.js';
 import { addCushions, addFoldedThrow } from './cushions.js';
 import { Openable } from './openables.js';
+import { CPU_CANVAS } from './config.js';
 
 // The patio: the Rusta Verona lounge (#408) + a slatted table, a parasol, a cushion box, big planters with exotic
 // plants (furniture builders, placed via FURNITURE in config so F and collision work as for the
@@ -163,7 +164,7 @@ export function pavingTexture() {
   const n = 6, ppm = 160, px = Math.round(slab * ppm), jw = Math.max(1, Math.round(joint * ppm));
   const c = document.createElement('canvas');
   c.width = c.height = px * n;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', CPU_CANVAS);
   g.fillStyle = jointColor;
   g.fillRect(0, 0, c.width, c.height);
   let seed = 5;
@@ -487,7 +488,7 @@ function palmMaterials() {
   if (detailedPalmMats) return detailedPalmMats;
   const D=P.palmDetail;
   const texture = (bark=false) => {
-    const c=document.createElement('canvas');c.width=c.height=D.textureSize;const ctx=c.getContext('2d');let seed=524;
+    const c=document.createElement('canvas');c.width=c.height=D.textureSize;const ctx=c.getContext('2d', CPU_CANVAS);let seed=524;
     const random=()=>((seed=seed*16807%2147483647)/2147483647);
     for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
       const v=Math.round(150+random()*70+(bark?Math.sin(x*.7+y*.35)*24:0));ctx.fillStyle=`rgb(${v},${v},${v})`;ctx.fillRect(x,y,1,1);

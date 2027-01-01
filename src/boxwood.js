@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SEASON, HEDGE_CLUMP } from './config.js';
 import { registerSeasonal } from './seasons.js';
 import { hedgeBody, hedgeMaterial } from './hedgeform.js';
+import { CPU_CANVAS } from './config.js';
 
 // A clipped evergreen hedge: continuous runs with the configured entrance/drive gaps preserved.
 export function hedgeRuns(spec) {
@@ -16,7 +17,7 @@ const leafMaps = new Map();
 export function leafTexture(spec) {
   if (leafMaps.has(spec.textureLeaves)) return leafMaps.get(spec.textureLeaves);
   const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
-  const ctx=canvas.getContext('2d');ctx.fillStyle='#515151';ctx.fillRect(0,0,256,256);
+  const ctx=canvas.getContext('2d', CPU_CANVAS);ctx.fillStyle='#515151';ctx.fillRect(0,0,256,256);
   let seed=496;const random=()=>((seed=seed*16807%2147483647)/2147483647);
   for(let i=0;i<spec.textureLeaves;i++) {
     const x=random()*256,y=random()*256,r=3+random()*3,angle=random()*Math.PI,v=125+Math.floor(random()*115);

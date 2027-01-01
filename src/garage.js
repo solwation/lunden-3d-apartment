@@ -8,6 +8,7 @@ import { bikeNose, bikeRail, bikeSolid, bikeSpokes as spokeShape, bikeStall, spo
 import { sfx } from './audio.js';
 import { escapeField, exitTexture, EXIT_CELLS, planTexture } from './escape.js';
 import { garageBikeRowLod } from './garagelods.js';
+import { CPU_CANVAS } from './config.js';
 
 // The garage under the courtyard and Hus L's basement (#357, #417, GARAGE in config — the layout is the våning −1
 // plan's; heights, stalls, cages and lights are ours). The entrance hall behind the garage door (SITE.terrain.garageDoor)
@@ -136,7 +137,7 @@ const PPM = 40; // px per metre
 function floorTexture(r, arrows = []) {
   const w = r.x1 - r.x0, d = r.z1 - r.z0;
   const c = document.createElement('canvas'); c.width = Math.round(w * PPM); c.height = Math.round(d * PPM);
-  const g = c.getContext('2d'), Rn = rng(Math.round(r.x0 * 7 + r.z0));
+  const g = c.getContext('2d', CPU_CANVAS), Rn = rng(Math.round(r.x0 * 7 + r.z0));
   g.fillStyle = '#8e8f8c'; g.fillRect(0, 0, c.width, c.height);
   for (let i = 0; i < w * d * 12; i++) { const v = 120 + Math.floor(Rn() * 40); g.fillStyle = `rgba(${v},${v},${v - 4},0.35)`; g.fillRect(Rn() * c.width, Rn() * c.height, 2 + Rn() * 3, 2 + Rn() * 3); }
   const X = (x) => (x - r.x0) * PPM, Z = (z) => (z - r.z0) * PPM;
