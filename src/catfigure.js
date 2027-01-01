@@ -113,10 +113,10 @@ function prepare(made, options) {
 
 const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), ball = new THREE.Sphere(), hit = new THREE.Vector3();
 
-/** One cat's body under `parent`. `want(detail)` makes it ready, `show(detail)` picks what is drawn: that one, or else the best there is. */
+/** One cat's body under `parent`. `target`: what E offers on it (main.js reads it off the mesh the ray hit). `want(detail)` makes it ready, `show(detail)` picks what is drawn: that one, or else the best there is. */
 export class CatFigure {
   constructor(parent, { shadow = false, raycast = false, keepDetail = false, meshes = 'merged' } = {}) {
-    Object.assign(this, { parent, shadow, raycast, keepDetail, meshes, models: {}, waiting: {}, pose: null, asleep: 0, run: 0, level: null, opacity: 1, fresh: 0 });
+    Object.assign(this, { parent, shadow, raycast, target: null, keepDetail, meshes, models: {}, waiting: {}, pose: null, asleep: 0, run: 0, level: null, opacity: 1, fresh: 0 });
   }
   /** Become this cat. The models of the one before are kept for whoever needs them next. */
   become(breed, coat, kitten = false) {
@@ -135,7 +135,7 @@ export class CatFigure {
       for (const m of model.meshes) {
         m.castShadow = this.shadow && detail !== 'distant'; m.receiveShadow = true;
         m.raycast = this.raycast ? (ray, hits) => this.cast(ray, hits, m) : () => {};
-        if (this.keepDetail) m.userData.noDetail = true;
+        m.userData.noDetail = this.keepDetail; m.userData.door = this.target; // (a model goes from cat to cat)
       }
       model.root.visible = false;
       this.parent.add(model.root);
