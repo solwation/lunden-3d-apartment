@@ -21,14 +21,31 @@ permissions:
 
 concurrency:
   group: unreal-export
-  queue: max # keep the export baseline and tracking issue serial; a later push must not replace the stale one
+  queue: max # keep the export baseline and tracking issue serial; a later push must not replace the stale one; job `later` lets passed ones finish at once
 
 env:
   PLAYWRIGHT_VERSION: '1.58.2'
   THREE_VERSION: '0.170.0' # tools/unreal-engine/export-world.mjs serves three from node_modules when it matches
 
 jobs:
+  later: # every push waits its turn (see concurrency), so one that main has already passed gives way: the newest in the queue covers it
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      passed: ${{ steps.tip.outputs.passed }}
+    steps:
+      - id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha || true)
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$tip" ] && [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+            echo "### Unreal export: left to the run for $tip" >> "$GITHUB_STEP_SUMMARY"
+          fi
   export:
+    needs: later
+    if: needs.later.outputs.passed != 'true'
     # pinned: Playwright 1.58.2 has no Chromium build for ubuntu-latest's Ubuntu 26.04 (first run, #2316)
     runs-on: ubuntu-24.04
     timeout-minutes: 30

@@ -10122,8 +10122,9 @@ Pages workflow (no export exists there); the Unreal export workflow and the rele
 
 Web changes reach the Unreal import without anyone running the export and import by hand, in two halves.
 
-**Export in GitHub Actions** (`.github/workflows/unreal-export.yml`, Linux). Every push to `main` checks the versioned
-Lighting against its export. A manual run (`workflow_dispatch`, `force`) can also re-export the scene.
+**Export in GitHub Actions** (`.github/workflows/unreal-export.yml`, Linux). Every push to `main` queues a run that checks the versioned
+Lighting against its export. A run whose commit `main` has already passed when its turn comes ends at once (job `later`, #3513): the
+newest one in the queue covers it. A manual run (`workflow_dispatch`, `force`) can also re-export the scene.
 Canvas text is baked into the textures with the exporting machine's fonts: the workflow installs `fonts-noto-cjk`, and
 `export-world.mjs` stops in CI (warns locally) when Korean syllables come out as identical empty boxes (#3115).
 
