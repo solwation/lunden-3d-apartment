@@ -320,6 +320,9 @@ export function webWears(look) {
   need('hat', PRESS, o.hat); if (kind === 'human' && o.beard !== 'stubble') need('beard', { beard: 'full-no-moustache', moustache: 'moustache', full: 'full', short: 'short', goatee: 'goatee' }, o.beard);
   const sleeved = ['long-sleeve', 'hoodie'].includes(o.top); // (people.js: a long sleeve covers the wrist)
   for (const k of ['jacket', 'headphones', 'necklace', 'earrings', 'ring', ...sleeved ? [] : ['bracelet', 'watch']]) if (o[k] !== 'none') lacks.push(k);
+  if (o.socks !== 'none') lacks.push('socks'); // (the web shows these since Foundry v0.29.0, #3440; the pieces do not yet)
+  if (C.makeupCode(look) > 0) lacks.push('makeup');
+  if (kind === 'child' && o.height > 1.6) lacks.push('tall teenager');
   if (look.extras) lacks.push('extras');
   if (kind === 'child' && o.hair === 'balding') lacks.push('bald child'); // (Foundry refuses it, and the web keeps its earlier figure)
   return { worn, lacks };

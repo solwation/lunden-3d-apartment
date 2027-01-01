@@ -59,7 +59,7 @@
   },
   { "kind": "bottom", "name": "shorts", "any": [ { "legs": [ 1]}]
   },
-  { "kind": "shoes", "name": "trainers", "any": [ { "shoeModel": [ 0, 1, 3]}]
+  { "kind": "shoes", "name": "trainers", "any": [ { "shoeModel": [ 0]}]
   },
   { "kind": "shoes", "name": "leather", "any": [ { "shoeModel": [ 2]}]
   },
