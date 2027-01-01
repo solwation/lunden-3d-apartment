@@ -1630,7 +1630,9 @@ device or richer reports. Since #1631 the heartbeat records the covering `panel`
 
 `tools/perfcount.html` failed on desktop (big hall 1 020 495 > 1 000 000) after #683's realistic bikes. Cause, found by hooking `onBeforeRender` on every drawn mesh at the view and diffing against c5a1a9e: the garage bakes every rack's bikes (2 104 triangles each: frame 620, tyres 816, metal 664) and stalls (384 each) into the *area shell* mesh. That mesh is one per area, so its whole bounding sphere is always in the frustum and every bike in the area is drawn from anywhere in the basement: the L-house shell 22.6 k → 77.3 k, the next 14.9 k → 55.3 k, three smaller shells +25 k (about +105 k together), the rest of the increase being doors and the courtyard rack. Not the courtyard's Hus A–C or the other models listed in the issue.
 
-Fix: `bikeGeometry(lod)` / `standGeometry(lod)` in `src/streetlife.js` take a level. Level 1 (near) has 6-sided tubes, a 6×20 tyre torus and 4×20 rim torus (2 104 → 1 552 triangles per bike, no visible change at the distances the old set was judged at); level 0 (far) has 4-sided open tubes, a boxy saddle, a 4×16 tyre and 3×16 rim (756 per bike; stall 240 → 96). `Garage` builds each rack row (per area) as two meshes in the area's own shell material, so the tube light level still applies, and `Garage.update` shows the near one within `GARAGE.bikeLodNear` (10 m, *guess*, plus the row's bounding radius) of the camera and the far one beyond. The row meshes are also frustum-culled on their own. Spokes stay one alpha batch (4 triangles a wheel pair). Cost: +9 draw calls at the big hall (352 → 361 desktop, 281 → 284 phone), well inside the call budgets.
+(#3526: the bicycle is now Foundry's, `src/bikemodel.js`, with the same two levels: 2 423 and 790 triangles with spokes, stall 268 / 104; the numbers below are the older models'.)
+
+Fix: `bikeGeometry(lod)` / `standGeometry(lod)` in `src/streetlife.js` took a level. Level 1 (near) has 6-sided tubes, a 6×20 tyre torus and 4×20 rim torus (2 104 → 1 552 triangles per bike, no visible change at the distances the old set was judged at); level 0 (far) has 4-sided open tubes, a boxy saddle, a 4×16 tyre and 3×16 rim (756 per bike; stall 240 → 96). `Garage` builds each rack row (per area) as two meshes in the area's own shell material, so the tube light level still applies, and `Garage.update` shows the near one within `GARAGE.bikeLodNear` (10 m, *guess*, plus the row's bounding radius) of the camera and the far one beyond. The row meshes are also frustum-culled on their own. Spokes stay one alpha batch (4 triangles a wheel pair). Cost: +9 draw calls at the big hall (352 → 361 desktop, 281 → 284 phone), well inside the call budgets.
 
 | view (triangles) | desktop before | desktop after | phone before | phone after |
 |---|---|---|---|---|
@@ -2506,7 +2508,7 @@ was coarsened in #1223. Not worth the extra meshes next to the 520-call cap; num
 
 ## Bike yard bikes: distance LOD measured, not adopted (#1971)
 
-A coarse twin per bike-yard batch (`bikeGeometry(0)`, ~756 triangles a bike against ~1 552) with the shared dither LOD of
+A coarse twin per bike-yard batch (the far bicycle, ~756 triangles a bike against ~1 552) with the shared dither LOD of
 `src/lod.js` (#1958, zone 16–22 m, phone 11–16 m) saves only about 7 k triangles (~1 % of a view; 9 bikes) when all are far,
 while both levels draw inside the zone (+4 calls). The bikes never switched before, so there was no pop to smooth either: not
 adopted. The prototype (incl. `InstanceLod.relocate()` for moved/ridden instances) is archived outside the repository and named

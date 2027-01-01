@@ -18,6 +18,7 @@ const USERS = {
   'src/avatarhuman.js': 'the game\'s pose, light and fading on the shared person (its body solving moves to Foundry: #3519)',
   'src/avatarhumanlook.js': 'a player\'s look as Foundry\'s options, and what the release lacks',
   'src/avatarwhiskers.js': 'the chosen beard and brows on the game\'s own head (growing them moves to Foundry: #3518)',
+  'src/bikemodel.js': 'the bicycle\'s options, origin, levels of detail and how each place draws it',
   'src/bottles.js': 'the home\'s bottles: sizes, colours, labels and places (stretching them moves to Foundry: #3520)',
   'src/contents.js': 'the hall wardrobe\'s coats: cuts, colours, sizes and places',
   'src/cups.js': 'the home\'s cups: colours, coffee and places',

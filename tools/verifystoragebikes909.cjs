@@ -69,17 +69,17 @@ function check(ok, name) {
     
     // Förväntade burar
     const expectedBikes = [
-      { id: 'storage-cage-7', label: 'HYRFÖRRÅD 7 · L1007', partial: false, spokes: 12 },
-      { id: 'storage-cage-7-partial', label: 'HYRFÖRRÅD 7 · L1007', partial: true, spokes: 0 },
-      { id: 'storage-cage-8', label: 'HYRFÖRRÅD 8', partial: false, spokes: 12 },
-      { id: 'storage-cage-10', label: 'HYRFÖRRÅD 10', partial: false, spokes: 12 },
-      { id: 'storage-cage-C4', label: 'FÖRRÅD C4', partial: false, spokes: 12 },
-      { id: 'storage-cage-C6', label: 'FÖRRÅD C6', partial: false, spokes: 12 },
-      { id: 'storage-cage-C9', label: 'FÖRRÅD C9', partial: false, spokes: 12 },
-      { id: 'storage-cage-B6', label: 'FÖRRÅD B6', partial: false, spokes: 12 },
-      { id: 'storage-cage-A2', label: 'FÖRRÅD A2', partial: false, spokes: 12 },
-      { id: 'storage-cage-A4', label: 'FÖRRÅD A4', partial: false, spokes: 12 },
-      { id: 'storage-cage-A7', label: 'FÖRRÅD A7', partial: false, spokes: 12 },
+      { id: 'storage-cage-7', label: 'HYRFÖRRÅD 7 · L1007', partial: false },
+      { id: 'storage-cage-7-partial', label: 'HYRFÖRRÅD 7 · L1007', partial: true },
+      { id: 'storage-cage-8', label: 'HYRFÖRRÅD 8', partial: false },
+      { id: 'storage-cage-10', label: 'HYRFÖRRÅD 10', partial: false },
+      { id: 'storage-cage-C4', label: 'FÖRRÅD C4', partial: false },
+      { id: 'storage-cage-C6', label: 'FÖRRÅD C6', partial: false },
+      { id: 'storage-cage-C9', label: 'FÖRRÅD C9', partial: false },
+      { id: 'storage-cage-B6', label: 'FÖRRÅD B6', partial: false },
+      { id: 'storage-cage-A2', label: 'FÖRRÅD A2', partial: false },
+      { id: 'storage-cage-A4', label: 'FÖRRÅD A4', partial: false },
+      { id: 'storage-cage-A7', label: 'FÖRRÅD A7', partial: false },
     ];
 
     for (let i = 0; i < expectedBikes.length; i++) {
@@ -88,7 +88,7 @@ function check(ok, name) {
       check(actual && actual.id === exp.id, `cykel ${i} id är '${exp.id}'`);
       check(actual && actual.cageLabel === exp.label, `cykel ${i} cageLabel är '${exp.label}'`);
       check(actual && actual.partial === exp.partial, `cykel ${i} partial=${exp.partial}`);
-      check(actual && actual.spokeCount === exp.spokes, `cykel ${i} spokeCount=${exp.spokes}`);
+      check(actual && actual.spokeCount > 0, `cykel ${i} har ekrar`);
     }
 
     check(bikeMeta.every(b => b.atSource && !b.ridden && b.restoreOnDismount), 'alla modeller startar atSource=true, ridden=false, restoreOnDismount=true');

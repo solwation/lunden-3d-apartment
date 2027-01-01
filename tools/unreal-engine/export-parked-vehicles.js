@@ -166,11 +166,18 @@ export function footprintCollision(root, footprints, source) {
   return triangles;
 }
 
-// glTF baseColorTexture carries alpha in A. The source bike spokes read their alpha from green.
+// #3526: the bicycles' spokes (src/bikemodel.js spokeMaterial) are blended on the web. Unreal cuts them out instead: a canvas copy of
+// their picture under its own name, and the cut where a spoke covers a third of a pixel.
+const SPOKE_CUT = 0.35;
 const tintedMaterials = new WeakMap(), spokeMaps = new WeakMap();
 export function parkedMaterial(mesh, instance) {
   const base = mesh.material;
-  if (!base.alphaMap && !mesh.instanceColor) return base;
+  const spokes = base.map && base.transparent;
+  // the bicycles' fittings: one finish (roughness, metalness) per vertex from Foundry's small palette, as the cars' trim. The web
+  // lowers their metalness because nothing outdoors reflects there (BIKE_MODEL.metal); Unreal has the sky and keeps Foundry's own.
+  const fittings = base.roughnessMap && base.roughnessMap === base.metalnessMap && base.roughnessMap.name !== 'car-trim-surface';
+  if (fittings) base.roughnessMap.name = 'cycle-trim-surface';
+  if (!spokes && !fittings && !mesh.instanceColor) return base;
   let tints = tintedMaterials.get(base);
   if (!tints) tintedMaterials.set(base,tints = new Map());
   const color = base.color.clone();
@@ -179,20 +186,17 @@ export function parkedMaterial(mesh, instance) {
   if (!tints.has(key)) {
     const m = base.clone();
     m.color.copy(color);
-    if (base.alphaMap) {
-      let map = spokeMaps.get(base.alphaMap);
+    if (fittings) m.metalness = 1;
+    if (spokes) {
+      let map = spokeMaps.get(base.map);
       if (!map) {
-        const img = base.alphaMap.image, canvas = document.createElement('canvas');
-        canvas.width=img.width; canvas.height=img.height;
-        const ctx=canvas.getContext('2d'); ctx.drawImage(img,0,0);
-        const image=ctx.getImageData(0,0,canvas.width,canvas.height);
-        for (let i=0;i<image.data.length;i+=4) {
-          image.data[i+3]=image.data[i+1]; image.data[i]=image.data[i+1]=image.data[i+2]=255;
-        }
-        ctx.putImageData(image,0,0); map=new THREE.CanvasTexture(canvas); map.name='parked-bicycle-spokes';
-        spokeMaps.set(base.alphaMap,map);
+        const { data, width, height } = base.map.image, canvas = document.createElement('canvas');
+        canvas.width=width; canvas.height=height;
+        canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data),width,height),0,0);
+        map=new THREE.CanvasTexture(canvas); map.name='parked-bicycle-spokes'; map.flipY=base.map.flipY; map.colorSpace=base.map.colorSpace;
+        spokeMaps.set(base.map,map);
       }
-      m.alphaMap=null; m.map=map;
+      m.map=map; m.transparent=false; m.depthWrite=true; m.alphaTest=SPOKE_CUT;
     }
     tints.set(key,m);
   }

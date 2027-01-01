@@ -7809,8 +7809,10 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   (`TrySaved`); the bike stays where it was left until the level loads again. Bicycles and scooters share it.
 - **Turning parts, crests and the line (#3033).** `bicycle_parts.py` cuts each bike's ride copy at build time: the
   exported triangles are welded by position into connected pieces, and each piece goes whole to the rear wheel, the
-  front wheel, the crank or a pedal by the web's hub, axle and pedal positions (`bikeride.js` bikeVertexParts; the bike
-  rooms' bikes have a left arm and pedal too), or stays with the frame. The turning pieces are meshes of their own
+  front wheel, the crank or a pedal by the model's hub, axle and pedal positions (#3526: Foundry's bicycle; the places are
+  `bicycle-contract.json` `model`, written from `src/bikemodel.js`), or stays with the frame. `python3
+  tools/unreal-engine/tests/bicycle_parts_test.py` runs the cut, the pivots and the other player's seat and grips beside the
+  web's own model without Unreal. The turning pieces are meshes of their own
   (`/Game/Lunden/Generated/YardBicycle/Parts`, cut from a scratch copy because a mesh hands out its own description),
   hung on pivots at the hubs, the crank axle and the pedal centres (the pedals on the crank). `TurnParts` follows
   `stepBikeRide` once a frame: the wheels by the travel over the wheel radius, the crank at the cadence of the
@@ -7822,12 +7824,12 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   still stops the bike, as before (the web lets it fall). E in the air, or with no safe side and no saved place, keeps the rider on and puts
   "Här finns ingen säker plats att kliva av." on the badge (the web says it in the rider's bubble). The scooters share
   the substeps, the speed terms and (#3040) the take-off.
-- **Steering (#3226).** `bicycle_parts.py` also gives every fixed piece lying wholly forward of x 0.28 (bikeVertexParts
-  `steered`: the fork legs, the stem, the handlebar and its grips, the front fender, the lamp) its own "steer" mesh; they
-  and the front wheel's pivot hang on a steering pivot on the fork's vertical axis (`BIKE_RIDE.steerPivotX`), which
+- **Steering (#3226).** `bicycle_parts.py` also gives what turns with the handlebar (the fork, the stem, the bar with its grips, bell and cables, the front mudguard and
+  its stays, the lamp) its own "steer" mesh; they and the front wheel's pivot hang on a steering pivot, which
   `TurnSteer` (`yard_bicycle_ride.py`) turns once a frame as `stepBikeRide`'s `steer`: the heading's turn rate eased over
   `yawTau`, atan(wheelbase × yawRate / max(1.5, |v|)) up to `steerMax`, eased by `steerEase` (`bicycle-contract.json`
-  `turn`). A bike left behind stands with its bar straight (`StraightenSteer`). The frame's own tubes stay fixed (one
+  `turn`). #3526: the axis leans 20° back like the model's head tube; a fixed base actor holds the lean, so the pivot still
+  turns about its own upright axis, and the front wheel hangs on the steered frame. A bike left behind stands with its bar straight (`StraightenSteer`). The frame's own tubes stay fixed (one
   welded piece reaching the head tube, as on a real bike); the web bends their front ends with the bar. The first-person
   hands hold the turned grips: `SetBike` is given `SteerFrame`, the bike's frame turned with the bar (the web's hands stay
   on the unturned bar). Every bound bike steers; on the web the yard racks' instanced bikes, the Hus L one among them, do
@@ -13383,16 +13385,16 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   generated asset. The bicycle is the web ghost's own model (`ghostprops.js` `ghostBike`, zone `ghost-bike`, written by
   `export-peer-rides.js`) and the scooter is the rental model (zone `scooter-model`, as `ghostScooter`).
   `RideStep` (every tick after `SwimStep`) turns the vehicle and the body to the heading, not the look. A cyclist sits
-  (pose 1), lifted so its hips are at `bikeSeat`'s 0.86 m over `REST.avatarSeat`, scaled with the figure
-  (`interaction.peerRides.bike.liftCm`). A scooter rider stands still on the deck (`SCOOTER.deck`). Their legs do not walk.
+  (pose 1), leaned forward as a whole by `bikeSeat`'s torso lean and placed so that its hips are at `bikeSeat`'s place over the
+  saddle (#3526: `bicycle-contract.json` `peer.figureCm`, `leanDeg`); figure and bicycle share the figure's size. A scooter rider stands still on the deck (`SCOOTER.deck`). Their legs do not walk.
   #3040: a scooter rider's hands reach for the grips (`poseScooter`'s targets, `scooter-contract.json` `peerHands`, in
   the figure's component space as the gym hands): `peer_gym.py` `SetGym`, which runs on every packet's `gx` row after
   `ReadRide`, takes row 9 of the gym hand arrays when the figure is not training and `RideKind` is 2. The upright
   figure's arms stop about 20 cm over the grips.
 - **The cyclist's pose and the turning bike (#3045).** `build_peer_rides.py` cuts the ghost bike as the parked bikes are
   cut (`bicycle_parts.py`, #3033) into its frame (`peer-ride:bike`) and five turning parts (`peer-ride:bike:rear`,
-  `:front`, `:crank`, `:pedal-up`, `:pedal-down`; meshes in `/Game/Lunden/Generated/PeerRides`); the two orange rim
-  reflectors, off the hub, go with their wheel. `BP_LundenPeer` holds each part on a pivot under `RideBike`
+  `:front`, `:crank`, `:pedal-up`, `:pedal-down`; meshes in `/Game/Lunden/Generated/PeerRides`); the
+  spokes are the wheels' second material (#3526). `BP_LundenPeer` holds each part on a pivot under `RideBike`
   (`RidePivot*`, `RidePart*`, the pedals on the crank's pivot). `RideParts` (from `RideStep`) is `bikeride.js`
   `stepBikeRide` from the figure's speed and the heading's turn rate measured by `ShowRide` between packets: the wheels
   roll, the crank turns at a cadence through the auto-shifting gear and stops when freewheeling, the pedals stay level,

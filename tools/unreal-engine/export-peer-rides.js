@@ -1,30 +1,36 @@
 // #2704: another player's bicycle or e-scooter (src/ghostprops.js ghostBike / ghostScooter, shown under a rider by
-// src/ghosts.js setBike from the room's `bk` / `sc`) for the Unreal port. The bike is the ghost's own model (the storage
-// bikes' near model with spokes and reflectors, one vertex-coloured mesh) in its own small zone; the scooter is the rental
+// src/ghosts.js setBike from the room's `bk` / `sc`) for the Unreal port. The bike is the ghost's own model (#3526:
+// Foundry's bicycle, one vertex-coloured material and one for the spokes) in its own small zone; the scooter is the rental
 // scooter model the scooter zone already carries (scooterGeometry, the same as ghostScooter). The rider's lift comes from
-// the web's pose: on the saddle the hips at bikeride.js bikeSeat's 0.86 m (the seated figure's hips are at REST.avatarSeat),
+// the web's pose: on the saddle the hips at bikeride.js bikeSeat (the seated figure's hips are at REST.avatarSeat),
 // on the scooter the feet on the deck (SCOOTER.deck).
 import * as THREE from 'three';
 import { REST, SCOOTER, SCOOTER_GHOST } from '../../src/config.js';
 import { ghostBike } from '../../src/ghostprops.js';
 import { bikeSeat } from '../../src/bikeride.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { parkedMaterial } from './export-parked-vehicles.js';
 import { SCOOTER_ZONE, SCOOTER_NODE } from './export-scooters.js';
 
 export const GHOST_BIKE_ZONE = 'ghost-bike';
 export const GHOST_BIKE_NODE = 'ghost_bike';
 
-/** The model zone: one node, ghostBike's geometry (position, normal, vertex colour; the turning-part attributes stay web-only). */
+/** The model zone: one node, ghostBike's geometry in two materials (position, normal, vertex colour, uv; the turning-part attribute stays web-only). */
 export function ghostBikeModel(formatVersion, nameMaterial) {
   const root = new THREE.Group();
   root.name = GHOST_BIKE_ZONE;
   root.userData = { id: GHOST_BIKE_ZONE, zone: GHOST_BIKE_ZONE, kind: 'zone', formatVersion };
-  const source = ghostBike().geometry, geometry = new THREE.BufferGeometry();
-  for (const key of ['position', 'normal', 'color']) if (source.attributes[key]) geometry.setAttribute(key, source.attributes[key].clone());
-  if (!geometry.attributes.normal) geometry.computeVertexNormals();
-  const material = nameMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15 }), `${GHOST_BIKE_NODE}_vc`);
+  const bike = ghostBike(), [spokes] = bike.children;
+  const geometry = mergeGeometries([bike, spokes].map(({ geometry: source }) => {
+    const own = new THREE.BufferGeometry(), white = new THREE.BufferAttribute(new Float32Array(source.attributes.position.count * 3).fill(1), 3);
+    for (const key of ['position', 'normal', 'uv']) own.setAttribute(key, source.attributes[key].clone());
+    return own.setAttribute('color', source.attributes.color?.clone() ?? white);
+  }), true);
+  const cut = parkedMaterial(spokes).clone(); cut.vertexColors = false; // (vehicles in the zones share the other one)
+  const material = [nameMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15, side: THREE.DoubleSide }), `${GHOST_BIKE_NODE}_vc`), nameMaterial(cut, `${GHOST_BIKE_NODE}_parked_bicycle_spokes`)];
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = GHOST_BIKE_NODE;
-  mesh.userData = { id: GHOST_BIKE_NODE, zone: GHOST_BIKE_ZONE, kind: 'interactive', name: GHOST_BIKE_NODE, materialKeys: [material.name], noCollision: true };
+  mesh.userData = { id: GHOST_BIKE_NODE, zone: GHOST_BIKE_ZONE, kind: 'interactive', name: GHOST_BIKE_NODE, materialKeys: material.map((m) => m.name), noCollision: true };
   root.add(mesh);
   return { root, triangles: geometry.attributes.position.count / 3 };
 }

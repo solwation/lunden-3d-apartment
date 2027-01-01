@@ -11,15 +11,14 @@
   "restoreBicycleHand": "442668fd43c9df0e3d1bc7acdd473908f421c3e106510a53ca9cb7fa1cd06615",
   "BICYCLE": "d519f899a485ec6d4f02c22c9976a2b6f3021a547667afec2093dca04858fce8",
   "rideableRows": "9ab0c8d820b12e40533f2940861cd6136d5cbe76bbc4683dcafd0fae4927e9fb",
-  "garageRestore": "d31b47aa60f4cb92da9abf9b1521f770d9560fa89695cc7311f916cfc614b731",
+  "garageRestore": "ca73947e1caf52f1267b3889a5eb064f137fd7e32c31c5445f63b364db666b4c",
   "bicycleSpeed": "4009afd7a7548babf5a4028439cfffb4d82c111ae1c1b2a313c35514fb52b4ef",
   "bicycleTakeoff": "3d6dd45f9e519a7a571927adb1358d47a074cfe2291b6b83f11bfedd72d829f9",
   "stepBikeRide": "3e93536cb75855f6dccdc58e93090386adc413af3cca7ba47d508a0ac4d10b3a",
-  "bikeVertexParts": "031a7204d9be5b7e8c7952fd77d9b3eae9cd3572b1f9123a6dfa37ca5ddf4d8d",
-  "bikeVertexAt": "f6485493d5ca0cf303644ab21cfd61c3d45426d3e5e8652893a90c0933831f22",
-  "BIKE_RIDE": "4fe9461bf7557fb336a168de451fdf594cfe96f152e12a3d0feb8a1771548e44",
-  "poseBike": "7630f1c989e5ce0721badf914f42a452c6be246a8764430808ee3be7d4d8774b",
-  "bikeGrip": "24da773aa9896670446b3037cb6e48bcfb7390e694d0dca44a15acdacb97ea93",
+  "bikePartMatrices": "85d45a3437cbff77695cf1ddb98fd62effc23706f3934ac971dcef080ac4557f",
+  "BIKE_RIDE": "40c8b2fd942406ebdb182e1232fb47533fd2b1294a5e23baed9b1e6a7d2f8e11",
+  "poseBike": "3ac4a10eaf1645a471c676c9df384850aaf9a3ded498c2dc2e0af01499d5a062",
+  "bikeGrip": "8cff142e461d96ff5506019247793c1a507e2cc11e85386ab10d5346e9980e20",
   "ringBell": "0946caebdd4598c8a0d31d0a431d8464be3725dcdb5ec5bdd57689374e292be5",
   "bell": "74b702c550e78862c03e3d7279b42772aabe99d7d381a676ff869a348d54f5a6",
   "bikeCrash": "3ab0c3ecbb727978ffcae5aa955a0f402d9338262b528d1f4f3cfb87e0326695",
@@ -95,16 +94,43 @@
   "leanEase": 7,
   "steerMax": 0.45,
   "steerEase": 10,
-  "wheelbaseCm": 92,
-  "steerPivotXCm": 37.5,
-  "steerXCm": 28
+  "wheelbaseCm": 92
+ },
+ "model": {
+  "rear": [
+   -57.55,
+   35
+  ],
+  "front": [
+   49.55,
+   35
+  ],
+  "crank": [
+   -12.45,
+   29
+  ],
+  "right": [
+   -12.45,
+   46,
+   14.3
+  ],
+  "left": [
+   -12.45,
+   12,
+   -14.3
+  ],
+  "steerAt": [
+   44.38,
+   33.12
+  ],
+  "steerTiltDeg": 20
  },
  "peer": {
   "hands": {
    "left": [
-    25,
-    31,
-    54
+    26.1,
+    53,
+    73.9
    ],
    "poleL": [
     120,
@@ -112,9 +138,9 @@
     110
    ],
    "right": [
-    -25,
-    31,
-    54
+    -26.1,
+    53,
+    73.9
    ],
    "poleR": [
     -120,
@@ -122,7 +148,12 @@
     110
    ]
   },
-  "liftCm": 41
+  "liftCm": 54,
+  "figureCm": [
+   -57.15,
+   62.38
+  ],
+  "leanDeg": 35.52
  },
  "bell": {
   "key": "B",

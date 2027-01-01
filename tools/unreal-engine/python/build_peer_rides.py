@@ -8,16 +8,15 @@ Level_kvarteret_interaction (tag peer-ride:2704) one hidden StaticMeshActor per 
 peer-ride:scooter. BP_LundenPeer (build_network_peers.py, peer_ride.py) copies its mesh and material from them when a
 remote player rides, so the tracked Blueprint needs no reference to the generated models. Ends with LUNDEN_PEER_RIDES_OK.
 
-#3045: the bicycle turns its wheels, crank and pedals under its rider (ghostprops.js ghostBike's bikeshader.js parts), so
+#3045: the bicycle turns its wheels, crank and pedals under its rider (ghostprops.js ghostBike, bikemodel.js turnBike), so
 its model is cut as the parked bikes' are (bicycle_parts.py, #3033) into the fixed frame (tag peer-ride:bike) and one
 template per turning part (peer-ride:bike:rear, :front, :crank, :pedal-up, :pedal-down; meshes in
-/Game/Lunden/Generated/PeerRides). The ghost's two orange rim reflectors sit off the hub, so a small piece wholly inside a
-wheel's rim and in the wheel's plane goes with that wheel (the web's 'spokes' kind turns them by x alone).
+/Game/Lunden/Generated/PeerRides). #3526: the
+model's second material is the spokes, which go with their wheels.
 """
 
 import hashlib
 import json
-import math
 from pathlib import Path
 import sys
 
@@ -35,8 +34,6 @@ ROLES = (("bike", "peer-ride:bike"), ("scooter", "peer-ride:scooter"))
 HIDDEN_AT = (0.0, 0.0, -10000.0)  # out of sight under the world; hidden in game anyway
 PARTS = "/Game/Lunden/Generated/PeerRides"
 TURNING = ("rear", "front", "crank", "pedal-up", "pedal-down")
-RIM_CM = 36.0  # a reflector piece lies within the tyre's 35 cm (bikeVertexParts: within 0.36 m of a hub)
-SMALL_CM = 6.0  # … and is small (the reflector is a 4 x 5 x 1.6 cm block)
 
 
 def classify(mesh):
@@ -46,16 +43,7 @@ def classify(mesh):
     groups, triangles, points = cut.pieces(desc, positions)
     out = {}
     for tris in groups.values():
-        corners = [points[c] for c in {c for t in tris for c in triangles[t]}]
-        kind = cut.classify_piece(corners)
-        if kind == "fixed":
-            xs, ys, zs = zip(*corners)
-            small = max(max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)) < SMALL_CM
-            for name, hx in cut.HUBS.items():
-                if small and max(abs(z) for z in zs) < cut.WHEEL_HALF_WIDTH and all(
-                        math.hypot(x - hx, y - cut.HUB_Y) < RIM_CM for x, y in zip(xs, ys)):
-                    kind = name
-        out.setdefault(kind, []).extend(tris)
+        out.setdefault(cut.classify_piece([points[c] for c in {c for t in tris for c in triangles[t]}]), []).extend(tris)
     return out
 
 
@@ -75,7 +63,7 @@ def build(check=False):
     spec = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["peerRides"]
     models = {role: sc.model(spec[role]) for role, _ in ROLES}
     stamp = hashlib.sha256(json.dumps(spec, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n")
-                           + Path(cut.__file__).read_bytes().replace(b"\r\n", b"\n"))
+                           + Path(cut.__file__).read_bytes().replace(b"\r\n", b"\n") + cut.CONTRACT.read_bytes().replace(b"\r\n", b"\n"))
     stamp.update(json.dumps({role: [mesh.get_path_name(), [m.get_path_name() if m else None for m in mats]]
                              for role, (mesh, mats) in models.items()}, sort_keys=True).encode())
     digest = stamp.hexdigest()

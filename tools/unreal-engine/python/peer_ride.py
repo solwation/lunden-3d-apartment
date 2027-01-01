@@ -9,16 +9,17 @@ none, 1 bicycle, 2 e-scooter, and the heading as an Unreal yaw; unreal/Launcher/
     ghostScooter). The meshes come from two hidden template actors build_peer_rides.py places in the interaction level
     (tags peer-ride:bike / peer-ride:scooter), so this tracked Blueprint holds no reference to generated assets.
   * RideStep(Seconds), every tick after SwimStep: vehicle and body face the vehicle's heading (ghosts.js: `this.body =
-    this.bikeYaw`); on the bicycle the figure sits (pose 1) lifted so its hips are at bikeSeat's 0.86 m (the seated
-    figure's hips are at REST.avatarSeat; scaled with the figure, as the web's avatar object is), on the scooter it stands
-    still (no gait) on the deck (SCOOTER.deck). The name tag goes up with it.
+    this.bikeYaw`); on the bicycle the figure sits (pose 1), leaned forward as a whole by bikeSeat's torso lean and placed so that
+    its hips come to bikeSeat's place over the saddle (#3526, bicycle-contract.json peer.figureCm / leanDeg; the figure and the
+    bicycle share the figure's size, as on the web), on the scooter it stands still (no gait) on the deck (SCOOTER.deck). The
+    name tag goes up with it.
   * Motion: a rider's legs do not walk; a cyclist sits.
 
 #3040: the scooter rider's hands go to the grips, through the gym hands (peer_gym.py SetGym, row 9). #3045 (ghosts.js
 poseBike, bikeride.js stepBikeRide, ghostprops.js ghostBike's turning parts):
 
   * the bicycle's wheels, crank and pedals turn: build_peer_rides.py cuts the ghost bike into its fixed frame and five
-    turning parts (bicycle_parts.py), each on a pivot under RideBike (RidePivot* at bicycle_parts.PIVOTS, the pedals on
+    turning parts (bicycle_parts.py; the spokes are a second material of the wheels, #3526), each on a pivot under RideBike (RidePivot* at bicycle_parts.PIVOTS, the pedals on
     the crank's pivot); RideStep turns them as the own bike's TurnParts does (yard_bicycle_ride.py): the wheels with the
     figure's speed, the crank at a cadence through the auto-shifting gear, still when freewheeling (slow or slowing down),
     the pedals level on it;
@@ -28,7 +29,7 @@ poseBike, bikeride.js stepBikeRide, ghostprops.js ghostBike's turning parts):
   * the cyclist's hands hold the grips of the unturned bar (peer_gym.py SetGym, row 10).
 
 *Deviations*, figures polish (#3097): the feet stay in the sitting pose instead of following the pedals (the web's leg IK),
-the handlebar and front wheel do not steer, the torso does not lean forward and the bike does not pitch on a slope or rise
+the handlebar and front wheel do not steer and the bike does not pitch on a slope or rise
 out of the saddle on a climb; the scooter rider keeps the upright standing pose (the web lowers the hips and leans).
 """
 
@@ -45,7 +46,7 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 MEASUREMENTS = PROJECT / "Import/measurements.json"
 TEMPLATE_TAGS = ("peer-ride:bike", "peer-ride:scooter")
 CONTRACT = Path(__file__).resolve().parents[1] / "bicycle-contract.json"
-VARIABLES = {"RideKind": pp.INT, "RideYaw": pp.REAL, "RideLiftBike": pp.REAL, "RideLiftScooter": pp.REAL, "RideLift": pp.REAL,
+VARIABLES = {"RideKind": pp.INT, "RideYaw": pp.REAL, "RideLiftBike": pp.REAL, "RideLiftScooter": pp.REAL, "RideLift": pp.REAL, "RideSize": pp.REAL,
              # #3045: the turning parts and the lean (bikeride.js stepBikeRide's state)
              "RideWheel": pp.REAL, "RideCrank": pp.REAL, "RideCrankRate": pp.REAL, "RideAccel": pp.REAL, "RideSpeed": pp.REAL,
              "RideYawRate": pp.REAL, "RideYawRateIn": pp.REAL, "RideRoll": pp.REAL, "RidePacketT": pp.REAL}
@@ -66,11 +67,15 @@ def spec():
     try:
         return json.loads(MEASUREMENTS.read_text(encoding="utf-8"))["interaction"]["peerRides"]
     except (OSError, KeyError, ValueError):
-        return {"bike": {"liftCm": 41.0}, "scooter": {"liftCm": 14.0}}
+        return {"bike": {"liftCm": 54.0}, "scooter": {"liftCm": 14.0}}
 
 
 def turn_spec():
     return json.loads(CONTRACT.read_text(encoding="utf-8"))["turn"]
+
+
+def seat_spec():
+    return json.loads(CONTRACT.read_text(encoding="utf-8"))["peer"]
 
 
 def components(component, parent_of):
@@ -113,7 +118,8 @@ def install(bp, rig, rig_path, child_actor):
     template = g.cast(g.item(found, 0), ["CastToStaticMeshActor", "Cast To StaticMeshActor"], u.StaticMeshActor.static_class())
     source = g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", template)
     g.run("StaticMeshComponent:SetStaticMesh", p["Mesh"], NewMesh=g.get("StaticMesh", "/Script/Engine.StaticMeshComponent", source))
-    g.run("PrimitiveComponent:SetMaterial", p["Mesh"], ElementIndex=0, Material=g.pure("PrimitiveComponent:GetMaterial", source, ElementIndex=0))
+    for slot in range(2):  # (#3526: the bicycle's fittings and paint, and its spokes)
+        g.run("PrimitiveComponent:SetMaterial", p["Mesh"], ElementIndex=slot, Material=g.pure("PrimitiveComponent:GetMaterial", source, ElementIndex=slot))
 
     g, p = pp.function(bp, "ShowRide", [("Kind", pp.INT), ("Yaw", pp.REAL)])
     # #3045: the heading's turn rate since the last packet (deg/s; Unreal's yaw grows turning right), for the lean
@@ -197,10 +203,11 @@ def install(bp, rig, rig_path, child_actor):
     g, p = pp.function(bp, "RideStep", [("Seconds", pp.REAL)])
     g.branch(g.op("Greater_IntInt", A=g.get("RideKind"), B=0))
     bike = g.op("EqualEqual_IntInt", A=g.get("RideKind"), B=1)
-    bike_lift = g.get("RideLiftBike")
-    if rig:
-        bike_lift = g.op("Multiply_DoubleDouble", A=bike_lift, B=g.get("HeightScale", pp.class_path(rig_path), child_actor(g, rig)))
-    g.set("RideLift", g.op("SelectFloat", A=bike_lift, B=g.get("RideLiftScooter"), bPickA=bike))
+    size = g.get("HeightScale", pp.class_path(rig_path), child_actor(g, rig)) if rig else 1.0
+    g.set("RideSize", g.op("SelectFloat", A=size, B=1.0, bPickA=bike))
+    g.set("RideLift", g.op("SelectFloat", A=g.op("Multiply_DoubleDouble", A=g.get("RideLiftBike"), B=g.get("RideSize")), B=g.get("RideLiftScooter"), bPickA=bike))
+    # #3526: a bicycle of the rider's own size, so that everybody sits on the saddle and reaches the bar (ghosts.js poseBike)
+    g.run("SceneComponent:SetWorldScale3D", g.get("RideBike"), NewScale=g.op("MakeVector", X=g.get("RideSize"), Y=g.get("RideSize"), Z=g.get("RideSize")))
     g.run(own + "RideParts", Seconds=p["Seconds"])
     lift = g.get("RideLift")
     g.run("SceneComponent:K2_SetRelativeLocation", g.get("NameTag"),
@@ -209,11 +216,15 @@ def install(bp, rig, rig_path, child_actor):
     roll = g.op("SelectFloat", A=g.op("RadiansToDegrees", A=g.get("RideRoll")), B=0.0,
                 bPickA=g.op("EqualEqual_IntInt", A=g.get("RideKind"), B=1))
     facing = g.op("MakeRotator", Roll=roll, Yaw=g.get("RideYaw"))
-    raised = g.op("GreaterGreater_VectorRotator", A=g.op("MakeVector", Z=g.get("RideLift")), B=facing)
+    seat = seat_spec()
+    back, up = (g.op("Multiply_DoubleDouble", A=n, B=g.get("RideSize")) for n in seat["figureCm"])
+    stand = g.op("MakeVector", X=g.op("SelectFloat", A=back, B=0.0, bPickA=bike), Z=g.op("SelectFloat", A=up, B=g.get("RideLift"), bPickA=bike))
+    raised = g.op("GreaterGreater_VectorRotator", A=stand, B=facing)
     g.run("SceneComponent:K2_SetWorldLocation", g.get("Figure"),
           NewLocation=g.op("Add_VectorVector", A=g.pure("Actor:K2_GetActorLocation"), B=raised), bSweep=False, bTeleport=True)
-    for name in ("Figure",) + COMPONENTS:
-        g.run("SceneComponent:K2_SetWorldRotation", g.get(name), NewRotation=facing, bSweep=False, bTeleport=True)
+    leaning = g.op("ComposeRotators", A=g.op("MakeRotator", Pitch=g.op("SelectFloat", A=-seat["leanDeg"], B=0.0, bPickA=bike)), B=facing)
+    for name, turn in (("Figure", leaning),) + tuple((n, facing) for n in COMPONENTS):
+        g.run("SceneComponent:K2_SetWorldRotation", g.get(name), NewRotation=turn, bSweep=False, bTeleport=True)
 
 
 def motion_pose(g):

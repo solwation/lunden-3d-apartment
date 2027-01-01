@@ -1,43 +1,44 @@
 """#3033: split a parked bicycle's imported parts into what turns while it is ridden: the two wheels, the crank and the
-two pedals (src/bikeride.js bikeVertexParts / bikeVertexAt, src/bikeshader.js). The web turns these in a vertex shader
-from a per-vertex class; Unreal turns separate mesh actors on pivots instead (build_yard_bicycle.py), so each exported
-part (frame, tyres, metal, spokes, or the courtyard's and bike rooms' merged solid and spokes) is cut into its turning
-pieces and a fixed remainder.
+two pedals. The web turns these in a vertex shader from Foundry's per-vertex class (src/bikemodel.js, `cyclePart`); Unreal
+turns separate mesh actors on pivots instead (build_yard_bicycle.py), so each exported part (paint, fittings and spokes, or
+the courtyard's and bike rooms' merged solid and spokes) is cut into its turning pieces and a fixed remainder.
 
-The cut is by connected piece rather than by vertex: the exported triangles are unwelded, so the vertices are welded by
-position and every welded piece (a tyre's torus, a rim, a hub, a spoke card, a crank arm, a pedal) goes whole to one
-class, as the web's position rules place it (bike frame: x forward, y up, z right; the hubs at x -0.50 / 0.42 and
-y 0.34, the crank axle at (-0.05, 0.36), the pedals on the right, z > 0.05, BIKE_RIDE / bikeride.js HUB_R, HUB_F, CRANK).
-A whole piece never stretches between a turning and a fixed vertex as a per-vertex cut would.
+The cut is by connected piece: the exported triangles are unwelded, so the vertices are welded by position and every welded
+piece (a tyre, a rim, a hub, one side's spokes, a crank arm, a pedal block) goes whole to one class. Foundry's classes never
+split a piece either, and tests/bicycle_parts_test.py compares every piece of the real model with them. The places come from
+bicycle-contract.json `model`, which the web's own model writes (#3526), in the bike's frame: x forward, y up, z right.
 
-#3226: the own bike's steered pieces (bikeVertexParts `steered`: the vertices forward of x 0.28) turn about the vertical
-axis at BIKE_RIDE.steerPivotX. By whole piece, a fixed piece lying wholly forward of x 0.28 (the fork legs, the stem, the
-handlebar and its grips, the front fender and the lamp) is "steer"; the front wheel's pieces hang on their hub pivot under
-the steering pivot. The frame itself (its tubes welded into one piece reaching the head tube) stays fixed, as on a real
-bike; the web's per-vertex rule bends the tubes' front ends with the bar.
+#3226, #3526: what turns with the handlebar (fork, mudguard and its stays, lamp, stem, bar, grips, bell and cables) is
+"steer", about the leaning steering axis STEER_PIVOT / STEER_TILT; the front wheel's pieces hang on their hub pivot under it.
 """
 
+import json
 import math
+from pathlib import Path
 
 import unreal as u
 
 ASSETS = u.EditorAssetLibrary
-# bikeride.js (HUB_R, HUB_F, HUB_Y, CRANK) and the pedals' centres in bikeVertexAt (c0y 0.53 / 0.19), in cm
-HUBS = {"rear": -50.0, "front": 42.0}
-HUB_Y = 34.0
-CRANK = (-5.0, 36.0)
-PEDAL_Y = {"pedal-up": 53.0, "pedal-down": 19.0}
-PEDAL_Z = 11.5  # the pedal boxes' centre to the right (bikeGeometry: z 0.115)
-WHEEL_HALF_WIDTH = 5.6  # bikeVertexParts 'metal': |z| < 0.056 (the hubs reach 0.05, the fork legs start at 0.035)
-WHEEL_SPAN = 37.0  # a wheel piece's half extent: the tyre's outer radius 0.35 m, the spoke card 0.33 m
-CENTRED = 3.0  # a wheel piece is centred on its hub (the fenders and the lamp are not)
-CRANK_REACH = 20.0  # bikeVertexParts: within 0.2 m of the crank axle and |z| > 0.05 (the bike rooms' bikes have a left arm and pedal too)
-PEDAL_OFF = 12.0  # a pedal's centre is 0.17 m from the axle, an arm's 0.085 m
-STEER_X = 28.0  # bikeVertexParts: steered = x > 0.28 (bicycle-contract.json turn.steerXCm)
-STEER_PIVOT = (37.5, 0.0, HUB_Y)  # BIKE_RIDE.steerPivotX (turn.steerPivotXCm), on the vertical axis through the fork
+CONTRACT = Path(__file__).resolve().parents[1] / "bicycle-contract.json"
+MODEL = json.loads(CONTRACT.read_text(encoding="utf-8"))["model"]  # cm, bike frame: x forward, y up, z right
+HUBS = {"rear": MODEL["rear"][0], "front": MODEL["front"][0]}
+HUB_Y = MODEL["rear"][1]
+CRANK = tuple(MODEL["crank"])
+PEDALS = {"pedal-up": MODEL["right"], "pedal-down": MODEL["left"]}  # at rest the right pedal is up
+WHEEL_HALF_WIDTH = 5.85  # a wheel piece's half width: the hubs reach 5.8, the frame's ends and axle nuts stand outside them
+CENTRED = 1.0  # a wheel piece is centred on its hub (the mudguards, the lamp and the chain guard are not)
+WHEEL_REACH = 34.0  # ... or is a reflector: small, flat between the spokes and wholly within the rim
+REFLECTOR = 6.0
+CRANK_SIDE = 4.0  # the chainring and the axle end outside this; the frame's bracket shell is narrower
+PEDAL_SIDE = 10.0  # a pedal's pieces are centred farther out than the arms
+STEER_PIVOT = (MODEL["steerAt"][0], 0.0, MODEL["steerAt"][1])
+STEER_TILT = MODEL["steerTiltDeg"]  # how far the steering axis leans back from the vertical
+STEER_AHEAD = 1.0  # a piece centred this far ahead of the steering axis turns with it (the head tube and its cups are on it)
+GUARD_REACH = 38.5  # ... and so does all that stays this near the front hub (the mudguard and its stays)
+BAR_Y, BAR_X = 87.5, 14.0  # ... and all that reaches above the head tube in front of the saddle (the stem and the bar)
 CLASSES = ("fixed", "rear", "front", "crank", "pedal-up", "pedal-down", "steer")
 PIVOTS = {"rear": (HUBS["rear"], 0.0, HUB_Y), "front": (HUBS["front"], 0.0, HUB_Y), "crank": (CRANK[0], 0.0, CRANK[1]),
-          "pedal-up": (CRANK[0], PEDAL_Z, PEDAL_Y["pedal-up"]), "pedal-down": (CRANK[0], PEDAL_Z, PEDAL_Y["pedal-down"])}
+          **{name: (x, z, y) for name, (x, y, z) in PEDALS.items()}}
 
 
 def frame(home, yaw_deg):
@@ -100,25 +101,34 @@ def pieces(desc, positions):
 def classify_piece(points):
     xs, ys, zs = zip(*points)
     cx, cy, cz = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, (min(zs) + max(zs)) / 2
+    side = max(abs(min(zs)), abs(max(zs)))
+    small = max(max(xs) - min(xs), max(ys) - min(ys)) < REFLECTOR
     for name, hx in HUBS.items():
-        if (abs(cx - hx) < CENTRED and abs(cy - HUB_Y) < CENTRED and max(abs(min(zs)), abs(max(zs))) < WHEEL_HALF_WIDTH
-                and max(xs) - min(xs) < 2 * WHEEL_SPAN and max(ys) - min(ys) < 2 * WHEEL_SPAN):
+        if side < WHEEL_HALF_WIDTH and (abs(cx - hx) < CENTRED and abs(cy - HUB_Y) < CENTRED
+                                        or small and all(math.hypot(x - hx, y - HUB_Y) < WHEEL_REACH for x, y in zip(xs, ys)) and side < 2):
             return name
-    if abs(cz) > 5 and all(math.hypot(x - CRANK[0], y - CRANK[1]) < CRANK_REACH for x, y in zip(xs, ys)):
-        if abs(cy - CRANK[1]) > PEDAL_OFF:
-            return "pedal-up" if cy > CRANK[1] else "pedal-down"
+    if abs(cz) > PEDAL_SIDE:
+        for name, (x, y, z) in PEDALS.items():
+            if cz * z > 0 and abs(cx - x) < 5 and abs(cy - y) < 2:
+                return name
+    arm = abs(PEDALS["pedal-up"][1] - CRANK[1]) / 2
+    if side > CRANK_SIDE and abs(cx - CRANK[0]) < CENTRED and (abs(cy - CRANK[1]) < CENTRED or side > 5 and abs(abs(cy - CRANK[1]) - arm) < CENTRED):
         return "crank"
     return "fixed"
 
 
 def steered(points):
-    """#3226: a fixed piece wholly forward of STEER_X turns with the handlebar."""
-    return min(p[0] for p in points) > STEER_X
+    """#3226: whether a fixed piece turns with the handlebar."""
+    xs, ys, _ = zip(*points)
+    lean = math.radians(STEER_TILT)
+    ahead = ((min(xs) + max(xs)) / 2 - STEER_PIVOT[0]) * math.cos(lean) + ((min(ys) + max(ys)) / 2 - STEER_PIVOT[2]) * math.sin(lean)
+    return (ahead > STEER_AHEAD or max(ys) > BAR_Y and min(xs) > BAR_X
+            or all(math.hypot(x - HUBS["front"], y - HUB_Y) < GUARD_REACH for x, y in zip(xs, ys)))
 
 
 def split(mesh, transform, home, yaw_deg):
     """{class: [triangle index]} for one imported part at its world transform, the bike at `home` turned `yaw_deg`
-    (#3226: a fixed piece forward of the head tube is "steer")."""
+    (#3226: a fixed piece that turns with the handlebar is "steer")."""
     desc = mesh.get_static_mesh_description(0)
     local = frame(home, yaw_deg)
     positions = [local(transform.transform_location(desc.get_vertex_position(u.VertexID(i))))

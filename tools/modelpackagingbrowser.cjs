@@ -13,7 +13,7 @@ const loaders = [
   ['cat', 'loadRiggedCatModel', 'cat-rigged.glb'], ['ducks', 'loadRiggedDuckModel', 'duck-rigged.glb'],
   ['squirrels', 'loadRiggedSquirrelModel', 'squirrel-rigged.glb'], ['paddock', 'loadRiggedPonyModel', 'pony-rigged.glb'],
   ['avatar', 'loadRiggedAvatarModel', 'avatar-rigged.glb'], ['carmodel', 'loadMeganeModel', 'car-megane.glb'],
-  ['carmodel', 'loadParkedCarModel', 'car-parked.glb'], ['streetlife', 'loadBicycleModel', 'bicycle.glb'],
+  ['carmodel', 'loadParkedCarModel', 'car-parked.glb'],
   ['riverfish', 'loadFishModel', 'fish-generic.glb'], ['shark', 'loadSharkModel', 'shark.glb'],
   ['santa', 'loadSantaModel', 'santa.glb'], ['pingping', 'loadPingpingModel', 'pingping.glb'],
 ];

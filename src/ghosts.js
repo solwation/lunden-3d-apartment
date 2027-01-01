@@ -52,7 +52,7 @@ import { along, crashPose, flight } from './ridecrash.js'; // #3474
 import { deadPose } from './deathscene.js'; // #3476
 import { knockPair, nearestShooter, knockPose, KNOCK_TOTAL } from './avatarknock.js'; // #2167, #3319
 import { flinch, hitDir } from './avatarhit.js';
-import { stepBikeRide, bikeGrip, bikeSeat } from './bikeride.js';
+import { stepBikeRide, bikeFoot, bikeGrip, bikeSeat } from './bikeride.js';
 import { acquireMirrorTyping, releaseMirrorTyping } from './mirrortyping.js'; // #743
 import { ghostProp, ghostJetpack, ghostBike, ghostScooter, ghostItem } from './ghostprops.js'; // what an armed player holds: their weapon's own model (#667, #1126)
 
@@ -317,7 +317,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
   setBike(on, scooter = false) {
     if (on && this.bikeMesh && !!this.bikeMesh.userData.scooter !== scooter) this.setBike(false); // (a bicycle swapped for a scooter between two snapshots)
     if (on === !!this.bikeMesh) return;
-    if (!on) { const sc = this.bikeMesh.userData.scooter; this.bikeMesh.removeFromParent(); if (!sc) this.bikeMesh.material.dispose(); this.bikeMesh = null; this.bikeYaw = null; this.avatar.object.rotation.set(0, this.avatar.object.rotation.y, 0, 'XYZ'); this.avatar.object.position.y = 0; return; }
+    if (!on) { const sc = this.bikeMesh.userData.scooter; this.bikeMesh.removeFromParent(); if (!sc) this.bikeMesh.traverse((o) => o.material?.dispose()); this.bikeMesh = null; this.bikeYaw = null; this.avatar.object.rotation.set(0, this.avatar.object.rotation.y, 0, 'XYZ'); this.avatar.object.position.y = 0; return; }
     this.bikeMesh = scooter ? ghostScooter() : ghostBike(); this.root.add(this.bikeMesh); this.bikeLastYaw = null;
   }
 
@@ -345,12 +345,12 @@ export class Ghost { // (exported for tools/ghostprops.html)
     const ride = this.bikeMesh.userData.ride, yaw = this.bikeYaw;
     const yawRate = this.bikeLastYaw != null && dt > 0 ? wrap(yaw - this.bikeLastYaw) / dt : 0; this.bikeLastYaw = yaw;
     stepBikeRide(ride, dt, speed, yawRate, speed > 0.5 ? Math.atan2(vy, speed) : 0);
-    const ph = ride.crank - Math.PI / 2, pedal = (s) => [s * 0.115, 0.44 + 0.17 * Math.sin(ph + (s > 0 ? 0 : Math.PI)), -0.05 + 0.17 * Math.cos(ph + (s > 0 ? 0 : Math.PI))];
     const seat = bikeSeat(ride.stand);
     this.bikeMesh.rotation.x = ride.roll; this.bikeMesh.rotation.z = ride.pitch;
+    this.bikeMesh.scale.setScalar(this.avatar.object.scale.y); // #3526: a bicycle of the rider's own size, so that a child sits on the saddle and reaches
     const o = this.avatar.object; o.rotation.order = 'YXZ'; o.rotation.x = -ride.pitch; o.rotation.z = ride.roll;
     poseOlof(this.avatar, { hip: seat.hip, lean: seat.lean, head: -0.25 + (this.look?.[1] ?? 0), turn,
-      feet: [pedal(1), pedal(-1)], knee: [0.3, 0.9, 1],
+      feet: [bikeFoot(1, ride.crank), bikeFoot(-1, ride.crank)], knee: [0.3, 0.9, 1],
       hands: [1, -1].map((s) => ({ at: bikeGrip(s, ride.steer), pole: [s, 0, -0.5] })), can: null });
   }
 

@@ -16,7 +16,7 @@ crank and two pedals, each on a pivot at its hub / axle / pedal centre; meshes u
 turns every frame (yard_bicycle_ride.py TurnParts); the ride takes off over crests and lands (bicycleTakeoff), and E
 with no safe side, or in the air, says "Här finns ingen säker plats att kliva av.".
 #3226: the pieces forward of the head tube (fork, handlebar and grips, front fender, lamp) and the front wheel hang on a
-steering pivot at BIKE_RIDE.steerPivotX, which the ride turns by stepBikeRide's steer (yard_bicycle_ride.py TurnSteer);
+steering pivot on the model's leaning axis (#3526), which the ride turns by stepBikeRide's steer (yard_bicycle_ride.py TurnSteer);
 the first-person hands hold the turned grips (hand_motion.py SetBike is given the steered frame, SteerFrame).
 #2357: the storage cages' bikes (interaction.bicycles area "storage", garage.storageBicycles) are taken out only while
 their cage door stands open (Player.mountBicycle: the door wanted open and at least DOOR_OPEN rad from shut), leave
@@ -364,8 +364,6 @@ def build_class(spec, digest, check):
     steer_reset_graph(bp)
     end_ride(bp)
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
-    if (contract["turn"]["steerPivotXCm"], contract["turn"]["steerXCm"]) != (cut.STEER_PIVOT[0], cut.STEER_X):
-        raise RuntimeError("bicycle_parts.py's steering axis no longer matches BIKE_RIDE.steerPivotX / bikeVertexParts")
     ground, motion = contract["ground"], contract["motion"]
     extra = {"wheelRear": ground["wheelRearCm"], "wheelFront": ground["wheelFrontCm"], "maxTilt": ground["maxTiltDeg"],
              "gravity": motion["gravityCm"], "still": motion["stillCm"], "airDrag": motion["airDrag"], "step": motion["stepCm"],
@@ -441,24 +439,28 @@ def place(actors, bike, motion, cls, parts, pieces, digest):
     parking_shape.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
     parking_shape.set_collision_response_to_channel(u.CollisionChannel.ECC_PAWN, u.CollisionResponseType.ECR_BLOCK)
     parking.set_actor_enable_collision(False)
-    # #3226: the steering pivot on the fork's vertical axis, and the bike's frame turned with it (the grips for the hands)
-    steer = marked(actors.spawn_actor_from_class(u.TriggerBox, cut.world(bike["home"], bike["yaw"], cut.STEER_PIVOT), yaw(bike["yaw"])),
+    # #3226: the steering pivot, and the bike's frame turned with it (the grips for the hands, the front wheel). #3526: the axis
+    # leans back like the head tube: TurnSteer turns the pivot about its own upright axis, so a base under it holds the lean
+    steer_base = marked(actors.spawn_actor_from_class(u.TriggerBox, cut.world(bike["home"], bike["yaw"], cut.STEER_PIVOT),
+                                                      u.Rotator(roll=0, pitch=cut.STEER_TILT, yaw=bike["yaw"])),
+                        f"{label} steering axis", tag("pivot-steer-axis"))
+    steer = marked(actors.spawn_actor_from_class(u.TriggerBox, cut.world(bike["home"], bike["yaw"], cut.STEER_PIVOT), u.Rotator(roll=0, pitch=cut.STEER_TILT, yaw=bike["yaw"])),
                    f"{label} steer", tag("pivot-steer"))
     steer_frame = marked(actors.spawn_actor_from_class(u.TriggerBox, u.Vector(*bike["home"]), yaw(bike["yaw"])),
                          f"{label} steered frame", tag("steer-frame"))
-    for actor, parent in ((steer, pose), (steer_frame, steer)):
+    for actor, parent in ((steer_base, pose), (steer, steer_base), (steer_frame, steer)):
         actor.root_component.set_mobility(u.ComponentMobility.MOVABLE)
         actor.set_actor_enable_collision(False)
         attach(actor, parent)
     # #3033: pivots at the hubs, the crank axle and the pedal centres (bicycle_parts.PIVOTS); the pedals hang on the crank,
-    # #3226: the front wheel on the steering pivot
+    # #3226: the front wheel on the steered frame (upright at rest: TurnParts gives it only its own turn)
     pivots = {"steer": steer}
     for name, at in cut.PIVOTS.items():
         pivot = marked(actors.spawn_actor_from_class(u.TriggerBox, cut.world(bike["home"], bike["yaw"], at), yaw(bike["yaw"])),
                        f"{label} {name}", tag("pivot-" + name))
         pivot.root_component.set_mobility(u.ComponentMobility.MOVABLE)
         pivot.set_actor_enable_collision(False)
-        attach(pivot, pivots["crank"] if name.startswith("pedal") else steer if name == "front" else pose)
+        attach(pivot, pivots["crank"] if name.startswith("pedal") else steer_frame if name == "front" else pose)
         pivots[name] = pivot
     clones = []
     for index, ((_, transform, materials), split) in enumerate(zip(parts, pieces)):
@@ -496,9 +498,9 @@ def place(actors, bike, motion, cls, parts, pieces, digest):
 
 
 def actor_count(pieces):
-    """pose, parking, use, pick and controller, the pivots (#3226: and the steering pivot and its frame) and one copy per
+    """pose, parking, use, pick and controller, the pivots (#3226: and the steering axis, pivot and frame) and one copy per
     piece of every part"""
-    return 7 + len(cut.PIVOTS) + sum(len(split) for split in pieces)
+    return 8 + len(cut.PIVOTS) + sum(len(split) for split in pieces)
 
 
 def cut_parts(bikes, parts, check):
@@ -528,9 +530,8 @@ def cut_parts(bikes, parts, check):
                 row.append((kind, made[key][1]))
             rows.append(row)
         turning = {kind for row in rows for kind, _ in row}
-        # #2357: our cage's half-drawn bike (garage.js `partial`: frame and tyres, no crank) turns its wheels only
-        if not ({"rear", "front"} if bike.get("partial") else {"rear", "front", "crank"}) <= turning:
-            raise RuntimeError(f"{bike['id']}: no wheels or crank found in its parts ({sorted(turning)})")
+        if not {"rear", "front", "crank", "steer"} <= turning:
+            raise RuntimeError(f"{bike['id']}: no wheels, crank or handlebar found in its parts ({sorted(turning)})")
         out[bike["id"]] = rows
     u.log(f"LUNDEN_YARD_BICYCLE_STEER " + json.dumps({b: sum(1 for row in rows for kind, _ in row if kind == "steer") for b, rows in out.items()}))
     return out
@@ -556,7 +557,7 @@ def build(check=False):
     stamp = hashlib.sha256(json.dumps([spec, bikes], sort_keys=True).encode())
     stamp.update(CONTRACT.read_bytes().replace(b"\r\n", b"\n"))
     stamp.update(ride_crash.stamp_bytes())  # #3486
-    for path in (Path(__file__), Path(ride.__file__), Path(cut.__file__), Path(ride.peer_bell.__file__)):
+    for path in (Path(__file__), Path(ride.__file__), Path(cut.__file__), cut.CONTRACT, Path(ride.peer_bell.__file__)):
         stamp.update(path.read_bytes().replace(b"\r\n", b"\n"))
     for bike in bikes:
         for mesh, transform, materials in parts[bike["id"]]:

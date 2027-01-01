@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { BICYCLE as B, BIKE_RIDE as R, GARAGE as G, REST, RIDE_CRASH, SOUNDS } from '../../src/config.js';
 import { bikeGrip, bikeSeat } from '../../src/bikeride.js';
+import { bikeKit } from '../../src/bikemodel.js';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
@@ -29,13 +30,12 @@ const TRANSCRIBED = {
   restoreBicycleHand: hash(body(holdable, 'export function restoreBicycleHand() {', '\n}\n')),
   BICYCLE: hash(body(config, 'export const BICYCLE = {', '\n};\n')),
   rideableRows: hash(body(garage, '    const rideableRows = new Set(', '\n')),
-  garageRestore: hash(body(garage, '        restore() {', '\n        },\n')),
+  garageRestore: hash(body(garage, '      restore() {', '\n      },\n')),
   // #3033: the ride's speed on a slope and in the air, the take-off off a crest, the turning wheels / crank / pedals
   bicycleSpeed: hash(body(motion, 'export function bicycleSpeed(', '\n}\n')),
   bicycleTakeoff: hash(body(motion, 'export function bicycleTakeoff(', '\n}\n')),
   stepBikeRide: hash(body(bikeride, 'export function stepBikeRide(', '\n}\n')),
-  bikeVertexParts: hash(body(bikeride, 'const HUB_R = ', '\n}\n')),
-  bikeVertexAt: hash(body(bikeride, 'export function bikeVertexAt(', '\n}\n')),
+  bikePartMatrices: hash(body(read('src/bikemodel.js'), 'export function bikePartMatrices(', '\n}\n')),
   BIKE_RIDE: hash(body(config, 'export const BIKE_RIDE = {', '\n};\n')),
   // #3045: another player's bicycle (ghosts.js poseBike) and the bell (main.js ringBell, audio.js bell)
   poseBike: hash(body(read('src/ghosts.js'), '  poseBike(dt, speed, turn = 0, vy = 0) {')),
@@ -54,13 +54,20 @@ for (const [key, file] of [['ride', 'src/garage.js'], ['noStand', 'src/main.js']
 const cm = (m) => Math.round(m * 1000) / 10;
 // #3045: the hands of another player's cyclist on the grips of the unturned handlebar (ghosts.js poseBike: bikeGrip(side, steer),
 // the figure's frame x left, y up from the ground, z forward), in the figure's component space as scooter-contract.json's
-// peerHands (cm: X = the web's x, Y = its z, Z = its y over the figure's lifted feet, BP_LundenPeer's RideLift = the seated
-// hips' rise to the saddle). The elbow poles beside and behind the seated shoulder are a *guess* (the web's pole [s, 0, -0.5]).
-const peerLiftCm = cm(bikeSeat(0).hip[0] - REST.avatarSeat);
+// peerHands (cm: X = the web's x, Y = its z, Z = its y, all from the lifted and leaning figure's feet). The elbow poles beside and behind the seated shoulder are a *guess* (the web's pole [s, 0, -0.5]).
+// #3526: the torso leans by leaning the whole seated figure forward: its thighs then fall toward the pedals as well (the web
+// bends the torso and the legs on their own). `figure` is where the figure's feet go, in the bike's frame [forward, up], so that
+// the hips come to the web's place over the saddle.
+const seat = bikeSeat(0), peerLiftCm = cm(seat.hip[0] - REST.avatarSeat), lean = -seat.lean;
+const figure = [seat.hip[1] - REST.avatarSeat * Math.sin(lean), seat.hip[0] - REST.avatarSeat * Math.cos(lean)];
 const peerHands = Object.fromEntries([['left', 1], ['right', -1]].flatMap(([side, s]) => {
   const [x, y, z] = bikeGrip(s, 0);
-  return [[side, [cm(x), cm(z), cm(y - peerLiftCm / 100)]], [`pole${side === 'left' ? 'L' : 'R'}`, [s * 120, -50, 110]]];
+  const f = z - figure[0], up = y - figure[1];
+  return [[side, [cm(x), cm(f * Math.cos(lean) - up * Math.sin(lean)), cm(f * Math.sin(lean) + up * Math.cos(lean))]], [`pole${side === 'left' ? 'L' : 'R'}`, [s * 120, -50, 110]]];
 }));
+const { pivots: at, places } = bikeKit(), fine = (m) => Math.round(m * 10000) / 100, xy = ([x, y]) => [fine(x), fine(y)], pedalZ = Math.abs(places.feet.left[2]);
+const model = { rear: xy(at.rear), front: xy(at.front), crank: xy(at.crank), right: [...xy(at.right), fine(pedalZ)], left: [...xy(at.left), fine(-pedalZ)],
+  steerAt: xy(at.steer.at), steerTiltDeg: Math.round(Math.atan2(-at.steer.axis[0], at.steer.axis[1]) * 18000 / Math.PI) / 100 };
 const contract = {
   formatVersion: 1, what: '#2702: the web bicycles\' mount, held-item, ground-contact and dismount rules for the Unreal port',
   transcribed: TRANSCRIBED,
@@ -71,17 +78,19 @@ const contract = {
   // #3033 (bikemotion.js bicycleSpeed / bicycleTakeoff, Player.bikeStep): metres as cm
   motion: { gravityCm: cm(B.motion.gravity), stillCm: cm(B.motion.still), airDrag: B.motion.airDrag, launchSpeedCm: cm(B.motion.launchSpeed),
     minLiftCm: cm(B.motion.minLift), maxLiftCm: cm(B.motion.maxLift), contactGapCm: B.motion.contactGap * 100, airPitch: B.motion.airPitch, stepCm: cm(B.step) },
-  // #3033 (bikeride.js stepBikeRide; the hubs, crank and pedal centres of bikeVertexParts / bikeVertexAt, transcribed in bicycle_parts.py)
+  // #3033 (bikeride.js stepBikeRide; what turns about what is `model`, below)
   turn: { wheelRadiusCm: cm(R.wheelRadius), gear: R.gear, crankEase: R.crankEase, freewheelDecel: R.freewheelDecel, freewheelSlope: R.freewheelSlope,
     accelTau: R.accelTau, slopeTau: R.slopeTau, pitchMax: R.pitchMax,
     // #3045: the lean into a curve (v * yawRate / g, times leanGain, up to leanMax; the yaw rate eased over yawTau)
     yawTau: R.yawTau, leanMax: R.leanMax, leanGain: R.leanGain, leanEase: R.leanEase,
     // #3226: the own bike's steered fork, front wheel and handlebar (atan(wheelbase * yawRate / max(1.5, v)) up to steerMax,
-    // eased by steerEase, about the vertical axis at steerPivotX; the pieces wholly forward of steerX turn with it)
-    steerMax: R.steerMax, steerEase: R.steerEase, wheelbaseCm: cm(R.wheelbase), steerPivotXCm: cm(R.steerPivotX), steerXCm: 28 },
+    // eased by steerEase, #3526: about the model's leaning axis)
+    steerMax: R.steerMax, steerEase: R.steerEase, wheelbaseCm: cm(R.wheelbase) },
+  // #3526: the places of Foundry's bicycle as the web draws it (src/bikemodel.js), cm in the bike's frame: x forward, y up, z right
+  model,
   // #3045: another player's bicycle (ghosts.js poseBike) and the bell (#1302: B while riding, at most one every `every` s,
   // heard by the players within `rangeCm` with a squared fade, audio.js bell)
-  peer: { hands: peerHands, liftCm: peerLiftCm },
+  peer: { hands: peerHands, liftCm: peerLiftCm, figureCm: figure.map(fine), leanDeg: Math.round(lean * 18000 / Math.PI) / 100 },
   bell: { key: SOUNDS.bellKey.replace('Key', ''), every: SOUNDS.every, rangeCm: cm(SOUNDS.range.bell), gain: SOUNDS.gain.bell },
   dismount: { standCm: B.stand.map(cm), standDropCm: cm(B.standDrop),
     fallback: 'where the rider stood to mount, if still clear and on its ground (bicycleSavePlace: riding.lastStanding)', stays: 'where it was left (a storage cage\'s bike: back in its cage)' },

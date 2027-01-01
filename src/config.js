@@ -9169,10 +9169,15 @@ export function rifleHeadCoreRegion(seed,state,point,origin,direction) {
 }
 
 // #903/#983: shared bicycle handling. maxRise .12 (#1300: was .075, which stopped bikes at road kerbs 10 cm proud; kept under the 15.5 cm stair risers so stairs still stop a bike, *guess*), maxDrop .35 (grounded step),
-// maxTilt/frame clearance are game-value guesses; larger drops use ordinary gravity/landing damage. model wheels at -.50/.42,
-// radii .35, handlebar half-width .28 and saddle .80 come from bikeGeometry, not surveyed dimensions.
-// #984: shared with the existing rubber grip cylinders in bikeGeometry; model values, not surveyed measurements.
-export const BICYCLE_GRIP = { x: .31, y: .95, z: .25, radius: .018, length: .09 };
+// maxTilt/frame clearance are game-value guesses; larger drops use ordinary gravity/landing damage. wheel contacts at -.50/.42
+// are older than the model (#3526): its wheels stand 7.5 cm farther out at each end, centred on the same point.
+// #3526: Foundry's bicycle in the game (src/bikemodel.js). `options` are Foundry's: a flat bar keeps the hands where the rides have
+// them. `x` puts the middle of the wheelbase where BICYCLE's contacts have it. `rail`: the racks' rail over Foundry's own, a hair thicker.
+// `shade`: how dark a face that looks down is in the unlit basement (*guess*). `metal`: the share of Foundry's metalness outdoors,
+// where there is nothing for bare metal to reflect and it would be black (*guess*).
+export const BIKE_MODEL = { options: { frame: 'diamond', bars: 'flat' }, x: -.04, shade: .62, metal: .4, rail: { x: .13, y: .018, r: .0185 } };
+// #984: the middle of the grips of that model (its places.hands, moved by BIKE_MODEL.x; tools/bikemodeltest.mjs checks it).
+export const BICYCLE_GRIP = { x: .289, y: .917, z: .261, radius: .018, length: .09 };
 export const BICYCLE = {
   // #1856: game-feel guesses, not measured bicycle dynamics; existing geometry/support stays authoritative.
   motion: { pedal: 4.5, brake: 9, rolling: .2, coast: 2, drag: .012, airDrag: .08, maxSpeed: 11,
@@ -11683,9 +11688,10 @@ export const BIKE_RIDE = {
   accelTau: 0.25, yawTau: 0.12, slopeTau: 0.25, // s, low-pass of the measured acceleration, yaw rate and slope
   leanMax: 0.45, leanGain: 1.1, leanEase: 7, // rad of bike + rider roll (v * yawRate / g, times the gain), 1/s approach
   pitchMax: 0.5, // rad, bike pitch from the slope
-  stand: { from: 0.1, to: 0.16, ease: 4, hip: [1.12, -0.02], lean: -0.8, rock: 0.07 }, // rad slope where the rider rises out of the saddle, the standing hip [y, z], torso lean, bike roll rocking (rad) with the pedals
-  steerMax: 0.45, steerEase: 10, wheelbase: 0.92, steerPivotX: 0.375, // rad, 1/s, m, the fork's axis x on the bike
-  gripX: 0.31, gripZ: 0.25, gripY: 0.95, // BICYCLE_GRIP: the handlebar's grips (bike frame: x forward, z right)
+  stand: { from: 0.1, to: 0.16, ease: 4, hip: [1.14, -0.12], lean: -0.8, rock: 0.07 }, // rad slope where the rider rises out of the saddle, the standing hip [y, z], torso lean, bike roll rocking (rad) with the pedals
+  steerMax: 0.45, steerEase: 10, wheelbase: 0.92, steerAt: [0.4438, 0.3312], steerAxis: [-0.342, 0.9397], // rad, 1/s, m; a point [x, y] on the model's steering axis and its direction
+  seat: { hip: [0.99, -0.31], lean: -0.62 }, // the seated hip [y, z] over the model's saddle and the torso's lean, *guess*
+  pedals: { y: 0.37, z: -0.1245, x: 0.143, arm: 0.17 }, // the ankle's circle: the crank axle + 8 cm up, out to the pedal, the crank arm
   cameraRoll: 0, // rad per rad of lean on the player's own camera (0 = off; ~0.1 is "very small") *guess*
 };
 
@@ -11741,7 +11747,7 @@ export const VEHICLE_SHADOW = {
   lift: 0.08, // m over the ground sample: over the asphalt (0.02-0.05, measured: a 4 cm lift was hidden by the car park's asphalt) and the stall lines (0.045); under the car body, hidden by it
   car: { x: 0, half: [2.27, 1.02], soft: 0.32, strength: 0.9 }, // body pool in the car's frame (nose +x): a rounded rectangle, fully dark out to this half length / half width (the body is 4.34 x 1.84, so ~10 cm beyond the bumpers and sills), then `soft` m easing out to nothing
   tyre: { x: 1.35, z: 0.8, half: [0.5, 0.3], strength: 1, rings: 3, segs: 10 }, // a distinct near-black contact patch under each wheel: axle offset x (both axles, +/-), track z (+/-), half sizes; on top of the body pool (reaches ~25 cm past the sill)
-  bike: { x: -0.04, half: [1.15, 0.38], strength: 0.85, rings: 2, segs: 10 }, // a narrow strip along the two wheels (bikeGeometry: wheels at x -0.5 / 0.42)
+  bike: { x: -0.04, half: [1.15, 0.38], strength: 0.85, rings: 2, segs: 10 }, // a narrow strip along the two wheels (bikemodel.js: wheels at x -0.58 / 0.50)
   plateau: 0.55, // the wheel and bike pools stay at full strength out to this share of its radius (so the band beyond the body stays dark), then eases out to nothing at the rim
 };
 // #2201: body types of the parked cars (src/carvariants.js). Every type is the one low-poly parked body (models/car-parked.glb, 4.32 x 1.84 x

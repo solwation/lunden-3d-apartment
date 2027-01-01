@@ -65,7 +65,7 @@ function check(ok, name) {
     check(bikeMeta.every((b, i) => b.index === i && b.row === 0), 'alla 5 modeller har stabil row=0 och source-index');
     check(JSON.stringify(bikeMeta.map(b => b.slot)) === JSON.stringify([0, 1, 3, 6, 7]), 'exakta seed7-slots [0, 1, 3, 6, 7] för rad 0');
     check(bikeMeta.every(b => b.atSource && !b.ridden && b.hasComponents), 'alla modeller startar atSource=true, ridden=false med 3 batchkomponenter');
-    check(bikeMeta.every(b => b.nearCount === 4644 && b.farCount === 2256 && b.spokeCount === 12), 'individuellt ägda near(4644)/far(2256)/spoke(12) ranges');
+    check(bikeMeta.every(b => b.nearCount === bikeMeta[0].nearCount && b.nearCount > 6000 && b.nearCount <= 7272 && b.farCount === bikeMeta[0].farCount && b.farCount > 0 && b.farCount <= 2400 && b.spokeCount === bikeMeta[0].spokeCount && b.spokeCount > 0), 'individuellt ägda near/far/spoke (#3526: modellens budget) ranges');
 
     // 2. Kontrollera att world.bicycles inkluderar garage.bicycles
     check(await page.evaluate(() => {

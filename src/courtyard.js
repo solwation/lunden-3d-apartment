@@ -16,8 +16,7 @@ import { surfaceBox } from './furniture.js';
 import { lobeGeometry, leafMaterial, windLeafMaterial } from './foliage.js';
 import { siteWindBounds } from './sitewind.js';
 import { glowMaterial, poolGeometry, fadeGlow, fadeGlowWithFog } from './groundglow.js';
-import { bikeGeometry, bikeSpokeTexture, standGeometry } from './streetlife.js';
-import { bikeVertexParts, bikeVertexAt } from './bikeride.js';
+import { bikeNose, bikePartMatrices, bikeRail, bikeSolid, bikeSpokes as spokeShape, bikeStall, spokeMaterial } from './bikemodel.js';
 import { benchSlat, benchWood, padBenchSlats } from './benchwood.js';
 import { snowCap } from './snowcap.js'; // #2123
 import { frost } from './frost.js'; // #2195: hoar frost
@@ -434,18 +433,17 @@ export function buildCourtyard() {
   }
   {
     const B = C.bikeRack; // (tint: module level since #681)
-    const [bikeFrame, bikeTyres, bikeMetal, spokeGeo] = bikeGeometry(), stall = standGeometry();
-    const len = (B.n - 1) * B.gap;
-    geos.metal.push(new THREE.CylinderGeometry(0.014, 0.014, len + 0.4, 8).rotateX(Math.PI / 2).translate(B.x, 0.03, B.z0 + len / 2)); // galvanized rail
+    const len = (B.n - 1) * B.gap, nose = bikeNose(), stall = bikeStall();
+    for (const k of Object.keys(stall.attributes)) if (!geos.metal[0]?.attributes[k]) stall.deleteAttribute(k); // (the metal batch's own attributes)
+    geos.metal.push(bikeRail(len + 0.4).translate(B.x, 0, B.z0 + len / 2)); // galvanized rail
     for (let k = 0; k < B.n; k++) {
-      const z = B.z0 + k * B.gap, x = B.x - 0.42;
+      const z = B.z0 + k * B.gap, x = B.x - nose;
       geos.metal.push(stall.clone().translate(x, 0, z));
       const col = B.parked[k];
       if (col === undefined) continue;
       bicycles.push({ id: `courtyard-${k}`, index: bicycles.length, position: new THREE.Vector3(x, 0, z), yaw: 0 });
-      const move = (g, hex) => bikes.push(tint(g.clone().translate(x, 0, z), hex));
-      move(bikeFrame, col); move(bikeTyres, 0x141414); move(bikeMetal, 0xb4b9bd);
-      bikeSpokes.push(tint(spokeGeo.clone().translate(x, 0, z), 0xb4b9bd));
+      bikes.push(bikeSolid(col).clone().translate(x, 0, z)); bikeSpokes.push(spokeShape().clone().translate(x, 0, z));
+      bikes.at(-1).deleteAttribute('cyclePart');
     }
     bicycleRack = rectSegs(B.x - 0.9, B.x + 0.85, B.z0 - 0.3, B.z0 + len + 0.3);
     segments.push(...bicycleRack);
@@ -496,7 +494,7 @@ export function buildCourtyard() {
   add(paint, new THREE.MeshStandardMaterial({ color: C.playhouse.color, roughness: 0.85, side: THREE.DoubleSide }));
   // #906: keep the same two batches/materials. Each existing bicycle owns only its
   // contiguous vertex ranges; the toy tail, colours, UVs and all other bikes stay untouched.
-  const solidBikes = add([...bikes, ...toys], new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3 }));
+  const solidBikes = add([...bikes, ...toys], new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3, side: THREE.DoubleSide }));
   solidBikes.userData.unrealRestFamily = 'courtyard-swing';
   // Capture only the two seats and four chains; the rest of either merged batch never changes for swings.
   const capture = (mesh, start, count) => {
@@ -539,7 +537,7 @@ export function buildCourtyard() {
     mesh.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);
     mesh.geometry.attributes.normal.setUsage(THREE.DynamicDrawUsage); // phone keeps writable float normals
   }
-  const spokes = new THREE.Mesh(mergeGeometries(bikeSpokes.map(g => g.index ? g.toNonIndexed() : g)), new THREE.MeshStandardMaterial({ vertexColors: true, alphaMap: bikeSpokeTexture(), alphaTest: 0.35, side: THREE.DoubleSide, metalness: 0.35, roughness: 0.5 }));
+  const spokes = new THREE.Mesh(mergeGeometries(bikeSpokes), spokeMaterial(new THREE.MeshStandardMaterial({ color: 0xc3c7ca, metalness: 0.35, roughness: 0.5 })));
   spokes.castShadow = false; spokes.receiveShadow = false; group.add(spokes);
   const components = [solidBikes, spokes];
   for (const mesh of components) {
@@ -549,26 +547,15 @@ export function buildCourtyard() {
     mesh.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);
     mesh.geometry.attributes.normal.setUsage(THREE.DynamicDrawUsage);
   }
-  const nOf = (g) => g.index?.count ?? g.attributes.position.count, bikeFrameN = nOf(bikes[0]), bikeTyresN = nOf(bikes[1]), bikeMetalN = nOf(bikes[2]), tmp = [0, 0, 0]; // (#2148: the three parts of one bike in the solid batch)
-  const counts = [bikes.slice(0, 3).reduce((n, g) => n + (g.index?.count ?? g.attributes.position.count), 0),
-    bikeSpokes[0].index?.count ?? bikeSpokes[0].attributes.position.count];
+  const shapes = [bikeSolid(0xffffff), spokeShape()]; // (one bike of each batch in its own frame: how many vertices, and what each turns with)
   for (const bicycle of bicycles) {
     const original = new THREE.Matrix4().makeTranslation(...bicycle.position.toArray());
     const pick = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.05, .6), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
     pick.userData.moving = true; group.add(pick);
     const ranges = components.map((mesh, k) => {
-      const start = bicycle.index * counts[k], count = counts[k], a = mesh.geometry.attributes;
-      const r = { start, count, position: a.position.array.slice(start * 3, (start + count) * 3),
-        normal: a.normal.array.slice(start * 3, (start + count) * 3) };
-      // #2148: which vertices turn with the wheels, the crank and the handlebar (bikeride.js), in the bike's own frame (origin = the rack position, yaw 0)
-      const local = new Float32Array(r.position.length), o = bicycle.position;
-      for (let i = 0; i < count; i++) { local[i * 3] = r.position[i * 3] - o.x; local[i * 3 + 1] = r.position[i * 3 + 1] - o.y; local[i * 3 + 2] = r.position[i * 3 + 2] - o.z; }
-      const parts = new Uint8Array(count), steered = new Uint8Array(count);
-      if (k === 1) bikeVertexParts(local, 'spokes', count, parts, steered);
-      else { let at = 0; [[bikeFrameN, 'frame'], [bikeTyresN, 'tyres'], [bikeMetalN, 'metal']].forEach(([n, kind]) => { bikeVertexParts(local.subarray(at * 3, (at + n) * 3), kind, n, parts.subarray(at, at + n), steered.subarray(at, at + n)); at += n; }); }
-      r.local = local; r.moving = []; for (let i = 0; i < count; i++) if (parts[i] || steered[i]) r.moving.push(i);
-      r.parts = parts; r.steered = steered; r.origin = o.clone(); r.turnedPos = Float32Array.from(r.position);
-      return r;
+      const own = shapes[k].attributes, count = own.position.count, start = bicycle.index * count, a = mesh.geometry.attributes;
+      return { start, count, local: own.position.array, localNormal: own.normal.array, parts: own.cyclePart.array,
+        position: a.position.array.slice(start * 3, (start + count) * 3), normal: a.normal.array.slice(start * 3, (start + count) * 3) };
     });
     Object.assign(bicycle, { original, matrix: original.clone(), rackSegments: bicycleRack, atSource: true, ridden: false,
       components, ranges, pick,
@@ -576,18 +563,14 @@ export function buildCourtyard() {
         const aw = anim?.wheel ?? 0, ac = anim?.crank ?? 0, as = anim?.steer ?? 0;
         if (this.position.equals(p) && this.yaw === yaw && (this.pitch ?? 0) === pitch && this.animKey === `${aw}|${ac}|${as}`) return;
         this.animKey = `${aw}|${ac}|${as}`;
-        const delta = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0,yaw,pitch,'YXZ')).setPosition(p).multiply(original.clone().invert());
-        const normal = new THREE.Matrix3().getNormalMatrix(delta), v = new THREE.Vector3();
+        const place = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0,yaw,pitch,'YXZ')).setPosition(p), v = new THREE.Vector3(), now = new THREE.Matrix4();
+        const turned = bikePartMatrices({ wheel: aw, crank: ac, steer: as }).map(m => now.multiplyMatrices(place, m).clone()); // (one per kind of vertex)
         components.forEach((mesh, k) => {
           const range = ranges[k], a = mesh.geometry.attributes;
-          if (aw || ac || as) for (const i of range.moving) { // (the own bike's wheels / crank / fork, applied to the unturned positions below)
-            bikeVertexAt(range.local.subarray(i * 3, i * 3 + 3), range.parts[i], range.steered[i], aw, ac, as, tmp);
-            range.turnedPos[i * 3] = tmp[0] + range.origin.x; range.turnedPos[i * 3 + 1] = tmp[1] + range.origin.y; range.turnedPos[i * 3 + 2] = tmp[2] + range.origin.z;
-          }
-          const src = aw || ac || as ? range.turnedPos : range.position;
           for (let i = 0; i < range.count; i++) {
-            v.fromArray(src, i * 3).applyMatrix4(delta); a.position.setXYZ(range.start + i, v.x, v.y, v.z);
-            v.fromArray(range.normal, i * 3).applyMatrix3(normal); a.normal.setXYZ(range.start + i, v.x, v.y, v.z);
+            const m = turned[2 * range.parts[i * 2] + range.parts[i * 2 + 1]];
+            v.fromArray(range.local, i * 3).applyMatrix4(m); a.position.setXYZ(range.start + i, v.x, v.y, v.z);
+            v.fromArray(range.localNormal, i * 3).transformDirection(m); a.normal.setXYZ(range.start + i, v.x, v.y, v.z);
           }
           a.position.needsUpdate = a.normal.needsUpdate = true;
           mesh.geometry.computeBoundingBox(); mesh.geometry.computeBoundingSphere();

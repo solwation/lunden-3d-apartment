@@ -1,9 +1,7 @@
 // #2148: bicycle riding motion from what every peer already sees: speed, yaw rate and slope. Pure (no three.js): a cadence from
 // the speed and an auto-shifting gear, the freewheel when coasting / slowing, lean into a curve, pitch on a slope, standing on a
-// steep climb, the fork's steering angle and where the hands sit on the turned handlebar. Also classifies the bicycle model's
-// vertices (wheels, crank, pedals, steered parts) so that one vertex shader (ghostprops.js) or the own bike's CPU rewrite
-// (courtyard.js) can turn them without any extra draw call.
-import { BIKE_RIDE as R } from './config.js';
+// steep climb, the fork's steering angle and where the hands sit on the turned handlebar. bikemodel.js turns the model by it.
+import { BIKE_RIDE as R, BICYCLE_GRIP as GRIP } from './config.js';
 
 const TAU = Math.PI * 2, G = 9.81;
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
@@ -50,55 +48,23 @@ export function stepBikeRide(s, dt, speed, yawRate, slope) {
   return s;
 }
 
-/** The hand on `side` (+1 left, -1 right, the figure's frame: x left, z forward) on the grip of a handlebar steered by `steer` rad. */
+/** The hand on `side` (+1 left, -1 right, the figure's frame: x left, z forward) on the grip of a handlebar steered by `steer` rad
+ * about the model's leaning steering axis. */
 export function bikeGrip(side, steer, out = [0, 0, 0]) {
-  const dx = R.gripX - R.steerPivotX, dz = -side * R.gripZ, c = Math.cos(steer), n = Math.sin(steer); // (the bike's z is right)
-  out[0] = -(-dx * n + dz * c); out[1] = R.gripY; out[2] = R.steerPivotX + dx * c + dz * n;
+  const [ax, ay] = R.steerAt, [kx, ky] = R.steerAxis, c = Math.cos(steer), n = Math.sin(steer);
+  const x = GRIP.x - ax, y = GRIP.y - ay, z = -side * GRIP.z, l = (kx * x + ky * y) * (1 - c); // (the bike's z is right)
+  out[0] = -(z * c + (kx * y - ky * x) * n); out[1] = ay + y * c - kx * z * n + ky * l; out[2] = ax + x * c + ky * z * n + kx * l;
   return out;
 }
 
+/** The ankle on `side` (+1 left, -1 right) at the crank angle `crank` rad, in the figure's frame. */
+export function bikeFoot(side, crank) {
+  const P = R.pedals, a = crank - Math.PI / 2 + (side > 0 ? 0 : Math.PI);
+  return [side * P.x, P.y + P.arm * Math.sin(a), P.z + P.arm * Math.cos(a)];
+}
+
 /** The rider's seat: the hip [y, z] and torso lean, the standing climb blended in by `stand`. */
-export function bikeSeat(stand, hip = [0, 0], base = { hip: [0.86, -0.12], lean: -0.45 }) {
+export function bikeSeat(stand, hip = [0, 0], base = R.seat) {
   hip[0] = base.hip[0] + (R.stand.hip[0] - base.hip[0]) * stand; hip[1] = base.hip[1] + (R.stand.hip[1] - base.hip[1]) * stand;
   return { hip, lean: base.lean + (R.stand.lean - base.lean) * stand };
-}
-
-// Vertex parts: 0 fixed, 1 rear wheel, 2 front wheel, 3 crank (arms, chainring), 4 pedal; `steered` marks what turns with the handlebar.
-const HUB_R = -0.5, HUB_F = 0.42, HUB_Y = 0.34, CRANK = [-0.05, 0.36];
-/** Classify the vertices of one of bikeGeometry()'s parts ('frame' | 'tyres' | 'metal' | 'spokes', or 'any' by position alone): `parts` (Uint8) and `steered` (Uint8). */
-export function bikeVertexParts(positions, kind, count = positions.length / 3, parts = new Uint8Array(count), steered = new Uint8Array(count)) {
-  for (let i = 0; i < count; i++) {
-    const x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
-    let part = 0, steer = 0;
-    if (kind === 'frame') steer = x > 0.28 ? 1 : 0;
-    else if (kind === 'tyres') { if (y > 0.7) steer = 1; else { part = x > 0 ? 2 : 1; steer = part === 2 ? 1 : 0; } }
-    else if (kind === 'spokes') { part = x > 0 ? 2 : 1; steer = part === 2 ? 1 : 0; }
-    else if (kind === 'any') { // a part of unknown kind (the garage's detached bikes): by position only
-      if (Math.abs(z) < 0.03 && Math.hypot(x - HUB_F, y - HUB_Y) < 0.36) { part = 2; steer = 1; }
-      else if (Math.abs(z) < 0.03 && Math.hypot(x - HUB_R, y - HUB_Y) < 0.36) part = 1;
-      else if (z > 0.075 && Math.hypot(x - CRANK[0], y - CRANK[1]) < 0.2) part = Math.abs(x - CRANK[0]) > 0.03 ? 4 : 3;
-      else if (x > 0.28) steer = 1;
-    } else if (kind === 'metal') {
-      if (Math.abs(z) < 0.056 && Math.hypot(x - HUB_F, y - HUB_Y) < 0.36) { part = 2; steer = 1; }
-      else if (Math.abs(z) < 0.056 && Math.hypot(x - HUB_R, y - HUB_Y) < 0.36) part = 1;
-      else if (z > 0.05 && Math.hypot(x - CRANK[0], y - CRANK[1]) < 0.2) part = z > 0.0885 && Math.abs(x - CRANK[0]) > 0.03 ? 4 : 3;
-    }
-    parts[i] = part; steered[i] = steer;
-  }
-  return { parts, steered };
-}
-
-/** Turn one vertex (bike frame) by `wheel` / `crank` / `steer` as the vertex shader does; `out` may alias `v`. Used by the own bike's CPU rewrite and the tests. */
-export function bikeVertexAt(v, part, steered, wheel, crank, steer, out = [0, 0, 0]) {
-  let [x, y, z] = v;
-  const rot = (cx, cy, a) => { const c = Math.cos(a), n = Math.sin(a), dx = x - cx, dy = y - cy; x = cx + dx * c - dy * n; y = cy + dx * n + dy * c; };
-  if (part === 1) rot(HUB_R, HUB_Y, wheel);
-  else if (part === 2) rot(HUB_F, HUB_Y, wheel);
-  else if (part === 3) rot(CRANK[0], CRANK[1], crank);
-  else if (part === 4) { // the pedal's centre travels with the crank, the box itself stays level
-    const c0y = v[1] > CRANK[1] ? 0.53 : 0.19, c = Math.cos(crank), n = Math.sin(crank), dy = c0y - CRANK[1];
-    x = CRANK[0] - dy * n + (v[0] - CRANK[0]); y = CRANK[1] + dy * c + (v[1] - c0y);
-  }
-  if (steered) { const c = Math.cos(steer), n = Math.sin(steer), dx = x - R.steerPivotX; x = R.steerPivotX + dx * c + z * n; z = -dx * n + z * c; }
-  out[0] = x; out[1] = y; out[2] = z; return out;
 }

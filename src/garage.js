@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { freeCanvasAfterUpload } from './lowmemory.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GARAGE as G, SITE, CORE, PLAYER, BICYCLE } from './config.js';
-import { carGeometry, bikeGeometry, bikeSpokeTexture, standGeometry } from './streetlife.js';
+import { carGeometry } from './streetlife.js';
 import { groundY } from './surroundings.js';
-import { addBikeParts, turnableBikeMaterial } from './bikeshader.js';
+import { bikeNose, bikeRail, bikeSolid, bikeSpokes as spokeShape, bikeStall, spokeMaterial as withSpokes, turnBike } from './bikemodel.js';
 import { sfx } from './audio.js';
 import { escapeField, exitTexture, EXIT_CELLS, planTexture } from './escape.js';
 import { garageBikeRowLod } from './garagelods.js';
@@ -207,10 +207,21 @@ function plate(s, x, y, z, ry, w) {
 const facing = (ox, oz) => Math.atan2(ox, oz);
 const FACES = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
 
-/** #2148: the detached (ridden) bicycle's wheels, crank and fork turn in the vertex shader by the ride state `ride()` (bikeride.js): `mesh` (and `spoke`) get the aBike attribute and a per-mesh uniform. */
-function turnBike(mesh, geo, kind, spoke, spokeGeo, ride) {
-  const set = (m, g, k) => { addBikeParts(g, k); const u = turnableBikeMaterial(m.material); m.onBeforeRender = () => { const r = ride(); if (r) u.value.set(r.wheel, r.crank, r.steer, 0); else u.value.set(0, 0, 0, 0); }; };
-  set(mesh, geo, kind); if (spoke) set(spoke, spokeGeo, 'spokes');
+const SPOKES = 0xc3c7ca; // Foundry's steel
+/** A bicycle's shape with the light of the room in its own colours. */
+function litBike(geo, uv = false) {
+  const own = geo.attributes.color?.array, g = bake(geo, 0xffffff, uv), col = g.attributes.color.array;
+  if (own) for (let i = 0; i < col.length; i++) col[i] *= own[i];
+  return g;
+}
+
+/** Put a parked bicycle into its row's near and far batch and the spokes' batch; `record.spans` remembers where its vertices are. */
+function parkBike(record, row, spokes) {
+  const at = new THREE.Matrix4().makeRotationY(record.yaw).setPosition(record.pos);
+  const add = (list, g) => { const start = list.reduce((n, x) => n + x.attributes.position.count, 0); list.push(g); return { start, count: g.attributes.position.count }; };
+  record.row = row;
+  record.spans = { near: add(row.hi, litBike(bikeSolid(record.col, 1, true).clone().applyMatrix4(at))), far: add(row.lo, litBike(bikeSolid(record.col, 0, true).clone().applyMatrix4(at))),
+    spoke: add(spokes, litBike(spokeShape(0).clone().applyMatrix4(at), true)) };
 }
 
 export class Garage {
@@ -341,7 +352,7 @@ export class Garage {
       rectSegs(segs, x - 0.65, x + 0.65, z - 0.45, z + 0.45);
     });
     // bike racks with bikes (CYKELPARKERING, the bike rooms)
-    const [frame, tyres, metal, spokes] = bikeGeometry(), [frameLo, tyresLo, metalLo] = bikeGeometry(0), stand = standGeometry(), standLo = standGeometry(0);
+    const stand = bikeStall(), standLo = bikeStall(0), nose = bikeNose();
     const bikeRows = new Map(); // (row, area) → the bikes and stalls of one rack row, as a near and a far mesh (#704)
     const rackOf = (row, x, z) => { const a = areaAt(x, z), k = row + '|' + a.name; if (!bikeRows.has(k)) bikeRows.set(k, { area: a, hi: [], lo: [] }); return bikeRows.get(k); };
     const bikeRecords = [];
@@ -349,45 +360,19 @@ export class Garage {
     const rideableRows = new Set(options.rideableRows ?? G.rideableBikeRows ?? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     this.rideableRows = rideableRows;
     G.bikes.forEach(([x0, x1, z, f, parked], row) => {
-      put('shell', bake(new THREE.CylinderGeometry(0.014, 0.014, x1 - x0, 8).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, F + 0.03, z), 0xb4b9bd), (x0 + x1) / 2, z + f * 0.5);
+      put('shell', bake(bikeRail(x1 - x0).rotateY(f * Math.PI / 2).translate((x0 + x1) / 2, F, z), 0xb4b9bd), (x0 + x1) / 2, z + f * 0.5);
       const za = Math.min(z, z + f * 1.3), zb = Math.max(z, z + f * 1.3);
       const rowRack = [[x0, za, x1, za], [x1, za, x1, zb], [x1, zb, x0, zb], [x0, zb, x0, za]];
       segs.push(...rowRack); this.parkedRackSegments.push(rowRack);
       let slot = 0;
       for (let x = x0 + 0.3; x < x1 - 0.2; x += 0.62) {
-        const rack = rackOf(row, x, z + f * 0.5), at = (g) => g.clone().rotateY(f * Math.PI / 2).translate(x, F, z + f * 0.42);
+        const rack = rackOf(row, x, z + f * 0.5), at = (g) => g.clone().rotateY(f * Math.PI / 2).translate(x, F, z + f * nose);
         rack.hi.push(bake(at(stand), 0xb4b9bd)); rack.lo.push(bake(at(standLo), 0xb4b9bd));
         const col = parked?.[slot];
         if (col !== undefined) {
-          const startHi = rack.hi.reduce((sum, g) => sum + g.attributes.position.count, 0);
-          const startLo = rack.lo.reduce((sum, g) => sum + g.attributes.position.count, 0);
-          const startSpoke = bikeSpokes.reduce((sum, g) => sum + g.attributes.position.count, 0);
-
-          const frameHi = bake(at(frame), col), tyresHi = bake(at(tyres), 0x141414), metalHi = bake(at(metal), 0xb4b9bd);
-          const frameL = bake(at(frameLo), col), tyresL = bake(at(tyresLo), 0x141414), metalL = bake(at(metalLo), 0xb4b9bd);
-          const spokeG = bake(spokes.clone().rotateY(f * Math.PI / 2).translate(x, F, z + f * 0.42), 0xb4b9bd, true);
-
-          const countHi = frameHi.attributes.position.count + tyresHi.attributes.position.count + metalHi.attributes.position.count;
-          const countLo = frameL.attributes.position.count + tyresL.attributes.position.count + metalL.attributes.position.count;
-          const countSpoke = spokeG.attributes.position.count;
-
-          rack.hi.push(frameHi, tyresHi, metalHi);
-          rack.lo.push(frameL, tyresL, metalL);
-          bikeSpokes.push(spokeG);
-
-          if (rideableRows.has(row)) {
-            bikeRecords.push({
-              row, slot,
-              rack,
-              startHi, countHi,
-              startLo, countLo,
-              startSpoke, countSpoke,
-              pos: new THREE.Vector3(x, F, z + f * 0.42),
-              yaw: f * Math.PI / 2,
-              col,
-              rackSegments: rowRack,
-            });
-          }
+          const record = { row, slot, pos: new THREE.Vector3(x, F, z + f * nose), yaw: f * Math.PI / 2, col, rackSegments: rowRack };
+          parkBike(record, rack, bikeSpokes);
+          if (rideableRows.has(row)) bikeRecords.push(Object.assign(record, { rack: row }));
         }
         slot++;
       }
@@ -486,540 +471,40 @@ export class Garage {
       delete a.geos;
     }
     // #704/#1988: each row keeps its two geometries; their own dither materials follow the area's live shell colour
-    this.bikeRows = [...bikeRows.values()].map((r) => {
+    const bikeRow = (r) => {
       const [hi, lo] = [r.hi, r.lo].map((list) => { const m = new THREE.Mesh(mergeGeometries(list), r.area.mats.shell); m.raycast = () => {}; r.area.group.add(m); m.geometry.computeBoundingSphere(); return m; });
       r.hiMesh = hi; r.loMesh = lo;
       return garageBikeRowLod(hi, lo, r.area.mats.shell);
-    });
-    // All basement bike spokes share one small alpha-textured draw, independent of the room light batches.
-    let bikeSpokesMesh = null;
-    if (bikeSpokes.length) {
-      bikeSpokesMesh = new THREE.Mesh(mergeGeometries(bikeSpokes), new THREE.MeshBasicMaterial({ vertexColors: true, alphaMap: bikeSpokeTexture(), alphaTest: 0.35, side: THREE.DoubleSide }));
-      bikeSpokesMesh.raycast = () => {}; group.add(bikeSpokesMesh);
-    }
-    this.bikeSpokesMesh = bikeSpokesMesh;
-
-    // #986: Register rideable bicycles with detached/restore contract.
-    const pickGeometry = new THREE.BoxGeometry(1.7, 1.05, .6), pickMaterial = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }); // #1647: double-sided, a rider/avatar standing at the bike (0.22 m from its frame, inside the 0.3 m half-depth) still hits it
-    const selfGarage = this;
-    this.bicycles = bikeRecords.map((record, index) => {
-      const original = new THREE.Matrix4().makeRotationY(record.yaw).setPosition(record.pos);
-      const inv = original.clone().invert();
-      const invNormal = new THREE.Matrix3().getNormalMatrix(inv);
-
-      const nearMesh = record.rack.hiMesh;
-      const farMesh = record.rack.loMesh;
-      const spokeMesh = bikeSpokesMesh;
-
-      const nearRange = {
-        mesh: nearMesh,
-        start: record.startHi,
-        count: record.countHi,
-        position: nearMesh.geometry.attributes.position.array.slice(record.startHi * 3, (record.startHi + record.countHi) * 3),
-        normal: nearMesh.geometry.attributes.normal?.array.slice(record.startHi * 3, (record.startHi + record.countHi) * 3) ?? null,
-        color: nearMesh.geometry.attributes.color.array.slice(record.startHi * 3, (record.startHi + record.countHi) * 3),
-      };
-
-      const farRange = {
-        mesh: farMesh,
-        start: record.startLo,
-        count: record.countLo,
-        position: farMesh.geometry.attributes.position.array.slice(record.startLo * 3, (record.startLo + record.countLo) * 3),
-        normal: farMesh.geometry.attributes.normal?.array.slice(record.startLo * 3, (record.startLo + record.countLo) * 3) ?? null,
-        color: farMesh.geometry.attributes.color.array.slice(record.startLo * 3, (record.startLo + record.countLo) * 3),
-      };
-
-      const spokeRange = {
-        mesh: spokeMesh,
-        start: record.startSpoke,
-        count: record.countSpoke,
-        position: spokeMesh.geometry.attributes.position.array.slice(record.startSpoke * 3, (record.startSpoke + record.countSpoke) * 3),
-        normal: spokeMesh.geometry.attributes.normal?.array.slice(record.startSpoke * 3, (record.startSpoke + record.countSpoke) * 3),
-        color: spokeMesh.geometry.attributes.color?.array.slice(record.startSpoke * 3, (record.startSpoke + record.countSpoke) * 3),
-      };
-
-      const ranges = [nearRange, farRange, spokeRange];
-      ranges.near = nearRange; ranges.far = farRange; ranges.spoke = spokeRange;
-
-      const components = [nearMesh, farMesh, spokeMesh];
-      components.near = nearMesh; components.far = farMesh; components.spoke = spokeMesh;
-      for (const m of components) if (m) m.userData.moving = true;
-
-      const solidGeo = new THREE.BufferGeometry();
-      const posLocal = new Float32Array(nearRange.position.length);
-      const v = new THREE.Vector3();
-      for (let i = 0; i < nearRange.count; i++) {
-        v.fromArray(nearRange.position, i * 3).applyMatrix4(inv);
-        posLocal.set([v.x, v.y, v.z], i * 3);
-      }
-      solidGeo.setAttribute('position', new THREE.BufferAttribute(posLocal, 3));
-      if (nearRange.normal) {
-        const normLocal = new Float32Array(nearRange.normal.length);
-        for (let i = 0; i < nearRange.count; i++) {
-          v.fromArray(nearRange.normal, i * 3).applyMatrix3(invNormal);
-          normLocal.set([v.x, v.y, v.z], i * 3);
-        }
-        solidGeo.setAttribute('normal', new THREE.BufferAttribute(normLocal, 3));
-      }
-      solidGeo.setAttribute('color', new THREE.BufferAttribute(nearRange.color.slice(), 3));
-      if (nearMesh.geometry.attributes.uv) {
-        solidGeo.setAttribute('uv', new THREE.BufferAttribute(nearMesh.geometry.attributes.uv.array.slice(record.startHi * 2, (record.startHi + record.countHi) * 2), 2));
-      }
-
-      const spokeGeo = new THREE.BufferGeometry();
-      const spokePosLocal = new Float32Array(spokeRange.position.length);
-      for (let i = 0; i < spokeRange.count; i++) {
-        v.fromArray(spokeRange.position, i * 3).applyMatrix4(inv);
-        spokePosLocal.set([v.x, v.y, v.z], i * 3);
-      }
-      spokeGeo.setAttribute('position', new THREE.BufferAttribute(spokePosLocal, 3));
-      if (spokeRange.normal) {
-        const spokeNormLocal = new Float32Array(spokeRange.normal.length);
-        for (let i = 0; i < spokeRange.count; i++) {
-          v.fromArray(spokeRange.normal, i * 3).applyMatrix3(invNormal);
-          spokeNormLocal.set([v.x, v.y, v.z], i * 3);
-        }
-        spokeGeo.setAttribute('normal', new THREE.BufferAttribute(spokeNormLocal, 3));
-      }
-      if (spokeRange.color) {
-        spokeGeo.setAttribute('color', new THREE.BufferAttribute(spokeRange.color.slice(), 3));
-      }
-      if (spokeMesh.geometry.attributes.uv) {
-        spokeGeo.setAttribute('uv', new THREE.BufferAttribute(spokeMesh.geometry.attributes.uv.array.slice(record.startSpoke * 2, (record.startSpoke + record.countSpoke) * 2), 2));
-      }
-
-      const material = new THREE.MeshBasicMaterial({ vertexColors: true });
-      const spokeMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, alphaMap: bikeSpokeTexture(), alphaTest: 0.35, side: THREE.DoubleSide });
-
-      const detachedSolid = new THREE.Mesh(solidGeo, material);
-      const detachedSpoke = new THREE.Mesh(spokeGeo, spokeMaterial);
-      detachedSolid.raycast = () => {};
-      detachedSpoke.raycast = () => {};
-      turnBike(detachedSolid, solidGeo, 'any', detachedSpoke, spokeGeo, () => bicycle.ride); // #2148
-
-      const detachedGroup = new THREE.Group();
-      detachedGroup.add(detachedSolid, detachedSpoke);
-      detachedGroup.position.copy(record.pos);
-      detachedGroup.rotation.set(0, record.yaw, 0, 'YXZ');
-      detachedGroup.visible = false;
-      group.add(detachedGroup);
-
-      const pick = new THREE.Mesh(pickGeometry, pickMaterial);
-      pick.userData.moving = true;
-      group.add(pick);
-      pick.position.copy(record.pos);
-      pick.position.y += .525;
-      pick.rotation.y = record.yaw;
-
-      const bicycle = {
-        id: `garage-${record.row}-${record.slot}`,
-        row: record.row,
-        slot: record.slot,
-        index,
-        position: record.pos.clone(),
-        yaw: record.yaw,
-        pitch: 0,
-        matrix: original.clone(),
-        original: original.clone(),
-        rackSegments: record.rackSegments,
-        atSource: true,
-        ridden: false,
-        detached: false,
-        components,
-        ranges,
-        pick,
-        material,
-        spokeMaterial,
-        detachedGroup,
-        garage: selfGarage,
-        detach() {
-          if (this.detached) return;
-          this.detached = true;
-          this.atSource = false;
-          detachedGroup.visible = true;
-
-          nearRange.mesh.geometry.attributes.position.array.fill(0, nearRange.start * 3, (nearRange.start + nearRange.count) * 3);
-          nearRange.mesh.geometry.attributes.position.needsUpdate = true;
-          nearRange.mesh.geometry.computeBoundingBox();
-          nearRange.mesh.geometry.computeBoundingSphere();
-
-          farRange.mesh.geometry.attributes.position.array.fill(0, farRange.start * 3, (farRange.start + farRange.count) * 3);
-          farRange.mesh.geometry.attributes.position.needsUpdate = true;
-          farRange.mesh.geometry.computeBoundingBox();
-          farRange.mesh.geometry.computeBoundingSphere();
-
-          spokeRange.mesh.geometry.attributes.position.array.fill(0, spokeRange.start * 3, (spokeRange.start + spokeRange.count) * 3);
-          spokeRange.mesh.geometry.attributes.position.needsUpdate = true;
-          spokeRange.mesh.geometry.computeBoundingBox();
-          spokeRange.mesh.geometry.computeBoundingSphere();
-        },
-        restore() {
-          if (!this.detached && this.atSource) return;
-          this.detached = false;
-          this.atSource = true;
-          this.ridden = false;
-          detachedGroup.visible = false;
-
-          nearRange.mesh.geometry.attributes.position.array.set(nearRange.position, nearRange.start * 3);
-          nearRange.mesh.geometry.attributes.position.needsUpdate = true;
-          nearRange.mesh.geometry.computeBoundingBox();
-          nearRange.mesh.geometry.computeBoundingSphere();
-
-          farRange.mesh.geometry.attributes.position.array.set(farRange.position, farRange.start * 3);
-          farRange.mesh.geometry.attributes.position.needsUpdate = true;
-          farRange.mesh.geometry.computeBoundingBox();
-          farRange.mesh.geometry.computeBoundingSphere();
-
-          spokeRange.mesh.geometry.attributes.position.array.set(spokeRange.position, spokeRange.start * 3);
-          spokeRange.mesh.geometry.attributes.position.needsUpdate = true;
-          spokeRange.mesh.geometry.computeBoundingBox();
-          spokeRange.mesh.geometry.computeBoundingSphere();
-
-          this.position.copy(record.pos);
-          this.yaw = record.yaw;
-          this.pitch = 0;
-          this.matrix.copy(this.original);
-          pick.position.copy(record.pos);
-          pick.position.y += .525;
-          pick.rotation.y = record.yaw;
-          detachedGroup.position.copy(record.pos);
-          detachedGroup.rotation.set(0, record.yaw, 0, 'YXZ');
-          pick.visible = true;
-        },
-        updateLighting() {
-          const p = this.position;
-          const below = p.y < C && selfGarage.inside(p.x, p.z);
-          const v = below ? (LI.dim + (selfGarage.areas[selfGarage.areaAt(p.x, p.z)]?.level ?? 1) * (1 - LI.dim)) : 1;
-          this.material.color.setScalar(v);
-          this.spokeMaterial.color.setScalar(v);
-        },
-        place(p, yaw, pitch = 0, ride = null) { // `ride` (#2148, bikeride.js): wheel / crank / steer, turned in the vertex shader
-          this.ride = ride;
-          if (!this.detached) this.detach();
-          if (this.matrix && this.position.equals(p) && this.yaw === yaw && (this.pitch ?? 0) === pitch) return;
-          this.position.copy(p);
-          this.yaw = yaw;
-          this.pitch = pitch;
-          this.matrix.makeRotationFromEuler(new THREE.Euler(0, yaw, pitch, 'YXZ')).setPosition(p);
-          detachedGroup.position.copy(p);
-          detachedGroup.rotation.set(0, yaw, pitch, 'YXZ');
-          pick.position.copy(p);
-          pick.position.y += .525;
-          pick.rotation.y = yaw;
-          this.updateLighting();
-        },
-        footprint(feet, headroom, hurdle) {
-          if (this.selfQuery || this.atSource || this.position.y - Math.abs(Math.sin(this.pitch ?? 0)) * (Math.max(-BICYCLE.rear, BICYCLE.front) + BICYCLE.radius) > feet + headroom || this.position.y + BICYCLE.height + Math.abs(Math.sin(this.pitch ?? 0)) * (Math.max(-BICYCLE.rear, BICYCLE.front) + BICYCLE.radius) <= feet - hurdle) return [];
-          const dx = Math.cos(this.yaw), dz = -Math.sin(this.yaw), r = BICYCLE.radius;
-          const low = BICYCLE.rear - r - Math.max(0, Math.sin(this.pitch ?? 0)) * BICYCLE.height, high = BICYCLE.front + r + Math.max(0, -Math.sin(this.pitch ?? 0)) * BICYCLE.height;
-          return [[low, -r], [high, -r], [high, r], [low, r]].map(([x, z]) => [this.position.x + dx * x - dz * z, this.position.z + dz * x + dx * z]);
-        }
-      };
-      bicycle.target = { name: 'Cykeln', kind: 'bicycle', verb: 'cykla', bicycle, pickable: pick };
-      pick.userData.door = bicycle.target;
-      return bicycle;
-    });
-
-    // #909: Register rideable storage bicycles with detached/restore contract.
-    const storageBikeAreas = new Map();
-    const storageAreaOf = (area) => {
-      if (!storageBikeAreas.has(area.name)) storageBikeAreas.set(area.name, { area, hi: [], lo: [] });
-      return storageBikeAreas.get(area.name);
     };
-    const storageSpokeGeos = [];
+    this.bikeRows = [...bikeRows.values()].map(bikeRow);
+    // All basement bike spokes share one small alpha-textured draw, independent of the room light batches.
+    const spokesMesh = (list) => {
+      if (!list.length) return null;
+      const m = new THREE.Mesh(mergeGeometries(list), withSpokes(new THREE.MeshBasicMaterial({ vertexColors: true, color: SPOKES })));
+      m.raycast = () => {}; group.add(m); return m;
+    };
+    this.bikeSpokesMesh = spokesMesh(bikeSpokes);
+    // #986: the racks' rideable bicycles
+    this.bicycles = bikeRecords.map((record, index) => this.rideable(record, this.bikeSpokesMesh, {
+      id: `garage-${record.rack}-${record.slot}`, row: record.rack, slot: record.slot, index, rackSegments: record.rackSegments }));
 
+    // #909: and the storage cages', which go home when their rider steps off
+    const storageBikeAreas = new Map(), storageSpokes = [];
     for (const record of storageBikeRecords) {
       const area = areaAt(record.pos.x, record.pos.z);
-      const row = storageAreaOf(area);
-      record.areaRow = row;
-      const at = (g) => {
-        const c = g.clone();
-        if (record.yaw) c.rotateY(record.yaw);
-        return c.translate(record.pos.x, F, record.pos.z);
-      };
-
-      record.startHi = row.hi.reduce((sum, g) => sum + g.attributes.position.count, 0);
-      record.startLo = row.lo.reduce((sum, g) => sum + g.attributes.position.count, 0);
-      record.startSpoke = storageSpokeGeos.reduce((sum, g) => sum + g.attributes.position.count, 0);
-
-      const frameHi = bake(at(frame), record.col);
-      const tyresHi = bake(at(tyres), 0x141414);
-      const frameL = bake(at(frameLo), record.col);
-      const tyresL = bake(at(tyresLo), 0x141414);
-
-      if (record.partial) {
-        record.countHi = frameHi.attributes.position.count + tyresHi.attributes.position.count;
-        record.countLo = frameL.attributes.position.count + tyresL.attributes.position.count;
-        record.countSpoke = 0;
-        row.hi.push(frameHi, tyresHi);
-        row.lo.push(frameL, tyresL);
-      } else {
-        const metalHi = bake(at(metal), 0xb4b9bd);
-        const metalL = bake(at(metalLo), 0xb4b9bd);
-        const spokeG = bake((record.yaw ? spokes.clone().rotateY(record.yaw) : spokes.clone()).translate(record.pos.x, F, record.pos.z), 0xb4b9bd, true);
-        record.countHi = frameHi.attributes.position.count + tyresHi.attributes.position.count + metalHi.attributes.position.count;
-        record.countLo = frameL.attributes.position.count + tyresL.attributes.position.count + metalL.attributes.position.count;
-        record.countSpoke = spokeG.attributes.position.count;
-        row.hi.push(frameHi, tyresHi, metalHi);
-        row.lo.push(frameL, tyresL, metalL);
-        storageSpokeGeos.push(spokeG);
-      }
+      if (!storageBikeAreas.has(area.name)) storageBikeAreas.set(area.name, { area, hi: [], lo: [] });
+      parkBike(record, storageBikeAreas.get(area.name), storageSpokes);
     }
-
-    this.storageBikeRows = [...storageBikeAreas.values()].map((r) => {
-      const [hi, lo] = [r.hi, r.lo].map((list) => {
-        const m = new THREE.Mesh(mergeGeometries(list), r.area.mats.shell);
-        m.raycast = () => {}; r.area.group.add(m);
-        m.geometry.computeBoundingSphere(); return m;
-      });
-      r.hiMesh = hi; r.loMesh = lo;
-      return garageBikeRowLod(hi, lo, r.area.mats.shell);
-    });
-
-    let storageBikeSpokesMesh = null;
-    if (storageSpokeGeos.length) {
-      storageBikeSpokesMesh = new THREE.Mesh(mergeGeometries(storageSpokeGeos), new THREE.MeshBasicMaterial({ vertexColors: true, alphaMap: bikeSpokeTexture(), alphaTest: 0.35, side: THREE.DoubleSide }));
-      storageBikeSpokesMesh.raycast = () => {}; group.add(storageBikeSpokesMesh);
-    }
-    this.storageBikeSpokesMesh = storageBikeSpokesMesh;
-
+    this.storageBikeRows = [...storageBikeAreas.values()].map(bikeRow);
+    this.storageBikeSpokesMesh = spokesMesh(storageSpokes);
     this.storageBicycles = storageBikeRecords.map((record, index) => {
-      const original = new THREE.Matrix4().makeRotationY(record.yaw).setPosition(record.pos);
-      const inv = original.clone().invert();
-      const invNormal = new THREE.Matrix3().getNormalMatrix(inv);
-
-      const nearMesh = record.areaRow.hiMesh;
-      const farMesh = record.areaRow.loMesh;
-      const spokeMesh = storageBikeSpokesMesh;
-
-      const nearRange = {
-        mesh: nearMesh,
-        start: record.startHi,
-        count: record.countHi,
-        position: nearMesh.geometry.attributes.position.array.slice(record.startHi * 3, (record.startHi + record.countHi) * 3),
-        normal: nearMesh.geometry.attributes.normal?.array.slice(record.startHi * 3, (record.startHi + record.countHi) * 3) ?? null,
-        color: nearMesh.geometry.attributes.color.array.slice(record.startHi * 3, (record.startHi + record.countHi) * 3),
-      };
-
-      const farRange = {
-        mesh: farMesh,
-        start: record.startLo,
-        count: record.countLo,
-        position: farMesh.geometry.attributes.position.array.slice(record.startLo * 3, (record.startLo + record.countLo) * 3),
-        normal: farMesh.geometry.attributes.normal?.array.slice(record.startLo * 3, (record.startLo + record.countLo) * 3) ?? null,
-        color: farMesh.geometry.attributes.color.array.slice(record.startLo * 3, (record.startLo + record.countLo) * 3),
-      };
-
-      const spokeRange = {
-        mesh: spokeMesh,
-        start: record.startSpoke,
-        count: record.countSpoke,
-        position: spokeMesh && record.countSpoke > 0 ? spokeMesh.geometry.attributes.position.array.slice(record.startSpoke * 3, (record.startSpoke + record.countSpoke) * 3) : new Float32Array(0),
-        normal: spokeMesh && record.countSpoke > 0 ? spokeMesh.geometry.attributes.normal?.array.slice(record.startSpoke * 3, (record.startSpoke + record.countSpoke) * 3) ?? null : null,
-        color: spokeMesh && record.countSpoke > 0 ? spokeMesh.geometry.attributes.color?.array.slice(record.startSpoke * 3, (record.startSpoke + record.countSpoke) * 3) ?? null : null,
-      };
-
-      const ranges = [nearRange, farRange, spokeRange];
-      ranges.near = nearRange; ranges.far = farRange; ranges.spoke = spokeRange;
-
-      const components = [nearMesh, farMesh, spokeMesh].filter(Boolean);
-      components.near = nearMesh; components.far = farMesh; components.spoke = spokeMesh;
-      for (const m of components) if (m) m.userData.moving = true;
-
-      const solidGeo = new THREE.BufferGeometry();
-      const posLocal = new Float32Array(nearRange.position.length);
-      const v = new THREE.Vector3();
-      for (let i = 0; i < nearRange.count; i++) {
-        v.fromArray(nearRange.position, i * 3).applyMatrix4(inv);
-        posLocal.set([v.x, v.y, v.z], i * 3);
-      }
-      solidGeo.setAttribute('position', new THREE.BufferAttribute(posLocal, 3));
-      if (nearRange.normal) {
-        const normLocal = new Float32Array(nearRange.normal.length);
-        for (let i = 0; i < nearRange.count; i++) {
-          v.fromArray(nearRange.normal, i * 3).applyMatrix3(invNormal);
-          normLocal.set([v.x, v.y, v.z], i * 3);
-        }
-        solidGeo.setAttribute('normal', new THREE.BufferAttribute(normLocal, 3));
-      }
-      solidGeo.setAttribute('color', new THREE.BufferAttribute(nearRange.color.slice(), 3));
-      if (nearMesh.geometry.attributes.uv) {
-        solidGeo.setAttribute('uv', new THREE.BufferAttribute(nearMesh.geometry.attributes.uv.array.slice(record.startHi * 2, (record.startHi + record.countHi) * 2), 2));
-      }
-
-      const material = new THREE.MeshBasicMaterial({ vertexColors: true });
-      const spokeMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, alphaMap: bikeSpokeTexture(), alphaTest: 0.35, side: THREE.DoubleSide });
-
-      const detachedSolid = new THREE.Mesh(solidGeo, material);
-      detachedSolid.raycast = () => {};
-      turnBike(detachedSolid, solidGeo, 'any', null, null, () => bicycle.ride); // #2148
-
-      const detachedGroup = new THREE.Group();
-      detachedGroup.add(detachedSolid);
-
-      if (spokeRange.count > 0 && spokeMesh) {
-        const spokeGeo = new THREE.BufferGeometry();
-        const spokePosLocal = new Float32Array(spokeRange.position.length);
-        for (let i = 0; i < spokeRange.count; i++) {
-          v.fromArray(spokeRange.position, i * 3).applyMatrix4(inv);
-          spokePosLocal.set([v.x, v.y, v.z], i * 3);
-        }
-        spokeGeo.setAttribute('position', new THREE.BufferAttribute(spokePosLocal, 3));
-        if (spokeRange.normal) {
-          const spokeNormLocal = new Float32Array(spokeRange.normal.length);
-          for (let i = 0; i < spokeRange.count; i++) {
-            v.fromArray(spokeRange.normal, i * 3).applyMatrix3(invNormal);
-            spokeNormLocal.set([v.x, v.y, v.z], i * 3);
-          }
-          spokeGeo.setAttribute('normal', new THREE.BufferAttribute(spokeNormLocal, 3));
-        }
-        if (spokeRange.color) {
-          spokeGeo.setAttribute('color', new THREE.BufferAttribute(spokeRange.color.slice(), 3));
-        }
-        if (spokeMesh.geometry.attributes.uv) {
-          spokeGeo.setAttribute('uv', new THREE.BufferAttribute(spokeMesh.geometry.attributes.uv.array.slice(record.startSpoke * 2, (record.startSpoke + record.countSpoke) * 2), 2));
-        }
-        const detachedSpoke = new THREE.Mesh(spokeGeo, spokeMaterial);
-        detachedSpoke.raycast = () => {};
-        turnBike(detachedSpoke, spokeGeo, 'spokes', null, null, () => bicycle.ride); // #2148
-        detachedGroup.add(detachedSpoke);
-      }
-
-      detachedGroup.position.copy(record.pos);
-      detachedGroup.rotation.set(0, record.yaw, 0, 'YXZ');
-      detachedGroup.visible = false;
-      group.add(detachedGroup);
-
-      const isCage7 = !!record.cage.ours;
-      const pickGeo = isCage7 ? new THREE.BoxGeometry(0.8, 1.05, 0.5) : pickGeometry;
-      const pick = new THREE.Mesh(pickGeo, pickMaterial);
-      pick.userData.moving = true;
-      group.add(pick);
-      pick.position.copy(record.pos);
-      if (isCage7) pick.position.x += record.partial ? 0.3 : -0.3;
-      pick.position.y += .525;
-      pick.rotation.y = record.yaw;
-
+      const door = this.cageDoors.find(d => d.cage === record.cage), ours = !!record.cage.ours;
       const cageTag = record.cage.label.replace('HYRFÖRRÅD ', '').replace('FÖRRÅD ', '').split(' ')[0];
-      const bicycleId = `storage-cage-${cageTag}${record.partial ? '-partial' : ''}`;
-
-      const door = this.cageDoors.find(d => d.cage === record.cage);
-      const bicycle = {
-        id: bicycleId,
-        cage: record.cage,
-        cageLabel: record.cage.label,
-        cageDoor: door,
-        extractDir: door ? new THREE.Vector3(door.out[0], 0, door.out[1]) : null,
-        cageIndex: CAGES.indexOf(record.cage),
-        partial: record.partial,
-        index,
-        position: record.pos.clone(),
-        yaw: record.yaw,
-        pitch: 0,
-        matrix: original.clone(),
-        original: original.clone(),
-        rackSegments: record.cage.segments ?? [],
-        atSource: true,
-        ridden: false,
-        detached: false,
-        restoreOnDismount: true,
-        components,
-        ranges,
-        pick,
-        material,
-        spokeMaterial,
-        detachedGroup,
-        garage: selfGarage,
-        detach() {
-          if (this.detached) return;
-          this.detached = true;
-          this.atSource = false;
-          detachedGroup.visible = true;
-
-          nearRange.mesh.geometry.attributes.position.array.fill(0, nearRange.start * 3, (nearRange.start + nearRange.count) * 3);
-          nearRange.mesh.geometry.attributes.position.needsUpdate = true;
-          nearRange.mesh.geometry.computeBoundingBox();
-          nearRange.mesh.geometry.computeBoundingSphere();
-
-          farRange.mesh.geometry.attributes.position.array.fill(0, farRange.start * 3, (farRange.start + farRange.count) * 3);
-          farRange.mesh.geometry.attributes.position.needsUpdate = true;
-          farRange.mesh.geometry.computeBoundingBox();
-          farRange.mesh.geometry.computeBoundingSphere();
-
-          if (spokeRange.count > 0 && spokeRange.mesh) {
-            spokeRange.mesh.geometry.attributes.position.array.fill(0, spokeRange.start * 3, (spokeRange.start + spokeRange.count) * 3);
-            spokeRange.mesh.geometry.attributes.position.needsUpdate = true;
-            spokeRange.mesh.geometry.computeBoundingBox();
-            spokeRange.mesh.geometry.computeBoundingSphere();
-          }
-        },
-        restore() {
-          if (!this.detached && this.atSource) return;
-          this.detached = false;
-          this.atSource = true;
-          this.ridden = false;
-          detachedGroup.visible = false;
-
-          nearRange.mesh.geometry.attributes.position.array.set(nearRange.position, nearRange.start * 3);
-          nearRange.mesh.geometry.attributes.position.needsUpdate = true;
-          nearRange.mesh.geometry.computeBoundingBox();
-          nearRange.mesh.geometry.computeBoundingSphere();
-
-          farRange.mesh.geometry.attributes.position.array.set(farRange.position, farRange.start * 3);
-          farRange.mesh.geometry.attributes.position.needsUpdate = true;
-          farRange.mesh.geometry.computeBoundingBox();
-          farRange.mesh.geometry.computeBoundingSphere();
-
-          if (spokeRange.count > 0 && spokeRange.mesh) {
-            spokeRange.mesh.geometry.attributes.position.array.set(spokeRange.position, spokeRange.start * 3);
-            spokeRange.mesh.geometry.attributes.position.needsUpdate = true;
-            spokeRange.mesh.geometry.computeBoundingBox();
-            spokeRange.mesh.geometry.computeBoundingSphere();
-          }
-
-          this.position.copy(record.pos);
-          this.yaw = record.yaw;
-          this.pitch = 0;
-          this.matrix.copy(this.original);
-          pick.position.copy(record.pos);
-          pick.position.y += .525;
-          pick.rotation.y = record.yaw;
-          detachedGroup.position.copy(record.pos);
-          detachedGroup.rotation.set(0, record.yaw, 0, 'YXZ');
-          pick.visible = true;
-        },
-        updateLighting() {
-          const p = this.position;
-          const below = p.y < C && selfGarage.inside(p.x, p.z);
-          const v = below ? (LI.dim + (selfGarage.areas[selfGarage.areaAt(p.x, p.z)]?.level ?? 1) * (1 - LI.dim)) : 1;
-          this.material.color.setScalar(v);
-          this.spokeMaterial.color.setScalar(v);
-        },
-        place(p, yaw, pitch = 0, ride = null) { // `ride` (#2148, bikeride.js): wheel / crank / steer, turned in the vertex shader
-          this.ride = ride;
-          if (!this.detached) this.detach();
-          if (this.matrix && this.position.equals(p) && this.yaw === yaw && (this.pitch ?? 0) === pitch) return;
-          this.position.copy(p);
-          this.yaw = yaw;
-          this.pitch = pitch;
-          this.matrix.makeRotationFromEuler(new THREE.Euler(0, yaw, pitch, 'YXZ')).setPosition(p);
-          detachedGroup.position.copy(p);
-          detachedGroup.rotation.set(0, yaw, pitch, 'YXZ');
-          pick.position.copy(p);
-          pick.position.y += .525;
-          pick.rotation.y = yaw;
-          this.updateLighting();
-        },
-        footprint(feet, headroom, hurdle) {
-          if (this.selfQuery || this.atSource || this.position.y - Math.abs(Math.sin(this.pitch ?? 0)) * (Math.max(-BICYCLE.rear, BICYCLE.front) + BICYCLE.radius) > feet + headroom || this.position.y + BICYCLE.height + Math.abs(Math.sin(this.pitch ?? 0)) * (Math.max(-BICYCLE.rear, BICYCLE.front) + BICYCLE.radius) <= feet - hurdle) return [];
-          const dx = Math.cos(this.yaw), dz = -Math.sin(this.yaw), r = BICYCLE.radius;
-          const low = BICYCLE.rear - r - Math.max(0, Math.sin(this.pitch ?? 0)) * BICYCLE.height, high = BICYCLE.front + r + Math.max(0, -Math.sin(this.pitch ?? 0)) * BICYCLE.height;
-          return [[low, -r], [high, -r], [high, r], [low, r]].map(([x, z]) => [this.position.x + dx * x - dz * z, this.position.z + dz * x + dx * z]);
-        }
-      };
-      bicycle.target = { name: 'Cykeln', kind: 'bicycle', verb: 'cykla', bicycle, pickable: pick };
-      pick.userData.door = bicycle.target;
-      return bicycle;
+      return this.rideable(record, this.storageBikeSpokesMesh, {
+        id: `storage-cage-${cageTag}${record.partial ? '-partial' : ''}`, cage: record.cage, cageLabel: record.cage.label, cageDoor: door,
+        extractDir: door ? new THREE.Vector3(door.out[0], 0, door.out[1]) : null, cageIndex: CAGES.indexOf(record.cage), partial: record.partial,
+        index, rackSegments: record.cage.segments ?? [], restoreOnDismount: true,
+      }, ours ? { size: [0.8, 1.05, 0.5], x: record.partial ? 0.3 : -0.3 } : undefined);
     });
     // the doors: one instanced leaf for the cages (mesh in a steel frame), one for the steel doors; an invisible pick box each
     const leafGeo = (w, h, mesh, glazed = false) => {
@@ -1246,9 +731,93 @@ export class Garage {
     });
   }
 
+  /** A bicycle of `record` (parkBike) that can be taken out and ridden: its vertices in the batches collapse and a bicycle of its own is
+   * drawn until restore(). `own`: the place's own facts about it; `pickBox`: the box that E aims at, `x` m along from the middle. */
+  rideable(record, spokeMesh, own, { size = [1.7, 1.05, 0.6], x = 0 } = {}) {
+    const garage = this, group = this.object, { hiMesh, loMesh } = record.row;
+    const original = new THREE.Matrix4().makeRotationY(record.yaw).setPosition(record.pos);
+    const components = [hiMesh, loMesh, spokeMesh], [near, far, spoke] = components;
+    Object.assign(components, { near, far, spoke });
+    const ranges = ['near', 'far', 'spoke'].map((k, i) => {
+      const { start, count } = record.spans[k], mesh = components[i], a = mesh.geometry.attributes, part = (b) => b.array.slice(start * 3, (start + count) * 3);
+      mesh.userData.moving = true;
+      return { mesh, start, count, position: part(a.position), normal: null, color: part(a.color) };
+    });
+    [ranges.near, ranges.far, ranges.spoke] = ranges;
+    const redraw = (fill) => { for (const r of ranges) {
+      const p = r.mesh.geometry.attributes.position, span = p.array.subarray(r.start * 3, (r.start + r.count) * 3);
+      fill ? span.set(r.position) : span.fill(0);
+      p.needsUpdate = true; r.mesh.geometry.computeBoundingBox(); r.mesh.geometry.computeBoundingSphere();
+    } };
+    const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), spokeMaterial = withSpokes(new THREE.MeshBasicMaterial());
+    const detachedGroup = new THREE.Group();
+    for (const [shape, mat] of [[bikeSolid(record.col, 1, true), material], [spokeShape(), spokeMaterial]]) { // #2148: turned by the ride in the vertex shader
+      const m = turnBike(new THREE.Mesh(shape, mat), () => bicycle.ride); m.raycast = () => {}; detachedGroup.add(m);
+    }
+    detachedGroup.position.copy(record.pos);
+    detachedGroup.rotation.set(0, record.yaw, 0, 'YXZ');
+    detachedGroup.visible = false;
+    // #1647: double-sided, a rider/avatar standing at the bike (0.22 m from its frame, inside the 0.3 m half-depth) hits it from inside
+    const pick = new THREE.Mesh(new THREE.BoxGeometry(...size), this.pickMaterial ??= new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+    pick.userData.moving = true;
+    const movePick = (p, yaw, dx = 0) => { pick.position.set(p.x + dx, p.y + .525, p.z); pick.rotation.y = yaw; };
+    movePick(record.pos, record.yaw, x);
+    group.add(detachedGroup, pick);
+    const bicycle = {
+      ...own, position: record.pos.clone(), yaw: record.yaw, pitch: 0, matrix: original.clone(), original,
+      atSource: true, ridden: false, detached: false, components, ranges, pick, material, spokeMaterial, detachedGroup, garage,
+      detach() {
+        if (this.detached) return;
+        this.detached = true; this.atSource = false;
+        detachedGroup.visible = true;
+        redraw(false);
+      },
+      restore() {
+        if (!this.detached && this.atSource) return;
+        this.detached = false; this.atSource = true; this.ridden = false;
+        detachedGroup.visible = false;
+        redraw(true);
+        this.position.copy(record.pos); this.yaw = record.yaw; this.pitch = 0;
+        this.matrix.copy(original);
+        movePick(record.pos, record.yaw, x);
+        detachedGroup.position.copy(record.pos);
+        detachedGroup.rotation.set(0, record.yaw, 0, 'YXZ');
+        pick.visible = true;
+      },
+      updateLighting() {
+        const p = this.position;
+        const below = p.y < C && garage.inside(p.x, p.z);
+        const v = below ? (LI.dim + (garage.areas[garage.areaAt(p.x, p.z)]?.level ?? 1) * (1 - LI.dim)) * light(p.x, p.y + 0.6, p.z) : 1;
+        this.material.color.setScalar(v);
+        this.spokeMaterial.color.set(SPOKES).multiplyScalar(v);
+      },
+      place(p, yaw, pitch = 0, ride = null) { // `ride` (#2148, bikeride.js): wheel / crank / steer
+        this.ride = ride;
+        if (!this.detached) this.detach();
+        if (this.position.equals(p) && this.yaw === yaw && (this.pitch ?? 0) === pitch) return;
+        this.position.copy(p); this.yaw = yaw; this.pitch = pitch;
+        this.matrix.makeRotationFromEuler(new THREE.Euler(0, yaw, pitch, 'YXZ')).setPosition(p);
+        detachedGroup.position.copy(p);
+        detachedGroup.rotation.set(0, yaw, pitch, 'YXZ');
+        movePick(p, yaw);
+        this.updateLighting();
+      },
+      footprint(feet, headroom, hurdle) {
+        if (this.selfQuery || this.atSource || this.position.y - Math.abs(Math.sin(this.pitch ?? 0)) * (Math.max(-BICYCLE.rear, BICYCLE.front) + BICYCLE.radius) > feet + headroom || this.position.y + BICYCLE.height + Math.abs(Math.sin(this.pitch ?? 0)) * (Math.max(-BICYCLE.rear, BICYCLE.front) + BICYCLE.radius) <= feet - hurdle) return [];
+        const dx = Math.cos(this.yaw), dz = -Math.sin(this.yaw), r = BICYCLE.radius;
+        const low = BICYCLE.rear - r - Math.max(0, Math.sin(this.pitch ?? 0)) * BICYCLE.height, high = BICYCLE.front + r + Math.max(0, -Math.sin(this.pitch ?? 0)) * BICYCLE.height;
+        return [[low, -r], [high, -r], [high, r], [low, r]].map(([x, z]) => [this.position.x + dx * x - dz * z, this.position.z + dz * x + dx * z]);
+      },
+    };
+    bicycle.target = { name: 'Cykeln', kind: 'bicycle', verb: 'cykla', bicycle, pickable: pick };
+    pick.userData.door = bicycle.target;
+    bicycle.updateLighting();
+    return bicycle;
+  }
+
   /** Things in the förråd: boxes, bikes, skis, a sled, tyres (baked into the shell). */
-  contents(put, storageBikeRecords = null) {
-    const Rn = rng(ST.seed), [frame, tyres, metal, spokes] = bikeGeometry();
+  contents(put, storageBikeRecords) {
+    const Rn = rng(ST.seed);
     const cardboard = [0xb08a5a, 0xa47e4f, 0xbf9a68], plastic = [0x3d6fb0, 0xd9d6cf, 0x4f8a4a, 0x2b2b2b, 0xc0392b];
     for (const c of CAGES) {
       const w = c.x1 - c.x0, d = c.z1 - c.z0, backZ = c.front === 'n' ? c.z1 : c.z0, sg = c.front === 'n' ? -1 : 1; // sg: from the back towards the door
@@ -1272,24 +841,7 @@ export class Garage {
         const bz = c.front === 'n' ? c.z0 + 0.45 : c.z1 - 0.45;
         const col = [0x1d3c6e, 0xb02a2a, 0x2a2a2a, 0x3c7a4a][Math.floor(Rn() * 4)];
         const yaw = c.room === 'storeASEWing' ? Math.PI : 0;
-        if (storageBikeRecords) {
-          storageBikeRecords.push({
-            cage: c,
-            col,
-            pos: new THREE.Vector3(c.x0 + w / 2, F, bz),
-            yaw,
-            partial: false,
-          });
-        } else {
-          for (const [geo, col2] of [[frame, col], [tyres, 0x141414], [metal, 0xb4b9bd]]) {
-            const g = geo.clone();
-            if (yaw) g.rotateY(yaw);
-            add(g.translate(c.x0 + w / 2, F, bz), col2);
-          }
-          const sg2 = spokes.clone();
-          if (yaw) sg2.rotateY(yaw);
-          put('bikeSpokes', bake(sg2.translate(c.x0 + w / 2, F, bz), 0xb4b9bd, true), c.x0 + w / 2, bz);
-        }
+        storageBikeRecords.push({ cage: c, col, pos: new THREE.Vector3(c.x0 + w / 2, F, bz), yaw, partial: false });
       } else if (r < 0.6) { // skis leaning in the corner
         for (const k of [0, 1]) add(box(0.08, 1.7, 0.02, 0, 0.85, 0).rotateZ(0.12).translate(ax + k * 0.1, F, az), [0xd23c3c, 0x2a63c4][k]);
       } else if (r < 0.8) { // a stack of winter tyres
@@ -1299,17 +851,7 @@ export class Garage {
         add(box(0.45, 0.12, 0.95, 0, 0, 0).rotateX(-1.2).translate(ax, F + 0.5, az), 0xd8312a);
         for (const k of [0, 1]) add(box(0.5, 0.9, 0.08, ax + 0.6 + k * 0.1, F + 0.45, az - sg * 0.2), 0x2f5d3a);
         const bz = c.front === 'n' ? c.z0 + 0.45 : c.z1 - 0.45;
-        if (storageBikeRecords) {
-          storageBikeRecords.push({
-            cage: c,
-            col: 0x6fb7c7,
-            pos: new THREE.Vector3(c.x0 + w / 2 + 0.2, F, bz),
-            yaw: 0,
-            partial: true,
-          });
-        } else {
-          add(frame.clone().translate(c.x0 + w / 2 + 0.2, F, bz), 0x6fb7c7); add(tyres.clone().translate(c.x0 + w / 2 + 0.2, F, bz), 0x141414);
-        }
+        storageBikeRecords.push({ cage: c, col: 0x6fb7c7, pos: new THREE.Vector3(c.x0 + w / 2 + 0.2, F, bz + (c.front === 'n' ? 0.5 : -0.5)), yaw: 0, partial: true }); // (#3526: behind the other one, the bars past each other)
       }
     }
   }

@@ -1236,9 +1236,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const powerCut = unlit ? r4(garageBake?.powerCut ?? extra.labelPower?.get(m) ?? 1) : null;
     const bulb = m === lightsInfo.patioBulb;
     const mapSuffix = l1007Parquet ? 'l1007_ek_chalk' : directMap ? m.map.name.replaceAll('-', '_') : null;
-    const carTrim = m.roughnessMap?.name === 'car-trim-surface' && m.roughnessMap === m.metalnessMap;
+    const carTrim = ['car-trim-surface', 'cycle-trim-surface'].includes(m.roughnessMap?.name) && m.roughnessMap === m.metalnessMap; // (#3526: and the bicycles' fittings)
     // Keep the packed car trim map distinct from otherwise identical untextured material factors.
-    const trimSuffix = carTrim ? 'car_trim_surface' : null;
+    const trimSuffix = carTrim ? m.roughnessMap.name.replaceAll('-', '_') : null;
     const river = m.userData.riverSurface;
     const riverSuffix = river && (river.flow ? 'river_flow' : 'river_edge');
     const originalSuffix = bulb ? 'patio_string_bulb' : riverSuffix || mapSuffix || bark || trimSuffix || LEAF_VARIANTS.get(m.name) || tex?.id;

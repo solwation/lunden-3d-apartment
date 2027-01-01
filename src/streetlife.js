@@ -1,7 +1,6 @@
-import { modelURL } from './modelurl.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { SITE, SEASON, BICYCLE, BICYCLE_GRIP, CAR_VARIANTS } from './config.js';
+import { SITE, SEASON, BICYCLE, CAR_VARIANTS } from './config.js';
 import { pavingTexture } from './patio.js';
 import { registerSnow } from './seasons.js';
 import { grassMaterial, grassUV } from './grass.js';
@@ -13,12 +12,12 @@ import { buildVehicleShadow, itemsFromMatrices } from './vehicleshadow.js';
 import { carTypeFor, warpGeometry } from './carvariants.js';
 import { boxwood } from './boxwood.js';
 import { onRoad, onWalk } from './roads.js';
-import { freeCanvasAfterUpload, lowMemory } from './lowmemory.js';
-import { addBikeParts, turnableInstancedBikes } from './bikeshader.js';
+import { lowMemory } from './lowmemory.js';
+import { bikeFleet, bikeNose, bikeRail, bikeStall } from './bikemodel.js';
 
 // Life on the street (#113, SITE.life): the car park (one row along the hedge, #208, #260) with parked cars (instanced: a body with a
 // colour per car, trim, glass, tyres — four draw calls; the bodies from carmodel.js, #251), its white stall lines, the low green strip
-// along Hus L's entrances, bikes only in the racks of the bike yard NW of Hus L (two draw calls), the yard's paving
+// along Hus L's entrances, bikes only in the racks of the bike yard NW of Hus L (three draw calls, bikemodel.js), the yard's paving
 // and lawns (#260). Returns { object, segments } (the parked cars and the racks block the way).
 
 const L = SITE.life;
@@ -87,130 +86,6 @@ export function carFarGeometry(S = MEGANE) {
   const wx = S.wheelbase / 2, d = S.wheelR * 1.8;
   const axles = [wx, -wx].map((x) => paint(keep(new THREE.BoxGeometry(d, S.wheelR + 0.08, S.W * 0.94).translate(x, (S.wheelR + 0.08) / 2, 0)), 0x141517));
   return mergeGeometries([body, glass, ...axles]);
-}
-
-let spokeMap;
-/** A small shared radial spoke pattern; drawn as a wheel-sized alpha card, not individual geometry. */
-export function bikeSpokeTexture() {
-  if (spokeMap) return spokeMap;
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const x = c.getContext('2d'); x.clearRect(0, 0, 128, 128); x.strokeStyle = '#fff'; x.lineWidth = 1.1;
-  for (let i = 0; i < 18; i++) {
-    const a = i * Math.PI / 9, px = 64 + Math.cos(a) * 7, py = 64 + Math.sin(a) * 7;
-    x.beginPath(); x.moveTo(px, py); x.lineTo(64 + Math.cos(a + Math.PI) * 59, 64 + Math.sin(a + Math.PI) * 59); x.stroke();
-  }
-  spokeMap = freeCanvasAfterUpload(new THREE.CanvasTexture(c));
-  return spokeMap;
-}
-
-let bicycleModelData = null;
-let bicycleModelLoading = null;
-
-export function loadBicycleModel() {
-  if (bicycleModelData) return Promise.resolve(bicycleModelData);
-  if (bicycleModelLoading) return bicycleModelLoading;
-
-  bicycleModelLoading = new Promise((resolve, reject) => {
-    try {
-      const isNode = typeof process !== 'undefined' && process?.versions?.node;
-      if (isNode) {
-        if (typeof self === 'undefined') globalThis.self = globalThis;
-        Promise.all([
-          import('node:fs'),
-          import('node:path'),
-          import('three/examples/jsm/loaders/GLTFLoader.js')
-        ]).then(([fs, path, { GLTFLoader }]) => {
-          const modelPath = path.resolve(process.cwd(), 'models/bicycle.glb');
-          if (!fs.existsSync(modelPath)) {
-            resolve(null);
-            return;
-          }
-          const buf = fs.readFileSync(modelPath);
-          const arrayBuffer = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-          new GLTFLoader().parse(arrayBuffer, '', (gltf) => {
-            bicycleModelData = gltf;
-            resolve(gltf);
-          }, reject);
-        }).catch((err) => {
-          console.warn('Node GLTF bicycle load fallback:', err);
-          resolve(null);
-        });
-      } else {
-        import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => {
-          const url = modelURL('../models/bicycle.glb', import.meta.url).href;
-          new GLTFLoader().load(url, (gltf) => {
-            bicycleModelData = gltf;
-            resolve(gltf);
-          }, undefined, (err) => {
-            console.warn('Could not load bicycle.glb:', err);
-            resolve(null);
-          });
-        }).catch(reject);
-      }
-    } catch {
-      resolve(null);
-    }
-  });
-
-  return bicycleModelLoading;
-}
-
-if (typeof window !== 'undefined') {
-  loadBicycleModel().catch(() => {});
-}
-
-/** One bike along +x (#683): [frame (painted per instance), tyres (rubber), metal (rims, hubs, cranks, chain, pedals), spokes (alpha cards)].
- * A Swedish city bike: ~4 cm tyres, mudguards, rear carrier, shaped saddle, swept handlebar, chainring and pedals (visual guesses).
- * `lod` 1 (near, ~1 400 triangles) or 0 (far, ~480; #704): the same parts and proportions with fewer sides on the tubes and wheels
- * (a bike a few metres away looks the same; the basement's racks swap between the two by distance, `BIKE_LOD` in config). */
-export function bikeGeometry(lod = 1) {
-  if (bicycleModelData?.scene) {
-    const suffix = lod > 0 ? '' : '_Lo';
-    const meshes = {};
-    bicycleModelData.scene.traverse((obj) => {
-      if (obj.isMesh) meshes[obj.name] = obj.geometry;
-    });
-    const frameG = meshes[`Bicycle_frame${suffix}`] || meshes['Bicycle_frame'];
-    const tyresG = meshes[`Bicycle_tyres${suffix}`] || meshes['Bicycle_tyres'];
-    const metalG = meshes[`Bicycle_metal${suffix}`] || meshes['Bicycle_metal'];
-    const spokesG = meshes[`Bicycle_spokes${suffix}`] || meshes['Bicycle_spokes'];
-    if (frameG && tyresG && metalG && spokesG) {
-      return [frameG.clone(), tyresG.clone(), metalG.clone(), spokesG.clone()];
-    }
-  }
-  const G = BICYCLE_GRIP;
-  const near = lod > 0, T = near ? 6 : 4, TW = near ? 20 : 16; // sides of a tube / segments round a wheel
-  const cyl = (r, l, seg = T) => new THREE.CylinderGeometry(r, r, l, seg, 1, !near);
-  const tube = (ax, ay, bx, by, r = 0.015) => { const l = Math.hypot(bx - ax, by - ay); return cyl(r, l).rotateZ(Math.atan2(ax - bx, by - ay)).translate((ax + bx) / 2, (ay + by) / 2, 0); };
-  const WX = [-0.5, 0.42], WY = 0.34, WR = 0.33;
-  const fender = (cx, a0, a1) => new THREE.CylinderGeometry(WR + 0.035, WR + 0.035, 0.065, near ? 14 : 8, 1, true, a0, a1 - a0).rotateX(Math.PI / 2).rotateY(0).translate(cx, WY, 0);
-  const saddle = near ? new THREE.SphereGeometry(0.1, 10, 6).scale(1.3, 0.35, 0.95).translate(-0.14, 0.8, 0) : box(0.26, 0.035, 0.19, -0.14, 0.8, 0);
-  const fork = [tube(0.42, 0.34, 0.33, 0.78).translate(0, 0, 0.05), tube(0.42, 0.34, 0.33, 0.78).translate(0, 0, -0.05)];
-  const stays = [0.045, -0.045].flatMap((z) => [tube(-0.5, 0.34, -0.05, 0.36).translate(0, 0, z), tube(-0.5, 0.34, -0.12, 0.62).translate(0, 0, z)]);
-  const frame = merge([tube(-0.05, 0.36, 0.42 - 0.09, 0.4, 0.016), tube(-0.05, 0.36, -0.12, 0.72), tube(-0.12, 0.72, 0.34, 0.76), tube(0.34, 0.76, 0.3, 0.4, 0.017),
-    tube(-0.12, 0.62, -0.14, 0.8, 0.012), saddle, ...fork, ...stays,
-    tube(0.33, 0.78, 0.33, 0.92, 0.012), cyl(0.011, 0.56).rotateX(Math.PI / 2).translate(0.31, 0.95, 0),
-    fender(WX[0], 0.1, Math.PI * 0.9), fender(WX[1], 0.1, Math.PI * 0.8),
-    box(0.3, 0.012, 0.11, -0.6, 0.66, 0), tube(-0.5, 0.36, -0.7 + 0.12, 0.66, 0.008),
-    box(0.06, 0.04, 0.03, 0.41, 0.43, 0.0)]);
-  const tyres = merge([...WX.map((x) => new THREE.TorusGeometry(WR, 0.02, near ? 6 : 4, TW).translate(x, WY, 0)),
-    cyl(G.radius, G.length).rotateX(Math.PI / 2).translate(G.x, G.y, G.z),
-    cyl(G.radius, G.length).rotateX(Math.PI / 2).translate(G.x, G.y, -G.z)]);
-  const metal = merge([...WX.flatMap((x) => [new THREE.TorusGeometry(WR - 0.02, 0.008, near ? 4 : 3, TW).translate(x, WY, 0), cyl(0.02, 0.1, near ? 8 : 5).rotateX(Math.PI / 2).translate(x, WY, 0)]),
-    cyl(0.07, 0.008, near ? 12 : 8).rotateX(Math.PI / 2).translate(-0.05, 0.36, 0.06),
-    box(0.015, 0.17, 0.015, -0.05, 0.275, 0.09), box(0.015, 0.17, 0.015, -0.05, 0.445, 0.09),
-    box(0.1, 0.02, 0.05, -0.05, 0.19, 0.115), box(0.1, 0.02, 0.05, -0.05, 0.53, 0.115),
-    box(0.45, 0.008, 0.014, -0.275, 0.4, 0.065), box(0.45, 0.008, 0.014, -0.275, 0.32, 0.065)]);
-  const spokes = merge(WX.map((x) => new THREE.PlaneGeometry(WR * 2, WR * 2).translate(x, WY, 0)));
-  return [frame, tyres, metal, spokes];
-}
-
-/** One wheel stall for a bike built by bikeGeometry() (same frame: origin at the bike, front wheel at x 0.42): two steel arcs
- * either side of the tyre, cradling the wheel (#683, a Velopa-style wheel holder; size is a guess). The caller adds the rail.
- * `lod` 0: coarser arcs (#704). */
-export function standGeometry(lod = 1) {
-  const arc = (z) => new THREE.TorusGeometry(0.32, 0.011, lod > 0 ? 5 : 3, lod > 0 ? 12 : 8, Math.PI * 0.64).rotateZ(-Math.PI * 0.82).translate(0.42, 0.34, z);
-  return merge([arc(0.045), arc(-0.045)]);
 }
 
 function instanced(geo, material, mats, colors) {
@@ -309,18 +184,18 @@ export function buildStreetLife({ entrances = [] } = {}) {
   }
   // #529: bicycles only in the plan's yard racks (front wheel in the rack), never along entrances.
   const bikes = [], bikeColors = [], bikeRecords = [];
-  const rack = [], rackSegments = [];
+  const rack = [], rackSegments = [], nose = bikeNose();
   for (const [ri, r] of L.racks.entries()) {
     const len = (r.n - 1) * r.gap + 0.5, cz = r.z0 + (r.n - 1) * r.gap / 2;
-    rack.push(new THREE.CylinderGeometry(0.014, 0.014, len, 8).rotateX(Math.PI / 2).translate(r.x, 0.03, cz));
+    rack.push(bikeRail(len).rotateY(r.dir > 0 ? 0 : Math.PI).translate(r.x, 0, cz));
     for (let k = 0; k < r.n; k++) {
       const z = r.z0 + k * r.gap;
-      rack.push(standGeometry().rotateY(r.dir > 0 ? 0 : Math.PI).translate(r.x - r.dir * 0.42, 0, z));
+      rack.push(bikeStall().rotateY(r.dir > 0 ? 0 : Math.PI).translate(r.x - r.dir * nose, 0, z));
       const color = r.parked[k];
       if (color === undefined) continue;
-      // The front wheel (local +0.42) sits at the rack.
+      // The front wheel sits at the rack.
       const matrix = new THREE.Matrix4().makeRotationY(r.dir > 0 ? 0 : Math.PI);
-      matrix.setPosition(r.x - r.dir * 0.42, 0, z);
+      matrix.setPosition(r.x - r.dir * nose, 0, z);
       bikeRecords.push({ id: `yard-${ri}-${k}`, index: bikes.length, rack: ri });
       bikes.push(matrix);
       bikeColors.push(color);
@@ -331,20 +206,15 @@ export function buildStreetLife({ entrances = [] } = {}) {
     const edges = c.map((p, i) => [...p, ...c[(i + 1) % 4]]); rackSegments.push(edges); segments.push(...edges);
   }
   group.add(new THREE.Mesh(merge(rack), new THREE.MeshStandardMaterial({ color: 0xb4b9bd, roughness: 0.4, metalness: 0.7 })));
-  const [frame, tyres, metal, spokes] = bikeGeometry();
-  addBikeParts(frame, 'frame'); addBikeParts(tyres, 'tyres'); addBikeParts(metal, 'metal'); addBikeParts(spokes, 'spokes'); // #3377: turnable parts
-  const components = [instanced(metal, new THREE.MeshStandardMaterial({ color: 0xb4b9bd, roughness: 0.4, metalness: 0.7 }), bikes), instanced(frame, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.3 }), bikes, bikeColors),
-    instanced(tyres, new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 }), bikes),
-    instanced(spokes, new THREE.MeshStandardMaterial({ color: 0xb4b9bd, alphaMap: bikeSpokeTexture(), alphaTest: 0.35, side: THREE.DoubleSide, metalness: 0.35, roughness: 0.5 }), bikes)];
-  for (const mesh of components) mesh.userData.moving = true; // culling follows changed batch bounds
   // #3377: each yard bike's wheels, crank and handlebar turn in the vertex shader from one shared per-instance (wheel, crank, steer)
-  const bikeTurn = turnableInstancedBikes(components[0]);
-  for (const mesh of components.slice(1)) turnableInstancedBikes(mesh, bikeTurn);
+  const { meshes: components, turns: bikeTurn } = bikeFleet(bikes.length);
+  for (const mesh of components) { bikes.forEach((m, i) => mesh.setMatrixAt(i, m)); mesh.userData.moving = true; } // culling follows changed batch bounds
+  bikeColors.forEach((c, i) => components[0].setColorAt(i, new THREE.Color(c)));
   group.add(...components);
   // #2185: one contact-shadow decal for the street car park's cars and the yard's bikes (a ridden bike takes its strip off, see place())
   const vShadow = buildVehicleShadow([...itemsFromMatrices(cars, 'car', carTypes), ...itemsFromMatrices(bikes, 'bike')], () => 0, { phone: lowMemory, name: 'street-vehicle-shadow' });
   if (vShadow.mesh) group.add(vShadow.mesh);
-  // #905: register only actual seeded models, in source order; keep all four shared batches.
+  // #905: register only actual seeded models, in source order; keep the shared batches.
   const pickGeometry = new THREE.BoxGeometry(1.7, 1.05, .6), pickMaterial = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
   const bicycles = bikeRecords.map(record => {
     const original = bikes[record.index].clone(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), scale = new THREE.Vector3();

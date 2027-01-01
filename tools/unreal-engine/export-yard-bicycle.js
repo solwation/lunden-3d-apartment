@@ -8,8 +8,8 @@ export function yardBicycleMeasurements(bicycles, { vehicles, footprints }) {
   const model = vehicles.get(ID);
   const bike = bicycles.find(row => row.id.startsWith('yard-') &&
     [row.position.x, row.position.y, row.position.z].every((value, i) => Math.abs(value - model?.feet[i]) < 0.00002));
-  if (!bike || model.parts.length !== 4 || new Set(model.parts.map(part => part.node)).size !== 4) {
-    throw new Error('The local Unreal ride needs all four parts of the measured street bicycle');
+  if (!bike || model.parts.length !== 3 || new Set(model.parts.map(part => part.node)).size !== 3) { // (paint, fittings, spokes)
+    throw new Error('The local Unreal ride needs all three parts of the measured street bicycle');
   }
   const [x, y, z] = model.feet;
   const rack = footprints.find(row => row.area === 'yard' &&
