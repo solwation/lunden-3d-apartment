@@ -125,7 +125,14 @@ def visibility(bp):
     part, _, restored = original.loop(original.get("FurnitureParts"))
     original.run("Actor:SetActorHiddenInGame", part, bNewHidden=p["Show"])
 
-    restored = original.fork(restored, 800)
+    # #3503: the drawing paper lies on its desk since the game began (drawing_hand.py desk_sheet), not in FurnitureParts
+    paper = original.fork(restored, 800)
+    part, _, restored = paper.loop(paper.pure("Actor:GetAttachedActors", target=paper.get("FurnitureActor"), result="OutActors",
+                                              bResetArray=True, bRecursivelyIncludeAttachedActors=False))
+    paper.branch(paper.pure("Actor:ActorHasTag", target=part, Tag="drawing:desk-sheet"))
+    paper.run("Actor:SetActorHiddenInGame", part, bNewHidden=p["Show"])
+
+    restored = paper.fork(restored, 1200)
     restored.branch(negate(restored, p["Show"]))
     restored.branch(restored.get("DeskOn"))
     restored.run(ME + "UpdateLoftBed")

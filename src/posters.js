@@ -398,7 +398,7 @@ export class HeldDrawing {
     if (meta?.rec && (!this.drawing.blank || HOME.has(meta.id))) { this.rehang?.(meta.rec); return; }
     if (meta?.id) this.onDesk?.(meta.id);
     this.drawing.restore(img);
-    sfx.paper(this.drawing.paper.position);
+    sfx.paper(this.drawing.spot);
   }
 
   use() {}

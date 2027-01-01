@@ -7,6 +7,7 @@ import { sfx } from './audio.js';
 // you draw. In drawing mode the camera hangs over the sheet looking straight down; the pointer is free
 // and maps onto the sheet through a raycast. The drawing is saved in localStorage. "Ta teckningen" (#176) takes
 // the sheet into the hand (posters.js) and leaves a fresh one; while it is held, E on the desk puts it back.
+// The sheet belongs to its desk (#3503, `lieOn`): moved, turned or put in Förrådet, the desk has it along.
 
 const KEY = 'lunden.drawing';
 
@@ -32,7 +33,21 @@ export class Drawing {
     this.target = { name: 'pappret', kind: 'paper', get verb() { return self.holding() ? 'lägga tillbaka teckningen på' : 'rita på'; }, pickable: this.paper };
     this.paper.userData.door = this.target;
     this.ray = new THREE.Raycaster();
-    this.view = { pos: new THREE.Vector3(D.x, y + D.eye, D.z), yaw: 0, pitch: -Math.PI / 2 };
+    this.view = { pos: new THREE.Vector3(), yaw: 0, pitch: -Math.PI / 2 };
+    this.aimView();
+  }
+
+  /** The desk the sheet lies on (#3503): from here on it is part of it, where it lies now. Call before a saved layout is applied. */
+  lieOn(desk) { desk.updateWorldMatrix(true, false); desk.attach(this.paper); this.aimView(); }
+
+  /** Where the sheet is in the world. */
+  get spot() { return this.paper.getWorldPosition(new THREE.Vector3()); }
+
+  /** The drawing view: straight over the sheet, turned with it. */
+  aimView() {
+    const e = this.paper.matrixWorld.elements; // (getWorldPosition brings it up to date)
+    this.view.pos.copy(this.spot); this.view.pos.y += D.eye;
+    this.view.yaw = Math.atan2(e[8], e[10]);
   }
 
   clear(save = true) {
@@ -99,6 +114,7 @@ export class Drawing {
   update(dt) {
     if (!this.active) return;
     this.t = Math.min(1, this.t + dt / 0.5);
+    this.aimView(); // (someone else may move the desk meanwhile)
     const e = this.t * this.t * (3 - 2 * this.t), cam = this.camera;
     cam.position.lerpVectors(this.from.pos, this.view.pos, e);
     let dy = this.view.yaw - this.from.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -135,7 +151,7 @@ export class Drawing {
     this.tex.needsUpdate = true;
     this.blank = false;
     this.dirty = true;
-    if (this.sound <= 0 && len > 1) { sfx.crayon(this.paper.position, Math.min(1, len / 30)); this.sound = 0.12; }
+    if (this.sound <= 0 && len > 1) { sfx.crayon(this.spot, Math.min(1, len / 30)); this.sound = 0.12; }
   }
 
   pointerDown(x, y, el) { this.down = true; this.last = this.pixelAt(x, y, el); if (this.last) { this.stroke(this.last, this.last); this.strokes++; } }

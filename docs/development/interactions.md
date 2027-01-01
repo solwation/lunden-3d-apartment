@@ -1145,6 +1145,10 @@ src/power.js           the power cut (#604, POWER): the fuse box in the open EL/
 src/drawing.js         crayon drawing on the paper on the Sovrum 3 desk (DRAWING): canvas texture, drawing mode
                        (view down, pointer free, palette #draw-panel, 1–9, E/Esc back), saved in localStorage;
                        "Ta teckningen" / T takes the sheet into the hand (a blank one stays), E on the desk puts it back
+                       #3503: `lieOn(desk)` makes the sheet a child of its desk (main.js, before the saved layout is applied), so a
+                       move, a turn, Förrådet, the preview and F take it along; `spot` = where it is in the world (never
+                       `paper.position`), and the drawing view follows it. Drawing ends if someone puts the desk away.
+                       Tests: src/drawing.test.mjs, tools/deskpaper3503browser.cjs
 src/posters.js         drawings taped up (#176): HeldDrawing (the sheet in the hand, shares setHeld) and Posters — E on a
                        wall (near a wall outline, or a material with userData.poster) / the fridge or
                        freezer door (child of the door, swings with it) tapes it up if the whole sheet lies flat on one

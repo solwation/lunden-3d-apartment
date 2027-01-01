@@ -65,6 +65,8 @@ DOOR = "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor"
 
 # src/config.js DRAWING and HOLD (metres there, centimetres here); level 1's floor is LEVELS[1].floor = 3.25 m.
 DESK = (193.0, 85.5, 325.0 + 76.0 + 0.2)  # DRAWING.x, DRAWING.z, LEVELS[1].floor + 0.76 + 0.002
+DESK_TAG = "furn_alex_l1_x193_z84"  # #3503: the desk's actor; the sheet rides on it (src/drawing.js lieOn)
+SHEET_TAG = "drawing:desk-sheet"  # #3503: furniture_preview.py hides it with the desk while the desk is being moved
 SHEET = (42.0, 29.7)  # DRAWING.w, DRAWING.h
 PIXELS = (840, 594)  # DRAWING.px and px * h / w
 EYE = 30.0  # DRAWING.eye: the drawing view hangs 0.3 m over the sheet, looking straight down with north up
@@ -103,7 +105,7 @@ DESK_RADIUS, AIM_RADIUS = 25.0, 18.0
 BLANK_STEP = 12  # Drawing.isBlank() samples every 4th pixel; a 12 px grid keeps the Blueprint loop short (our pick)
 BLANK_LINEAR = 0.18  # its 24 (of 765) sRGB steps off the paper colour, as a linear sum near white (our conversion)
 
-FUNCTIONS = ("Paint", "Prepare", "Now", "Look", "AimedDesk", "AimedDrawing", "Probe", "OnDoorFront", "FindSpot", "Send",
+FUNCTIONS = ("Paint", "Prepare", "Now", "Look", "DeskFrame", "AimedDesk", "AimedDrawing", "Probe", "OnDoorFront", "FindSpot", "Send",
              "TakeSheet", "TapeUp", "TakeDown", "PutBack", "HandFree", "TryUse", "OnWall", "LevelAt", "ClearDesk",
              "DeskFrom", "CopyToSheet", "IsBlank", "PixelAt", "Stroke", "PickColour", "SavePaper", "SaveLocalPaper", "CountStat", "BeginDraw", "EndDraw",
              "TakeDrawing", "DrawTick", "ApplyPaper", "LoadLocalPaper", "Rehang", "OpenPoster", "ClosePoster", "PosterTick", "ThrowPoster",
@@ -295,9 +297,22 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
         return along, both(h, h.op("InRange_FloatFloat", Value=along, Min=0, Max=limit, InclusiveMin=True, InclusiveMax=True),
                            h.op("Less_DoubleDouble", A=side, B=radius))
 
+    # DeskFrame() -> At: where the desk sheet is now (#3503: on its desk, wherever that was moved); its own place at the
+    # start when there is no sheet. X runs along its width, Y down the page, Z up.
+    g, _ = pp.function(bp, "DeskFrame", [], [("At", pp.BP.get_struct_type(u.Transform.static_struct()))])
+    none = g.branch(g.pure(K + "IsValid", Object=g.get("DeskSheet")))
+    g.ret(At=g.pure("Actor:GetTransform", target=g.get("DeskSheet")))
+    g.fork(none, 500).ret(At=g.op("MakeTransform", Location=vec(g, DESK), Scale="1,1,1"))
+
+    def desk_frame(h):
+        return h.pure(me + "DeskFrame", result="At")
+
+    def desk_spot(h):
+        return h.op("TransformLocation", T=desk_frame(h), Location=vec(h, (0, 0, 0)))
+
     # AimedDesk() -> Aims: the desk sheet is under the view, not behind the first hit.
     g, _ = pp.function(bp, "AimedDesk", [], [("Aims", pp.BOOL)])
-    _, ok = across(g, vec(g, DESK), DESK_RADIUS, g.op("Add_DoubleDouble", A=g.get("HitDistance"), B=DESK_RADIUS))
+    _, ok = across(g, desk_spot(g), DESK_RADIUS, g.op("Add_DoubleDouble", A=g.get("HitDistance"), B=DESK_RADIUS))
     g.ret(Aims=ok)
 
     # AimedDrawing(): Aimed = the id of the nearest taped drawing under the view ("" none).
@@ -639,14 +654,15 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     mouse = g.node_of("PlayerController:GetMousePosition", target=pc)
     ray = g.node_of("PlayerController:DeprojectScreenPositionToWorld", target=pc, ScreenX=pp.out(mouse, "LocationX"),
                     ScreenY=pp.out(mouse, "LocationY"))
-    ox, oy, oz = xyz(g, pp.out(ray, "WorldLocation"))
-    dx, dy, dz = xyz(g, pp.out(ray, "WorldDirection"))
+    frame = desk_frame(g)  # #3503: the ray in the sheet's own frame
+    ox, oy, oz = xyz(g, g.op("InverseTransformLocation", T=frame, Location=pp.out(ray, "WorldLocation")))
+    dx, dy, dz = xyz(g, g.op("InverseTransformDirection", T=frame, Direction=pp.out(ray, "WorldDirection")))
     down = g.op("Less_DoubleDouble", A=dz, B=-0.01)
-    t = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=DESK[2], B=oz), B=g.op("SelectFloat", A=dz, B=-1.0, bPickA=down))
+    t = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=0.0, B=oz), B=g.op("SelectFloat", A=dz, B=-1.0, bPickA=down))
     px = g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.op("Add_DoubleDouble", A=ox, B=g.op("Multiply_DoubleDouble", A=dx, B=t)),
-                                             B=DESK[0] - SHEET[0] / 2), B=PX_PER_CM)
+                                             B=-SHEET[0] / 2), B=PX_PER_CM)
     py = g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.op("Add_DoubleDouble", A=oy, B=g.op("Multiply_DoubleDouble", A=dy, B=t)),
-                                             B=DESK[1] - SHEET[1] / 2), B=PX_PER_CM)
+                                             B=-SHEET[1] / 2), B=PX_PER_CM)
     on = both(g, pp.out(mouse, "ReturnValue"), pp.out(ray, "ReturnValue"), down,
               g.op("InRange_FloatFloat", Value=px, Min=0, Max=PIXELS[0], InclusiveMin=True, InclusiveMax=True),
               g.op("InRange_FloatFloat", Value=py, Min=0, Max=PIXELS[1], InclusiveMin=True, InclusiveMax=True))
@@ -690,7 +706,7 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     speed = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=length, B=30), Min=0, Max=1)
     band = g.op("Round", A=g.op("Multiply_DoubleDouble", A=speed, B=4))
     gain = g.op("Add_DoubleDouble", A=0.05, B=g.op("Multiply_DoubleDouble", A=0.08, B=speed))
-    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.item(g.get("CrayonSounds"), band), Location=vec(g, DESK),
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.item(g.get("CrayonSounds"), band), Location=desk_spot(g),
           VolumeMultiplier=g.op("Multiply_DoubleDouble", A=0.6, B=gain), AttenuationSettings=g.get("PaperAttenuation"))
     g.set("ScratchWait", 0.12)
 
@@ -961,8 +977,12 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g.set("DrawCamera", pp.out(node, "ReturnValue"))
     merge(g, made)
     view = g.get("DrawCamera")
-    g.run("Actor:K2_SetActorLocationAndRotation", target=view, NewLocation=vec(g, (DESK[0], DESK[1], DESK[2] + EYE)),
-          NewRotation=g.op("MakeRotator", Roll=0, Pitch=-89.9, Yaw=-90), bSweep=False, bTeleport=True)
+    # #3503: over the sheet where its desk stands now, turned with it (Drawing.aimView)
+    frame = desk_frame(g)
+    turn = g.node_of("KismetMathLibrary:BreakTransform", InTransform=frame)
+    yaw = pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=pp.out(turn, "Rotation")), "Yaw")
+    g.run("Actor:K2_SetActorLocationAndRotation", target=view, NewLocation=g.op("TransformLocation", T=frame, Location=vec(g, (0, 0, EYE))),
+          NewRotation=g.op("MakeRotator", Roll=0, Pitch=-89.9, Yaw=g.op("Add_DoubleDouble", A=yaw, B=-90)), bSweep=False, bTeleport=True)
     # the player's own field of view (#2620: kept vertical, so the web's 72 degrees)
     g.run("CameraComponent:SetFieldOfView", target=g.get("CameraComponent", "/Script/Engine.CameraActor", view), InFieldOfView=fov)
     g.run("PlayerController:SetViewTargetWithBlend", target=pc, NewViewTarget=view, BlendTime=0.5, BlendFunc="VTBlend_Cubic")
@@ -1263,4 +1283,11 @@ def desk_sheet(g, drawing_path):
     g.run("Actor:K2_SetActorLocationAndRotation", target=figure, NewLocation=vec(g, DESK),
           NewRotation=g.op("MakeRotFromXZ", X=g.op("MakeVector", X=1, Y=0, Z=0), Z=g.op("MakeVector", X=0, Y=0, Z=1)),
           bSweep=False, bTeleport=True)
-    merge(g, spawned)
+    # #3503: from here on it is part of its desk, which still stands in the exported place (furniture_layout.py applies the
+    # first layout seconds later), so a move, a turn and Förrådet take it along
+    g.run(A + "AddUnique", TargetArray=g.get("Tags", "/Script/Engine.Actor", figure), NewItem=SHEET_TAG)
+    desks = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=DESK_TAG)
+    alone = g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=desks), B=0))
+    g.run("Actor:K2_AttachToActor", target=figure, ParentActor=g.item(desks, 0), LocationRule="KeepWorld",
+          RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+    merge(g, spawned, alone)

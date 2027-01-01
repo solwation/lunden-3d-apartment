@@ -1,4 +1,5 @@
 [
+  {"id": 2557, "date": "2027-01-01", "text": "Målarpappret följer med när skrivbordet flyttas, vrids eller ställs i Förrådet.", "issues": [3503]},
   {"id": 2556, "date": "2027-01-01", "group": "avatars", "text": "Tröjan blinkar inte längre till när du tittar ner framför en spegel eller börjar springa.", "issues": [3509]},
   {"id": 2555, "date": "2027-01-01", "text": "Vardagsrummet har fått en ny TV-bänk med sex lådor och Tillys rum en ny mörk byrå.", "issues": [3493, 3504]},
   {"id": 2554, "date": "2027-01-01", "group": "avatars", "text": "Reglagen för din figur har fått rutor där du kan skriva in siffror.", "issues": [3480]},

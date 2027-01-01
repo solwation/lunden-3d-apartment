@@ -1806,6 +1806,9 @@ is refused (not on the bunk's underside, as on the web). The post-its' area is t
 checks a spot just under the post-its, one further down, one under the changelog note and the first again with no notes
 ([#3074 verification](../verification/3074/README.md)). A move sends a new `time`, so web clients redraw
 its tape. The desk, sheet and held-pose numbers are copied from `src/config.js` `DRAWING` into `drawing_hand.py`.
+At the start the desk sheet is attached to its desk's actor (`DESK_TAG`, #3503), so a move, a turn and Förrådet take it
+along; aiming, drawing, the crayon's sound and the drawing view read its place from `DeskFrame()`, and `ShowPreview` hides
+it with the desk (`tests/desk_paper_test.py`).
 The launcher also keeps the drawings on its own disk (#2340, `unreal/Launcher/DrawingLocal.cs`, the web's IndexedDB and
 kept queue), per Worker address under `Drawings/Local/` in its user data. Every change the game writes goes into an
 outbox (also while it waits behind an earlier one, and the last ones when the launcher closes) until the Worker has
