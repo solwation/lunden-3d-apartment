@@ -305,7 +305,7 @@ function buildWardrobe(group, g, y0, h, wallBoxes, doors) {
   const mid = (back + front) / 2;
   piece(a + t, b - t, mid - 0.012, mid + 0.012, y0 + 1.7, y0 + 1.724); // clothes rod
   // what goes inside (#230/#231) is added once the rooms are known (buildWorld): who sleeps here
-  const spec={ doors: [], group, along, a0: a + t, a1: b - t, mid, front, back, depth: Math.abs(front - back) - t - 0.05, outward, y0, rodY: y0 + 1.7, shelfY: y0 + 1.8, topY: y1 - t };wardrobeSpecs.push(spec);
+  const spec={ doors: [], group, along, a0: a + t, a1: b - t, mid, front, back, depth: Math.abs(front - back) - t - 0.05, outward, y0, rodY: y0 + 1.712, shelfY: y0 + 1.8, topY: y1 - t };wardrobeSpecs.push(spec);
   for (const d of wardrobeDoors({ along, front, back, outward, a, b, y0, height: h, material: M.door })) {
     spec.doors.push(d);group.add(d.object);
     doors.push(d);

@@ -111,7 +111,9 @@ export function buildLampWashes(scene, world, entries, opts = {}) {
     data.set([lamp.pos.x, lamp.pos.y, lamp.pos.z, lamp.range], (0 * n + i) * 4);
     data.set([c.r, c.g, c.b, 0], (1 * n + i) * 4);
     data.set([ox, oz, level, lamp.split ?? split], (2 * n + i) * 4);
-    data.set(shadeRows(lamp), (3 * n + i) * 4); // (rows 3 and 4: the shade's axis and lobes, #2191)
+    const shade = shadeRows(lamp); // (rows 3 and 4: the shade's axis and lobes, #2191; a row is n lamps long, so the two are n texels apart, #3535)
+    data.set(shade.slice(0, 4), (3 * n + i) * 4);
+    data.set(shade.slice(4), (4 * n + i) * 4);
   };
   used.forEach(bake);
   const tex = (arr, w, h, format) => {

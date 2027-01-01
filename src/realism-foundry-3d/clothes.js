@@ -2,7 +2,7 @@ import { BufferAttribute, Color, DataTexture, DoubleSide, LinearFilter, LinearMi
 import { clothPanel } from './cloth.js'
 import { closeSeam, skirtSurface } from './skirt.js'
 import { mapped } from './steps.js'
-import { armOf, Cut, fastenings, frontOf, jacketMaterial, jacketShell, lapelFlower, lapelFlowerColours, lapels, pocketSquare, ribs, rollCollar, shirtCuff, sleeve, waistcoat } from './jackets.js'
+import { armOf, breastWelt, Cut, fastenings, frontOf, jacketMaterial, jacketShell, lapelFlower, lapelFlowerColours, lapels, pocketSquare, ribs, rollCollar, shirtCuff, sleeve, waistcoat } from './jackets.js'
 import { hit } from './hats.js'
 import { christmasKnit, crewCollar, drawstrings, frontPocket, hood, leatherBraces, ribbedHem } from './outfits.js'
 
@@ -113,18 +113,23 @@ export function bindTo(mesh, points) {
       near.sort((a, b) => a[1] - b[1])
       if (near.length > 6) near.pop()
     }
-    const share = new Map()
-    for (const [i, d] of near) for (let k = 4*i; k < 4*i+4; k++) {
-      const b = skinIndex.array[k]
-      share.set(b, (share.get(b) ?? 0) + skinWeight.array[k]/d)
-    }
-    const most = [...share].sort((a, b) => b[1]-a[1]).slice(0, 4)
-    while (most.length < 4) most.push([0, 0])
-    const total = most.reduce((s, [, w]) => s+w, 0)
-    const weights = most.map(([, w]) => Math.round(w/total*255))
-    weights[0] += 255 - weights.reduce((s, w) => s+w, 0)
-    return [most.map(([b], i) => weights[i] ? b : 0), weights]
+    return weightedTies(mesh, near, true)
   }
+}
+
+function weightedTies(mesh, samples, inverse = false) {
+  const { skinIndex, skinWeight } = mesh.geometry.attributes
+  const share = new Map()
+  for (const [i, factor] of samples) for (let k = 4*i; k < 4*i+4; k++) {
+    const b = skinIndex.array[k]
+    share.set(b, (share.get(b) ?? 0) + (inverse ? skinWeight.array[k]/factor : skinWeight.array[k]*factor))
+  }
+  const most = [...share].sort((a, b) => b[1]-a[1]).slice(0, 4)
+  while (most.length < 4) most.push([0, 0])
+  const total = most.reduce((s, [, w]) => s+w, 0)
+  const weights = most.map(([, w]) => Math.round(w/total*255))
+  weights[0] += 255 - weights.reduce((s, w) => s+w, 0)
+  return [most.map(([b], i) => weights[i] ? b : 0), weights]
 }
 
 function* trim(mesh, name, material, bind, draw, follow) {
@@ -186,9 +191,89 @@ export function frontAt(index, points, width) {
   }
 }
 
+// A continuous stand sewn to the shirt. Measure outwards from inside the
+// neck so the underside of the chin cannot be mistaken for the throat.
+function* fastened(part, rim, centre, ink, mm, z, fit, spent) {
+  const { skin, index, length, wing, anchors, snug, flat } = fit, wall = [], faces = []
+  for (let i = 0; i < index.length; i += 3) {
+    if (!(i % 768) && spent()) yield
+    const a = skin[index[i]]
+    if (Math.abs(a.y - centre.y) < 120*mm && Math.abs(a.x) < 160*mm) {
+      faces.push(i)
+      wall.push(...a.toArray(), ...skin[index[i+1]].toArray(), ...skin[index[i+2]].toArray())
+    }
+  }
+  const stand = yield* mapped(rim, p => {
+    const way = new Vector3(p.x-centre.x, 0, p.z-centre.z).normalize()
+    const front = Math.max(0, way.z)
+    const high = p.y + mm*(26 + front*(6 + 14*length))
+    const at = (y, ease) => {
+      const o = new Vector3(centre.x, y, centre.z), contact = {}, r = hit(wall, o, way, contact)
+      const q = o.addScaledVector(way, Number.isFinite(r) ? r + ease*mm : Math.hypot(p.x-centre.x, p.z-centre.z))
+      // Match the exact surface triangle when the head bows or turns.
+      if (contact.weights) anchors.set(q, contact.weights.map((w, k) => [index[faces[contact.face]+k], w]))
+      return q
+    }
+    const edge = at(high, 4), mid = at((p.y+high)/2, 5)
+    const roll = edge.clone().addScaledVector(way, 3*mm)
+    roll.y -= mm
+    return { p, way, mid, edge, roll }
+  }, spent)
+  panel(part, [
+    stand.map(({ p }) => [p, ink(.72)]),
+    stand.map(({ mid }) => [mid, ink(.86)]),
+    stand.map(({ edge }) => [edge, ink(1)]),
+    stand.map(({ roll, edge }) => [roll, ink(.94), edge])
+  ])
+  // The shirt dips below the throat here. Continue the band over the
+  // seam onto the placket, just as the open collar covers its sides.
+  const bib = [...stand.slice(-4), ...stand.slice(0, 5)]
+  panel(part, [
+    bib.map(({ mid }) => [mid, ink(.87)]),
+    bib.map(({ p, mid }) => {
+      const q = p.clone()
+      q.z = Math.max(q.z + 2*mm, mid.z)
+      return [q, ink(.9), p]
+    }),
+    bib.map(({ p }) => {
+      const q = p.clone()
+      q.y -= 12*mm
+      q.z = z(q.x, q.y) + 2*mm
+      return [q, ink(.83), p]
+    })
+  ], false)
+  fit.throat = stand[0].edge
+  // Leave the buttoned band visible behind the knot. A wing collar turns
+  // down only at its two tips. A regular collar folds all the way round.
+  const leaves = wing ? [stand.slice(1, 6), stand.slice(-5)] : [stand.slice(1)]
+  for (const leaf of leaves) {
+    const ends = leaf.map(({ p, way, roll }, i) => {
+      const along = Math.min(i, leaf.length-1-i)
+      const tip = Math.max(0, 1 - along/5)
+      const q = p.clone().addScaledVector(way, (snug ? 1 : 6)*mm)
+      q.x += Math.sign(p.x)*tip*(snug ? 5 : 26)*mm
+      q.y -= (tip*34 - 4)*mm
+      if (wing) {
+        const f = way.z
+        q.lerp(roll, 1 - f*.65)
+        q.y = roll.y - mm*(6 + 23*tip)
+        q.x += Math.sign(p.x)*12*tip*mm
+      }
+      if (way.z > 0) q.z = Math.max(q.z, z(q.x, q.y) + (snug ? 2 : 7)*mm)
+      return q
+    })
+    panel(part, [
+      leaf.map(({ roll, edge }) => [roll, ink(1), edge]),
+      leaf.map(({ p, roll, way, mid }, i) => [snug ? p : roll.clone().lerp(ends[i], .5).addScaledVector(way, (flat ? 2 : 5)*mm), ink(.94), mid]),
+      ends.map((q, i) => [q, ink(.83), leaf[i].p]),
+      ends.map((q, i) => [q.clone().addScaledVector(leaf[i].way, -2*mm), ink(.47), leaf[i].p])
+    ], false)
+  }
+}
+
 // UntappdBolaget's standing collar, turnover and cuff bands, sized on the
 // openings of this particular shirt. Dimensions in mm at 1.75 m. `snug` keeps them close to the shirt, inside a zip jacket.
-function* tailoring(part, index, points, { neck, sleeves, hem, sleeveDye }, dye, mm, buttoned, room, spent, tuck, snug) {
+function* tailoring(part, index, points, { neck, sleeves, hem, sleeveDye }, dye, mm, buttoned, room, spent, tuck, snug, fit, studs, leans) {
   const ink = factor => dye.clone().multiplyScalar(factor)
   if (!buttoned) for (const sleeve of sleeves) {
     const centre = mean(sleeve)
@@ -204,13 +289,16 @@ function* tailoring(part, index, points, { neck, sleeves, hem, sleeveDye }, dye,
   const z = frontAt(index, points, 125*mm)
   const start = neck.indexOf(front)
   const around = [...neck.slice(start), ...neck.slice(0, start+1)]
-  panel(part, yield* mapped([[0, 0, .58], [26, -5, .67], [27, -2, 1], [24, 2, .9], [0, snug ? 9 : 19, .78], [-2, snug ? 8 : 18, .46]], ([up, off, tone], row) =>
+  if (fit) yield* fastened(part, around.slice(0, -1), centre, ink, mm, z, fit, spent)
+  else panel(part, yield* mapped([[0, 0, .58], [26, -5, .67], [27, -2, 1], [24, 2, .9], [0, snug ? 9 : 19, .78], [-2, snug ? 8 : 18, .46]], ([up, off, tone], row) =>
     around.map((p, i) => {
       const along = Math.min(i, neck.length-i)
       const point = Math.max(0, 1 - Math.abs(along-1)/5)
       const edge = i === 0 || i === neck.length
       const fold = row >= 4 ? point : 0
-      const q = p.clone().addScaledVector(new Vector3(p.x-centre.x, 0, p.z-centre.z).normalize(), mm*(off+(snug ? 0 : fold*13)))
+      // Behind, its leaf lies inside the collar of a blazer.
+      const within = leans && row >= 4 ? 11*Math.min(1, Math.max(0, .5 - (p.z - centre.z)/(50*mm))) : 0
+      const q = p.clone().addScaledVector(new Vector3(p.x-centre.x, 0, p.z-centre.z).normalize(), mm*(off - within + (snug ? 0 : fold*13)) - (leans?.(p) ?? 0)*Math.max(0, up)/27)
       if (edge) q.x += (i ? 1 : -1)*mm*(row >= 4 ? 9 : row ? 12 : 0)
       else q.x += Math.sign(p.x)*mm*fold*(snug ? 2 : 25)
       q.y += mm*(up - fold*(edge ? 5 : snug ? 24 : buttoned ? 48 : 35))
@@ -242,7 +330,8 @@ function* tailoring(part, index, points, { neck, sleeves, hem, sleeveDye }, dye,
       const a = i*turn/length
       return [stitch(mm*radius*Math.sin(a), top-mm*(drop-radius*Math.cos(a)), lift), new Color(colour)]
     })
-    panel(part, room ? [row(6, 2, 0x645b51), row(6, 6, 0xf3ebda), row(1, 6, 0xe7d5b1)] : [row(6, 2, 0x645b51), row(6, 5, 0xcac1aa), row(5, 6, 0xf3ebda), row(1, 6, 0xe7d5b1), row(.8, 3, 0x514b44)])
+    if (studs) panel(part, [row(5, 2, 0x393026), row(5, 6, 0xd8b676), row(4, 6, 0x1d1b19), row(.1, 7, 0x09090c)])
+    else panel(part, room ? [row(6, 2, 0x645b51), row(6, 6, 0xf3ebda), row(1, 6, 0xe7d5b1)] : [row(6, 2, 0x645b51), row(6, 5, 0xcac1aa), row(5, 6, 0xf3ebda), row(1, 6, 0xe7d5b1), row(.8, 3, 0x514b44)])
   }
 }
 
@@ -375,7 +464,7 @@ function taperSleeves(shirt, mm) {
 // Under a shirt and at the waistband the cloth stays where it was fitted:
 // `cover` is the height of the shirt's hem.
 const smooth = (x, a, b) => { const t = Math.min(1, Math.max(0, (x-a)/(b-a))); return t*t*(3 - 2*t) }
-function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly) {
+function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly, loose) {
   const g = piece.geometry, index = g.index.array, old = vertices(piece), n = old.length
   const { skinIndex, skinWeight } = g.attributes
   const feet = worn.flatMap(vertices), drops = worn.map(part => onCloth(part).cast)
@@ -419,7 +508,14 @@ function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly) {
     // from above comes in slowly, what is held up from below more steeply.
     // The fitted cloth stood 18 mm off the calf and 13 mm off the knee, so
     // 8 mm of that can go. Then the leg runs straight from thigh to calf.
-    const spare = y => 8*mm*(1 - smooth(y, knee - 60*mm, knee + 150*mm))
+    const spare = y => loose ? 0 : 8*mm*(1 - smooth(y, knee - 60*mm, knee + 150*mm))
+    // Wide legs are let out from the thigh to the knee and hang on from there in a few soft folds.
+    const wave = (ux, uz) => { const a = Math.atan2(ux*side, uz); return .55*Math.sin(5*a + 1.1) + .45*Math.sin(8*a + 2.6*side) }
+    const room = (y, ux, uz) => {
+      if (!loose) return 0
+      const up = (y - calf)/(crotch - calf)
+      return (34 + 9*wave(ux, uz)*(1 - smooth(up, .35, .85)))*mm*(1 - smooth(up, .6, 1.05))
+    }
     const sources = [...own, ...above].filter(i => base[i].y > rimY + 75*mm)
     const reach = (y, ux, uz) => {
       let most = -Infinity
@@ -437,7 +533,8 @@ function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly) {
     const around = feet.filter(p => p.x*side > 0 && p.z - hemZ < 45*mm && p.y < rimY + 30*mm)
     const girth = Array.from({ length: turns }, (_, k) => {
       const a = k*turn/turns, ux = Math.sin(a), uz = Math.cos(a)
-      let r = 1/((Math.abs(ux)/(56*mm))**2.2 + (Math.abs(uz)/(uz > 0 ? 84*mm : 78*mm))**2.2)**(1/2.2)
+      const [beside, ahead, behind] = loose ? [112, 116, 106] : [56, 84, 78]
+      let r = 1/((Math.abs(ux)/(beside*mm))**2.2 + (Math.abs(uz)/((uz > 0 ? ahead : behind)*mm))**2.2)**(1/2.2) + (loose ? 9*mm*wave(ux, uz) : 0)
       if (uz < .45) for (const p of around) r = Math.max(r, (p.x - hemX)*ux + (p.z - hemZ)*uz + 9*mm)
       return r
     })
@@ -470,6 +567,8 @@ function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly) {
       for (const j of own) if (Math.abs(old[j].y - y) < 22*mm) most = Math.max(most, old[j].x*ux + old[j].z*uz)
       return most
     }
+    // Wide legs keep to their own side of the middle.
+    const apart = p => { const near = p.x*side, least = 7*mm; if (near < 4*least) p.x = side*least*(1 + 3*Math.exp((near - 4*least)/(3*least))) }
     const [cx, cz] = centre(calf)
     // Which bones carry the cuff and the cloth over the calf.
     const lead = of => { const i = of.reduce((a, b) => old[b].y < old[a].y ? b : a); return skinIndex?.getX(i) }
@@ -498,13 +597,14 @@ function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly) {
       }
       if (p.y > calf) {
         const leg = (1 - smooth(p.y, crotch - 60*mm, crotch + 20*mm))*free(p.y)
-        const out = Math.max(r - spare(p.y), reach(p.y, ux, uz)) + 3*mm - r
+        const out = Math.max(r - spare(p.y), reach(p.y, ux, uz)) + 3*mm + room(p.y, ux, uz) - r
         next[i].x += out*ux*leg
         next[i].z += out*uz*leg
+        if (loose) apart(next[i])
         continue
       }
       const t = hemmed.has(i) ? 1 : Math.min(1, (calf - p.y)/(calf - rimY + 4*mm)), hem = hemAt(ux, uz)
-      const y = calf - t*(calf - hem), wide = reach(calf, ux, uz) + 3*mm, r1 = oval(ux, uz)
+      const y = calf - t*(calf - hem), wide = reach(calf, ux, uz) + 3*mm + room(calf, ux, uz), r1 = oval(ux, uz)
       // The break: the cloth is a little long in front, so it rolls out over the
       // shoe and folds in above that.
       const lap = Math.max(0, uz)**2*(4*mm*Math.exp(-(((y - hem - 16*mm)/(12*mm))**2)) - 6*mm*Math.exp(-(((y - hem - 46*mm)/(16*mm))**2)))
@@ -516,6 +616,7 @@ function* cutTrousers(piece, worn, size, cover, stored, spent, hemOnly) {
         if (short > 0) { x += short*ux; z += short*uz }
       }
       next[i].set(x, y, z)
+      if (loose) apart(next[i])
       // Without the stored shape the hem is shared out by its own height.
       if (!stored && shin !== undefined) {
         const share = Math.round(128*(1 - smooth(y, hem, hem + 110*mm)))
@@ -773,13 +874,13 @@ export function* bindRim(part, ties, piece, points, ring, { dye, detail, width, 
 // Fold back each raw opening onto the garment along its local tangent plane.
 // Use a single draw for all turned edges. The duplicated last column closes
 // the stitch repeat without changing the source cut or splitting its weights.
-export function* bindEdges(root, mesh, { top, sleeves, pattern, jacket, height, trousers, trouserDetail, detail, tank, shorts, shoeStyle }, stored, tucked, spent, tuckedTrousers = false) {
+export function* bindEdges(root, mesh, { top, sleeves, pattern, jacket, height, trousers, trouserDetail, detail, tank, shorts, loose, shoeStyle, fittedSocks }, stored, tucked, spent, tuckedTrousers = false) {
   const size = height/1.75, thread = [], cuffs = [], swing = []
   const legs = root.getObjectByName('Trousers'), shirt = root.getObjectByName('Shirt')
   const cover = shirt && !tuckedTrousers ? Math.min(...vertices(shirt).map(p => p.y)) : Infinity
   if (shirt) drapeShirt(shirt, size/1000)
   if (shirt && (jacket === 'coat' || jacket === 'none' && (top === 'button-up' ? sleeves === 'long' : top !== 't-shirt' && top !== 'polo'))) taperSleeves(shirt, size/1000)
-  if (legs && (!tucked || shoeStyle === 'leather')) yield* cutTrousers(legs, ['Shoes', 'Instep', 'Feet'].flatMap(name => root.getObjectByName(name) ?? []), size, cover, stored, spent, tucked)
+  if (legs && !fittedSocks && (!tucked || shoeStyle === 'leather')) yield* cutTrousers(legs, ['Shoes', 'Instep', 'Feet'].flatMap(name => root.getObjectByName(name) ?? []), size, cover, stored, spent, tucked, loose)
   let front
   const part = { position: [], colours: [], uv: [], index: [] }, ties = []
   for (const name of ['Shirt', 'Trousers', 'SportsTop', 'Briefs']) {
@@ -799,7 +900,7 @@ export function* bindEdges(root, mesh, { top, sleeves, pattern, jacket, height, 
       // A short sleeve under a jacket is not drawn.
       if (jacket !== 'none' && name === 'Shirt' && ring !== bottom && centre.y < highest) continue
       // What is cut off later gets its edges then.
-      if (name === 'Shirt' && tank && ring !== bottom || name === 'Trousers' && shorts && centre.y < highest) continue
+      if (name === 'Shirt' && tank && ring !== bottom || name === 'Trousers' && (shorts || fittedSocks) && centre.y < highest) continue
       let paint
       if (name === 'Shirt' && ring === bottom) {
         front = paint = yield* hang(root, piece, points, ring, 'hem', null, .18*size, spent)
@@ -929,18 +1030,34 @@ export function dropHidden({ geometry }, compact = false) {
   geometry.setIndex(keep.map(i => at.get(i)))
 }
 
+/** How far inside the rim of a shirt, seen from its middle, the neck is 27 mm above a point of that rim. */
+function* necking(skin, index, rim, mm, spent) {
+  const centre = mean(rim), wall = []
+  for (let i = 0; i < index.length; i += 3) {
+    if (!(i % 768) && spent()) yield
+    const face = [0, 1, 2].map(k => skin[index[i+k]])
+    if (face.every(p => Math.abs(p.y - centre.y) < 120*mm && Math.abs(p.x) < 160*mm)) wall.push(...face.flatMap(p => p.toArray()))
+  }
+  return p => {
+    const way = new Vector3(p.x - centre.x, 0, p.z - centre.z), rim = way.length(), neck = hit(wall, new Vector3(centre.x, p.y + 27*mm, centre.z), way.normalize())
+    return neck < Infinity ? Math.min(34*mm, Math.max(0, rim - neck - 3*mm)) : 0
+  }
+}
+
 /** The jacket over the shirt, in the shirt's own surface. `coarse` is the shirt's triangles for room distance. */
-function* wearJacket(root, { jacket, tails, jacketPattern, pocketSquare: square, lapelFlower: flower, top, detail }, mesh, { shirt, points, cut, arms, ties, coarse, dye, pocketSquareDye, facing, vest, mm }, spent) {
+function* wearJacket(root, { jacket, bottom: lower, tails, jacketPattern, pocketSquare: square, lapelFlower: flower, top, detail }, mesh, { shirt, points, cut, arms, ties, coarse, leans, dye, pocketSquareDye, facing, vest, mm }, spent) {
   const low = detail === 'low', front = frontOf(jacket, cut, mm), blazer = jacket !== 'zip', part = new Cut(), { normal } = shirt.geometry.attributes
   const normals = points.map((_, i) => new Vector3().fromBufferAttribute(normal, i)), at = new Map(points.map((p, i) => [p, i]))
   if (tails) front.seam = tails.waist
-  const { shell, arms: rims, bottom } = yield* jacketShell(part, { index: coarse ?? shirt.geometry.index.array, points, normals, front, sleeves: cut.sleeves.map(ring => ring.map(p => at.get(p))), out: tails ? 16 : blazer ? 9 : 10, low, mm }, spent)
+  const overSkirt = jacket === 'blazer' && (lower === 'skirt' || lower === 'dress')
+  const { shell, arms: rims, bottom } = yield* jacketShell(part, { overSkirt, index: coarse ?? shirt.geometry.index.array, points, normals, front, sleeves: cut.sleeves.map(ring => ring.map(p => at.get(p))), out: tails ? 16 : blazer ? 9 : 10, low, mm }, spent)
   const facings = blazer && facing ? new Cut() : part
-  if (blazer) yield* lapels(part, { shell, front, neck: cut.neck, low, mm, facing: facings }, spent)
+  if (blazer) yield* lapels(part, { shell, front, neck: cut.neck, leans, low, mm, facing: facings }, spent)
   // A hood comes out over the jacket's neck and hides a collar there.
   else if (top !== 'hoodie') yield* ribs(part, { front, neck: cut.neck, collared: !roundNecked(top), low, mm }, spent)
   for (const [i, arm] of arms.entries()) yield* sleeve(part, rims[i], arm, blazer ? { room: tails ? 13 : 8, extra: 9, tapered: !!tails, short: 12, cuff: { deep: 3, proud: .4, tone: 1 }, tone: 1, low, mm }
     : { room: 15, extra: 10, short: 6, cuff: { deep: 48, proud: -7, tone: .9 }, tone: 1, low, mm }, spent)
+  if (blazer && square !== 'none') breastWelt(part, { shell, points: part.points.slice(), front, low, mm })
   const tie = anchor => Array.isArray(anchor) ? anchor : ties(anchor)
   const piece = yield* mesh('Jacket', part, { name: blazer ? 'suiting' : 'cotton', color: dye, ...jacketMaterial }, i => tie(part.anchors[i]), 1)
   if (jacketPattern !== 'plain') fabric(piece, null, jacketPattern)
@@ -960,7 +1077,7 @@ function* wearJacket(root, { jacket, tails, jacketPattern, pocketSquare: square,
   }
   if (blazer && square !== 'none') {
     const sq = new Cut()
-    yield* pocketSquare(sq, { style: square, shell, points: part.points, front, dye: pocketSquareDye, jacketDye: dye, low, mm }, spent)
+    yield* pocketSquare(sq, { style: square, shell, points: part.points, front, dye: pocketSquareDye, low, mm }, spent)
     if (sq.points.length) yield* mesh('PocketSquare', sq, { name: 'silk', side: DoubleSide, roughness: .5 }, i => tie(sq.anchors[i]), 1)
   }
   if (blazer && flower !== 'none') {
@@ -1030,12 +1147,12 @@ export function coverNeck(body, rest, ring, top) {
   }))
 }
 
-export function* dressHuman(root, { top, sleeves: length, jacket, pattern, ...o }, mesh, { rest, follow, tuck, arms: places, coarse, jacketDye, pocketSquareDye, facing, vest }, spent) {
+export function* dressHuman(root, { top, sleeves: length, jacket, pattern, ...o }, mesh, { rest, follow, tuck, arms: places, skinIndex, coarse, jacketDye, pocketSquareDye, facing, vest }, spent) {
   const { height, detail } = o, jacketed = jacket !== 'none', christmas = top === 'christmas-jumper', jersey = top === 'long-sleeve', hooded = top === 'hoodie', long = hooded || top === 'roll-neck' || christmas || jersey || top === 'button-up' && length === 'long'
   const braced = o.braces && o.braces !== 'none'
   if (top === 't-shirt' && pattern === 'plain' && !jacketed && !braced) return
   const shirt = root.getObjectByName('Shirt'), dye = shirt.material.color.clone(), mm = height/1750
-  let sleeves
+  let sleeves, fit
   if (top !== 't-shirt' || jacketed || braced) {
     const points = vertices(shirt), index = shirt.geometry.index.array, cut = openings(index, points)
     const buttoned = top === 'button-up', knitted = hooded || top === 'roll-neck' || christmas
@@ -1044,7 +1161,9 @@ export function* dressHuman(root, { top, sleeves: length, jacket, pattern, ...o 
     const arms = (long || jacketed) && cut.sleeves.map((ring, i) => armOf(ring, skin, places[i], mm))
     // The arm under a long sleeve ends well inside its cuff, at the same place on every shape.
     if (arms) mark(body, rest.map(([x, y]) => Math.abs(x) > 140 && y > wristLine[(knitted || jersey) && !jacketed ? 'tight' : 'loose'] && 3))
-    const under = jacketed && (yield* wearJacket(root, { ...o, jacket, top }, mesh, { shirt, points, cut, arms, ties: shirtTies, coarse, dye: jacketDye, pocketSquareDye, facing, vest, mm }, spent))
+    // Over the shoulders the neck goes in, and both collars with it under a blazer.
+    const leans = jacketed && jacket !== 'zip' ? yield* necking(skin, skinIndex ?? body.geometry.index.array, cut.neck, mm, spent) : undefined
+    const under = jacketed && (yield* wearJacket(root, { ...o, jacket, top }, mesh, { shirt, points, cut, arms, ties: shirtTies, coarse, leans, dye: jacketDye, pocketSquareDye, facing, vest, mm }, spent))
     if (knitted) {
       const part = Object.assign(new Cut(), { dye }), rim = new Set(cut.neck), neckTies = bindTo(body, skin)
       if (hooded) {
@@ -1078,7 +1197,9 @@ export function* dressHuman(root, { top, sleeves: length, jacket, pattern, ...o 
       if (part.points.length) sleeves = yield* mesh('Sleeves', part, { name: knitted || jersey ? 'jersey' : 'poplin', side: DoubleSide, roughness: christmas ? .92 : .84 }, i => { const a = part.anchors[i]; return Array.isArray(a) ? a : shirtTies(a) }, 1)
     }
     if (buttoned || top === 'polo') {
-    yield* trim(mesh, 'Tailoring', buttoned ? 'poplin' : 'rib knit', shirtTies, part => tailoring(part, index, points, { ...cut, sleeves: jacketed ? [] : cut.sleeves, sleeveDye: pattern === 'two-tone' ? secondYarn(dye) : dye }, dye, mm, buttoned, detail === 'low', spent, tuck, jacket === 'zip'), follow)
+    if (buttoned && o.tie !== 'none') fit = { skin, index: skinIndex ?? body.geometry.index.array, length: o.neck, wing: o.collar === 'wing', snug: jacket === 'zip', flat: !!leans, anchors: new Map() }
+    const bind = p => fit?.anchors.has(p) ? weightedTies(body, fit.anchors.get(p)) : shirtTies(p)
+    yield* trim(mesh, 'Tailoring', buttoned ? 'poplin' : 'rib knit', bind, part => tailoring(part, index, points, { ...cut, sleeves: jacketed ? [] : cut.sleeves, sleeveDye: pattern === 'two-tone' ? secondYarn(dye) : dye }, dye, mm, buttoned, detail === 'low', spent, tuck, jacket === 'zip', fit, buttoned && o.shirtButtons === 'studs', leans), follow)
     if (under) mark(root.getObjectByName('Tailoring'), vertices(root.getObjectByName('Tailoring')).map(under))
     if (buttoned) {
       // A sharp bend compresses skin and cloth differently. Omit only the
@@ -1118,4 +1239,5 @@ export function* dressHuman(root, { top, sleeves: length, jacket, pattern, ...o 
   if (christmas) christmasKnit(shirt, sleeves, dye, mm)
   else if (pattern === 'two-tone') twoTone(shirt, sleeves, mm)
   else if (pattern !== 'plain') fabric(shirt, sleeves, pattern)
+  return fit?.throat
 }

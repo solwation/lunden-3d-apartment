@@ -107,6 +107,65 @@ export function crispDetail() {
   return { normalMap, roughnessMap, metalnessMap: roughnessMap, roughness: 1 }
 }
 
+/** The relief of a height field as a normal map. */
+function relief(size: number, height: (x: number, y: number) => number, steep: number) {
+  const heights = Float32Array.from({ length: size * size }, (_, i) => height(i % size, Math.floor(i / size)))
+  const at = (x: number, y: number) => heights[((y + size) % size) * size + (x + size) % size]
+  return texture(size, (x, y) => {
+    const u = steep * (at(x - 1, y) - at(x + 1, y)), v = steep * (at(x, y - 1) - at(x, y + 1)), d = 2 * Math.hypot(u, v, 1)
+    return [.5 + u / d, .5 + v / d, .5 + 1 / d]
+  }, false)
+}
+
+/** A 12 mm tile of a boiled crayfish's shell: low bumps of all sizes among fine pits, under a wet film of uneven thickness. */
+export function shellDetail() {
+  const size = 128, random = noise(215), swell = lattice(7, random), heights = new Float32Array(size * size)
+  for (let k = 0; k < 620; k++) {
+    const x = size * random(), y = size * random(), r = 1.3 + 4.2 * random() ** 4, up = random() < .62 ? .3 : -.24
+    for (let i = Math.floor(x - r); i <= x + r; i++) for (let j = Math.floor(y - r); j <= y + r; j++) {
+      const t = Math.max(0, 1 - ((x - i) ** 2 + (y - j) ** 2) / (r * r)), p = ((j + size) % size) * size + (i + size) % size
+      if (t) heights[p] = Math.abs(up) * r * t * t > Math.abs(heights[p]) ? up * r * t * t : heights[p]
+    }
+  }
+  const film = lattice(9, random)
+  const normalMap = relief(size, (x, y) => heights[y * size + x] + 1.6 * swell(x / size, y / size), .55)
+  const clearcoatRoughnessMap = texture(size, (x, y) => [0, .1 + .5 * Math.max(0, film(x / size, y / size) - .45) + .25 * Math.max(0, heights[y * size + x]), 0], false)
+  return { normalMap, clearcoatRoughnessMap, clearcoatRoughness: 1 }
+}
+
+/** A 30 mm tile of a lye crust: blisters, a fine grain and short hairline cracks. */
+export function crustDetail() {
+  const size = 128, random = noise(2151), grain = lattice(48, random), swell = lattice(9, random), cracks = lattice(13, random), bend = lattice(5, random)
+  return { normalMap: relief(size, (x, y) => {
+    const u = x / size, v = y / size, line = Math.abs(cracks(u + .05 * bend(u, v), v) - .5)
+    return 2.2 * swell(u, v) ** 2 + .5 * grain(u, v) - .9 * Math.max(0, 1 - line / .035) * Math.max(0, bend(v, u) - .45)
+  }, .34) }
+}
+/** What is baked, from shine to matt: U 0 is the glossy crust, U 1 torn crumb. */
+export function bakedSheen() {
+  const roughnessMap = texture(16, x => [0, .27 + .68 * x / 15, 0], false)
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.ClampToEdgeWrapping
+  return { roughnessMap, metalnessMap: roughnessMap, roughness: 1 }
+}
+
+/** Oiled beech, the grain along U: 110 mm of it, 55 mm across, with its short dark flecks. */
+export function beechDetail(size = 256) {
+  const random = noise(2152), figure = lattice(4, random), fine = lattice(64, random), flecks = Array.from({ length: 1500 }, () => [random(), random(), .005 + .011 * random(), .0011 + .0008 * random()])
+  const marks = new Float32Array(size * size)
+  for (const [u, v, long, wide] of flecks) for (let i = Math.floor((u - long) * size); i <= (u + long) * size; i++) for (let j = Math.floor((v - 2 * wide) * size); j <= (v + 2 * wide) * size; j++) {
+    const k = 1 - Math.hypot((i / size - u) / long, (j / size - v) / (2 * wide)), p = ((j + size) % size) * size + (i + size) % size
+    if (k > 0) marks[p] = Math.max(marks[p], Math.min(1, 1.2 * k))
+  }
+  const ring = (u: number, v: number) => { const w = 9 * v + 1.9 * figure(u, v), t = w - Math.floor(w); return t ** 3 * (1 - t ** 14) }
+  const sample = (x: number, y: number) => { const u = x / size, v = y / size; return [ring(u, v), marks[y * size + x], fine(.12 * u, v)] }
+  // glTF reads roughness and metalness from one image.
+  const roughnessMap = texture(size, (x, y) => { const [r, m, f] = sample(x, y); return [0, .42 + .1 * r + .18 * m + .1 * f, 0] }, false)
+  return {
+    map: texture(size, (x, y) => { const [r, m, f] = sample(x, y), k = 1 - .2 * r - .12 * m - .1 * f; return [k, k * (1 - .05 * r - .05 * m), k * (1 - .12 * r - .1 * m)] }, true),
+    roughnessMap, metalnessMap: roughnessMap
+  }
+}
+
 /** Stainless sheet. Whole repeats of a periodic field stretch the grain along U. */
 export function steelDetail(size: number, polish: 'brushed' | 'polished' = 'brushed') {
   if (polish !== 'brushed' && polish !== 'polished') throw RangeError('Check steel polish')

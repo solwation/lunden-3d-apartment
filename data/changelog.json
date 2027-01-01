@@ -1,4 +1,9 @@
 [
+  {"id": 2579, "date": "2027-01-01", "text": "Livia har fått en turkos taklampa som lyser varmt av kopparn på insidan.", "issues": [3534]},
+  {"id": 2578, "date": "2027-01-01", "text": "Walter har fått en svart taklampa med fyra spottar som lyser mot väggarna.", "issues": [3533]},
+  {"id": 2577, "date": "2027-01-01", "text": "Lampor med skärm lyser nu uppåt och nedåt i stället för åt alla håll.", "issues": [3535]},
+  {"id": 2576, "date": "2027-01-01", "text": "Kläderna i garderoberna hänger nu på riktiga galgar.", "issues": [3510]},
+  {"id": 2575, "date": "2027-01-01", "text": "Julgranen har fått tätare och finare barr.", "issues": [3510]},
   {"id": 2574, "date": "2027-01-01", "text": "Möbler kan inte längre hamna bakom väggen när du möblerar om, och Livias tv är tillbaka.", "issues": [3531]},
   {"id": 2573, "date": "2027-01-01", "text": "TV:n går att hänga på väggen utan fot eller ställa på en bänk med fot när du möblerar om.", "issues": [3529]},
   {"id": 2572, "date": "2027-01-01", "group": "avatars", "text": "Välj bland 45 nya saker för avataren: skjorta, slips, kavaj, halsduk, strumpbyxor, partyhatt, naglar, muskler och mer.", "issues": [3470]},

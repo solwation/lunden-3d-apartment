@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONTENTS } from './config.js';
+import { onHanger } from './foundry-hangers.js';
 
 // What is inside cabinets and drawers (#228): one shared helper. Contents are built as world-space meshes (merged per
 // material by the caller, e.g. interior.js's Batch) and handed to `attachContents` with the Openable that closes them:
@@ -78,6 +79,9 @@ export class Pack {
     this.parts[gloss ? 'gloss' : 'matte'].push(g);
     return g;
   }
+
+  /** A positioned shared model (consumed) that carries its own vertex colours. */
+  model(geo) { this.parts.matte.push(geo.index ? geo.toNonIndexed() : geo); }
 
   /** Box w × h × d centred at (x, y, z), turned by r = [rx, ry, rz] (radians) about its centre. */
   box(w, h, d, x, y, z, color, { r, gloss } = {}) {
@@ -273,20 +277,6 @@ export function bestaContents(P, { col, chw, yb, yt, zb, zf }, { top, side }) {
 
 // ---------- the hall wardrobe ----------
 
-/** A coat on a hanger whose hook is on the rod (centre x, rod at y, z), its width across the wardrobe (z). */
-function coat(P, x, rodY, z, { len, w, t, colour, hood, hanger }) {
-  // the hanger: a hook round the rod, a neck and a bar
-  P.geo(new THREE.TorusGeometry(0.018, 0.0025, 4, 10, Math.PI * 1.3), x, rodY + 0.004, z, 0xb8bcc0, { r: [0, Math.PI / 2, -0.1] });
-  P.box(0.006, 0.04, 0.006, x, rodY - 0.028, z, 0xb8bcc0);
-  P.box(0.012, 0.022, w - 0.02, x, rodY - 0.058, z, hanger);
-  // the coat: a square frustum (wider at the hem), shoulders rounded by a roll along the top
-  const top = rodY - 0.05, geo = new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2 * 1.15, 1, 4, 1);
-  geo.rotateY(Math.PI / 4).scale(t, len, w * 0.92).translate(x, top - len / 2, z);
-  P.add(geo, colour);
-  P.cyl(t / 2, t / 2, w * 0.86, x, top - t * 0.3, z, colour, { r: [Math.PI / 2, 0, 0], seg: 8 });
-  if (hood) P.box(t * 0.9, 0.16, w * 0.4, x + t * 0.3, top - 0.07, z, colour);
-}
-
 /** A shoe (heel at the origin, toe along −z, sole down) baked into P by the matrix m. */
 function shoe(P, m, colour, { len = 0.27, kid = false } = {}) {
   const w = kid ? 0.07 : 0.09, add = (g, c) => P.add(g.applyMatrix4(m), c);
@@ -304,14 +294,16 @@ function shoe(P, m, colour, { len = 0.27, kid = false } = {}) {
  */
 export function hallWardrobe(P, { hl, depth, rodY, rodZ, shelfY, topY, reserved=0 }) {
   const W = CONTENTS.wardrobe, rand = rng(61);
-  // the end coats hang their own reach in from the ends (body ±0.575 t at the hem, a hood to +0.75 t, ±5 mm jitter), so
-  // none pokes through the carcass (#610). `reserved`: HallCare's garment takes the first hook and fills that far from
-  // the end (world.js), so the first coat is left out and the others hang clear of it (#3532)
-  const n = W.coats.length, reach = (c, side) => (side > 0 && c.hood ? 0.75 : 0.575) * c.t + 0.006;
-  const c0 = -hl + Math.max(0.06, reach(W.coats[0], -1)), pitch = (hl - Math.max(0.06, reach(W.coats[n - 1], 1)) - c0) / (n - 1);
-  const first = reserved ? 1 : 0, from = reserved ? -hl + reserved + reach(W.coats[first], -1) : c0;
-  const step = reserved ? (c0 + (n - 1) * pitch - from) / (n - 2) : pitch;
-  W.coats.forEach((c,i)=>{const x=from+(i-first)*step+(rand()-.5)*.01;if(i>=first)coat(P,x,rodY,rodZ,{...c,hanger:c.kid?0xf2f2ee:0x9a6b43});});
+  // the garments are Realism Foundry 3D's (#3510). The end ones hang their own reach in from the ends (±5 mm jitter), so none
+  // pokes through the carcass (#610). `reserved`: HallCare's garment takes the first hook and fills that far from the end
+  // (world.js), so the first coat is left out and the others hang clear of it (#3532)
+  const n = W.coats.length, first = reserved ? 1 : 0;
+  const hung = W.coats.map(({ cut, size, colour }) => { const g = onHanger(cut, colour, size, 'low'); g.computeBoundingBox(); return g; });
+  const from = -hl + 0.006 + (reserved || 0) - hung[first].boundingBox.min.x, to = hl - 0.006 - hung[n - 1].boundingBox.max.x;
+  hung.forEach((g, i) => {
+    const x = from + (i - first) * (to - from) / (n - 1 - first) + (rand() - 0.5) * 0.01;
+    if (i >= first) P.model(g.translate(x, rodY, rodZ));
+  });
   // the shelf: a basket of mittens, a stack of scarves, beanies, gloves and a cap
   const y = shelfY, zc = Math.min(depth - 0.08, 0.3);
   const bx = -hl + 0.16, bw = 0.28, bd = 0.3, bh = 0.15;

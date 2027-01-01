@@ -564,6 +564,9 @@ export const beardStyles = {
   none: null,
   stubble: { cheeks: 1, chin: 1, lip: 1, length: 0, paint: .42 },
   moustache: { cheeks: 0, chin: 0, lip: 1, length: 7, paint: .8 },
+  'trimmed-moustache': { lip: 1, length: 6, paint: .76, comb: { end: .52, height: .122, turn: .064 } },
+  pencil: { lip: 1, length: 4, paint: .68, comb: { end: .405, height: .049, turn: .014 } },
+  handlebar: { lip: 1, length: 9, paint: .82, comb: { end: .61, height: .14, turn: .205 } },
   goatee: { cheeks: 0, chin: 1, lip: 1, length: 9, paint: .8 },
   short: { cheeks: 1, chin: 1, lip: 1, length: 6, paint: .82 },
   full: fullBeard,
@@ -579,8 +582,21 @@ export const along = (knots, x) => {
 const beardTop = [[0, -.22], [.2, -.20], [.34, -.12], [.43, -.03], [.52, .07], [.62, .10], [.76, .06], [.88, .16], [.97, .36], [1.04, .68], [1.1, 1.04], [1.16, 1.34]]
 const beardSoft = [[0, .03], [.4, .04], [.62, .09], [.9, .17], [1.1, .2]]
 export const lipTop = [[0, .36], [.12, .355], [.3, .325], [.45, .25], [.6, .14]], lipLow = [[0, .10], [.2, .105], [.32, .07], [.42, 0], [.5, -.14]]
+// A combed moustache clears the two peaks of the upper lip, narrows at
+// the corners and turns up. The roots and their shade share this outline.
+export function combBand({ end, height, turn }, d) {
+  const lower = .18 + .011*bump(d - .09, .058) - .1*ease(d, .108, .39) + turn*clamp((d - .36)/(end - .36))**2
+  const span = height*(.44 + .56*ease(d, 0, .125))*(1 - .94*ease(d, .255, end))
+  return [lower, span]
+}
+
 /** How much of the skin at a place is beard and how much moustache, from 0 to 1. up is measured from the seam of the lips. */
 export function beardAt(style, d, up, z) {
+  if (style.comb) {
+    if (d >= style.comb.end || up < .05 || up > .36) return [0, 0]
+    const [low, span] = combBand(style.comb, d)
+    return [0, ease(up - low, -.009, .021)*ease(low + span - up, -.01, .022)*ease(d, 0, .035)*(1 - ease(d, .32, style.comb.end))*ease(z, -18, 2)]
+  }
   const lip = style.lip*ease(along(lipTop, d) - up, -.03, .06)*ease(up - along(lipLow, d), -.015, .03)*(1 - ease(d, .5, .64))*ease(z, -40, -20)
   const soft = along(beardSoft, d), grown = ease(along(beardTop, d) - up, -soft, soft), burn = mix(.5, 1, ease(-up, -.75, -.2))
   const side = burn*ease(z, -80, -62)*mix(.75, 1, ease(z, -66, -40)), down = 1 - ease(-up, .50, .80)*(1 - ease(z, -62, -36))

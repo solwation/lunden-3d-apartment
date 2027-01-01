@@ -41,3 +41,12 @@ test('patching the same material twice stays a no-op', () => {
   assert.equal(m.onBeforeCompile, cb);
   assert.equal(count(compile(m).fragmentShader, 'vec3 lampWash(vec3'), 1);
 });
+
+test('each lamp\'s shade stays in its own column of the texture, axis in row 3 and lobes in row 4 (#3535)', () => {
+  const shaded = (shade, axis) => ({ owner: null, lamp: { ...lamp, shade, axis }, k: 1 });
+  const a = { inner: 0.9, outer: 0.5, leak: 0.1, up: 0.25, boost: 2 }, b = { inner: 0.75, outer: 0.25, leak: 0, up: 0, boost: 8 };
+  const { data, n } = buildLampWashes(null, null, [shaded(a, { x: 1, y: 0, z: 0 }), { owner: null, lamp, k: 1 }, shaded(b)], { suffix: 'T', boxes: [{ x0: 0, x1: 3, z0: 0, z1: 3, y0: 0, y1: 3 }] });
+  const at = (row, i) => Array.from(data.slice((row * n + i) * 4, (row * n + i + 1) * 4), (v) => +v.toFixed(4));
+  assert.deepEqual([0, 1, 2].map((i) => at(3, i)), [[1, 0, 0, 0.9], [0, 0, 0, 0], [0, -1, 0, 0.75]]);
+  assert.deepEqual([0, 1, 2].map((i) => at(4, i)), [[0.5, 0.1, 0.25, 2], [0, 0, 0, 0], [0.25, 0, 0, 8]]);
+});

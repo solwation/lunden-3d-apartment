@@ -18,14 +18,18 @@ export function crownRadius(y) {
 }
 
 /** The bulbs' centres, in the frame of the shared tree's body. Foundry batches the bulbs into one mesh per light
- * material without listing them, so each one is read back as the middle of its own sphere (`BULB` = its vertices). */
-const BULB = 9 * 6;
+ * material without listing them, so each one is read back as the middle of its own turned lens (`BULB` = its vertices:
+ * five points of the profile, nine times round). */
+const BULB = 9 * 5;
 export function bulbCentres(meshes) {
-  const n = BULB, at = [];
+  const at = [], box = new THREE.Box3(), v = new THREE.Vector3();
   for (const { geometry: { attributes: { position: p } } } of meshes) {
-    if (p.count % n) throw Error('Unexpected fairy light geometry');
-    // the first and the last vertex are the sphere's poles
-    for (let i = 0; i < p.count; i += n) at.push(new THREE.Vector3(p.getX(i), (p.getY(i) + p.getY(i + n - 1)) / 2, p.getZ(i)));
+    if (p.count % BULB) throw Error('Unexpected fairy light geometry');
+    for (let i = 0; i < p.count; i += BULB) {
+      box.makeEmpty();
+      for (let j = i; j < i + BULB; j++) box.expandByPoint(v.fromBufferAttribute(p, j));
+      at.push(box.getCenter(new THREE.Vector3()));
+    }
   }
   return at;
 }

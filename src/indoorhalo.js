@@ -88,7 +88,7 @@ export class IndoorHalos {
       if (data[off + 12] !== Math.fround(p.x) || data[off + 13] !== Math.fround(p.y) || data[off + 14] !== Math.fround(p.z) || this.dirty) {
         m.setMatrixAt(i, this.matrix.makeTranslation(p.x, p.y, p.z)); matrices = true;
       }
-      this.colour.setHex(lamp.color).multiplyScalar(this.on[i]);
+      this.colour.setHex(lamp.color).multiplyScalar(lamp.halo === false ? 0 : this.on[i]); // (a spot's back does not glow, #3533)
       const c = m.instanceColor.array, j = i * 3;
       if (c[j] !== Math.fround(this.colour.r) || c[j + 1] !== Math.fround(this.colour.g) || c[j + 2] !== Math.fround(this.colour.b)) { m.setColorAt(i, this.colour); colours = true; }
       if (this.on[i] > 0.001) any = true;

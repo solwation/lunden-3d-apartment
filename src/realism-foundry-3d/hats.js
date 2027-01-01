@@ -8,7 +8,7 @@ const tau = 2 * PI
 const { clamp, lerp, smoothstep } = MathUtils
 
 // The bar's fittings use millimetres about the middle of the skull at eye level.
-export function hit(triangles, o, d) {
+export function hit(triangles, o, d, contact) {
   let near = Infinity
   for (let t = 0; t < triangles.length; t += 9) {
     const ax = triangles[t], ay = triangles[t + 1], az = triangles[t + 2]
@@ -24,7 +24,10 @@ export function hit(triangles, o, d) {
     const b = (d.x * qx + d.y * qy + d.z * qz) / det
     if (b < -1e-6 || a + b > 1 + 1e-6) continue
     const far = (vx * qx + vy * qy + vz * qz) / det
-    if (far > 0 && far < near) near = far
+    if (far > 0 && far < near) {
+      near = far
+      if (contact) Object.assign(contact, { face: t/9, weights: [1-a-b, a, b] })
+    }
   }
   return near
 }

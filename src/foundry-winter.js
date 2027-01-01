@@ -409,55 +409,83 @@ function candleFlame(sides, colour, glow, layered = false) {
 import * as THREE4 from "three";
 var height = 2.02;
 var reachAt = (t) => 0.55 * (1 - t) ** 0.9 + 0.07;
-function crown(decor) {
+function skipSkirts(decor) {
   const tiers = decor.compact ? 9 : 15;
-  const greens2 = [1918249, 2380591, 2908727, 1719590, 3366714];
   for (let i = 0; i < tiers; i++) {
-    const t = (i / tiers) ** 1.05, base2 = 0.51 + 1.36 * t;
-    const radius = reachAt(t) * 0.65;
-    const tall = Math.min(1.36 * 2.4 / tiers, height - 0.14 - base2);
+    const radius = reachAt((i / tiers) ** 1.05) * 0.65;
     const teeth = Math.max(8, Math.round(radius * (decor.compact ? 24 : 38)));
-    const g = new THREE4.ConeGeometry(radius, tall, teeth * 2, decor.compact ? 2 : 3, true);
-    const { position: p, normal } = g.attributes;
-    const n = new THREE4.Vector3();
-    for (let k = 0; k < p.count; k++) {
-      const x = p.getX(k), y = p.getY(k), z = p.getZ(k);
-      if (Math.hypot(x, z) < 1e-6) continue;
-      const angle = Math.atan2(x, z), edge = (tall / 2 - y) / tall;
-      const tooth = (0.5 + 0.5 * Math.cos(angle * teeth)) ** 2;
-      const f = 1 - edge * 0.18 * (1 - tooth) + 0.04 * Math.sin(angle * 3 + i);
-      p.setXYZ(k, x * f, y - edge ** 2 * (0.04 + 0.05 * tooth), z * f);
-      n.set(x, 0, z).normalize().setY(0.55).normalize();
-      normal.setXYZ(k, n.x, n.y, n.z);
-    }
-    g.rotateY(decor.random() * 2 * Math.PI).translate(0, base2 + tall / 2, 0);
-    decor.place(g, decor.foliage, greens2[i % greens2.length], (p2) => (0.45 + 0.5 * Math.hypot(p2.x, p2.z) / radius) * (0.89 + 0.22 * decor.random()));
+    const vertices = (2 * teeth + 1) * (decor.compact ? 3 : 4);
+    for (let j = 0; j <= vertices; j++) decor.random();
   }
 }
-function sprigGeometry(compact, light) {
-  const positions = [];
-  const pairs = light ? 2 : compact ? 3 : 4;
-  const blade = (x, angle, length, lift, w = light ? 0.092 : compact ? 0.046 : 0.045) => {
-    const dx = Math.cos(angle) * length, dz = Math.sin(angle) * length;
-    const nx = -Math.sin(angle) * w, nz = Math.cos(angle) * w;
-    positions.push(x + nx, 0, nz, x - nx, 0, -nz);
-    if (compact && !light) {
-      const tip = [x + dx - nx * 0.3, lift, dz - nz * 0.3];
-      positions.push(...tip, x + nx, 0, nz, ...tip, x + dx + nx * 0.3, lift, dz + nz * 0.3);
-    } else positions.push(x + dx, lift, dz);
-  };
-  for (let i = 0; i < pairs; i++) {
-    const x = i / pairs;
-    const length = 0.46 * (1 - 0.4 * x);
-    for (const side of [-1, 1]) blade(x, side * (0.95 - 0.3 * x), length, i % 2 ? 0.09 : -0.04);
+function needlePixels(width, height2) {
+  const pixels = new Uint8Array(width * height2 * 4);
+  for (let i = 0; i < pixels.length; i += 4) pixels.set([160, 180, 145, 0], i);
+  function stroke(x, y, dx, dy, radius, brightness, stem = false) {
+    for (let a = Math.floor(x - radius); a <= x + dx + radius; a++) {
+      if (a < 0 || a >= width) continue;
+      for (let b = Math.floor(y + Math.min(0, dy) - radius); b <= y + Math.max(0, dy) + radius; b++) {
+        if (b < 0 || b >= height2) continue;
+        const u = Math.max(0, Math.min(1, ((a - x) * dx + (b - y) * dy) / (dx * dx + dy * dy)));
+        const d = Math.hypot(a - x - u * dx, b - y - u * dy) / radius;
+        if (d > 1 - 0.38 * u * u) continue;
+        const v = brightness * (0.6 + 0.4 * u) * (1 - 0.28 * d);
+        pixels.set(stem ? [205, 48, 23, 255] : [v * 0.93, v, v * 0.86, 255], 4 * (a + b * width));
+      }
+    }
   }
-  if (compact && !light) blade(0.9, 0, 0.16, 0.02);
-  else blade(0, 0, 1.06, 0.02, 0.025);
+  stroke(0, height2 / 2, width * 0.96, 0, width * 0.016, 1, true);
+  for (let i = 0; i < 25; i++) {
+    const t = i / 25;
+    for (const sign of [-1, 1]) {
+      const phase = i * 2.4 + sign;
+      const x = width * (0.015 + 0.77 * t + 7e-3 * sign);
+      const reach = 0.41 - 0.22 * t ** 4 + 0.05 * Math.sin(phase);
+      stroke(
+        x,
+        height2 / 2,
+        width * (0.12 + 0.08 * t + 0.02 * Math.cos(phase)),
+        sign * height2 * reach,
+        width * 0.011,
+        214 + 40 * Math.sin(phase * 3)
+      );
+    }
+  }
+  return pixels;
+}
+var needlePatterns = /* @__PURE__ */ new Map();
+function needleMap(compact) {
+  const width = compact ? 128 : 256, height2 = width / 2;
+  if (!needlePatterns.has(width)) needlePatterns.set(width, needlePixels(width, height2));
+  const pixels = needlePatterns.get(width).slice();
+  const map = new THREE4.DataTexture(pixels, width, height2);
+  map.magFilter = THREE4.LinearFilter;
+  map.minFilter = THREE4.LinearMipmapLinearFilter;
+  map.generateMipmaps = map.needsUpdate = true;
+  return map;
+}
+function sprigGeometry(compact, light) {
+  const positions = [], uv = [], colors = [], indices = [];
+  const rows = light ? 1 : compact ? 2 : 3;
+  for (let i = 0; i < rows; i++) {
+    const angle = light ? 0.61 : Math.PI * ((i + 0.5) / rows - 0.5);
+    for (const face of [1, -1]) {
+      const k = positions.length / 3;
+      for (const [x, z] of [[0, -1], [0, 1], [1, 1], [1, -1]]) {
+        positions.push(x * 1.08, 0.27 * z * Math.sin(angle), 0.27 * z * Math.cos(angle));
+        uv.push(x, (z + 1) / 2);
+        colors.push(...face > 0 ? [0.61, 0.7, 0.54] : [1, 1, 1]);
+      }
+      if (face > 0) indices.push(k, k + 1, k + 2, k, k + 2, k + 3);
+      else indices.push(k, k + 2, k + 1, k, k + 3, k + 2);
+    }
+  }
   const g = new THREE4.BufferGeometry();
   g.setAttribute("position", new THREE4.Float32BufferAttribute(positions, 3));
+  g.setAttribute("uv", new THREE4.Float32BufferAttribute(uv, 2));
+  g.setAttribute("color", new THREE4.Float32BufferAttribute(colors, 3));
+  g.setIndex(indices);
   g.computeVertexNormals();
-  const normals = g.getAttribute("normal");
-  for (let i = 0; i < normals.count; i++) normals.setXYZ(i, 0, 1, 0);
   return g;
 }
 function branches(decor) {
@@ -466,8 +494,8 @@ function branches(decor) {
   const tips = [];
   const along = new THREE4.Vector3(), up = new THREE4.Vector3(0, 1, 0), side = new THREE4.Vector3();
   const basis = new THREE4.Matrix4(), turn = new THREE4.Quaternion(), scale = new THREE4.Vector3();
-  const inner = new THREE4.Color(1058842), outer = new THREE4.Color(4161349);
-  const sprig = (at, dir, length, fresh) => {
+  const inner = new THREE4.Color(796181), outer = new THREE4.Color(3564854);
+  const sprig = (at, dir, length, fresh, tint) => {
     along.copy(dir).normalize();
     side.crossVectors(along, up);
     if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
@@ -475,7 +503,11 @@ function branches(decor) {
     const normal = new THREE4.Vector3().crossVectors(side, along);
     basis.makeBasis(along, normal, side);
     turn.setFromRotationMatrix(basis);
-    const matrix = new THREE4.Matrix4().compose(at, turn, scale.setScalar(length));
+    const matrix = new THREE4.Matrix4().compose(at, turn, scale.set(length, 0.105, 0.105));
+    if (tint) {
+      sprigs.push({ matrix, color: tint });
+      return;
+    }
     const color = inner.clone().lerp(outer, Math.min(1, fresh)).multiplyScalar(0.85 + 0.3 * decor.random());
     color.offsetHSL(0.03 * (decor.random() - 0.5), 0, 0);
     sprigs.push({ matrix, color });
@@ -516,9 +548,14 @@ function branches(decor) {
         const dir = fan.clone().applyAxisAngle(up, i % 2 ? 0.4 : -0.18);
         sprig(base2, dir, 0.06 + 0.29 * length, 0.32 + 0.12 * i);
       }
+      if (decor.compact) {
+        const fork = out.clone().multiplyScalar(0.34 * length).setY(y);
+        const droop = fan.clone().setY(-0.85).applyAxisAngle(up, -0.72);
+        sprig(fork, droop, 0.105 + 0.32 * length, 0, sprigs.at(-1).color);
+      }
       tips.push(previous);
       const fill = new THREE4.Vector3(Math.cos(a + 3.14 / branches2), -0.25 - 0.3 * decor.random(), Math.sin(a + 3.14 / branches2));
-      sprig(new THREE4.Vector3(0, y - 0.02, 0), fill, reach * 0.62, 0);
+      sprig(new THREE4.Vector3(0, y - 0.02, 0), fill, reach * (decor.compact ? 0.81 : 0.62), 0);
     }
   }
   for (let k = 0; k < 3; k++) {
@@ -534,25 +571,32 @@ function branches(decor) {
   } else addSprays(decor, sprigs);
   return tips;
 }
-function addSprays(decor, sprigs, light = false) {
+function addSprays(decor, sprigs, light = false, name = "Fir sprigs") {
   const geometry = sprigGeometry(decor.compact, light);
-  const needles = new THREE4.InstancedMesh(geometry, new THREE4.MeshStandardMaterial({ name: "Spruce needles", roughness: 0.82, side: THREE4.DoubleSide }), sprigs.length);
-  needles.name = "Fir sprigs";
+  const needles = new THREE4.InstancedMesh(geometry, new THREE4.MeshStandardMaterial({ name: "Spruce needles", roughness: 0.89, vertexColors: true, map: needleMap(decor.compact), alphaTest: 0.34 }), sprigs.length);
+  needles.name = name;
   sprigs.forEach(({ matrix, color }, i) => {
     needles.setMatrixAt(i, matrix);
-    needles.setColorAt(i, color);
+    needles.setColorAt(i, color.clone().multiplyScalar(1.5));
   });
   decor.root.add(needles);
 }
 function star() {
-  const shape = new THREE4.Shape();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 ? 0.026 : 0.064;
-    const a = Math.PI / 2 + i * Math.PI / 5;
-    if (i) shape.lineTo(r * Math.cos(a), r * Math.sin(a));
-    else shape.moveTo(r * Math.cos(a), r * Math.sin(a));
+  const positions = [];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 10; i++) {
+      positions.push(0, 0, side * 0.021);
+      for (const j of [i, i + side]) {
+        const r = j % 2 ? 0.029 : 0.067;
+        const a = Math.PI / 2 + j * Math.PI / 5;
+        positions.push(r * Math.cos(a), r * Math.sin(a), 0);
+      }
+    }
   }
-  return new THREE4.ExtrudeGeometry(shape, { depth: 6e-3, bevelEnabled: true, bevelThickness: 3e-3, bevelSize: 3e-3, bevelSegments: 1 }).translate(0, 0, -6e-3);
+  const g = new THREE4.BufferGeometry();
+  g.setAttribute("position", new THREE4.Float32BufferAttribute(positions, 3));
+  g.computeVertexNormals();
+  return g;
 }
 function base(decor) {
   const sides = decor.compact ? 24 : 48;
@@ -562,7 +606,7 @@ function base(decor) {
   const stand = new THREE4.LatheGeometry([[0, 0.012], [0.14, 0.012], [0.17, 0.265], [0.17, 0.272], [0.16, 0.272], [0.159, 0.25], [0, 0.25]].map(([r, h]) => new THREE4.Vector2(r, h)), sides);
   stand.normalizeNormals();
   decor.place(stand, decor.brass, 11764286);
-  decor.place(new THREE4.TorusGeometry(0.166, 9e-3, 6, sides).rotateX(Math.PI / 2).translate(0, 0.271, 0), decor.brass, 15187297);
+  decor.place(new THREE4.TorusGeometry(0.166, 9e-3, decor.compact ? 5 : 6, sides).rotateX(Math.PI / 2).translate(0, 0.271, 0), decor.brass, 15187297);
   decor.place(new THREE4.CylinderGeometry(8e-3, 0.034, height - 0.24, 10).translate(0, (height + 0.24) / 2, 0), decor.matte, 4072982);
   for (const [x, z, w, h, color] of [[0.22, 0.18, 0.16, 0.12, 10687007], [-0.2, 0.2, 0.13, 0.1, 14989388], [0.02, 0.32, 0.11, 0.14, 2185290]]) {
     const turn = 0.6 * (decor.random() - 0.5);
@@ -579,24 +623,31 @@ function base(decor) {
 }
 function tree(decor) {
   base(decor);
-  crown(decor);
+  skipSkirts(decor);
   const tips = branches(decor);
   const path = Array.from({ length: 161 }, (_, i) => {
     const t = i / 160, angle = t * 9 * Math.PI + 0.7, r = reachAt(0.91 - 0.83 * t) * 0.94;
     const sag = 0.05 * Math.abs(Math.sin(t * 13.5 * Math.PI));
     return new THREE4.Vector3(Math.cos(angle) * r, 1.8 - 1.15 * t - sag, Math.sin(angle) * r);
   });
-  decor.place(new THREE4.TubeGeometry(new THREE4.CatmullRomCurve3(path), decor.compact ? 128 : 300, 5e-3, 4), decor.brass, 15254106);
-  const hung = [];
+  decor.place(new THREE4.TubeGeometry(new THREE4.CatmullRomCurve3(path), decor.compact ? 128 : 300, 5e-3, decor.compact ? 3 : 4), decor.brass, 15254106);
+  const hung = [], wire = [];
   tips.forEach((tip, i) => {
     const at = new THREE4.Vector3(0, tip.y, 0).lerp(tip, 0.94);
     at.y += 0.017;
-    if (!decor.compact || i % 2 === 0) decor.bulb(at);
+    if (!decor.compact || i % 2 === 0) {
+      wire.push(at.clone().setY(tip.y));
+      decor.bulb(at, 1);
+    }
     if (i % (decor.compact ? 3 : 2) || hung.some((p) => p.distanceTo(tip) < 0.108)) return;
     const r = 0.025 + 0.012 * decor.random();
     decor.ball(tip.x, tip.y - 1.49 * r, tip.z, r, decor.baubles[hung.length % decor.baubles.length], true);
     hung.push(tip);
   });
+  for (let i = 1; i < wire.length; i++) {
+    const path2 = new THREE4.LineCurve3(wire[i - 1], wire[i]);
+    decor.place(new THREE4.TubeGeometry(path2, 1, 11e-4, 3), decor.foliage, 1319183);
+  }
   const gold = new THREE4.MeshStandardMaterial({ name: "Star", color: 15251518, metalness: 0.6, roughness: 0.3, emissive: 16756278 });
   decor.place(new THREE4.ConeGeometry(0.012, 0.12, 8).translate(0, height + 0.014, 0), decor.brass, 15251518);
   const topper = new THREE4.Mesh(star().scale(1.45, 1.45, 1.45), gold);
@@ -604,7 +655,7 @@ function tree(decor) {
   topper.position.y = height + 0.1;
   if (decor.frame) topper.applyMatrix4(decor.frame);
   decor.root.add(topper);
-  decor.light(gold, 0.78);
+  decor.light(gold, 0.13);
 }
 
 // src/realism-foundry-3d/winter.js
@@ -631,7 +682,7 @@ function glitterMap() {
 }
 var Decor = class extends DecorBatch {
   bulbs = [];
-  bulbSizes = [];
+  bulbFrames = [];
   sprays = [];
   treeSprays = [];
   wicks = [];
@@ -671,56 +722,66 @@ var Decor = class extends DecorBatch {
     const up = new THREE5.Vector3(0, 1, 0);
     for (let s = 0; s <= samples; s++) {
       const p = curve.getPointAt(s / samples);
-      if (!tinsel && this.garlandSprigs && s % 2 === 0) {
-        const axis = curve.getTangentAt(s / samples);
-        const upright = new THREE5.Vector3(0, 0, 1);
-        if (Math.abs(axis.z) > 0.98) upright.set(0, 1, 0);
-        const lateral = new THREE5.Vector3().crossVectors(axis, upright).normalize();
-        for (const sign of [-1, 1]) {
-          const shoot = axis.clone().addScaledVector(lateral, sign * 0.72).normalize();
-          const side2 = new THREE5.Vector3().crossVectors(shoot, upright).normalize();
-          const normal = new THREE5.Vector3().crossVectors(side2, shoot);
-          const matrix = new THREE5.Matrix4().makeBasis(shoot, normal, side2);
-          matrix.scale(new THREE5.Vector3().setScalar(0.073 * fullness)).setPosition(p.clone().addScaledVector(normal, 0.023));
+      const axis = curve.getTangentAt(s / samples);
+      const outward = Math.abs(axis.z) > 0.98 ? up : new THREE5.Vector3(0, 0, 1);
+      const lateral = new THREE5.Vector3().crossVectors(axis, outward).normalize();
+      for (let n = 0; n < (tinsel ? 6 : this.compact ? 7 : 9); n++) {
+        const a = this.random(), b = this.random(), c = this.random(), length = this.random();
+        const palette = tinsel ?? greens;
+        const color = new THREE5.Color(palette[Math.floor(this.random() * palette.length)]);
+        if (!tinsel) {
+          const count = this.garlandSprigs ? this.compact ? 2 : 4 : 1;
+          if (n >= count) continue;
+          const sign = (count === 1 ? s : n) % 2 ? 1 : -1;
+          dir.copy(axis).multiplyScalar(0.15 + a * 0.9).addScaledVector(lateral, sign * (0.6 + b * 0.7)).addScaledVector(outward, 0.16 + c * 0.72).normalize();
+          side.crossVectors(dir, outward).normalize();
+          const normal = new THREE5.Vector3().crossVectors(side, dir);
+          const matrix = new THREE5.Matrix4().makeBasis(dir, normal, side);
+          matrix.scale(new THREE5.Vector3(0.063 + length * 0.034, 0.1, 0.1).multiplyScalar(fullness)).setPosition(p);
           if (this.frame) matrix.premultiply(this.frame);
-          this.sprays.push({ matrix, color: new THREE5.Color(greens[(s + sign + 5) % 4]) });
+          this.sprays.push({ matrix, color });
+          continue;
+        }
+        dir.set(a - 0.5, b - 0.55, c * 0.8 + 0.05).normalize();
+        side.crossVectors(dir, up).normalize().multiplyScalar(18e-4);
+        const end = p.clone().addScaledVector(dir, fullness * (0.022 + 0.014 * length));
+        const quad = [p.clone().add(side), p.clone().sub(side), end.clone().sub(side), end.clone().add(side)];
+        for (const i of [0, 1, 2, 0, 2, 3]) {
+          positions.push(quad[i].x, quad[i].y, quad[i].z);
+          colors.push(color.r, color.g, color.b);
         }
       }
-      for (let n = 0; n < (tinsel ? 6 : this.compact ? 7 : 9); n++) {
-        dir.set(this.random() - 0.5, this.random() - 0.55, this.random() * 0.8 + 0.05).normalize();
-        side.crossVectors(dir, up).normalize().multiplyScalar(tinsel ? 18e-4 : 28e-4);
-        const end = p.clone().addScaledVector(dir, fullness * (tinsel ? 0.022 + 0.014 * this.random() : 0.055 + 0.035 * this.random()));
-        const tip = side.clone().multiplyScalar(tinsel ? 1 : 0.22);
-        const quad = [p.clone().add(side), p.clone().sub(side), end.clone().sub(tip), end.clone().add(tip)];
-        for (const i of [0, 1, 2, 0, 2, 3]) positions.push(quad[i].x, quad[i].y, quad[i].z);
-        const palette = tinsel ?? greens;
-        const tint = new THREE5.Color(palette[Math.floor(this.random() * palette.length)]);
-        for (let i = 0; i < 6; i++) colors.push(tint.r, tint.g, tint.b);
-      }
+    }
+    if (!tinsel) {
+      this.place(new THREE5.TubeGeometry(curve, 2 * points.length, 3e-3, 3), this.foliage, 3615765);
+      return;
     }
     const g = new THREE5.BufferGeometry();
     g.setAttribute("position", new THREE5.Float32BufferAttribute(positions, 3));
     g.computeVertexNormals();
     g.setAttribute("color", new THREE5.Float32BufferAttribute(colors, 3));
-    const mat = tinsel ? this.tinsel : this.foliage;
-    this.batch(g, mat);
+    this.batch(g, this.tinsel);
   }
-  string(points, step, closed = false, sockets = false) {
+  string(points, step, closed = false, sockets = false, wrapped = false) {
     const curve = new THREE5.CatmullRomCurve3(points);
-    this.place(new THREE5.TubeGeometry(curve, 4 * points.length, 11e-4, 4), this.foliage, 1319183);
+    const segments = this.compact && wrapped ? 2 : 4;
+    const cable = new THREE5.TubeGeometry(curve, segments * points.length, 11e-4, 4);
+    if (wrapped) cable.translate(0, 0.017, 0);
+    this.place(cable, this.foliage, 1319183);
     const count = Math.max(2, Math.round(curve.getLength() / step));
     for (let i = 0; i < count + (closed ? 0 : 1); i++) {
       const p = curve.getPointAt(i / count);
-      if (sockets) {
-        const socket = new THREE5.CylinderGeometry(32e-4, 52e-4, 0.011, this.compact ? 5 : 8);
-        this.place(socket.translate(p.x, p.y - 5e-3, p.z), this.foliage, 1319183);
-        p.y -= 0.017;
-      }
-      this.bulb(p);
+      if (sockets) p.y -= 0.017;
+      this.bulb(p, sockets || wrapped ? -1 : 0);
     }
   }
-  bulb(at) {
-    this.bulbSizes.push(this.frame?.getMaxScaleOnAxis() ?? 1);
+  bulb(at, direction) {
+    if (direction) {
+      const socket = new THREE5.CylinderGeometry(3e-3, 45e-4, 0.012, this.compact ? 5 : 8, 1, this.compact);
+      if (direction > 0) socket.rotateX(Math.PI);
+      this.place(socket.translate(at.x, at.y - direction * 0.011, at.z), this.foliage, 1586975);
+    }
+    this.bulbFrames.push({ direction, size: this.frame?.getMaxScaleOnAxis() ?? 1 });
     this.bulbs.push(this.frame ? at.applyMatrix4(this.frame) : at);
   }
   ball(x, y, z, r, color, onTree = false) {
@@ -756,19 +817,35 @@ var Decor = class extends DecorBatch {
   }
   /** a pine cone of overlapping scales, hanging tip down. */
   pineCone(x, y, z, size = 0.02) {
-    const cone = new THREE5.SphereGeometry(size, this.compact ? 6 : 12, this.compact ? 6 : 12);
-    const pos = cone.getAttribute("position");
-    for (let i = 0; i < pos.count; i++) {
-      const v = pos.getY(i) / size;
-      const around = Math.atan2(pos.getZ(i), pos.getX(i));
-      const ridge = 1 + 0.32 * Math.max(0, Math.sin(11 * v + 2.5 * around)) * Math.max(0, Math.sin(11 * v - 2.5 * around));
-      const taper = 0.3 + 0.7 * Math.pow(Math.min(1, Math.max(0, (v + 1) / 2)), 0.6);
-      pos.setXYZ(i, pos.getX(i) * ridge * taper, pos.getY(i) * 1.45, pos.getZ(i) * ridge * taper);
+    const rows = this.compact ? 4 : 7, around = this.compact ? 5 : 8;
+    const core = new THREE5.SphereGeometry(size, around, rows).scale(0.57, 1.38, 0.57);
+    this.place(core.translate(x, y, z), this.foliage, 3282952);
+    const positions = [], colors = [], indices = [];
+    const pitch = 2 * Math.PI / around;
+    for (let row = 0; row < rows; row++) {
+      const t = (row + 0.5) / rows;
+      const radius = (0.86 - 0.32 * t) * Math.sin(Math.PI * t) ** 0.48;
+      for (let j = 0; j < around; j++) {
+        let point = function(turn, r, h, color) {
+          const a = angle + turn * pitch;
+          positions.push(Math.sin(a) * r * radius, 1.29 - 2.58 * (t + h / rows), Math.cos(a) * r * radius);
+          colors.push(...new THREE5.Color(color).toArray());
+        };
+        const angle = pitch * (j + row * 0.5);
+        const k = positions.length / 3;
+        point(0, 0.45, -0.67, 3282951);
+        point(-0.59, 1.12, 0.23, 7619361);
+        point(0, 1.34, 0.18, 10642743);
+        point(0.59, 1.12, 0.23, 5714713);
+        point(0, 1.23, 0.72, 11892802);
+        indices.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 1, k + 4, k + 2, k + 2, k + 4, k + 3);
+      }
     }
-    cone.computeVertexNormals();
-    const n = cone.attributes.normal;
-    for (const i of [cone.parameters.widthSegments, n.count - cone.parameters.widthSegments - 1]) n.setXYZ(i, 0, Math.sign(pos.getY(i)), 0);
-    this.place(cone.translate(x, y, z), this.foliage, 4860949);
+    const scales = new THREE5.BufferGeometry();
+    scales.setAttribute("position", new THREE5.Float32BufferAttribute(positions, 3));
+    scales.setAttribute("color", new THREE5.Float32BufferAttribute(colors, 3));
+    scales.setIndex(indices);
+    this.batch(scales.scale(size, size, size).translate(x, y, z), this.foliage);
   }
   light(material2, strength, y = null, flame = null) {
     this.emitters.push({ material: material2, colour: material2.emissive.clone(), strength, y, flame, phase: Math.PI * 2 * this.random(), speed: 0.35 + 0.2 * this.random() });
@@ -790,11 +867,18 @@ var Decor = class extends DecorBatch {
     this.light(flame.material, flame.material.emissiveIntensity, at.y, flame);
   }
   build(lightTrees = false) {
+    if (!this.garlandSprigs && this.sprays.length) {
+      if (lightTrees && this.treeSprays.length) {
+        for (const twig of this.sprays) this.treeSprays.push(twig);
+      } else addSprays(this, this.sprays, true, "Fir twigs");
+      this.sprays.length = 0;
+    }
     if (lightTrees && this.treeSprays.length) addSprays(this, this.treeSprays, true);
     const sprays = lightTrees ? this.sprays : this.treeSprays.concat(this.sprays);
     if (sprays.length) addSprays(this, sprays);
     this.treeSprays.length = this.sprays.length = 0;
     const groups = /* @__PURE__ */ new Map();
+    const lenses = /* @__PURE__ */ new Map();
     const bulbs = this.externalLights ? [] : this.bulbs;
     bulbs.forEach((p, i) => {
       const row = i % 8 ? "steady" : Math.floor(p.y * 2);
@@ -803,7 +887,16 @@ var Decor = class extends DecorBatch {
         groups.set(row, mat);
         this.light(mat, 2.4, i % 8 ? null : p.y);
       }
-      const bulb = new THREE5.SphereGeometry((this.compact ? 0.012 : 95e-4) * this.bulbSizes[i], this.compact ? 5 : 8, this.compact ? 3 : 5);
+      const { direction, size } = this.bulbFrames[i];
+      if (!lenses.has(direction)) {
+        const profile = this.compact ? [[35e-4, -6e-3], [3e-3, 5e-3], [0, 8e-3]] : [[35e-4, -6e-3], [34e-4, 0], [29e-4, 5e-3], [16e-4, 7e-3], [0, 8e-3]];
+        if (!direction) profile.unshift([0, -6e-3]);
+        const lens = new THREE5.LatheGeometry(profile.map((p2) => new THREE5.Vector2(...p2)), this.compact ? 5 : 8);
+        lens.normalizeNormals();
+        if (direction <= 0) lens.rotateX(Math.PI);
+        lenses.set(direction, lens);
+      }
+      const bulb = lenses.get(direction).clone().scale(size, size, size);
       this.place(bulb.translate(p.x, p.y, p.z), groups.get(row), 6706505);
     });
     if (this.wax?.emissiveMap && !this.externalLights && !this.emitters.some((e) => e.material === this.wax)) {
@@ -1015,36 +1108,89 @@ function bridge(decor) {
     decor.flame(new THREE5.Vector3(x, h + 0.05, 0));
   }
 }
+function paperPixels(width, height2) {
+  const pixels = new Uint8Array(width * height2 * 4);
+  for (let i = 0; i < width; i++) {
+    for (let j = 0; j < height2; j++) {
+      const x = (i + 0.5) * 130 / width, y = (j + 0.5) * 40 / height2 - 20;
+      const hole = (start, end, offset) => {
+        const centre = start + 11 * Math.round((x - start) / 11);
+        return centre >= start && centre <= end && Math.hypot(x - centre, Math.abs(y) - offset) < 2.2;
+      };
+      const punched = hole(19, 96, 4.5) || hole(35, 68, 11);
+      const glow = (y > 0 ? 1 : 0.65) * (1 - 7e-3 * x);
+      const color = x > 115 && y > 12 ? [255, 255, 255, 255] : [228 * glow, 109 * glow, 22 * glow, punched ? 0 : 255];
+      pixels.set(color, 4 * (j * width + i));
+    }
+  }
+  return pixels;
+}
+var paperPatterns = /* @__PURE__ */ new Map();
+function paperMap(compact) {
+  const width = compact ? 64 : 256, height2 = width * 5 / 16;
+  if (!paperPatterns.has(width)) paperPatterns.set(width, paperPixels(width, height2));
+  const pixels = paperPatterns.get(width).slice();
+  const map = new THREE5.DataTexture(pixels, width, height2);
+  map.magFilter = map.minFilter = THREE5.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
 function paperStar(decor) {
-  const positions = [];
-  const outline = Array.from({ length: 16 }, (_, i) => {
-    const r = i % 2 ? 0.05 : 0.13, a = Math.PI / 2 + i * Math.PI / 8;
-    return [r * Math.cos(a), r * Math.sin(a), 0];
-  });
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < outline.length; i++) {
-      positions.push(0, 0, side * 0.028, ...outline[i], ...outline[(i + 16 + side) % 16]);
+  if (!decor.paper) {
+    const map = paperMap(decor.compact);
+    decor.paper = surface("Folded paper", 0.88, 0, {
+      emissive: 16770758,
+      map,
+      emissiveMap: map,
+      alphaTest: 0.5
+    });
+    decor.light(decor.paper, 1.6);
+  }
+  const positions = [], uv = [], indices = [], colors = [];
+  for (const liner of [false, true]) {
+    const vertex = (x, y, z, u, v) => {
+      const scale = liner ? 0.96 : 1;
+      positions.push(x * scale, y * scale, z * scale);
+      uv.push(...liner ? [0.96, 0.94] : [u, v]);
+      colors.push(...liner ? [0.04, 0.02, 0.01] : [0.87, 0.62, 0.39]);
+      return positions.length / 3 - 1;
+    };
+    const front = vertex(0, 0, 0.028, 0, 0.5);
+    const back = vertex(0, 0, -0.028, 0, 0.5);
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      const tip = vertex(0.13 * Math.cos(a), 0.13 * Math.sin(a), 0, 1, 0.5);
+      for (const side of [-1, 1]) {
+        const b = a + side * Math.PI / 8;
+        const valley = vertex(0.05 * Math.cos(b), 0.05 * Math.sin(b), 0, 0.355, (side + 1) / 2);
+        if (side > 0) indices.push(front, tip, valley, back, valley, tip);
+        else indices.push(front, valley, tip, back, tip, valley);
+      }
     }
   }
   const g = new THREE5.BufferGeometry();
   g.setAttribute("position", new THREE5.Float32BufferAttribute(positions, 3));
-  if (!decor.paper) {
-    decor.paper = surface("Folded paper", 0.88, 0, { emissive: 16748598 });
-    decor.light(decor.paper, 0.55);
-  }
-  const paper = decor.paper;
-  decor.place(g, paper, 14456649, (p) => 1.3 - 0.75 * Math.min(1, Math.hypot(p.x, p.y) / 0.13));
-  decor.place(new THREE5.TorusGeometry(5e-3, 9e-4, decor.compact ? 4 : 6, decor.compact ? 8 : 12).translate(0, 0.132, 0), decor.brass, 13212236);
+  g.setAttribute("color", new THREE5.Float32BufferAttribute(colors, 3));
+  g.setIndex(indices);
+  decor.batch(g, decor.paper);
+  g.setAttribute("uv", new THREE5.Float32BufferAttribute(uv, 2));
+  const loop = new THREE5.TorusGeometry(5e-3, 9e-4, decor.compact ? 3 : 6, decor.compact ? 5 : 12);
+  decor.place(loop.translate(0, 0.132, 0), decor.brass, 13212236);
 }
 function wreath(decor) {
   const ring = Array.from({ length: 25 }, (_, i) => new THREE5.Vector3(0.13 * Math.cos(i * Math.PI / 12), 0.13 * Math.sin(i * Math.PI / 12), 0));
   decor.garland(ring, void 0, 0.9);
-  decor.string(ring.map((p) => p.clone().setZ(0.047)), 0.045, true);
+  decor.string(ring.map((p) => p.clone().setZ(0.047)), 0.045, true, false, true);
   for (let k = 0; k < 3; k++) {
     const a = -0.6 - k * 0.9;
     decor.ball(0.13 * Math.cos(a), 0.13 * Math.sin(a), 0.052, 0.016, baubles[k]);
   }
-  for (const a of [0.5, 1.6, 2.5]) decor.pineCone(0.13 * Math.cos(a), 0.13 * Math.sin(a), 0.052, 0.011);
+  for (const a of [Math.PI / 6, Math.PI / 2, 5 * Math.PI / 6]) {
+    const x = 0.13 * Math.cos(a), y = 0.13 * Math.sin(a);
+    const stalk = new THREE5.CylinderGeometry(15e-4, 15e-4, 0.038, 4);
+    decor.place(stalk.rotateX(Math.PI / 2).translate(x, y + 9e-3, 0.045), decor.foliage, 4860949);
+    decor.pineCone(x, y, 0.064, 0.011);
+  }
   decor.ribbon(ring.map((p) => p.clone().setZ(0.028)), decor.ribbonColours[0], 0.014, 7, 0.028);
   bow(decor, 0, -0.13, 0.074, 0.7);
 }
@@ -1068,7 +1214,7 @@ function swag(decor, supports, sag, fir) {
       const lower = path.map((p, i) => offset(p, 0.036).setY(p.y - 0.04 * Math.sin(Math.PI * i / 8)));
       decor.garland(lower, [15254106, 16047242, 13212218]);
     }
-    decor.string(path.map((p) => offset(p, 0.055)), 0.07, b < supports.length - 1);
+    decor.string(path.map((p) => offset(p, 0.055)), 0.07, b < supports.length - 1, false, true);
     if (length < 0.25) continue;
     for (const i of [2, 6]) {
       const p = path[i];
