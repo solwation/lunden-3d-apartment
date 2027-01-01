@@ -93,7 +93,8 @@ spelare och topplista; ingen kod har kopierats från publicens historik.
 Bootstrap startar `startWelcome()` parallellt med den befintliga versionskontrollen.
 `src/welcome.js` visar en begränsad, skrivskyddad topplista och öppnar samma
 `MenuSettings`-instans som huvudappen sedan använder. Den valfria `/scores`-läsningen
-har egen femsekundersgräns (`STARTUP.welcomeScoresTimeout`) och inväntas aldrig
+har egen femsekundersgräns (`STARTUP.welcomeScoresTimeout`, plus en sekund för svar som väntat medan telefonen byggt huset, och fyra försök innan
+meddelandet visas, #3507) och inväntas aldrig
 av program-/världsladdning eller inträde. Tomt, trasigt, frånkopplat och avstängt
 svar får lugn text; namn skrivs med `textContent`. Ingen ny lagring eller identitet
 införs. `cloud=` och utvecklingslägets avstängda moln följs; den dynamiska

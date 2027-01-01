@@ -31,3 +31,15 @@ test('stalled optional score body is aborted within its own deadline', async () 
   const result=await welcomeScores('x',{timeout:20,limit:2,fetcher:async(url,{signal})=>({ok:true,json:()=>new Promise((resolve,reject)=>{signal.addEventListener('abort',()=>{aborted=true;reject(Error('aborted'))},{once:true})})})});
   assert.equal(aborted,true);assert.equal(result.state,'unavailable');
 });
+test('#3507: a reply that arrived while the phone was busy counts, and a failed read is tried again', async () => {
+  const ok = { ok: true, json: async () => [{ name: 'Lunden', score: 15 }] };
+  // the reply is there after 5 ms, but nothing is handled until the page has been busy past the deadline
+  const late = (url, { signal }) => new Promise((done, fail) => { signal.addEventListener('abort', () => fail(Error('aborted'))); setTimeout(() => setTimeout(() => done(ok), 5), 5); });
+  const busy = welcomeScores('x', { timeout: 20, grace: 200, limit: 2, fetcher: late });
+  await new Promise(r => setTimeout(r, 1)); const end = performance.now() + 60; while (performance.now() < end);
+  assert.equal((await busy).state, 'ready');
+  let reads = 0; const flaky = async () => { if (++reads < 3) throw Error('offline'); return ok; };
+  assert.equal((await welcomeScores('x', { timeout: 20, tries: 4, pause: 1, limit: 2, fetcher: flaky })).state, 'ready'); assert.equal(reads, 3);
+  reads = -9; assert.equal((await welcomeScores('x', { timeout: 20, tries: 4, pause: 1, limit: 2, fetcher: flaky })).state, 'unavailable'); assert.equal(reads, -5, 'four reads, then the message');
+  assert(STARTUP.welcomeScoresTries > 1 && STARTUP.welcomeScoresGrace > 0);
+});

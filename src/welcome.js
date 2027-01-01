@@ -49,9 +49,20 @@ export function cleanWelcomeScores(value, limit) {
     .slice(0, limit).map(row => ({ name: row.name.trim().slice(0, 20) || 'Anonym', score: Math.floor(row.score) }));
 }
 
-export async function welcomeScores(url, { timeout, limit, fetcher = fetch } = {}) {
+/** #3507: a phone that builds the house answers nothing for seconds: `grace` lets a reply that has arrived be read before the read is given up, and
+ * `tries` reads again, `pause` ms apart. */
+export async function welcomeScores(url, { tries = 1, pause = 0, ...options } = {}) {
+  for (let left = tries; ; left--) {
+    const result = await readScores(url, options);
+    if (result.state !== 'unavailable' || left <= 1) return result;
+    await new Promise(done => setTimeout(done, pause));
+  }
+}
+
+async function readScores(url, { timeout, grace = 0, limit, fetcher = fetch } = {}) {
   if (!url) return { rows: [], state: 'off' };
-  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeout);
+  const controller = new AbortController();
+  let timer = setTimeout(() => { timer = setTimeout(() => controller.abort(), grace); }, timeout);
   try {
     const response = await fetcher(`${url.replace(/\/$/, '')}/scores`, { cache: 'no-store', signal: controller.signal });
     if (!response.ok) throw Error('Scores unavailable');
@@ -91,6 +102,6 @@ export function startWelcome() {
   if (BUILD !== 'dev') configURL.searchParams.set('v', BUILD);
   import(configURL.href).then(({ CLOUD_URL, STARTUP, LEADERBOARD }) => {
     const params = new URLSearchParams(location.search), url = params.has('cloud') ? params.get('cloud') : BUILD === 'dev' ? '' : CLOUD_URL;
-    return welcomeScores(url, { timeout: STARTUP.welcomeScoresTimeout, limit: LEADERBOARD.show });
+    return welcomeScores(url, { timeout: STARTUP.welcomeScoresTimeout, grace: STARTUP.welcomeScoresGrace, tries: STARTUP.welcomeScoresTries, pause: STARTUP.welcomeScoresPause, limit: LEADERBOARD.show });
   }).then(showScores).catch(() => showScores({ rows: [], state: 'unavailable' }));
 }
