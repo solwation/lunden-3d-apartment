@@ -17,7 +17,7 @@ const PLACES = [
 const VIEWS = { body: 'body', face: 'face', hair: 'face', clothes: 'bust', accessories: 'face', shoeStyle: 'feet', heelRise: 'feet', shoeSize: 'feet', tights: 'body', tightsSheerness: 'body',
   skirtPattern: 'body', tucked: 'body', braces: 'body', nails: 'handL', nailLength: 'handL' };
 // What Foundry cannot show yet, in the player's words (the names are src/avatarhumanlook.js `gaps`).
-const GAPS = { 'tall teenager': 'ungdomar över 185 cm', portrait: 'det egna ansiktet', palette: 'den här hårfärgen' };
+const GAPS = { 'tall teenager': 'ungdomar över 185 cm', palette: 'den här hårfärgen' };
 const make = (name, props = {}, ...children) => { const e = Object.assign(document.createElement(name), props); e.append(...children); return e; };
 
 /** Takes back the further choices that `type`, just chosen, replaces. */

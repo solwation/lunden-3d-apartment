@@ -6,7 +6,7 @@ import { Avatar } from '../src/avatar.js';
 import { AvatarHuman } from '../src/avatarhuman.js';
 import { humanRecipe } from '../src/avatarhumanlook.js';
 import { human, child, humanFace, skirtHanger } from '../src/foundry-people.js';
-import { poseOlof, seatedPose } from '../src/olof.js';
+import { poseOlof, seasonalOlofLook, seatedPose } from '../src/olof.js';
 import { avatarLook, defaultFaceLook, AVATAR_HAIRCUTS, AVATAR_SHAPE, SKIN_TONES, HAIR, EYES, TOPS, PANTS, SHOES, newPlayerLook } from '../src/config.js';
 import { wornLook } from '../src/avataroutwear.js';
 
@@ -54,12 +54,19 @@ test('shoes, socks, make-up and a tall teenager', () => {
   assert.ok(child({ ...teen.options, detail: 'medium', meshes: 'merged' }).root);
 });
 
+test("Olof's own head goes on the person's body", () => {
+  const { kind, gaps, options, portrait } = humanRecipe({ ...seasonalOlofLook(7), hat: 1 });
+  assert.deepEqual([kind, gaps, portrait, options.hair, options.beard, options.glasses, options.hat, options.skin], ['human', [], true, 'none', 'none', 'aviator', 'cap', 'olive']);
+  assert.equal(humanRecipe({ ...seasonalOlofLook(1), height: 150, adult: undefined, years: undefined }).kind, 'human');
+  assert.ok(human({ ...options, detail: 'low', meshes: 'parts' }).root.getObjectByName('Skin')); // src/avatarhuman.js behead() needs the parts
+});
+
 test('every new player can be drawn by it', () => {
   for (let i = 1; i <= 2000; i++) assert.deepEqual(humanRecipe(wornLook(newPlayerLook(i * 7919))).gaps, [], String(i));
 });
 
 test('what it cannot show is named, so that the figure stays local', () => {
-  for (const [o, name] of [[{ olofPortrait: true }, 'portrait'], [{ years: 17, height: 195 }, 'tall teenager']]) {
+  for (const [o, name] of [[{ hair: 0x123456 }, 'palette'], [{ years: 17, height: 195 }, 'tall teenager']]) {
     assert.ok(humanRecipe(plain(o)).gaps.includes(name), name);
   }
   assert.deepEqual(humanRecipe(plain({ cut: 3, outer: 1, sleeves: 1 })).gaps, []); // the jacket

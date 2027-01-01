@@ -8,12 +8,13 @@ import { humanRecipe } from './avatarhumanlook.js';
 import { lowMemory } from './lowmemory.js';
 import { modelURL } from './modelurl.js';
 import { WET_DECL, wetVertex, wetColor, wetRoughness } from './avatarweather.js';
-import { showPortrait } from './olofportrait.js';
+import { showPortrait, olofHead, updatePortrait } from './olofportrait.js';
 import { patchDitherLod } from './lod.js';
 import { HIP, SHIN, THIGH } from './olof.js'; // (read in functions only: olof.js and avatar.js import each other)
 
 const SLICE = 5; // ms of building at a time, so that nobody's arrival holds the picture
 const SKIRT = 20;
+const NAPE = -.012, JAW = [1.5, .006], TINT = [1.17, 1.01, 1.13]; // in m from the head's joint: where the person's neck ends, the slope its chin is pushed in behind (under the beard); and the skin of his neck over Foundry's olive
 const FINGERS = ['Little', 'Ring', 'Middle', 'Index', 'Thumb'], SIDES = [['L', 'left', 1], ['R', 'right', -1]];
 const ONE = new T.Quaternion();
 
@@ -206,8 +207,11 @@ export class AvatarHuman {
   /** Starts building, once. Resolves when it is there, or has failed and the local figure takes over. */
   ensure() {
     const { avatar } = this;
-    return this.building ??= build(this.recipe, { skeleton: 'humanoid', expressions: 'live', ...lowMemory ? { detail: 'low', meshes: 'merged' } : avatar.closeUp ? {} : { detail: 'medium', meshes: 'merged' } }, () => avatar.disposed).then((made) => {
+    const { portrait } = this.recipe, own = portrait && olofHead();
+    own?.catch(() => {}); // (awaited below)
+    return this.building ??= build(this.recipe, { skeleton: 'humanoid', expressions: 'live', ...lowMemory ? { detail: 'low', meshes: 'merged' } : avatar.closeUp ? {} : { detail: 'medium', meshes: 'merged' }, ...portrait && { meshes: 'parts' } }, () => avatar.disposed).then(async (made) => {
       if (!made) return;
+      if (own) made.head = await own;
       if (avatar.disposed) { free(made.root); return; }
       this.attach(made);
       avatar.portraitReady?.();
@@ -218,13 +222,14 @@ export class AvatarHuman {
     });
   }
 
-  attach({ root, face, skirtHanger, lightShader }) {
+  attach({ root, face, skirtHanger, lightShader, head }) {
     const { avatar } = this, k = avatar.object.scale.y;
     this.face = face; this.follow = new Follower(root, k);
     this.person = root;
     let skeleton; root.traverse((o) => { skeleton ??= o.skeleton; });
     this.skirt = skirtHanger?.(root, skeleton) ?? null; // before the follower moves a bone
     root.name = 'person'; root.scale.setScalar(1 / k); // Foundry builds to the height; the figure's own scale is in it already
+    if (head) behead(root, this.follow.at.head);
     root.traverse((o) => {
       if (!o.isMesh) return;
       o.raycast = () => {}; // hits are read from the local mesh
@@ -233,6 +238,7 @@ export class AvatarHuman {
       light(o.material, avatar, lightShader);
       if (avatar.lodCentre) patchDitherLod(o.material, { far: false, range: avatar.lodRange, centre: avatar.lodCentre });
     });
+    if (head) this.wearHead(head);
     avatar.object.add(root);
     this.sync();
   }
@@ -272,10 +278,20 @@ export class AvatarHuman {
 
   /** Blink, speech, kiss, smile and gaze, as the portrait has them (src/olofportrait.js). */
   express(u) {
+    if (this.head) { updatePortrait(this.avatar, this.head); return; }
     const unit = (v) => Math.min(1, Math.max(0, v || 0)), { face, avatar } = this;
     face.set({ blink: unit(u.uBlink.value), speech: unit(u.uMouth.value), pucker: unit(u.uKiss.value), smile: unit(Math.max(avatar.greetingSmile || 0, u.uExpr.value.x)) });
     const side = u.uGaze.value.x / .0144, up = u.uGaze.value.y / .0144, far = Math.hypot(side / .29, up / (up > 0 ? .19 : .29));
     face.look(side / Math.max(1, far), up / Math.max(1, far));
+  }
+
+  /** Olof's own head with its eyes where the person's were. */
+  wearHead(head) {
+    const { at, bones } = this.follow, eye = at.leftEye.clone().add(at.rightEye).multiplyScalar(.5), own = new T.Box3();
+    head.root.scale.multiplyScalar((at.leftEye.x - at.rightEye.x) / .06); head.root.updateMatrixWorld(true); // (.06 m between the eyes at his own 186 cm; the person's head grows with its height)
+    for (const o of head.eyes) own.expandByObject(o);
+    head.root.position.copy(eye.sub(at.head)).sub(own.getCenter(a)); head.root.traverse((o) => { o.raycast = () => {}; });
+    bones.head.add(head.root); this.head = head;
   }
 
   /** The diving mask from the local head to the person's eyes. */
@@ -287,7 +303,17 @@ export class AvatarHuman {
     head.add(mask);
   }
 
-  dispose() { if (this.person) { this.person.removeFromParent(); free(this.person); } }
+  dispose() { if (this.person) { this.head?.root.removeFromParent(); // (its meshes are shared)
+    this.person.removeFromParent(); free(this.person); } }
+}
+
+/** Takes the face and the skull off the person. Its neck goes on up inside Olof's own head. */
+function behead(root, joint) {
+  for (const name of ['Eyes', 'Lashes', 'Mouth', 'Bristles']) { const o = root.getObjectByName(name); if (o) { o.removeFromParent(); o.geometry.dispose(); } }
+  const { geometry, material } = root.getObjectByName('Skin'), at = geometry.attributes.position, index = geometry.index, kept = [];
+  for (let i = 0; i < (index?.count ?? at.count); i += 3) { const v = [0, 1, 2].map((k) => index ? index.getX(i + k) : i + k); if (v.every((k) => at.getY(k) - joint.y < NAPE)) kept.push(...v); }
+  for (let i = 0; i < at.count; i++) { const y = at.getY(i) - joint.y; if (y > -.13 && y < NAPE) at.setZ(i, Math.min(at.getZ(i), joint.z + (JAW[1] - y) / JAW[0])); }
+  geometry.setIndex(kept); material.color.setRGB(...TINT);
 }
 
 const avatarEye = (avatar) => avatar.object.scale.y * avatar.bones.head.scale.y;

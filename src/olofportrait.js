@@ -17,9 +17,12 @@ function portraitScene() {
 
 async function portrait(avatar) {
   if (!avatar.look.olofPortrait) return (await import(modelURL('./avatarhead.js', import.meta.url).href)).makeHead(avatar);
-  const scene = await portraitScene();
-  if (avatar.disposed) return;
-  const root = scene.clone(true), face = root.getObjectByName('OlofFace'), lids = root.getObjectByName('OlofLids');
+  return olofHead();
+}
+
+/** His own head, for one figure. */
+export async function olofHead() {
+  const root = (await portraitScene()).clone(true), face = root.getObjectByName('OlofFace'), lids = root.getObjectByName('OlofLids');
   const eyes = ['OlofEyeL','OlofEyeR'].map(name => root.getObjectByName(name));
   return {root, face, lids, eyes};
 }
@@ -88,8 +91,7 @@ export function showPortrait(avatar) {
   avatar.mesh.geometry.setIndex(p.root.visible ? p.bodyIndex : p.originalIndex);
 }
 
-export function updatePortrait(avatar) {
-  const p = avatar.portrait;
+export function updatePortrait(avatar, p = avatar.portrait) {
   if (!p || !p.root.visible) return;
   const u = avatar.material.userData.u, shut = u.uBlink.value;
   const weights = p.face.morphTargetInfluences, target = p.face.morphTargetDictionary;

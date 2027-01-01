@@ -29,7 +29,7 @@ const three = path.join(__dirname, '../node_modules/three/');
     const look = () => page.evaluate(() => ({ ...__app.ghosts.myLook }));
     const tabs = () => page.locator('[data-category]:visible').allTextContents();
     const face = async () => { // the preview's own portrait, loaded and drawn
-      await page.waitForFunction(() => { const a = window.__preview?.avatar; if (a?.portrait) return true; __preview?.renderer.render(__preview.scene, __preview.camera); return false; }, null, { timeout: 60000, polling: 200 });
+      await page.waitForFunction(() => { const a = window.__preview?.avatar; if (a?.human ? a.human.person : a?.portrait) return true; __preview?.renderer.render(__preview.scene, __preview.camera); return false; }, null, { timeout: 60000, polling: 200 });
       assert.equal((await look()).olofPortrait, true);
     };
 
@@ -42,7 +42,7 @@ const three = path.join(__dirname, '../node_modules/three/');
       assert.equal(await selected(), id);
       await page.waitForFunction(id => {
         const a = window.__preview?.avatar;
-        return a?.portrait && (a.look.olofPortrait ? 9 : a.look.face ?? 0) === id;
+        return (a?.human ? a.human.person : a?.portrait) && (a.look.olofPortrait ? 9 : a.look.face ?? 0) === id;
       }, id, { timeout: 90000 });
     };
     const otherChoices = ({ faceChoice, face, ...rest }) => rest;
@@ -108,12 +108,10 @@ const three = path.join(__dirname, '../node_modules/three/');
     assert.notEqual(edited.top, olof.top);
     await page.locator('[data-preview-view=face]').click();
     await face();
-    const delta=await page.evaluate(()=>{
-      const a=__preview.avatar;
-      return a.portrait.root.position.y-a.material.userData.u.uNeck.value;
-    });
-    assert.ok(Math.abs(delta-.107)<.00001,'Olof follows the neck slider together with his glasses');
-
+    assert.ok(await page.evaluate(() => { // #3440: his head is on the shared person's neck, and his are the only eyes
+      const { person, head } = __preview.avatar.human;
+      return head.root.parent === person.getObjectByName('head') && !person.getObjectByName('Eyes') && head.face.visible;
+    }));
     await page.locator('#avatar-random-btn').click();
     const random = await look();
     for (const key of ['skin', 'hair', 'style', 'gender', 'facial', 'age', 'noseSize', 'olofPortrait']) assert.deepEqual(random[key], olof[key], key);

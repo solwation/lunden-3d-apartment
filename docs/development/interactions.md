@@ -488,7 +488,8 @@ Val av porträtt eller återställning tar bort undantaget och ger säsongens Ol
 På nätet markerar `s9` i `encodeAvatarWireLook` ett valt porträtt. Mottagaren kontrollerar namnet.
 
 `src/olofportrait.js` (#3324) läser porträttet från Untappdbolagets bar första gången figuren ritas. Modellen sitter på
-huvudbenet i Lundens kropp. Blinkning, blick och mun styrs per figur. Mobilen använder en mindre modell. Se
+Foundrys kropp: `behead` i `src/avatarhuman.js` tar bort personens eget ansikte och skjuter in hakan under skägget, och `wearHead`
+sätter porträttets ögon där personens satt. Figuren byggs då i delar (13–16 ritanrop). Blinkning, blick och mun styrs per figur. Mobilen använder en mindre modell. Se
 [modellens ursprung](../../models/ATTRIBUTION.md#olofs-porträtt) och [bilderna](../verification/3324/).
 Testerna finns i `tools/olofnametest.mjs`, `tools/olofportrait3324browser.cjs`, `tools/oloface3401browser.cjs` och `tools/olofname2218browser.cjs`.
 Personligt innehåll, förs inte till den publika versionen.
@@ -499,7 +500,7 @@ Spelarna ritas med Foundrys `human()` och `child()` (standard sedan v0.26.0). `?
 extra. Provsidorna i `tools/` och Node-proven använder den lokala figuren om de inte själva sätter `PEOPLE.on`.
 
 - `src/avatarhumanlook.js` `humanRecipe(look)` översätter figurkoden till Foundrys val. `gaps` namnger allt som släppet inte kan visa. Har
-  utseendet en enda lucka (sedan v0.29.0 bara det egna porträttet, och ungdomar över 185 cm) används den lokala figuren hel, så ingen förlorar ett val. Lägg inte till en ersättning här: lös luckan i Foundry.
+  utseendet en enda lucka (sedan v0.29.0 bara ungdomar över 185 cm och färger utanför paletten) används den lokala figuren hel, så ingen förlorar ett val. Lägg inte till en ersättning här: lös luckan i Foundry.
 - `src/avatarhuman.js` bygger personen i bitar om 5 ms (en i taget) och fäster den på `avatar.object`. Lundens skelett är kvar som det som
   poseras. `Follower` sprider bålens vridning över ryggraden och löser armar och ben på nytt med personens egna längder, så att handleder
   och sulor hamnar där spelet satte dem. `poseOlof` anropar `avatar.human.sync()` sist.

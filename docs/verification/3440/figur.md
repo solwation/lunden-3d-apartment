@@ -12,7 +12,16 @@ förkläde, väst utan kavaj, västens rygg och slag samt kavajslagens färg. Ra
 ![Förkläde i redigeraren på dator och telefon](nya-plagg-redigeraren.jpg)
 
 Trianglar per figur på dator: 20 000–23 000 för den lokala, 24 000–31 000 i mellannivån (ett ritanrop för personen). På telefon 6 700–12 300.
-Kvar på den lokala figuren: det egna porträttet, och ungdomar över 185 cm.
+Kvar på den lokala figuren: ungdomar över 185 cm.
+
+### Olofs porträtt på Foundrys kropp
+
+![Rad 1 och 3 före, rad 2 och 4 efter: 155 cm, solglasögon, sidan, bakifrån, 200 cm, linne och sittande](portratt-dator.jpg)
+
+![Telefonnivån, med keps](portratt-telefon.jpg)
+
+På dator 32 800 trianglar och 5 ritanrop före, 31 600–37 500 och 13–16 efter. På telefon 17 100 före, 11 000–12 600 efter. Kepsen släpper
+igenom lite av frisyren vid sidan, som före.
 
 ## Standard sedan v0.26.0
 

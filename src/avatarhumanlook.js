@@ -26,12 +26,12 @@ const wrist = (v, names) => { const n = wristValue(v); return n ? `${n > 3 ? 'ri
 
 /** `look` (already with its outer layer on, src/avataroutwear.js wornLook) → { kind: 'human' | 'child', options, gaps: [names] }. */
 export function humanRecipe(look) {
-  const child = isChildLook(look), gaps = [], gap = (name, on) => { if (on) gaps.push(name); };
+  const portrait = !!look.olofPortrait, child = !portrait && isChildLook(look), gaps = [], gap = (name, on) => { if (on) gaps.push(name); };
   const cut = look.cut | 0, legs = look.legs | 0, jacket = cut <= 2 ? 'none' : outerValue(look.outer) === 1 ? 'zip' : 'coat', metres = avatarHeightCm(look) / 100;
-  const skin = SKINS[SKIN_TONES.findIndex((t) => t.c === look.skin)], hair = HAIRS[HAIR.indexOf(look.hair)], brows = look.brows == null ? 'followHair' : HAIRS[HAIR.indexOf(look.brows)];
+  // `portrait`: Olof's own head (src/olofportrait.js) goes on the person's body, so no hair or beard of Foundry's.
+  const skin = portrait ? 'olive' : SKINS[SKIN_TONES.findIndex((t) => t.c === look.skin)], hair = portrait ? 'brown' : HAIRS[HAIR.indexOf(look.hair)], brows = portrait || look.brows == null ? 'followHair' : HAIRS[HAIR.indexOf(look.brows)];
   const facial = Number(look.facial ?? look.facialHair) || 0, beardCut = beardCutOf(look), pattern = patternOf(look), v = skinVarOf(look);
   gap('palette', !skin || !hair || !brows);
-  gap('portrait', !!look.olofPortrait);
   const extras = extrasOptions(look, child); // #3470
   if (jacket !== 'none') for (const key of ['jacket', 'jacketColour', 'jacketPattern', 'lapelColour', 'waistcoat', 'waistcoatBack', 'waistcoatLapels']) delete extras[key]; // the outer layer goes over a blazer
   const hat = extras.hat ?? (look.style === 3 && !(look.hat > 0) ? 'knit' : WEAR.hats[look.hat | 0] ?? 'none'), phones = WEAR.phones[look.phones | 0] ?? 'none';
@@ -66,6 +66,7 @@ export function humanRecipe(look) {
     grey: greyStepOf(look) / (AVATAR_AGE.steps - 1),
     beard: beardCut === 3 ? 'goatee' : !facial ? 'none' : facial === 2 ? 'moustache' : beardCut === 1 ? 'stubble' : beardCut === 2 ? 'short' : facial === 1 ? 'full-no-moustache' : 'full',
   });
+  if (portrait) { const roomy = Math.min(1.15, (extras.hatSize ?? 1) + .12); return { kind: 'human', options: { ...options, ...extras, hair: 'none', beard: 'none', hatSize: roomy }, gaps, portrait }; } // (the hat goes over his own hair)
   const beard = look.beard == null ? 'followHair' : HAIRS[HAIR.indexOf(look.beard)];
   if (options.beard !== 'none') { gap('palette', !beard); options.beardColour = options.moustacheColour = beard; }
   return { kind: 'human', options: Object.assign(options, extras), gaps };
