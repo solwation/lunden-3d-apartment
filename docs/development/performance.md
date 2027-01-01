@@ -21,6 +21,8 @@ Three smaller causes went with it. The two lamp washes were added in either orde
 of a scene's washes in one order. Thirteen painters of static textures drew about 200,000 strokes on canvases that Chrome keeps on the
 graphics card; they use `CPU_CANVAS`, as the rugs already did. Its effect on a real card is not measured.
 
+The console prints `Starten tog … s` with the time of every loading step, and a crash report carries the same numbers as `start`.
+
 On iPhone and touch iPadOS (#3391), the sliced shader compile uses the same visibility and layer
 rules as the draw list. The first simulation step selects the layers behind the loading cover.
 Offscreen objects on those layers keep their program and first-focus preparation for turns.

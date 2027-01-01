@@ -116,6 +116,7 @@ function stateView(b) {
   const o = { up: nm(b.up), fps: nm(b.fps), px: nm(b.px), low: b.low ? 1 : 0, gl: b.gl === 'lost' ? 'lost' : undefined, scr: nums(b.scr, 3), vp: nums(b.vp, 2), jsMB: nums(b.jsMB, 2) };
   const worst = worstView(b.worst);
   if (worst !== undefined) o.worst = worst;
+  if (Array.isArray(b.start)) o.start = nums(b.start, 10); // #3547: seconds to each loading step and to the first view
   o.beatAgeMs = typeof b.beatAgeMs === 'number' && b.beatAgeMs >= 0 ? nm(b.beatAgeMs) : null;
   o.phase = txt(b.phase, 16); o.frame = nm(b.frame); o.buffer = nums(b.buffer, 2);
   o.panel = panelView(b.panel);

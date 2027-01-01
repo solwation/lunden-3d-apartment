@@ -68,7 +68,7 @@ den är pushad. Skriptet går att köra om hur många gånger som helst – det 
   lagrats kan däremot bli synligt. Saknad äldre diagnostik betyder inte att en lång bildruta aldrig inträffade.
   Typen `layout` (#567) skickas när spelets canvas inte fyller skärmen (vit remsa efter rotation) och innehåller alla mått.
   Grafikhändelsernas ögonblicksbild kan också visa `worst` för den långsammaste färdiga CPU-bildrutan sedan
-  senaste hjärtslaget och `beatAgeMs` för provets ålder. `layout` visar aktuella skärmmått och `context.surface`
+  senaste hjärtslaget och `beatAgeMs` för provets ålder. `start` är sekunder till varje laddningssteg och sist till första bilden (#3547). `layout` visar aktuella skärmmått och `context.surface`
   senaste storleks-/rotationshändelsens typ och tid sedan sidstart. Detta mäter inte GPU-tid eller kraschorsak;
   gamla rapporter saknar de nya fälten. Publicera Worker-vitlistan före klienten när de publiceras separat.
   Diagnostiken kan läsas offentligt först när både uppdaterad Worker och klient kör; den vanliga repo-publiceringen

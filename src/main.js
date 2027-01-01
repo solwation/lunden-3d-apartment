@@ -4482,6 +4482,10 @@ function frame(raw) {
     }
     if (!startupSceneReady) {
       startupSceneReady = true;
+      if (window.__lundenLoading) { // #3547: where a slow start spends its time: the console, and the crash report's `start`
+        window.__lundenLoading.viewAt = performance.now();
+        console.info(`Starten tog ${(performance.now() / 1000).toFixed(1)} s: ${window.__lundenLoading.steps.map((x) => `${x.name} ${(x.at / 1000).toFixed(1)}`).join(', ')}; ${renderer.info.programs?.length ?? 0} program`);
+      }
       document.documentElement.classList.remove('resuming');
       hideLoading(); // the full scene is now on the canvas; sliced uploads never show through the cover
     }

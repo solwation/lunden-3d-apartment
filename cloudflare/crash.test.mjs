@@ -219,7 +219,7 @@ test('v2 context episodes survive retries and public grouping; bounded history i
   const report = (episode, kind) => ({ v: 2, typ: 'fel', kind, pid: 'private-phone', sid: 'private-tab',
     sig: `fel:${kind}:private-tab:${episode}`, ts: 1777777777123,
     context: { episode, lossUp: 25, durationMs: kind.endsWith('restored') ? 300 : null, status: '<lost>', missingLoss: false, secret: 'private' },
-    snap: { up: 25, phase: 'done', frame: 120, buffer: [512, 256], maxTextureSize: 512, hidden: 0, standalone: 1,
+    snap: { up: 25, phase: 'done', frame: 120, buffer: [512, 256], maxTextureSize: 512, hidden: 0, standalone: 1, start: [0.1, 'namn', 2.26],
       history: Array.from({ length: 20 }, () => sample), gpuMB: { tex: 7, buffers: 111.5, total: 8, basis: 'source-images', complete: true, textureAgeSec: 2 } } });
   for (const episode of [1, 2]) for (const kind of ['webglcontextlost', 'webglcontextrestored']) {
     const r = report(episode, kind);
@@ -232,6 +232,7 @@ test('v2 context episodes survive retries and public grouping; bounded history i
   const restored = rows.find(r => r.kind === 'webglcontextrestored');
   assert.equal(restored.context.durationMs, 300);
   assert.equal(restored.context.status, 'lost');
+  assert.deepEqual(restored.state.start, [0.1, null, 2.26], 'the start times are numbers only (#3547)');
   assert.equal(restored.state.history[0].lagMs, 250, 'history survives ingest depth cleaning');
   assert.equal(restored.state.history[0].frame, 10);
   assert.deepEqual([restored.state.history[0].sh, restored.state.history[0].shHold], [9, 4], 'shadow redraw counts are public numbers (#1100)');
