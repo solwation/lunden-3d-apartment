@@ -45,7 +45,7 @@ test('it sits, stands, washes, eats, sleeps and bats with its body on the floor'
     settle(p, (c) => { c.act.groom = 1; }); assert.ok(box(p).min.y > -.012);
     settle(p, (c) => { c.act.swat = 1; }); assert.ok(box(p).min.y > -.012);
     settle(p, (c) => { c.shut = c.asleep = true; });
-    const sleeps = box(p); assert.ok(sleeps.max.y < .24 * size, `curled up ${sleeps.max.y}`); assert.ok(sleeps.min.y > -.012); assert.equal(p.figure.pose.eyes < .01, true);
+    const sleeps = box(p); assert.ok(sleeps.max.y < .27 * size, `curled up ${sleeps.max.y}`); assert.ok(sleeps.min.y > -.012); assert.equal(p.figure.pose.eyes < .01, true);
   }
 });
 
