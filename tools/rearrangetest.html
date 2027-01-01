@@ -22,7 +22,7 @@ try {
  check(A.focus().focused?.piece===sofa,'real look ray selects the sofa');A.click(0);check(R.selected?.piece===sofa,'normal left click starts furniture move');R.cancel();
  const before=sofa.object.matrixWorld.clone(),seat=sofa.object.userData.interact.spots[0].pos.clone();
  const segments=A.world.furniture.segments[0].map(s=>s.join(',')).join('|');
- check(R.begin(sofa)&&!sofa.object.visible&&R.ghost.visible&&R.ghostMat.opacity===.35,'moving sofa shows transparent preview, hides original');
+ check(R.begin(sofa)&&!sofa.object.visible&&R.ghost.visible&&R.ghostMat.opacity<.5,'moving sofa shows transparent preview, hides original');
  R.cancel();check(sofa.object.visible&&sofa.object.matrixWorld.equals(before)&&R.state.revision===0,'cancel restores sofa and writes nothing');
  R.begin(sofa);R.candidate=new T.Matrix4().makeTranslation(-.3,0,-.4).multiply(before);R.valid=true;
  check(await R.confirm(),'confirm move');

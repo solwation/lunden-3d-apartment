@@ -7654,7 +7654,13 @@ export const MATERIAL_LIBRARY = { tile: .25, pixels: 128, curtainTile: .4, uphol
 export const REARRANGE = { reach: 6, supportGap: 0.06, poll: 3000,
   // #3494, our picks: the wheel turns a piece freely, `wheelTurn` degrees per pixel (a mouse notch of 100 = 2°), at most `wheelMax`° per
   // event; ↻ held longer than `holdDelay` ms turns it `holdTurn`° a second (a tap or R = LIFE.place.turn)
-  wheelTurn: 0.02, wheelMax: 15, holdDelay: 350, holdTurn: 30 };
+  wheelTurn: 0.02, wheelMax: 15, holdDelay: 350, holdTurn: 30,
+  // #3521, our picks: the piece in hand as a line drawing, white where it can stand and red where it cannot. Edges bent more than
+  // the first of `angles`° are drawn, for a round body also those bent more than the next, at most the `max` longest; `fill` = the faint body inside; `dark` lines lie `darkOffset` pixels to either side so
+  // that it reads on a white wall too; `through` = how much shows of what is behind or inside something
+  good: 0xffffff, bad: 0xff2a1a, fill: 0.16, ahead: 3, // ahead (m): where a wall piece or a lamp is shown when the aim meets nothing
+  lines: { angles: [29, 18, 10, 5], max: 40000, opacity: 1, through: 0.3, dark: 0x101418, darkOpacity: 0.55, darkOffset: [1, 0.7], order: 20,
+    budget: 6 } }; // ms a frame for finding a piece's lines the first time
 
 // #514: marker graffiti on bikeNE's back west wall; dimensions/height are visual assumptions.
 export const CHEAT_NOTE = { x: -16.318, z: 3.15, width: 1.9, height: 1.25, heightAt: 1.55, fontTimeout: 2000, dayHour: 12, nightHour: 0 };

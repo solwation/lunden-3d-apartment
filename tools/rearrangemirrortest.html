@@ -16,7 +16,7 @@ try {
  A.camera.position.copy(at).addScaledVector(normal,1.5);A.camera.lookAt(at);R.update();
  check(R.target?.piece===mirror,'aim selects mirror independently of secretary');
  const reflector=A.reflectors().find(r=>r.name==='skogsgransen').r,reflectionBefore=reflector.matrixWorld.clone();
- R.begin(mirror);check(R.selected.group.length===1&&R.selected.loose.length===0&&R.ghostMat.opacity===.35,'mirror has its own transparent preview');
+ R.begin(mirror);check(R.selected.group.length===1&&R.selected.loose.length===0&&R.ghostMat.opacity<.5,'mirror has its own transparent preview');
  A.camera.lookAt(at.clone().add(new T.Vector3(0,.25,.3)));R.update();const unturned=R.candidate?.clone();R.rotate();R.update();
  check(R.valid&&unturned&&!close(unturned,R.candidate),'mirror can be placed and rotated on a real wall');
  const moved=R.candidate.clone(),delta=moved.clone().multiply(original.clone().invert());check(await R.confirm(),'mirror move confirmed');A.scene.updateMatrixWorld(true);

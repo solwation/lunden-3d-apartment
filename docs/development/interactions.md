@@ -731,8 +731,19 @@ src/main.js            renderer, lights, input modes, door raycast prompt/button
                        Desktop prompts keep their full context. tools/actionlabeltest.html covers actual utensils/package/transfer buttons; opentest checks all front labels.
 src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focused field/button nor in rearrange mode) / >_ inside the touch score badge opens the console; either private input unlocks rearrangement through the shared synchronous verifier (#856).
                        buildFurniture exposes stable movable ids and separates framed pictures before per-frame merging.
-                       E/click selects and confirms, R/turn rotates, X/cancel abandons the local 35%-opacity ghost. Rugs never
+                       E/click selects and confirms, R/turn rotates, X/cancel abandons the local preview. Rugs never
                        carry things above them; support surfaces identify carried furniture and local Holdables/life items.
+                       #3521: the preview is never hidden while a piece is in hand. `src/ghostlines.js` (`GhostLines`) draws the model's edges,
+                       white (`REARRANGE.good`) where it can stand and red (`bad`) where it cannot; the blocked text stays, so colour is not the only
+                       sign. `edgesOf` takes edges bent more than 29° and open ones; a body without such edges (a rounded box, a cushion)
+                       also gets its softer bends. Found once per geometry, at most `lines.budget` ms a frame, then merged to one
+                       geometry drawn four times: faint through walls, a dark copy a pixel to either side (for white walls) and the colour.
+                       The lines use MeshBasicMaterial like the fill, so a phone compiles no new program (#1586). On an invalid spot
+                       `showInvalid` moves only the preview: same aim, grid, turn and rug lift, stopped at the wall ahead (`wallAhead`) or at the
+                       reach; a wall piece keeps facing as on the wall it left, or 3 m ahead (`ahead`) towards the eye. `valid`, `candidate` and
+                       `confirm` are unchanged, so a red piece cannot be placed. The brightness highlight is no longer put on the preview.
+                       Limit, as before: a free spot on the far side of a wall counts as valid. Tests: `node --test tools/ghostlines.test.mjs`,
+                       `tools/ghostlines3521browser.cjs GAME OUT [pictures|draws|numbers]`.
                        #1563: the laptop uses a separate rearrangement target on Tilly's vanity. After the 5 cm grid
                        and rotation, its base and open lid must fit the free top ahead of the mirror. The ordinary
                        narrow cup surface stays unchanged; the laptop also follows the vanity when it is moved.

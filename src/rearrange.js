@@ -9,6 +9,7 @@ import { migrateLayout } from './layoutmigrations.js';
 import { rugLift, rugSupport } from './rugs.js';
 import { inPoly, crosses } from './player.js';
 import { isStowed } from './holdable.js';
+import { GhostLines } from './ghostlines.js';
 
 // #465: preview locally; only confirmed, revision-checked moves enter the shared arrangement.
 const CACHE = 'lunden.furniture.layout', UNLOCK = 'lunden.furniture.unlocked';
@@ -50,7 +51,8 @@ this.belongs = this.homesOnPieces();
     this.shadows = world.furniture.object.children.find((o) => o.userData.contactShadows);
     this.ray = new THREE.Raycaster(); this.ray.layers.enableAll();
     this.ghost = new THREE.Group(); this.ghost.visible = false; this.ghost.userData.ghost = true; scene.add(this.ghost);
-    this.ghostMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
+    this.ghostMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: REARRANGE.fill, depthWrite: false });
+    this.lines = new GhostLines(); // #3521: the piece as a line drawing, white where it can stand, red where it cannot
     this.materialVersion = 0;
     this.state = { revision: 0, pieces: {} };
     this.apply(read(CACHE, this.state), { restore: true });
@@ -100,7 +102,7 @@ this.belongs = this.homesOnPieces();
     const original = piece.object.matrixWorld.clone();
     const loose = fromStore ? [] : [...new Set(group.flatMap((p) => this.looseOn(p, (q) => group.includes(q))))];
     this.selected = { piece, group, original, fromStore, base: Object.fromEntries(group.map((p) => [p.id, p.revision])), loose };
-    this.turn = 0; this.held = null; this.lift = 0; this.valid = false; this.ghost.clear();
+    this.turn = 0; this.held = null; this.lift = 0; this.valid = false; this.facing = this.ahead = null; this.ghost.clear(); this.parts = [];
     const inverse = original.clone().invert();
     for (const root of [...group.filter((p) => p === piece || !p.holdable || p.inPlace).map((p) => p.object), ...loose.map((h) => h.model)]) {
       root.traverse((o) => {
@@ -109,12 +111,14 @@ this.belongs = this.homesOnPieces();
         if (o.isInstancedMesh) { m = new THREE.InstancedMesh(o.geometry, this.ghostMat, o.count); m.instanceMatrix = o.instanceMatrix; }
         else m = new THREE.Mesh(o.geometry, this.ghostMat);
         m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(inverse, o.matrixWorld); m.raycast = () => {}; this.ghost.add(m);
+        this.parts.push({ geometry: o.geometry, matrix: m.matrix, instances: o.isInstancedMesh ? o : null });
       });
     }
+    this.lines.show(this.parts); this.ghost.add(this.lines); worldPose(this.ghost, original);
     this.selected.bounds = physicalBounds(piece.object);
     for (const p of group) { if (p === piece || !p.holdable || p.inPlace) p.object.visible = false; if (p.item.type === 'rug') p.object.userData.rugPreviewSupport = true; }
     for (const h of loose) h.model.visible = false;
-    this.ghost.visible = true;
+    this.tintGhost(); this.ghost.visible = true;
     this.say('Sikta på en ny plats och placera föremålet.'); return true;
   }
   cancel() {
@@ -127,7 +131,7 @@ this.belongs = this.homesOnPieces();
     const config = this.config ?? this.selected?.config;
     this.config = null;
     if (config) this.revertConfig(config);
-    this.selected = null; this.ghost.visible = false; this.ghost.clear(); this.valid = false;
+    this.selected = null; this.ghost.visible = false; this.ghost.clear(); this.lines.empty(); this.parts = []; this.valid = false;
     if (this.pending) { const s = this.pending, restore = !!this.pendingRestore; this.pending = null; this.pendingRestore = false; this.apply(s, { restore }); }
   }
   rotate() { if (this.selected && !this.saving) this.turn += THREE.MathUtils.degToRad(LIFE.place.turn); }
@@ -155,6 +159,7 @@ this.belongs = this.homesOnPieces();
     this.lift += dir * LIGHTING.pendantMove.step; this.liftAsked = true; return true;
   }
   update() {
+    if (this.selected) this.lines.work();
     this.camera.updateMatrixWorld(); this.ray.setFromCamera({ x: 0, y: 0 }, this.camera); this.ray.far = REARRANGE.reach;
     if (!this.selected) {
       const roots = this.materialPieces.filter((p) => p.level === this.player.level && shown(p.object) && p.inWorld !== false);
@@ -183,6 +188,7 @@ this.belongs = this.homesOnPieces();
       const hit = this.marks.hit(this.ray.ray.origin, this.ray.ray.origin.clone().addScaledVector(this.ray.ray.direction, REARRANGE.reach));
       valid = !!hit?.normal && Math.abs(hit.normal.y) < 0.1;
       if (valid) {
+        this.facing = hit.normal.clone().setY(0).normalize(); this.ahead = hit.point.distanceTo(this.ray.ray.origin);
         pos.copy(hit.point).addScaledVector(hit.normal, 0.008);
         q.setFromUnitVectors(new V(0, 0, 1), hit.normal).multiply(new Q().setFromAxisAngle(new V(0, 0, 1), this.turn));
         destination = crossesLevels(piece) ? levelAt(pos.y) : piece.level;
@@ -214,6 +220,7 @@ this.belongs = this.homesOnPieces();
         valid = pos.x >= 0.2 && pos.x <= this.world.size.x - 0.2 && pos.z >= -2 && pos.z <= this.world.size.z + 5;
       }
     }
+    const placed = valid; // there is a place to try; what follows is whether it fits
     if (valid) {
       this.candidate = new M().compose(pos, q, new V(1, 1, 1));
       // The centre ray can be safe while a rotated or snapped open laptop overhangs the vanity.
@@ -238,8 +245,49 @@ this.belongs = this.homesOnPieces();
         valid = box.min.y >= level.floor + .02 && box.max.y <= level.floor + level.ceiling - .02;
       }
     }
-    this.valid = valid; this.ghost.visible = valid;
+    if (!valid) this.showInvalid(placed && (piece.picture || supportHit));
+    this.valid = valid; this.tintGhost(); this.ghost.visible = true;
     this.target = { kind: 'rearrange', name: piece.name, verb: 'placera', blocked: !valid, blockedText: piece.place ? 'Sikta på taket i lampans rum' : piece.picture ? 'Sikta på en vägg' : usesSupport(piece) ? 'Sikta på en avställningsyta eller golvet' : 'Sikta på golvet inom räckhåll' };
+  }
+  tintGhost() { const c = this.valid ? REARRANGE.good : REARRANGE.bad; this.ghostMat.color.set(c); this.lines.tint(c); }
+  /** #3521: where the piece is shown while it cannot stand there: the same aim, turn, height and grid as a place that works, but not
+   * past the wall ahead and never out of reach. Only the preview is moved: `candidate` and `valid` know nothing of it. `here` = it
+   * already is where the aim is (on a top that is too small, on a wall that is too low). */
+  showInvalid(here) {
+    if (here) return;
+    const { piece, original } = this.selected, { origin, direction } = this.ray.ray, level = LEVELS[this.player.level] ?? LEVELS[piece.level], { floor } = level, ceiling = floor + level.ceiling;
+    const pos = new V(), q = new Q(), old = new V(), grid = LIFE.place.floorGrid, snap = (n) => Math.round(n / grid) * grid;
+    original.decompose(old, q, new V());
+    if (piece.picture) {
+      const hit = this.marks.hit(origin, origin.clone().addScaledVector(direction, REARRANGE.reach)), ahead = new V(direction.x, 0, direction.z);
+      if (hit?.normal && Math.abs(hit.normal.y) < 0.1) this.facing = hit.normal.clone().setY(0).normalize();
+      else if (!this.facing || this.facing.dot(ahead) > -0.2) this.facing = ahead.lengthSq() > 1e-6 ? ahead.normalize().negate() : new V(0, 0, 1); // (that of the wall it came from, until one looks elsewhere)
+      if (hit?.point) this.ahead = hit.point.distanceTo(origin);
+      pos.copy(hit?.point ?? origin.clone().addScaledVector(direction, this.ahead ?? REARRANGE.ahead)).addScaledVector(this.facing, 0.008);
+      pos.y = THREE.MathUtils.clamp(pos.y, floor + 0.2, ceiling - 0.2);
+      q.setFromUnitVectors(new V(0, 0, 1), this.facing).multiply(new Q().setFromAxisAngle(new V(0, 0, 1), this.turn));
+    } else {
+      const flat = Math.hypot(direction.x, direction.z), drop = origin.y - (piece.pendant && direction.y > 0.02 ? ceiling : floor);
+      const aimed = drop * direction.y < 0 ? -drop * flat / direction.y : Infinity; // where the aim meets the floor (a lamp: or the ceiling)
+      const far = Math.min(aimed, Math.sqrt(Math.max(0, REARRANGE.reach ** 2 - drop ** 2)), this.wallAhead(origin, direction)), k = flat > 1e-4 ? far / flat : 0;
+      pos.set(snap(origin.x + direction.x * k), floor + piece.floorRest, snap(origin.z + direction.z * k));
+      q.premultiply(new Q().setFromAxisAngle(new V(0, 1, 0), this.turn));
+      if (piece.pendant) pos.y = THREE.MathUtils.clamp(old.y - LEVELS[piece.level].floor + floor + this.lift, floor + LIGHTING.pendantMove.minBottom - piece.pendant.hangMin, ceiling - piece.pendant.topDepth);
+      else if (piece.item.type !== 'rug') pos.y = floor + piece.floorRest + this.rugFor(piece, new M().compose(pos, q, new V(1, 1, 1)));
+    }
+    worldPose(this.ghost, new M().compose(pos, q, new V(1, 1, 1)));
+  }
+  /** How far along the floor to the first wall the aim crosses (past furniture, and under what hangs). */
+  wallAhead(origin, direction) {
+    const flat = Math.hypot(direction.x, direction.z), dx = direction.x / flat, dz = direction.z / flat;
+    let least = Infinity;
+    if (flat > 1e-4) for (const [x0, z0, x1, z1] of this.world.levels[this.player.level]?.wallSegments ?? []) {
+      const ex = x1 - x0, ez = z1 - z0, det = ex * dz - ez * dx;
+      if (Math.abs(det) < 1e-9) continue;
+      const wx = x0 - origin.x, wz = z0 - origin.z, t = (ex * wz - ez * wx) / det, u = (dx * wz - dz * wx) / det;
+      if (t > 0 && t < least && u >= 0 && u <= 1) least = t;
+    }
+    return least;
   }
   async act(target = this.target) {
     if (!target || target.blocked || this.saving) return false;

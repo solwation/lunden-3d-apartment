@@ -2534,15 +2534,16 @@ function updateFocus() {
     rearrange.update(); focused = rearrange.target; focusPoint = null;
     renderRearrangeHUD();
     showChoices(null, null); placeGhost.visible = itemGhost.visible = false;
-    const text = focused ? (focused.blockedText ?? `${focused.verb === 'konfigurera' ? 'Konfigurera' : focused.verb === 'flytta' ? 'Flytta' : 'Placera'} ${focused.name}`) : 'Sikta på en möbel, tavla eller spegel';
+    const text = focused ? (focused.blocked && focused.blockedText || `${focused.verb === 'konfigurera' ? 'Konfigurera' : focused.verb === 'flytta' ? 'Flytta' : 'Placera'} ${focused.name}`) : 'Sikta på en möbel, tavla eller spegel';
     actionBtn.textContent = text; actionBtn.hidden = !touch.enabled || !focused;
     promptEl.textContent = `${text} · E / klick${rearrange.configurable(focused?.piece) && !focused.piece.materialOnly ? ' · K: konfigurera' : ''} · R: vrid · X: avbryt`;
     promptEl.hidden = touch.enabled; powerBtn.hidden = true;
     turnBtn.hidden = true; // the edit panel owns its visible rotate control (#501)
-    // #1586: phones skip the brightness highlight here. Rearrangement targets (and the preview ghost) are not part of the
+    // #1586: phones skip the brightness highlight here. Rearrangement targets are not part of the
     // warm-up's first-focus variants, so a newly aimed piece could compile new shader programs mid-game, the work iOS
     // kills the page for (#669). The action button and prompt already name the target.
-    interactionOutline.update(!lowMemory && focused && !focused.blocked ? {...focused,outlineRoot:rearrange.selected?rearrange.ghost:focused.piece?.object} : null); return;
+    // (a piece in hand is marked by its own lines, #3521)
+    interactionOutline.update(!lowMemory && focused && !focused.blocked && !rearrange.selected ? {...focused,outlineRoot:focused.piece?.object} : null); return;
   }
   // sitting / lying (#184): what is within arm's reach can be used as usual (not the seat itself, nothing to sit on);
   // E with nothing in reach, Space / C or the "Res dig" button get you up
