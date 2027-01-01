@@ -995,10 +995,10 @@ Complete winter844×390and390×844perfcount bothALLPASS/CLI0, all19views/quality
 landscape361calls/764469tri/~95MiB, portrait284/703101/~98MiB. Limits370/950000/225unchanged.
 This resolves the historical winter failure recorded below under#1397; its original red logs remain.
 
-Winter rugs (#1397): `node --test tools/ponyblankettest.mjs` checks torso coverage/open neck and
-underside, finite normals,70triangles each, exact shared moving/scaled matrix buffer and season reuse.
+Ponies and their winter rugs (#3558, #1397): `node --test tools/riggedponytest.mjs` checks both bodies, every clip, the coat's
+regions, the rugs over the back and the change of body near and far; `tools/pony3558browser.cjs` takes eight close-ups.
 `PLAYWRIGHT_MODULE=… CHROME_PATH=… node tools/ponyblankettest.cjs GAME OUT` uses the actual World:
-two occupied winter stalls, distinct rugs, one rug draw/140triangles, summer/winter and hidden/far
+two occupied winter stalls, distinct rugs, one draw/70 triangles per rug, summer/winter and hidden/far
 culling/reappearance, an actual winter walk with leg animation and main focus/use petting with head/ears.
 Inspect both sides as well as the occupied front and summer images. Pair with relevant full phone
 perfcount using unchanged budgets; preserve any failed/interrupted fixture attempts separately.

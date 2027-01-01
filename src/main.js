@@ -378,7 +378,7 @@ await beerShelfData;
 await loadingStep('Bygger huset', 0.25); // each awaited step paints once before the long synchronous block (#1130)
 const world = await buildWorldSliced(plan, (share) => loadingYield(0.25 + 0.17 * share)); // in parts, the heartbeat painted between them (#1133)
 scene.add(world.object);
-const paddock = params0.has('nopaddock') ? null : new Paddock({ scene, camera, ground: parkGround, trees: treeFeet }); // #1280: the fenced pony paddock and its two ponies (southbackdrop.js's far ground level)
+const paddock = params0.has('nopaddock') ? null : new Paddock({ scene, camera, ground: parkGround, trees: treeFeet, lowMemory }); // #1280: the fenced pony paddock and its two ponies (southbackdrop.js's far ground level)
 if (paddock) paddock.onPet = () => bump('ponyPets'); // #1320: a pat of a pony is worth a point
 await loadingYield(0.43);
 const garage = world.garage = new Garage(); // the garage and the förråd under the courtyard (#357)

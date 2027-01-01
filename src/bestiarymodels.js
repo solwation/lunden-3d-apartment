@@ -11,10 +11,7 @@ export async function createBestiaryModel(recipe) {
   case 'duck': object=mesh((await import('./duckmodel.js')).duckModel(recipe.female)); break;
   case 'fish': { const {caughtFishGeometry,fishSkin}=await import('./riverfishmodel.js'); object=mesh(caughtFishGeometry(recipe.name),fishSkin()); sharedGeometry=true; break; }
   case 'shark': object=mesh((await import('./sharksurface.js')).sharkBodyGeometry()); sharedGeometry=true; break;
-  case 'pony': { const {ponyGeometry,ponyMaterial}=await import('./paddock.js'),p=PADDOCK.pony.animals.find(p=>p.name===recipe.name),g=ponyGeometry();
-   const attr=(name,v,n)=>g.setAttribute(name,new THREE.InstancedBufferAttribute(new Float32Array(v),n));
-   attr('aCoat',new THREE.Color(p.coat).toArray(),3);attr('aAccent',new THREE.Color(p.accent).toArray(),3);attr('aMark',[p.star?1:0],1);attr('aAnim',[0,0,0,0],4);attr('aAnim2',[0,0,0,0],4);
-   object=new THREE.InstancedMesh(g,ponyMaterial(),1);object.setMatrixAt(0,new THREE.Matrix4()); break; }
+  case 'pony': { const { ponyFigure } = await import('./ponymodel.js'), f = ponyFigure(PADDOCK.pony.animals.find(p=>p.name===recipe.name), 'full'); f.rug.visible=false; object=f.object; break; }
   case 'butterfly': object=mesh(butterflyGeometry(),hingeButterfly(new THREE.MeshLambertMaterial({color:recipe.color,side:THREE.DoubleSide})));break;
   case 'magicButterfly': { const {TEXTURES}=await import('./marks.js'); object=mesh(butterflyGeometry({magic:true}),hingeButterfly(new THREE.MeshBasicMaterial({map:TEXTURES.butterfly(),transparent:true,side:THREE.DoubleSide}),{magic:true}));ownTextures=true;break; }
   case 'gull': { const {birdBody}=await import('./birdmodel.js');object=mesh(birdBody('gull',true),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide}));sharedGeometry=true;break; }

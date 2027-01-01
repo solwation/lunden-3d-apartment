@@ -1,186 +1,73 @@
+// The paddock's ponies (#1897; Realism Foundry 3D's since #3558): node --test tools/riggedponytest.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import * as T from 'three';
+import { PADDOCK } from '../src/config.js';
+import { ponyFigure, patchPonyMotion } from '../src/ponymodel.js';
+import { applySeason } from '../src/seasons.js';
 
-test('models/pony-rigged.glb exists and has valid glTF 2.0 binary header', () => {
-  const modelPath = path.resolve('models/pony-rigged.glb');
-  assert.ok(fs.existsSync(modelPath), 'pony-rigged.glb must exist');
-  const stat = fs.statSync(modelPath);
-  assert.ok(stat.size > 20000 && stat.size < 500000, `Expected reasonable model size (20KB - 500KB), got ${stat.size} bytes`);
+const [zoey, princess] = PADDOCK.pony.animals, tris = (g) => (g.index?.count ?? g.attributes.position.count) / 3;
+const vertices = (f) => { f.object.updateMatrixWorld(true); f.skinnedMesh.skeleton.update(); const p = f.skinnedMesh.geometry.attributes.position; return Array.from({ length: p.count }, (_, i) => f.skinnedMesh.applyBoneTransform(i, new T.Vector3().fromBufferAttribute(p, i))); };
+const play = (f, name, share) => { const mixer = new T.AnimationMixer(f.object), clip = f.animations.find((c) => c.name === name); mixer.clipAction(clip).play(); mixer.setTime(clip.duration * share); return () => { mixer.stopAllAction(); mixer.uncacheRoot(f.object); }; };
 
-  const buf = fs.readFileSync(modelPath);
-  const magic = buf.toString('ascii', 0, 4);
-  assert.equal(magic, 'glTF', 'File must start with glTF binary magic');
-  const version = buf.readUInt32LE(4);
-  assert.equal(version, 2, 'glTF version must be 2');
-});
-
-test('pony-rigged.glb parses with SkinnedMesh, 22 pony bones and animations', async () => {
-  if (typeof self === 'undefined') globalThis.self = globalThis;
-  const modelPath = path.resolve('models/pony-rigged.glb');
-  const glbBuf = fs.readFileSync(modelPath);
-  const arrayBuffer = glbBuf.buffer.slice(glbBuf.byteOffset, glbBuf.byteOffset + glbBuf.byteLength);
-
-  const gltf = await new Promise((resolve, reject) => {
-    new GLTFLoader().parse(arrayBuffer, '', resolve, reject);
-  });
-
-  assert.ok(gltf.scene, 'gltf must contain a scene');
-
-  let skinnedMesh = null;
-  const bones = [];
-  gltf.scene.traverse((obj) => {
-    if (obj.isSkinnedMesh) skinnedMesh = obj;
-    if (obj.isBone) bones.push(obj.name);
-  });
-
-  assert.ok(skinnedMesh, 'Must contain a SkinnedMesh');
-  assert.equal(skinnedMesh.name, 'PonyMesh', 'SkinnedMesh should be named PonyMesh');
-
-  const requiredBones = [
-    'Joint_Root', 'Joint_Body', 'Joint_Neck', 'Joint_Head', 'Joint_Snout',
-    'Joint_Ear_L', 'Joint_Ear_R',
-    'Joint_Tail_Base', 'Joint_Tail_Mid', 'Joint_Tail_Tip',
-    'Joint_Leg_Front_L', 'Joint_Knee_Front_L', 'Joint_Hoof_Front_L',
-    'Joint_Leg_Front_R', 'Joint_Knee_Front_R', 'Joint_Hoof_Front_R',
-    'Joint_Leg_Back_L', 'Joint_Knee_Back_L', 'Joint_Hoof_Back_L',
-    'Joint_Leg_Back_R', 'Joint_Knee_Back_R', 'Joint_Hoof_Back_R'
-  ];
-
-  for (const b of requiredBones) {
-    assert.ok(bones.includes(b), `Skeleton must include bone: ${b}`);
+test('one skinned draw per pony at 1.32 m, a cheaper body on the same joints far away', () => {
+  for (const a of PADDOCK.pony.animals) {
+    const f = ponyFigure(a), at = f.skinnedMesh.geometry.attributes.position, was = vertices(f);
+    assert.ok(was.every((v, i) => v.distanceTo(new T.Vector3().fromBufferAttribute(at, i)) < 1e-5), 'it stands as it is modelled');
+    assert.ok(!Array.isArray(f.skinnedMesh.material) && !f.skinnedMesh.material.map);
+    assert.ok(tris(f.light) <= 3300 && tris(f.full) <= 10000 && tris(f.full) > tris(f.light), `${tris(f.light)} / ${tris(f.full)}`);
+    for (const g of [f.light, f.full]) { g.computeBoundingBox(); const b = g.boundingBox; assert.ok(b.max.y > 1.75 && b.max.y < 2 && Math.abs(b.min.y) < .03, `${b.min.y}..${b.max.y}`); assert.ok(g.attributes.skinIndex.array.every((j) => j < 22)); }
+    assert.equal(f.full, f.full);
+    for (const n of ['Head', 'Neck', 'Ear_L', 'Ear_R', 'Tail_Tip', 'Hoof_Front_L', 'Knee_Back_R']) assert.ok(f.bones['Joint_' + n]?.isBone, n);
   }
+});
 
-  // Animation clips check
-  const requiredClips = ['idle', 'walk', 'graze', 'watch', 'pet'];
-  const clipNames = gltf.animations.map((c) => c.name);
-  for (const clip of requiredClips) {
-    assert.ok(clipNames.includes(clip), `Must contain animation clip: ${clip}`);
+test('the coat, the mane and the rest are told apart for the wind and the flies, on both bodies', () => {
+  for (const a of [zoey, princess]) for (const d of ['light', 'full']) {
+    const g = ponyFigure(a)[d], h = g.attributes.aHair, p = g.attributes.position, n = [0, 0, 0]; let mane = 0;
+    for (let i = 0; i < h.count; i++) { n[h.getX(i)]++; if (h.getX(i) === 1 && p.getY(i) > 1.35 && p.getZ(i) > .35) mane++; }
+    assert.ok(n[0] > h.count * .3 && n[2] > 20 && mane > 100, `${a.name} ${d}: coat ${n[0]}, points ${n[1]}, rest ${n[2]}, mane ${mane}`);
+    for (let i = 0; i < h.count; i++) if (h.getX(i) === 1 && p.getY(i) > .8 && p.getZ(i) > -.6) assert.ok(p.getY(i) > 1.1, 'hair on the barrel'); // mane on the neck, tail behind, points on the legs
   }
-  assert.equal(gltf.animations.length, 5, `Expected 5 animations, found ${gltf.animations.length}`);
 });
 
-test('pony-rigged.glb withers height matches C-pony proportion (~1.32m)', async () => {
-  if (typeof self === 'undefined') globalThis.self = globalThis;
-  const modelPath = path.resolve('models/pony-rigged.glb');
-  const glbBuf = fs.readFileSync(modelPath);
-  const arrayBuffer = glbBuf.buffer.slice(glbBuf.byteOffset, glbBuf.byteOffset + glbBuf.byteLength);
-
-  const gltf = await new Promise((resolve, reject) => {
-    new GLTFLoader().parse(arrayBuffer, '', resolve, reject);
-  });
-
-  let skinnedMesh = null;
-  gltf.scene.traverse((obj) => {
-    if (obj.isSkinnedMesh) skinnedMesh = obj;
-  });
-
-  const geom = skinnedMesh.geometry;
-  geom.computeBoundingBox();
-  const box = geom.boundingBox;
-  assert.ok(box.max.y >= 1.80 && box.max.y <= 1.95, `Erect ears retain the photo-based loft height (~1.91m), got ${box.max.y}`);
-  assert.ok(box.min.y >= -0.05 && box.min.y <= 0.05, `Ground level should be ~0, got ${box.min.y}`);
-});
-
-test('loadRiggedPonyModel and Paddock integration', async () => {
-  if (typeof globalThis.addEventListener === 'undefined') {
-    globalThis.addEventListener = () => {};
-  }
-  if (typeof document === 'undefined') {
-    globalThis.document = {
-      createElement: (tag) => {
-        if (tag === 'canvas') {
-          return {
-            width: 512,
-            height: 512,
-            getContext: () => new Proxy({
-              width: 512,
-              height: 512,
-              createLinearGradient: () => ({ addColorStop: () => {} }),
-              createRadialGradient: () => ({ addColorStop: () => {} }),
-              getImageData: () => ({ data: new Uint8ClampedArray(512 * 512 * 4) })
-            }, {
-              get(target, prop) {
-                if (prop in target) return target[prop];
-                return () => {};
-              },
-              set(target, prop, value) {
-                target[prop] = value;
-                return true;
-              }
-            })
-          };
-        }
-        return {};
-      }
-    };
-  }
-
-  const { loadRiggedPonyModel, Paddock } = await import('../src/paddock.js');
-  const { centre } = await import('../src/paddockgeo.js');
-  const gltf = await loadRiggedPonyModel();
-  assert.ok(gltf, 'loadRiggedPonyModel should resolve with gltf');
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera();
-  camera.position.set(centre.x, 5, centre.z);
-  const ground = (x, z) => 0;
-
-  const paddock = new Paddock({ scene, camera, ground });
-  assert.ok(paddock.riggedPonies, 'Paddock should initialize riggedPonies');
-  assert.equal(paddock.riggedPonies.length, 2, 'Paddock should have 2 rigged ponies');
-
-  const [p0, p1] = paddock.riggedPonies;
-  assert.ok(p0.object, 'First pony should have an Object3D');
-  assert.ok(p0.mixer, 'First pony should have an AnimationMixer');
-  assert.ok(p0.actions.idle, 'First pony should have idle action');
-  assert.ok(p0.actions.walk, 'First pony should have walk action');
-  assert.ok(p0.actions.graze, 'First pony should have graze action');
-  assert.ok(p0.actions.watch, 'First pony should have watch action');
-  assert.ok(p0.actions.pet, 'First pony should have pet action');
-  assert.equal(p0.currentClip, 'graze');
-
-  // Update paddock frame
-  paddock.update(0.016, false, 0);
-  assert.ok(p0.object.visible, 'Ponies should be visible when in view distance');
-  assert.equal(paddock.mesh.material.visible, false, 'Procedural mesh material should be hidden when rigged ponies exist');
-  assert.equal(paddock.mesh.visible, true, 'Procedural mesh container must remain visible for blankets and picks');
-});
-
-
-async function posedPony() {
-  globalThis.self ??= globalThis;
-  const bytes=fs.readFileSync('models/pony-rigged.glb');
-  const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
-  let mesh;gltf.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o});
-  const update=()=>{gltf.scene.updateMatrixWorld(true);mesh.skeleton.update()};
-  const vertex=i=>mesh.applyBoneTransform(i,new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,i));
-  return {gltf,mesh,update,vertex};
-}
-
-test('actual neutral skinning preserves the loft rather than adding bone translations twice',async()=>{
-  const {mesh,update,vertex}=await posedPony();update();
-  const pos=mesh.geometry.attributes.position;let maximum=0;
-  for(let i=0;i<pos.count;i++) maximum=Math.max(maximum,vertex(i).distanceTo(new THREE.Vector3().fromBufferAttribute(pos,i)));
-  assert.ok(maximum<1e-5,`inverse bind pose must reproduce source vertices; max displacement ${maximum}`);
-  assert.ok((mesh.geometry.index?.count??pos.count)/3<=3000,'bounded detailed pony mesh, one material');
-  assert.ok(!Array.isArray(mesh.material));
-});
-
-test('all animation clips keep deformed vertices within a pony-sized envelope and grazing reaches the grass',async()=>{
-  const {gltf,mesh,update,vertex}=await posedPony(),pos=mesh.geometry.attributes.position;
-  for(const clip of gltf.animations){
-    const mixer=new THREE.AnimationMixer(gltf.scene);mixer.clipAction(clip).play();
-    for(let sample=0;sample<=12;sample++){
-      mixer.setTime(clip.duration*sample/13);update();const bounds=new THREE.Box3();let muzzle=Infinity;
-      for(let i=0;i<pos.count;i++){const v=vertex(i);assert.ok(v.toArray().every(Number.isFinite));bounds.expandByPoint(v);if(pos.getZ(i)>1.25)muzzle=Math.min(muzzle,v.y)}
-      assert.ok(bounds.min.y>-.055&&bounds.max.y<2.12,`${clip.name} keeps hooves/head near their actual frame: ${bounds.min.y}..${bounds.max.y}`);
-      assert.ok(bounds.getSize(new THREE.Vector3()).z<2.7,`${clip.name} remains connected-sized, not exploded`);
-      if(clip.name==='graze')assert.ok(muzzle>.0&&muzzle<.20,`muzzle reaches grass without sinking, got ${muzzle}`);
+test('every movement keeps the hooves on the ground and the pony whole; grazing reaches the grass', () => {
+  for (const name of ['idle', 'walk', 'graze', 'watch', 'pet']) {
+    const f = ponyFigure(princess), rest = f.skinnedMesh.geometry.attributes.position;
+    for (let k = 0; k < 12; k++) {
+      const stop = play(f, name, k / 12), at = vertices(f), b = new T.Box3().setFromPoints(at), muzzle = Math.min(...at.filter((_, i) => rest.getZ(i) > 1.25).map((v) => v.y)); stop();
+      assert.ok(b.min.y > -.055 && b.min.y < .03 && b.max.y < 2.12, `${name}: ${b.min.y}..${b.max.y}`); assert.ok(b.max.z - b.min.z < 2.7, name);
+      if (name === 'graze') assert.ok(muzzle > 0 && muzzle < .2, `muzzle at ${muzzle}`);
     }
-    mixer.stopAllAction();mixer.uncacheRoot(gltf.scene);
   }
+});
+
+test('the winter rugs are two colours, lie over the back and ride on the body', () => {
+  const [a, b] = [zoey, princess].map((p) => ponyFigure(p)); assert.notEqual(a.rug.material.color.getHex(), b.rug.material.color.getHex());
+  a.object.updateMatrixWorld(true); const box = new T.Box3().setFromObject(a.rug);
+  assert.ok(box.min.y >= .69 && box.max.y < 1.4 && box.max.z <= .58 && box.min.z > -.8 && box.min.x < -.28 && box.max.x > .28, 'flanks and back; head, neck, tail and legs are free');
+  const g = a.full, p = g.attributes.position, h = g.attributes.aHair; let checked = 0; a.rug.material.side = T.DoubleSide;
+  for (let i = 0; i < p.count; i++) { const v = new T.Vector3().fromBufferAttribute(p, i); if (h.getX(i) || v.z < -.6 || v.z > .3 || v.y < 1) continue; const hit = new T.Raycaster(v, new T.Vector3(v.x, v.y - .96, 0).normalize(), 0, .4).intersectObject(a.rug)[0]; assert.ok(hit, `the back shows through the rug at ${v.toArray()}`); checked++; }
+  assert.ok(checked > 50, `${checked}`);
+  const before = box.clone(); a.bones.Joint_Body.position.y += .1; a.object.updateMatrixWorld(true); assert.ok(Math.abs(new T.Box3().setFromObject(a.rug).max.y - before.max.y - .1) < 1e-6);
+});
+
+test('in the paddock: clips follow what the pony does, full body close by only, rugs in winter', async () => {
+  globalThis.addEventListener ??= () => {};
+  const pen = new Proxy({}, { get: (_, k) => (k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(512 * 512 * 4) }) : /Gradient/.test(k) ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+  globalThis.document ??= { createElement: () => ({ getContext: () => pen }) };
+  const { Paddock } = await import('../src/paddock.js'), { centre } = await import('../src/paddockgeo.js'), camera = new T.PerspectiveCamera(); camera.position.set(centre.x, 5, centre.z);
+  const make = (lowMemory) => new Paddock({ scene: new T.Scene(), camera, ground: () => 0, lowMemory }), p = make(false), [r] = p.riggedPonies, [q] = p.ponies;
+  p.update(.016); assert.ok(p.mesh.visible && p.riggedPonies.every((o) => o.object.visible)); assert.equal(p.riggedPonies.length, 2);
+  for (const [state, clip] of [['idle', 'idle'], ['walk', 'walk'], ['graze', 'graze'], ['feed', 'graze'], ['watch', 'watch'], ['pet', 'pet']]) { q.state = state; p.write(.05); assert.equal(r.currentClip, clip); }
+  const from = (m, pad = p) => { const s = pad.ponies[0]; camera.position.set(s.x + m, s.y + 1, s.z); pad.write(); return pad.riggedPonies[0]; };
+  assert.equal(from(30).skinnedMesh.geometry, r.figure.light); assert.equal(from(4).skinnedMesh.geometry, r.figure.full); assert.equal(from(PADDOCK.pony.near * 1.1).skinnedMesh.geometry, r.figure.full, 'it does not flicker at the limit'); assert.equal(from(30).skinnedMesh.geometry, r.figure.light);
+  const phone = make(true), low = from(4, phone); assert.equal(low.skinnedMesh.geometry, low.figure.light);
+  applySeason(1); assert.ok(p.riggedPonies.every((o) => o.rug.visible)); applySeason(7); assert.ok(p.riggedPonies.every((o) => !o.rug.visible));
+  q.state = 'idle'; q.headYaw = .6; for (let i = 0; i < 200; i++) p.write(.05); const e = new T.Euler().setFromQuaternion(r.headBone.quaternion); assert.ok(Math.abs(e.y) < .6, 'the look does not add up frame by frame');
+});
+
+test('the wind and the flies take hold of the coat before the joints do', () => {
+  const m = new T.MeshStandardMaterial(), u = patchPonyMotion(m), sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <skinning_vertex>' };
+  m.onBeforeCompile(sh); assert.equal(sh.uniforms.uPonyMane, u.uPonyMane); assert.ok(sh.vertexShader.indexOf('uPonyTwitch.w') < sh.vertexShader.indexOf('skinning_vertex') && /attribute float aHair/.test(sh.vertexShader));
 });

@@ -561,21 +561,14 @@ for rendered arms, size, purr audio, release and bicycle stow regression.
 
 This is personal animal gameplay, excluded from the public downstream scope.
 
-Ponies (#1280, #1293, corrected rig #1906, surfaces #1919): Zoey (grey/white) and Princess (bay,
-black points, white star) live in the fenced paddock on the kidney-shaped meadow
-(environment.md, "Pony paddock"). `tools/buildponyglb.mjs` bakes the retained
-photo-based `ponyGeometry()` loft into `models/pony-rigged.glb`: 2,652 triangles,
-one skinned mesh/material per pony, 22 bones and idle/walk/graze/watch/pet clips.
-The complete bone hierarchy is attached and updated before inverse bind matrices
-are calculated. Five padded UV palette regions preserve the two animals' coats,
-points, muzzle, eyes/hooves and optional star without overlapping atlas paint.
-`PONY_SURFACE` centralizes authored smooth loft profiles/density, shallow eye/nostril
-lenses and tapered hair. The export preserves the shared surface normals across
-palette regions. Pony thumbnail modelVersion 2 invalidates the earlier generated
-factory images. [Comparable forms, costs and limits](../verification/1919/README.md).
-The rigid torso retains the existing rug frame; look offsets are removed before
-mixer updates so idle heads cannot accumulate yaw. The previous instanced shader
-mesh remains the asynchronous fallback and the rug/interaction anchor.
+Ponies (#1280, #1293, Foundry's since #3558): Zoey (grey/white) and Princess (bay, black points, white star) live in
+the fenced paddock on the kidney-shaped meadow (environment.md, "Pony paddock"). The body, hair, coats, rugs, 22 joints and
+the walk are Realism Foundry 3D's (`src/realism-foundry-3d/pony.js`; improve them there, #3516). `src/ponymodel.js` has the
+rest: `ponyFigure(animal, detail)` chooses coat (`look`) and rug (`rug`) from `PADDOCK.pony.animals` and adds our calm clips
+(idle, graze, watch, pet), and `patchPonyMotion` lets the wind and the flies (`src/ponymotion.js`) move the shared coat. Foundry
+has no regions in its data, so `aHair` is read from its colours: 0 coat, 1 mane, tail and points, 2 the rest. One draw per pony:
+3,132 triangles, or 9,848 within `PADDOCK.pony.near` (14 m, never on phones). Look offsets come off before the mixer, so an idle
+head does not add up its turn. The bestiary draws the same figure (modelVersion 3).
 `tools/riggedponytest.mjs` tests actual neutral/posed skinning and grazing reach;
 `tools/ponyvisualtest.html` exercises actual Paddock consumers on controlled flat
 ground. [Scoped evidence and limits](../verification/1906/README.md).

@@ -1,17 +1,16 @@
-// The paddock's two ponies (#2658): the web's rigged pony with each pony's coat palette, and a sampled stretch of the
+// The paddock's two ponies (#2658): the web's ponies (#3558, src/ponymodel.js) with Foundry's full body, and a sampled stretch of the
 // real Paddock simulation (src/paddock.js) on the paddock's own waypoints, like the mallards (export-river-ducks.js).
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AVATAR_BREATH, HOLD, PADDOCK, PLAYER, PONY_MOTION, PONY_VOICE, SITE_WIND, WIND } from '../../src/config.js';
 import { Paddock } from '../../src/paddock.js';
+import { ponyFigure } from '../../src/ponymodel.js';
 import { centre, insideFence } from '../../src/paddockgeo.js';
 import { parkGround, treeFeet } from '../../src/surroundings.js';
 import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
 import { wateringRandom } from './export-watering.js';
 import { WINTER_DECOR, rugId } from './export-paddock.js';
 
-const PONY_RIG = new URL('../../models/pony-rigged.glb', import.meta.url);
 export const PONY_ZONE_PREFIX = 'paddock-pony-';
 // The clips the sampled states play (src/paddock.js write(): walk → walk, graze/feed → graze, else idle), and #2659's
 // pet, which the visitor's pat plays. The rig has no watch clip: a watching pony plays idle, as the web's fallback (#2950).
@@ -22,38 +21,22 @@ const FORWARD_SECONDS = 300;
 const TURN_SECONDS = 3;
 const zoneOf = (name) => PONY_ZONE_PREFIX + name.toLowerCase();
 
-/** The palette atlas `createPonyTexture` paints (five 0.2-wide UV regions: coat, mane/points, eyes/hooves, star,
- *  muzzle) multiplied into the GLB's vertex colours, so Unreal's vertex-colour master shows the same coat. */
-function palette({ coat, accent, star }) {
-  const muzzle = new THREE.Color(coat).lerp(new THREE.Color(0x292421), 0.65);
-  return [coat, accent, 0x151413, star ? 0xf3eee5 : coat, muzzle].map((value) => new THREE.Color(value));
-}
-
-async function ponyModel(bytes, animal, formatVersion) {
-  const gltf = await new GLTFLoader().parseAsync(bytes, '');
-  const zone = zoneOf(animal.name);
-  const rig = [];
-  gltf.scene.traverse((mesh) => { if (mesh.isSkinnedMesh) rig.push(mesh); });
-  if (rig.length !== 1) throw Error(`Expected one rigged pony mesh, found ${rig.length}`);
-  const [mesh] = rig, geometry = mesh.geometry = mesh.geometry.clone();
-  const uv = geometry.getAttribute('uv'), count = geometry.getAttribute('position').count;
-  if (!uv) throw Error('The pony rig has no palette UVs');
-  const old = geometry.getAttribute('color'), colours = palette(animal), rgb = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const c = colours[Math.min(4, Math.max(0, Math.floor(uv.getX(i) * 5)))];
-    rgb[i * 3] = c.r * (old ? old.getX(i) : 1); rgb[i * 3 + 1] = c.g * (old ? old.getY(i) : 1); rgb[i * 3 + 2] = c.b * (old ? old.getZ(i) : 1);
-  }
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
-  mesh.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
+async function ponyModel(animal, formatVersion) {
+  const zone = zoneOf(animal.name), figure = ponyFigure(animal, 'full'), { object, skinnedMesh: mesh } = figure, geometry = mesh.geometry;
+  figure.rug.removeFromParent(); // a node of its own (export-paddock.js)
+  // Unreal's mane and fly shader (pony_motion.py COAT_CODE) reads what src/ponymodel.js calls aHair in U: 0.1 coat, 0.3 mane, tail and points, 0.5 the rest.
+  const hair = geometry.getAttribute('aHair'), uv = new Float32Array(hair.count * 2);
+  for (let i = 0; i < hair.count; i++) uv[i * 2] = 0.1 + 0.2 * hair.getX(i);
+  geometry.deleteAttribute('aHair'); geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   const animations = CLIPS.map((name) => {
-    const clip = gltf.animations.find((item) => item.name === name);
+    const clip = figure.animations.find((item) => item.name === name);
     if (!clip?.tracks.length || clip.duration <= 0) throw Error(`The web pony rig lacks ${name}`);
     return clip;
   });
   const root = new THREE.Group();
   root.name = zone;
   root.userData = { id: zone, kind: 'zone', zone, formatVersion };
-  root.add(...gltf.scene.children.slice());
+  root.add(...object.children.slice());
   let nodes = 0;
   root.traverse((node) => {
     nodes++;
@@ -113,7 +96,7 @@ export function ponyPatrol() {
       motion: motionRows(paddock),
       voice: voiceRows(),
       grass,
-      source: 'src/paddock.js Paddock.stepPony (decide, hop, driftPony, PaddockFeed) on parkGround/treeFeet; models/pony-rigged.glb',
+      source: 'src/paddock.js Paddock.stepPony (decide, hop, driftPony, PaddockFeed) on parkGround/treeFeet; src/ponymodel.js',
     };
   }
 }
@@ -338,14 +321,11 @@ function petRows() {
 /** Built on its own seeded random (the grass mask's patches, three.js UUIDs), so the scene's sequence after the
  *  paddock stays as it was. */
 export async function paddockPonyExport(formatVersion) {
-  const response = await fetch(PONY_RIG);
-  if (!response.ok) throw Error(`The source pony rig could not be loaded (HTTP ${response.status})`);
-  const bytes = await response.arrayBuffer();
   const sceneRandom = Math.random;
   Math.random = wateringRandom(2658);
   try {
     const models = [];
-    for (const animal of PADDOCK.pony.animals) models.push(await ponyModel(bytes, animal, formatVersion));
+    for (const animal of PADDOCK.pony.animals) models.push(await ponyModel(animal, formatVersion));
     const patrol = ponyPatrol();
     return { models, rows: { ...patrol, models: models.map(({ zone, name, clips }) => ({ zone, name, clips })) } };
   } finally {

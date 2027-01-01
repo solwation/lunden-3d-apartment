@@ -41,7 +41,7 @@ const base = process.argv[2] || 'http://localhost:8327', out = process.argv[3] |
         track.push({ t: +(f * 0.4).toFixed(1), tailBase: [q(get(0, 'Joint_Tail_Base')), q(get(1, 'Joint_Tail_Base'))], tailTip: [q(get(0, 'Joint_Tail_Tip')), q(get(1, 'Joint_Tail_Tip'))],
           earL: [q(get(0, 'Joint_Ear_L')), q(get(1, 'Joint_Ear_L'))], head: q(get(0, 'Joint_Head')), roll: [+rp[0].object.rotation.z.toFixed(4), +rp[1].object.rotation.z.toFixed(4)],
           mane: rp[0].motionUniforms ? rp[0].motionUniforms.uPonyMane.value.toArray().map((v) => +v.toFixed(4)) : null, twitch: rp[0].motionUniforms ? rp[0].motionUniforms.uPonyTwitch.value.w : null,
-          pos: [+g.x.toFixed(3), +g.z.toFixed(3)], states: [g.state, s.state], rugShared: p.blankets.instanceMatrix === p.mesh.instanceMatrix });
+          pos: [+g.x.toFixed(3), +g.z.toFixed(3)], states: [g.state, s.state], rugRides: rp.every((r) => r.rug.parent === r.bones.head.parent.parent) });
       }
       // a short graze-drift check: the grazing pony steps on, head down, inside the fence
       let drift = null;

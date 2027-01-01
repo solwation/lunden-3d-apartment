@@ -514,12 +514,11 @@ Everything is a *guess* except the outline (`PADDOCK` in `src/config.js`: inset,
 src/paddockgeo.js   plan geometry, no three.js: outline, the fence line (outline inset 1.2 m), posts (<= 3 m apart), the gate span nearest the footpath
                     (-116, 220), `fenceSegments()` (collision), `insideFence(x, z, margin)`; shared by farwalk.js, paddock.js and the node test
 src/paddock.js      `fenceGeometry` (posts, three rails, a braced gate, a plank trough with water, a three-sided field shelter: ONE vertex-coloured
-                    mesh, no textures, no raycast), `ponyGeometry`/`ponyMaterial` (#1293: lofted `Soup.tube` barrel, crested neck + mane, head with muzzle/star/ears, jointed legs with hooves, tail; ~540 triangles per pony; legs, neck, head, ears and tail move in the
-                    vertex shader from `aPart`/`aPivot` and the per-instance `aAnim`/`aAnim2`; coat/accent colour + star mark per instance), the shelter after the photo (dark timber posts, braces, plank walls, green sedum roof), `Paddock` (two instances in ONE
-                    InstancedMesh: Zoey white, Princess brown; graze / stand / walk between 5 m waypoints that are flat and clear of trunks, the river
+                    mesh, no textures, no raycast), the shelter after the photo (dark timber posts, braces, plank walls, green sedum roof), `Paddock` (the two ponies, Zoey white and
+                    Princess brown, src/ponymodel.js; graze / stand / walk between 5 m waypoints that are flat and clear of trunks, the river
                     and the fence; within 40 m of the eye they walk to the places nearest to it and watch), `paddockLandParts` (the worn track along the fence,
                     merged into the south backdrop's land mesh so it is snow-covered with the rest)
-src/ponyblanket.js  #1397: one two-instance winter-rug mesh, sharing the actual torso matrix buffer and parent culling; no new animal behaviour
+src/ponymodel.js    Realism Foundry 3D's pony as Zoey and Princess (#3558), with the winter rugs (#1397); animals-audio.md
 src/farwalk.js      the fence (closed gate included) is in `farSegments()`: walking into it stops, nothing is walkable through the gate (design choice); #1295: the stile's opening has two side walls
                     (`stileWalls()`) and `stileSurface(x, z)` / `stileBase()` give the steps' walking height (player.js `groundAt` adds it as a candidate, so the ordinary `PLAYER.stepUp` 0.45 walks it)
 tools/paddocktest.cjs, tools/paddockgeotest.mjs, tools/stiletest.cjs   browser checks and node plan-geometry checks (verification.md)
@@ -532,18 +531,8 @@ with steep steps (three risers of 0.38 m, treads 0.3 m, a 0.5 m platform over th
 `insideFence`, and fence rails, gate and fence collision are otherwise unchanged. If the steps are moved, the opening, side walls, rails and heights all follow `stile`.
 **Shade trees (#1316):** `PADDOCK.trees` (*guess*, `[x, z, scale]`, 2-3 of them) are built by surroundings.js `trees()` as kind `'big'` (the shared trunk/crown batches, the seasonal colours and bare winter crowns from seasons.js, `aoTrees` shadows, trunk collision through `treeFeet`/farwalk `WALK.trunk.big`), so they add no draw calls; paddockgeotest checks they are >= 10 m inside the fence and >= 25 m from the gate, and the ponies' waypoints keep clear of them.
 **Rain and snow (#1316):** `src/paddockshelter.js` (no three.js) holds the sheltered places (`shelterSpots`: two under the field shelter's roof, `PADDOCK.rain.treeSpots` on a `ring` x scale m ring under each shade tree), `RainWatch` (rain >= `on` begins a shower, it ends once the rain has been under `off` for `dry` s) and `snowCovered(month)` (`SEASON.snowMonths`). `Paddock.update(dt, hidden, rain)` gets the weather's strength from main.js (0 for snow weather). When a shower begins each pony seeks cover with probability `chance` (at least one does); `Paddock.shelterDecide` (before ordinary field behaviours) sends it to the best free place (near, with some choice, ponies at least `pony.gap` apart), it stands there (idle) and neither grazes nor comes to the fence until the rain has been over for `dry` s, then it is released and walks out. `Paddock.rainy` / `p.spot` / `p.seek` are the flags other behaviours read (grazing, #1315, only ever starts in `decide`, which the shelter overrides). In the snow months (#1352) both ponies remain visible at normal scale in their assigned places under the existing shelter roof, with normal pet targets. They walk there when the paddock is in view, or occupy the places immediately when offscreen; ordinary distance culling still applies. Assigned winter occupants are exempt from the larger field separation gap so they stay inside their stalls. They walk out again outside the snow months; the month hook is `registerSeasonal`.
-**Winter rugs (#1397):** `PADDOCK.blanket` contains assumed blue/burgundy colours, a six-section
-open-bottom drape matching the existing 1.32m local torso, 2.5cm clearance and a 70cm hem.
-`ponyblanket.js` creates two instances in one standard-material mesh (70triangles per rug,
-140total, one additional draw only with visible winter ponies; no textures, lights, shadow casting
-or raycast). It is a child of the pony mesh and shares its exact `instanceMatrix` buffer, so
-position/yaw/actual scale follow the current body without copied animation or per-frame allocation.
-The existing torso is rigid; head, neck, legs, ears and tail animate outside the drape. Seasonal
-visibility uses the same snow months, parent visibility and existing sphere preserve distance,
-underground, ancestor and frustum culling. Summer hides and winter restores the same geometry/material.
-No shelter placement, terrain, collision, feeding decision or pony dimensions change.
-Neutral geometry/snow-month presentation is applicable to the downstream's existing generic scenery
-ponies; track a selective transfer separately, never importing named animals or pet/score/audio code.
+**Winter rugs (#1397, Foundry's since #3558):** blue for Zoey and wine for Princess (`rug` in `PADDOCK.pony.animals`). Each hangs on
+its pony's body joint (70 triangles, one draw, no shadow), over the back and the thighs, and is shown while the snow lies (`snowLies`).
 **Shelter site (#1335/#1336):** the field shelter no longer stands at a fixed waypoint. `shelterSite` (paddockshelter.js, pure) searches a 1.5 m lattice within 45 m of the gate for the point nearest the old spot whose footprint (`footprintGround`: 5x5 samples over the shelter + `PADDOCK.shelter.pad`) varies by at most `maxRelief` (0.2 m), is at least `edge` (8 m) inside the fence with all corners inside, clear of trunks and the river, 9 m from the trough, open side towards the gate. `fenceGeometry` puts the floor at the highest ground under it and extends the posts and a sill board down to the lowest ground (`sink`), so nothing hangs in the air even if the ground varies a little. Numbers are *guess*. Checked by paddockgeotest.mjs (the old site, -135/225, dropped 0.7 m and is rejected) and paddocktest.cjs (relief, inside, in view of the gate, flat trough).
 Downstream (kvarteret-lunden): the fence/ground could be transferred as a generic paddock; the named ponies are personal gameplay and must not be.
 

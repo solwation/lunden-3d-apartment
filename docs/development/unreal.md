@@ -11244,9 +11244,8 @@ level → shore path → Höje å valley, each checkpoint within 20 cm of the we
 the elevation grid on purpose (src/surroundings.js `terrainSurface`). Results: [#2280 verification](../verification/2280/README.md).
 
 **Paddock ponies (#2658).** `export-paddock-ponies.js` (with the `paddock` zone) writes one skeletal zone per pony,
-`paddock-pony-zoey` and `paddock-pony-princess`: the web's `models/pony-rigged.glb` with its idle, walk, graze and (#2659) pet clips,
-and each pony's palette atlas (`createPonyTexture`: coat, mane/points, eyes/hooves, star, muzzle by UV region) multiplied
-into COLOR_0, so the generated vertex-colour master `M_PonyCoat` shows the same coat without a texture. It also steps the
+`paddock-pony-zoey` and `paddock-pony-princess`: the web's `ponyFigure` (#3558, Realism Foundry 3D's full body) with its idle, walk, graze and (#2659) pet clips and its coat
+in COLOR_0. U holds which part a vertex is (0.1 coat, 0.3 mane, tail and points, 0.5 the rest) for the mane and the flies, and the generated vertex-colour master `M_PonyCoat` shows the same coat without a texture. It also steps the
 web's own `Paddock` (`stepPony`: `decide`, `hop`, `driftPony`, the grass mask) for 300 s at 20 Hz on `parkGround` and
 `treeFeet`, in summer daylight without rain and with nobody within `PADDOCK.curious`, and writes 5 samples a second
 (position, heading, state) as `site.paddockPonies`; on its own seeded random, so the rest of the export keeps its

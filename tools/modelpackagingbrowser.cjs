@@ -11,7 +11,6 @@ const three = process.env.THREE_MODULE_ROOT || path.resolve('node_modules/three'
 const build = JSON.parse(fs.readFileSync(path.join(root, 'version.json'))).version;
 const loaders = [
   ['cat', 'loadRiggedCatModel', 'cat-rigged.glb'], ['ducks', 'loadRiggedDuckModel', 'duck-rigged.glb'],
-  ['paddock', 'loadRiggedPonyModel', 'pony-rigged.glb'],
   ['avatar', 'loadRiggedAvatarModel', 'avatar-rigged.glb'], ['carmodel', 'loadMeganeModel', 'car-megane.glb'],
   ['carmodel', 'loadParkedCarModel', 'car-parked.glb'],
   ['shark', 'loadSharkModel', 'shark.glb'],

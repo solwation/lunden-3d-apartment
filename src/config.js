@@ -5524,24 +5524,6 @@ export const BALLOON = { center: { x: -30, z: 30 }, radius: 100, speed: 3.5, flo
 // `curious` m (never nearer than `keep` m to the fence line); `viewDist` m from the paddock centre beyond which the ponies are
 // neither simulated nor drawn; `waypoint` m grid of places they walk between (flat, clear of trees, the river and the fence).
 // `track` m wide worn ribbon inside the fence. Coats and the two names are the reporter's: white Zoey, brown Princess.
-// #1919: authored pony surface/tessellation estimates (guess), within the existing
-// 1.32 m rig/contact/rug frame. No per-frame geometry construction.
-export const PONY_SURFACE = {
-  radialSegments: 12, longitudinalSteps: 2, legSteps: 1, splineTension: .5,
-  // t along the retained neck/head axes, crest offset, half-width, half-depth.
-  neck: [[-.14,.01,.15,.20],[.08,-.015,.18,.27],[.26,-.005,.145,.21],[.46,.02,.115,.16],[.62,.02,.1,.13],[.74,0,.09,.115]],
-  head: [[-.04,0,.082,.10],[.08,-.008,.097,.118],[.18,-.02,.087,.105],[.34,-.012,.061,.074],[.46,-.006,.066,.070],[.54,0,.072,.064],[.58,0,.045,.035]],
-  star: [[.20,.082,.012,.006],[.245,.075,.024,.007],[.285,.067,.010,.006]],
-  eyes: { at: [.14,.035,.092], scale: [.006,.020,.029] },
-  nostrils: { at: [.505,.005,.067], scale: [.005,.017,.023] },
-  faceSegments: [6,4],
-  hair: { radial: 6, steps: 1, offsets: [-.024,0,.024], width: .012, depth: .04,
-    mane: [[0,.22],[.25,.22],[.5,.21],[.78,.16]],
-    forelock: [[-.025,.125],[.05,.145],[.17,.11]],
-    tail: [[1.2,-.72,.025,.035],[1.1,-.85,.028,.035],[.75,-.92,.025,.025],[.2,-.9,.006,.006]] },
-  ears: [[0,.024,.015],[.055,.035,.018],[.115,.020,.009],[.155,.002,.002]],
-};
-
 // #2127 (all *guess*, by eye; no measured horse data): the ponies' secondary motion in src/ponymotion.js. `shift`: weight moves
 // between the legs every `period` s (min, max) — the body rolls `roll` rad about its ground line (the rug shares that matrix) and the
 // unloaded hind leg rests on its toe (`rest` knee, `toe` hoof rad). `chew` Hz and head nod/grind rad with the head down. `ears`: each
@@ -5575,7 +5557,8 @@ export const PADDOCK = {
   gate: { w: 3.2, near: [-116.2, 219.98] }, track: { w: 0.9, inset: 3.2, color: 0x80724c }, color: 0x7f9a4f,
   wood: [0x8a6a45, 0x7d5f3d, 0x94754d], waypoint: 5, treeClear: 2.6, riverClear: 7, maxSlope: 0.3, viewDist: 280, curious: 40, keep: 2.5,
   pony: { withers: 1.32, neck: [0, 1.12, 0.55], speed: 0.85, turn: 1.4, graze: [6, 16], idle: [3, 8], gap: 2.2,
-    animals: [{ name: 'Zoey', coat: 0xdddbd5, accent: 0x93918c, seed: 7 }, { name: 'Princess', coat: 0x7a4426, accent: 0x1b1410, seed: 19, star: true }], // grey/white with a lighter-grey mane, tail and legs; bay with black points and a white star (photo in #1293)
+    animals: [{ name: 'Zoey', look: 'grey', rug: 'blue', coat: 0xdddbd5, accent: 0x93918c, seed: 7 }, { name: 'Princess', look: 'bay', rug: 'wine', coat: 0x7a4426, accent: 0x1b1410, seed: 19, star: true }], // grey/white with a lighter-grey mane, tail and legs; bay with black points and a white star (photo in #1293)
+    near: 14, // m from the eye to which a pony has Foundry's full body (#3558; 9,848 triangles against 3,132, not on phones, *guess*)
     pet: 2.6, // s a pat takes (#1293: the pony stops, turns its head, flicks its ears, nickers)
     hearts: 10, heartScale: 2.5 }, // #1320: hearts per pat and their size/rise relative to a hug's (*guess*, readable at a few metres)
   // Grazing (#1315, all *guess*): the paddock's long grass is ONE instanced mesh of crossed-blade tufts (a jittered grid every `spacing` m, `w` m wide,
@@ -5589,10 +5572,6 @@ export const PADDOCK = {
   // mask) and walk on when the grass under them is shorter than `hungry`. `period` s between mask uploads.
   grass: { cell: 1.5, spacing: 1.0, w: 1.2, long: 0.28, short: 0.02, blades: 11, colors: [0x4a7a2a, 0x93b457], reach: 1.15, bite: 1.3, rate: 0.6, regrow: 1 / (72 * 3600), save: 20,
     patches: 10, radius: [4, 9], level: 0.05, around: 4, tries: 4, hungry: 0.35, period: 0.15, margin: 1.6 },
-  // #1397: assumed winter rugs in the pony's existing 1.32 m local frame; open neck/underside, no cloth simulation.
-  blanket: { colors: [0x315b75, 0x843e50], clearance: 0.025, hem: 0.70, trim: 0.035, trimTone: 0.42,
-    sections: [[-0.72, 0.73, 1.26, 0.18], [-0.64, 0.68, 1.30, 0.22], [-0.3, 0.62, 1.27, 0.26],
-      [0.05, 0.6, 1.29, 0.26], [0.35, 0.66, 1.34, 0.24], [0.50, 0.72, 1.29, 0.21]] },
   trough: { w: 1.7, d: 0.5, h: 0.42 }, shelter: { w: 4.2, d: 2.6, h: 2.3,
     // #1335/#1336 (all *guess*): the shelter stands where the ground under its footprint (+ `pad` m round it) varies by at most `maxRelief` m (the old spot dropped 0.7 m, so one side hung in the air
     // over the slope), at least `edge` m inside the fence; the posts/sill reach down to the lowest ground there (`sink` m below it), the floor level is the highest ground.
