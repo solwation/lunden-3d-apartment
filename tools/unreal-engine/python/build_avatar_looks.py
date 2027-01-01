@@ -1167,6 +1167,19 @@ def dress(mesh, material):
     mesh.set_editor_property("materials", slots)
 
 
+def extend_small_bounds(mesh):
+    """#3466/#3277: thin pieces (such as eyebrows, 0.7 cm tall) have a culling box too small for PIECE_BOUNDS to reach
+    the head of a lying figure; pad their local half-extent to at least 12 cm so x16 covers the whole bed pose.
+    Setting the property recalculates the extended bounds (SkeletalMesh PostEditChangeProperty)."""
+    ext = mesh.get_imported_bounds().box_extent
+    pad = u.Vector(max(0.0, 12.0 - ext.x), max(0.0, 12.0 - ext.y), max(0.0, 12.0 - ext.z))
+    cur = mesh.get_editor_property("positive_bounds_extension")
+    if pad.x > cur.x + 0.01 or pad.y > cur.y + 0.01 or pad.z > cur.z + 0.01:
+        want = u.Vector(max(pad.x, cur.x), max(pad.y, cur.y), max(pad.z, cur.z))
+        mesh.set_editor_property("positive_bounds_extension", want)
+        mesh.set_editor_property("negative_bounds_extension", want)
+
+
 def import_pieces(parts, mat):
     """Every piece GLB on the looks' skeleton (made from the core piece, so nothing the game loads reaches the editor-only
     web rig in Rig/Web/); a piece whose GLB hash is unchanged is kept."""
@@ -1181,7 +1194,9 @@ def import_pieces(parts, mat):
         if ASSETS.does_asset_exist(dst) and ASSETS.get_metadata_tag(ASSETS.load_asset(dst), GLB_TAG) == piece["sha256"] \
                 and ASSETS.does_asset_exist(LOOK_SKELETON):
             if "hair" in piece:
-                dress(ASSETS.load_asset(dst), hair_mat)
+                mesh = ASSETS.load_asset(dst)
+                dress(mesh, hair_mat)
+                extend_small_bounds(mesh)
             continue
         src = GLB_DIR / (piece["name"] + ".glb")
         if not src.exists() or hashlib.sha256(src.read_bytes()).hexdigest() != piece["sha256"]:
@@ -1198,6 +1213,8 @@ def import_pieces(parts, mat):
         if not mesh or mesh.skeleton.get_path_name() != ASSETS.load_asset(LOOK_SKELETON).get_path_name():
             raise RuntimeError(f"{piece['name']} did not import onto {LOOK_SKELETON}: {paths}")
         dress(mesh, hair_mat if "hair" in piece else mat)
+        if "hair" in piece:
+            extend_small_bounds(mesh)
         ASSETS.set_metadata_tag(mesh, GLB_TAG, piece["sha256"])
     wanted = set(made) | {avatar_portrait.MESH, avatar_portrait.HEAD}
     for path in [str(d.package_name) for d in REG.get_assets_by_path(PIECES, recursive=True)]:

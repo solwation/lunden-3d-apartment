@@ -301,8 +301,15 @@ def tops(bp, write):
     def drop(g, index, thing):
         """#3485: src/rearrange.js dropLoose: straight down to the highest top under it, else the rug or the floor."""
         box = g.node_of("Actor:GetActorBounds", target=thing, bOnlyCollidingComponents=False)
-        at = g.node_of("KismetMathLibrary:BreakVector", InVec=pp.out(box, "Origin"))
-        bottom = g.op("Subtract_DoubleDouble", A=pp.out(at, "Z"), B=pp.out(g.node_of("KismetMathLibrary:BreakVector", InVec=pp.out(box, "BoxExtent")), "Z"))
+        # #3466: multi-part holdables (such as the TV remote) keep their meshes on attached child actors under an empty
+        # SceneComponent root, so GetActorBounds returns (0,0,0)/(0,0,0); fall back to actor location and RestLift.
+        has_box = g.op("Greater_DoubleDouble", A=g.op("VSize", A=pp.out(box, "BoxExtent")), B=0.01)
+        origin = g.op("SelectVector", A=pp.out(box, "Origin"), B=g.pure("Actor:K2_GetActorLocation", target=thing), bPickA=has_box)
+        at = g.node_of("KismetMathLibrary:BreakVector", InVec=origin)
+        box_bottom = g.op("Subtract_DoubleDouble", A=pp.out(at, "Z"), B=pp.out(g.node_of("KismetMathLibrary:BreakVector", InVec=pp.out(box, "BoxExtent")), "Z"))
+        loc_bottom = g.op("Subtract_DoubleDouble", A=pp.out(at, "Z"),
+                          B=g.op("Subtract_DoubleDouble", A=g.item(g.get("RestLift", H, hand), index), B=0.1))
+        bottom = g.op("SelectFloat", A=box_bottom, B=loc_bottom, bPickA=has_box)
         g.set("DropTo", g.get("FloorZ"))
         spot, r, done = g.loop(g.get("RugCentre", H, hand))
         rug = g.node_of("KismetMathLibrary:BreakVector", InVec=spot)
