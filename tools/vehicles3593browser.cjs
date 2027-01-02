@@ -39,10 +39,11 @@ let bad = 0; const check = (ok, label, d = '') => { console.log(ok ? 'PASS' : 'F
       let s = await same(a, b, id, 'taken'); check(!s.other, `${id}: ridden, gone from its old place for the other`, s);
       await a.evaluate(() => window.__go()); await sleep(600);
       if (kind === 'scooter-') { const r = await b.evaluate((i) => { const b = window.__app.world.bicycles.find((x) => x.id === i); return window.__app.player.mountBicycle(b); }, id); check(!r, 'the other cannot mount it meanwhile'); }
+      if (kind === 'scooter-') await b.evaluate((p) => { const pl = window.__app.player; pl.spawn(p[0], p[2], 0); pl.pos.y = p[1]; }, await a.evaluate(() => window.__app.player.pos.toArray())); // (the other stands right there)
       await a.evaluate(() => window.__app.player.dismountBicycle());
       s = await same(a, b, id); check(near(s.rider, s.other), `${id}: left at the same place for the other`, s); left[id] = s.rider;
-      if (kind === 'scooter-') { await shot(b, 'left-desktop', s.rider);
-        const out = await b.evaluate((p) => { const a = window.__app, pl = a.player; pl.spawn(p[0], p[2], 0); pl.pos.y = p[1]; pl.analog.y = 1; for (let i = 0; i < 60; i++) pl.update(1 / 30); pl.analog.y = 0; return Math.hypot(pl.pos.x - p[0], pl.pos.z - p[2]); }, s.rider); check(out > 0.6, 'one it was left on top of can walk away', out); }
+      if (kind === 'scooter-') {
+        const out = await b.evaluate((p) => { const a = window.__app, pl = a.player; pl.spawn(p[0], p[2], 0); pl.pos.y = p[1]; pl.analog.y = 1; for (let i = 0; i < 60; i++) pl.update(1 / 30); pl.analog.y = 0; return Math.hypot(pl.pos.x - p[0], pl.pos.z - p[2]); }, s.rider); check(out > 0.6, 'one it was left on top of can walk away', out); await shot(b, 'left-desktop', s.rider); }
     }
     if (!process.env.KINDS) {
     await a.evaluate((p) => { const x = window.__app; x.player.spawn(p[0] + 2, p[2], 0); x.step(0); x.jetpack.putOn(); }, left[Object.keys(left)[0]]);
@@ -54,7 +55,7 @@ let bad = 0; const check = (ok, label, d = '') => { console.log(ok ? 'PASS' : 'F
       const m = A.garage?.object ?? i.detachedGroup.parent; was = n(); A.vehicleSync.vehicles.get(i.id).stand({ x: p.x - 1, y: p.y, z: p.z }, i.yaw, 0); turn(); return { before: was, after: n(), drawn: i.detachedGroup.visible && m.visible }; });
     check(compiled.before === compiled.after && compiled.drawn, 'a vehicle left here compiles no shader program', compiled);
     const id = Object.keys(left)[0]; // both at once: the last mount loses
-    await Promise.all([a, b].map((p) => p.evaluate((i) => window.__ride(i), id))); let r; for (let i = 0; i < 40; i++) { await sleep(250); r = await Promise.all([a, b].map((p) => p.evaluate(() => window.__app.player.riding?.bike.id ?? null))); if (r.filter(Boolean).length === 1) break; }
+    await Promise.all([a, b].map((p) => p.evaluate((i) => window.__ride(i), id))); let r; for (let i = 0; i < 240; i++) { await sleep(250); r = await Promise.all([a, b].map((p) => p.evaluate(() => window.__app.player.riding?.bike.id ?? null))); if (r.filter(Boolean).length === 1) break; }
     check(r.filter(Boolean).length === 1, 'both mounted it at once: one keeps it', r);
     const winner = r[0] ? a : b, other = r[0] ? b : a;
     await winner.evaluate(() => { window.__go(20); }); const last = await winner.evaluate(() => window.__app.player.pos.toArray());

@@ -3571,7 +3571,7 @@ playroom.music.peers = () => ghosts.others.values(); // #1667: existing dn poses
 scooters.tuning.send = (m) => ghosts.scooters(m); ghosts.onScooters = (m) => scooters.tuning.receive(m); // #3473
 const vehicleSync = new VehicleSync({ vehicles: [...world.bicycles.map((b) => bicycleVehicle(b, player, THREE.Vector3)), jetpackVehicle(jetpack)], // #3593
   mine: () => ({ bike: player.riding?.bike.id ?? null, pack: jetpack.worn ? 'jetpack' : null }),
-  send: (m) => ghosts.vehicles(m), others: (i) => ghosts.others.get(i) ?? null,
+  send: (m) => ghosts.vehicles(m), unsend: (id) => ghosts.unsendVehicle(id), others: (i) => ghosts.others.get(i) ?? null,
   ground: (x, z, y, yaw, slot) => { const g = player.groundAt(x, z, y), at = Number.isFinite(g) ? g : y; return { y: at, pitch: slot === 'bike' ? player.bikeSupport(new THREE.Vector3(x, at, z), yaw)?.pitch ?? 0 : 0 }; } });
 vehicleSync.onLost = (id) => badge(id === 'jetpack' ? '🚀 En annan spelare hann före till jetpacken' : '🚲 En annan spelare hann före', false);
 ghosts.onVehicles = (m) => vehicleSync.receive(m);

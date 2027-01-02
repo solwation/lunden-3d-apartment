@@ -9,8 +9,8 @@ import { VEHICLE_SYNC as V } from './config.js';
  * connection is offered to it, and a ride under way. Without a room that knows vehicles nothing here moves anything.
  */
 export class VehicleSync {
-  constructor({ vehicles, mine, send, ground, others = () => null, now = () => Date.now() }) {
-    Object.assign(this, { vehicles: new Map(vehicles.map((v) => [v.id, v])), mine, send, ground, others, now, on: false, had: {}, away: new Map(), unsent: new Map(), pending: new Map(), lost: new Set(), onLost: null });
+  constructor({ vehicles, mine, send, unsend = () => {}, ground, others = () => null, now = () => Date.now() }) {
+    Object.assign(this, { vehicles: new Map(vehicles.map((v) => [v.id, v])), mine, send, unsend, ground, others, now, on: false, had: {}, away: new Map(), unsent: new Map(), pending: new Map(), lost: new Set(), onLost: null });
   }
 
   tell(m) {
@@ -49,6 +49,7 @@ export class VehicleSync {
   giveUp(id) {
     if (this.has(id) && !this.vehicles.get(id).lose()) return;
     const v = this.vehicles.get(id); this.had[v.slot] = null;
+    this.unsend(id); // (a ride still waiting to be asked for would be granted once the other is done with it)
     this.lost.delete(id); this.unsent.delete(id);
     const row = this.pending.get(id); this.pending.delete(id); if (row) this.apply(row);
   }

@@ -27,7 +27,7 @@ function world() {
   W.open = async () => { W.room = new RoomVehicles(ctx, (ws, text) => ws.in.push(JSON.parse(text)), () => clients.filter((c) => c.a).map((ws) => ({ ws, i: ws.a.i })), () => away); await W.room.load(); };
   W.client = (ids = IDS) => {
     const c = { a: null, in: [], out: [], at: {}, riding: { bike: null, pack: null }, lost: [] };
-    c.sync = new VehicleSync({ now: () => now, mine: () => c.riding, send: (m) => (c.a ? !!c.out.push(m) : false), ground: (x, z) => ({ y: 0.5, pitch: 0.2 }),
+    c.sync = new VehicleSync({ now: () => now, mine: () => c.riding, send: (m) => (c.a ? !!c.out.push(m) : false), unsend: (id) => { c.out = c.out.filter((m) => m.id !== id); }, ground: (x, z) => ({ y: 0.5, pitch: 0.2 }),
       vehicles: ids.map((id) => { const slot = id === 'jetpack' ? 'pack' : 'bike'; c.at[id] = 'home'; return { id, slot, shown: () => null,
         where: () => (Array.isArray(c.at[id]) ? { p: c.at[id].slice(0, 3), r: c.at[id][3], l: c.at[id][4] } : null),
         take: () => { c.at[id] = 'gone'; }, gone: () => c.at[id] === 'gone', stand: (p, r, l) => { c.at[id] = [p.x, p.y, p.z, r, l]; }, home: () => { c.at[id] = 'home'; },
@@ -67,6 +67,15 @@ test('one rider at a time: the first keeps it, the other gets off and sees it ta
   assert.deepEqual([a.riding.bike, b.riding.bike, b.at['scooter-0'], a.lost.length, b.lost.length], ['scooter-0', null, 'gone', 0, 1]);
   await W.leave(a, 'scooter-0', spot); assert.deepEqual(b.at['scooter-0'], spot);
   await W.ride(b, 'scooter-0'); assert.equal(b.riding.bike, 'scooter-0'); assert.equal(a.at['scooter-0'], 'gone');
+});
+
+test('a loser whose own question had not been sent yet does not get it afterwards', async () => {
+  const W = await world(), a = await W.join(), b = await W.join();
+  b.riding.bike = 'scooter-0'; b.sync.update(); // (waits in its outbox)
+  await W.room.handle(a, a.a, { id: 'scooter-0', k: 'r' }, W.now()); a.riding.bike = 'scooter-0'; a.sync.had.bike = 'scooter-0';
+  for (const m of b.in.splice(0)) b.sync.receive(m);
+  assert.equal(b.riding.bike, null); await W.vanish(a);
+  assert.deepEqual([(await W.room.list(W.now()))[0]?.k ?? 'h'], ['h']);
 });
 
 test('the loser in the air gets off when down, wherever it is by then', async () => {
@@ -119,10 +128,9 @@ test('an older room changes nothing here', async () => {
   assert.deepEqual(a.at['scooter-0'], spot); assert.equal(W.store.size, 0);
 });
 
-test('not left far from the rider, and no more rows than the cap', async () => {
-  const W = await world(), a = await W.join(); await W.ride(a, 'scooter-0'); await W.state(a, { p: [0, 0, 0], r: 0, sc: 0 });
-  await W.room.handle(a, a.a, { id: 'scooter-0', k: 'p', p: [500, 0, 0], r: 0, l: 0 }, W.now());
-  assert.equal(a.in.pop().k, 'n'); assert.equal((await W.room.list(W.now()))[0].k, 'r');
+test('left right after a teleport, before the room has the new state; no more rows than the cap', async () => {
+  const W = await world(), a = await W.join(), b = await W.join(); await W.ride(a, 'jetpack'); await W.state(a, { p: [500, 0, 0], r: 0, jp: 1 });
+  await W.leave(a, 'jetpack', spot); assert.deepEqual([a.at.jetpack, b.at.jetpack], [spot, spot]);
   for (let i = 0; i < 2 * V.max; i++) await W.room.handle(a, a.a, { id: `garage-9-${i}`, k: 'p', p: [0, 0, 0], r: 0, l: 0 }, W.now());
   assert.equal(W.room.rows.size, V.max);
 });

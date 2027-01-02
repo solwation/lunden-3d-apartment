@@ -1162,6 +1162,9 @@ export class Ghosts {
     return true;
   }
 
+  /** What has not been sent yet about that vehicle is withdrawn. */
+  unsendVehicle(id) { this.outbox = this.outbox.filter((m) => m.t !== 'vh' || m.id !== id); }
+
   /** An e-scooter's tuning (#3473, src/scootertuning.js) { t: 'sk', i }. False when not connected. */
   scooters(msg) {
     if (!this.connected) return false;

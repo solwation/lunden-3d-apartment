@@ -53,8 +53,8 @@ export class RoomVehicles {
 
   async handle(ws, a, m, now = Date.now()) {
     const row = this.rows.get(m.id), held = row && row.at === undefined && row.i !== a.i && this.here(row.i);
-    const far = m.k === 'p' && a.s?.p && Math.hypot(m.p[0] - a.s.p[0], m.p[2] - a.s.p[2]) > V.reach;
-    if (held || far || (!row && m.k !== 'h' && this.rows.size >= V.max)) {
+    // (No distance check: the message may overtake the state after a teleport, and a client could lie in that too.)
+    if (held || (!row && m.k !== 'h' && this.rows.size >= V.max)) {
       this.send(ws, JSON.stringify({ t: 'vh', k: 'n', id: m.id, row: row ? this.wire(m.id, row, now) : { id: m.id, k: 'h' } }));
       return;
     }
