@@ -10,6 +10,7 @@ import { modelURL } from './modelurl.js';
 import { WET_DECL, wetVertex, wetColor, wetRoughness } from './avatarweather.js';
 import { olofHead, updatePortrait } from './olofportrait.js';
 import { patchDitherLod } from './lod.js';
+import { programsReady } from './programready.js'; // #3595
 import { SELF_CLIP } from './avatarselfview.js';
 import { HIP, SHIN, THIGH } from './olof.js'; // (read in functions only: olof.js and avatar.js import each other)
 
@@ -154,10 +155,10 @@ export class AvatarHuman {
     };
   }
 
-  /** Is the person what shows now? The suit is the local figure's, and so is our own body from above until the person is built, and
+  /** Is the person what shows now? The suit is the local figure's, and so is our own body
    * in bed (`inBed`, src/ghosts.js showRestBody): the person's thighs are thicker and come up through the duvet there. */
   drawn() {
-    return this.worn && (!this.avatar.material.userData.u.uSelfView.value.x || !!this.person && !this.inBed);
+    return this.worn && !(this.inBed && this.avatar.material.userData.u.uSelfView.value.x);
   }
   get worn() { return !this.failed && !this.avatar.suit; }
 
@@ -173,10 +174,11 @@ export class AvatarHuman {
       if (own) { made.head = await own; made.follow = new Follower(made.root, avatar.object.scale.y, made); if (!avatar.disposed) await this.wearHead(made.head, made.root, made.follow.at, made); } // (the follower measures the whole person)
       if (avatar.disposed) { free(made.root); return; }
       this.attach(made);
+      await this.waits;
       avatar.portraitReady?.();
     }).catch((error) => {
       console.warn('Figuren kunde inte byggas', error);
-      this.failed = true;
+      this.failed = true; avatar.dress();
       avatar.portraitReady?.();
     });
   }
@@ -204,6 +206,8 @@ export class AvatarHuman {
       if (avatar.lodCentre) patchDitherLod(o.material, { far: false, range: avatar.lodRange, centre: avatar.lodCentre });
     });
     avatar.object.add(root);
+    const parts = []; root.traverse((o) => { if (o.isMesh) parts.push(o); });
+    this.waits = programsReady(parts)?.then(() => { this.waits = null; if (this.person && !avatar.disposed) this.sync(); }); // #3595: shown when the picture need not wait for it
     this.sync();
   }
 
@@ -211,9 +215,9 @@ export class AvatarHuman {
   sync() {
     const { avatar, person } = this;
     if (!person) return;
-    const u = avatar.material.userData.u, on = this.worn;
+    const u = avatar.material.userData.u, on = this.worn && !this.waits;
     if (person.visible !== on) person.visible = on;
-    if (!on) { this.unmask(); return; }
+    if (!this.worn) { this.unmask(); return; }
     const [l, r2] = [0, 5].map((from) => this.fingers(u.uFing.value, from));
     this.follow.pose(avatar.bones, [l, r2], avatar.handFree ?? (avatar.handsOn ? [0, 0] : [1, 1]));
     if (avatar.mask?.visible) this.wearMask(avatar.mask);

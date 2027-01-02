@@ -1315,6 +1315,7 @@ export class Ghosts {
       }
     }
     if (turned) g.avatar.human?.sync();
+    g.avatar.dress(); // #3595: in bed the local figure lies there
     const person = g.avatar.human?.drawn();
     if (body) g.root.traverse(object => {
       if ((object.isMesh || object.isSprite || object.isPoints) && object !== g.mesh && !(person && object.userData.ownBody)) { // (#3542: Foundry's person stays, but for its face and hair)

@@ -117,8 +117,9 @@ test('the face follows, and the suit brings the local figure back', () => {
   u.uBlink.value = 1; u.uMouth.value = .6; u.uGaze.value.set(.05, .05); person.sync();
   assert.deepEqual([person.face.get().blink, person.face.get().speech], [1, .6]);
   assert.ok(person.drawn());
-  u.uSelfView.value.x = 1; assert.ok(person.drawn()); // #3542: our own body too, once it is built
-  person.person = null; assert.ok(!person.drawn()); person.person = root; u.uSelfView.value.x = 0;
+  u.uSelfView.value.x = 1; assert.ok(person.drawn()); // #3542: our own body too
+  person.person = null; assert.ok(person.drawn(), 'nothing of it shows until the person is there (#3595)'); person.person = root;
+  person.inBed = true; assert.ok(!person.drawn()); person.inBed = false; u.uSelfView.value.x = 0;
   avatar.suit = true; person.sync(); assert.ok(!person.drawn() && !root.visible); avatar.suit = false; person.sync(); assert.ok(person.drawn() && root.visible);
   avatar.dispose(); assert.equal(root.parent, null);
 });

@@ -75,6 +75,19 @@ for (const { sliced, compileActiveOnly = false, rest = false } of [
     for (let n = 0; n < 200 && warm.late.length; n++) { warm.lateSlice(); await Promise.resolve(); await Promise.resolve(); }
     for (const o of [background, hidden, focus]) assert.ok(prepared.has(o));
   } else assert.equal(warm.late.length, 0);
+  { // #3595: a heavy material is compiled beside play, for every target, before anything else that is late; in another scene there is nothing to wait for
+    const figure = Object.create(near, { material: { value: new T.MeshBasicMaterial() } }), seen = [];
+    let done = false, built = false;
+    renderer.properties = { get: () => ({ currentProgram: { isReady: () => built } }) };
+    renderer.compile = (input) => { const made = new Set(); input.traverse((o) => { seen.push([o, target]); made.add(o.material); }); return made; };
+    assert.equal(warm.ready([mesh()]), null);
+    warm.ready([figure]).then(() => { done = true; });
+    assert.equal(seen.length, 0);
+    warm.lateSlice();
+    assert.deepEqual(seen, warm.targets.map((t) => [figure, t]));
+    await new Promise((r) => setTimeout(r, 40)); assert.equal(done, false, 'its program is not there yet');
+    built = true; await new Promise((r) => setTimeout(r, 40)); assert.equal(done, true);
+  }
   // #3314: desktops slice the compile too; no stage hands the whole scene to one renderer.compile.
   assert.ok(warm.slicedCompile && inputs.length > 0 && !inputs.includes(scene));
   assert.deepEqual(draws.map(d => d.target), sliced ? [null] : [null, mirror]);

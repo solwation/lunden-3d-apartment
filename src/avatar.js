@@ -26,6 +26,8 @@ import { fabricKey, fabricLight } from './avatarfabric.js'; // #2165
 import { patternKey } from './avatarpattern.js'; // #2168
 import { bottomColour, shoeColour, topColour } from './avatarwear.js'; // #3574
 import { clothUniforms, clothDecl, clothNormal, installCloth } from './avatarcloth.js'; // #2034
+import { programsReady } from './programready.js'; // #3595
+import { INTERACTION_MATERIAL_SOURCE } from './interactionoutline.js';
 import { newSway, stepSway, SWAY_DECL, swayGLSL } from './avatarsway.js'; // #2014
 import { skirtKind, skirtUnder, skirtRegion, skirtTube, skirtGLSL, SKIRT_VDECL } from './avatarskirt.js'; // #2157
 import { newWind, stepWind } from './avatarwind.js'; import { siteWind } from './sitewind.js'; // #2110: outdoor wind on the sway springs
@@ -1474,6 +1476,18 @@ ${swayShader()}${chestGLSL()}\n${flyBind(FACE_PART, bindAt('head').add(new THREE
   return m;
 }
 
+/** #3595: the figure's shader takes Direct3D about half a minute. In the suit, and when only the phone of the local parts is drawn, no skin, hair or cloth
+ * shows: with the suit as a constant the compiler drops them (a seventh of the time). Everything else follows the original, as in interactionoutline.js. */
+function leanMaterial(full) {
+  const own = (value) => ({ value, writable: true, configurable: true });
+  return Object.create(full, { id: own(LEAN_ID++), uuid: own(THREE.MathUtils.generateUUID()), _listeners: own(undefined),
+    onBeforeCompile: own((shader, renderer) => { full.onBeforeCompile(shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('uniform float uSuit, uSuitMaskBand;', 'const float uSuit = 1.0; uniform float uSuitMaskBand;'); }),
+    customProgramCacheKey: own(() => `${full.customProgramCacheKey()}-lean3595`), [INTERACTION_MATERIAL_SOURCE]: own(full) }); // (the lamps' light goes into the original)
+}
+let LEAN_ID = 3595e6; // (three numbers its own from 0)
+const NOTHING = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // while Foundry's person is what shows, or the program is on its way
+NOTHING.name = 'avatar-nothing';
+
 // --- the face and head shape (#1138) -----------------------------------------------------------------------------------
 // The player's eyes, nose, ears, brows and head shape are uniforms on the avatar's own material, applied to the shared
 // variant geometry in the bind pose (before skinning and the talking mouth): a face part (`facePart`) is scaled about its
@@ -1932,6 +1946,7 @@ export class Avatar {
     if (typeof window !== 'undefined') {
       installHuman(this); // #3440: Foundry's shared person, when it has everything the look asks for
       preparePortrait(this, portraitParts, FACE.eye.at[1], bindAt('head').y, FACE_PART);
+      if (this.human) this.dress();
     }
   }
 
@@ -2113,6 +2128,24 @@ export class Avatar {
     if (on) this.material.userData.u.uSuitMaskBand.value = suitTexture.userData.avatarMaskBand;
     else releaseSuitTexture();
     this.setSolid(this.solid, this.material.opacity);
+    this.dress();
+  }
+
+  /** #3595: the material the local figure needs now, and never one that the picture would have to wait for (src/programready.js). */
+  dress() {
+    const { human, mesh, material } = this;
+    if (!mesh || this.disposed) return;
+    const phone = material.userData.u.uPhone?.value.x > 0;
+    const want = human?.drawn() ? (phone && human.person ? 'lean' : 'nothing') : this.suit ? 'lean' : 'full';
+    if (want === this.dressed) return;
+    this.dressed = want;
+    const to = want === 'nothing' ? NOTHING : want === 'full' ? material : (this.leanMaterial ??= leanMaterial(material));
+    const coming = this.coming ??= new Set(); // (the view from bed and the mirror's ask for different ones in the same frame)
+    if (to !== NOTHING && !coming.has(want) && !this[want + 'There']) {
+      const wait = programsReady([Object.create(mesh, { material: { value: to } })]);
+      if (wait) { coming.add(want); wait.then(() => { coming.delete(want); this[want + 'There'] = true; if (this.dressed === want && !this.disposed) mesh.material = to; }); }
+    }
+    mesh.material = coming.has(want) ? NOTHING : to;
   }
 
   /** Pose it. `speed`: m/s along the ground (walks when above A.walkSpeed, the legs' phase follows the distance), `turn`:
@@ -2414,7 +2447,7 @@ export class Avatar {
     this.portrait?.dispose?.(); this.human?.dispose();
     this.mask?.removeFromParent(); // (#1944: shared geometry / material, not disposed)
     if (this.suit) releaseSuitTexture();
-    this.material?.dispose();
+    this.material?.dispose(); this.leanMaterial?.dispose();
     this.mesh?.skeleton?.dispose();
     this.mesh?.geometry?.dispose?.();
   }

@@ -19,9 +19,10 @@ import { MIRROR_VIEW } from './config.js';
 // programs). On `lowMemory` devices the target instead claims three's screen-output path (`isXRRenderTarget` + an sRGB
 // texture: the same tone mapping and output encoding as the canvas, three r170 `getProgramParameters` / `setProgram`),
 // so the mirror pass reuses the screen's programs; it is 8-bit (tone-mapped sRGB fits; half the memory), and the
-// reflector decodes it back to linear and skips its own tone mapping (`SCREEN_OUTPUT_MIRROR`). Desktop is unchanged.
+// reflector decodes it back to linear and skips its own tone mapping (`SCREEN_OUTPUT_MIRROR`).
 // The image differs slightly: tone mapping happens before the glass tint instead of after it (*not measured on a device*).
-const SCREEN_OUTPUT_MIRROR = lowMemory;
+// #3595: on every device. Direct3D needs about a second of processor time for a program, and desktops made each one twice.
+const SCREEN_OUTPUT_MIRROR = true;
 const RES = 512;
 
 // #3138 (sharp mirrors): three's Reflector maps its texture over the WHOLE screen (the virtual camera has the main

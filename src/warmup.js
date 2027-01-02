@@ -38,6 +38,7 @@ export class WarmUp {
     this.textures = null;
     this.job = null;
     this.targets = []; // #1514: render targets whose compile stage has started (null = the screen)
+    this.asked = []; // #3595: { objects, resolve } of ready()
     this.late = []; // #1514: renderables added after that start, compiled a few per frame for each of those targets
     this.prepared = new Set(); // #3547: what the screen's compile stage took
     this.lateWaiting = false; // #3547: the last slice behind play is not compiled yet
@@ -78,11 +79,31 @@ export class WarmUp {
     object.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && !this.late.includes(o)) this.late.push(o); });
   }
 
+  /** #3595: a promise for the programs of `objects` (meshes of the scene, with the materials they will wear), compiled beside play; null = draw at once. */
+  ready(objects) {
+    const inScene = (o) => { while (o.parent) o = o.parent; return o === this.scene; };
+    if (this.state === 'skipped' || !objects.length || !objects.every(inScene)) return null;
+    return new Promise((resolve) => this.asked.push({ objects, resolve }));
+  }
+
+  /** What ready() was asked for, before anything else that is late. */
+  compileAsked() {
+    for (const { objects, resolve } of this.asked.splice(0)) {
+      const made = new Set(), list = { traverseVisible() {}, traverse: (f) => objects.forEach(f) }, r = this.renderer, prev = r.getRenderTarget();
+      try {
+        this.prepare(list);
+        for (const target of this.targets) { r.setRenderTarget(target); r.compile(list, this.camera, this.scene).forEach((m) => made.add(m)); }
+      } catch (e) { this.log?.(`warm-up: compile failed: ${e?.message}`); } finally { r.setRenderTarget(prev); }
+      this.whenReady(made, WARM.heavy).then(resolve);
+    }
+  }
+
   /** Compile queued late objects (#1514): at most `this.budget` new programs / ms per call, for every started
    *  target. Called by `tick()` and, after the warm-up, by the game loop. Returns true when it compiled something.
    *  #3547: a slice waits for the last one, so a frame that needs a program never queues behind the whole site; `idle` = nobody
    *  is playing (the menu is open): the larger budget. */
   lateSlice(idle = false) {
+    if (this.asked.length) { this.compileAsked(); this.onSlowFrame(); return true; }
     if (!this.late.length || this.lateWaiting) return false;
     const r = this.renderer, t0 = performance.now(), n0 = r.info.programs?.length ?? 0, made = new Set();
     const budget = this.sliced || idle || !this.done ? this.budget : WARM.behind;

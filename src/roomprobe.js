@@ -203,25 +203,21 @@ export class RoomProbe {
 
   ensureTargets() {
     if (this.cube) return;
-    const opts = this.lowMemory
-      // phones (#1561): three's screen path for this target too (tone mapping + sRGB output = the programs already compiled
-      // for the screen), stored as plain RGBA8; the PMREM decodes it (below)
-      ? { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace }
-      // desktop: linear half-float, as the mirror target: the mirror variants the warm-up compiled
-      : { type: THREE.HalfFloatType };
+    // #1561, #3595: three's screen path for this target too (tone mapping + sRGB output = the programs already compiled
+    // for the screen), stored as plain RGBA8; the PMREM decodes it (below)
+    const opts = { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace };
     this.cube = new THREE.WebGLCubeRenderTarget(R.size, { ...opts, generateMipmaps: false, minFilter: THREE.LinearFilter });
-    if (this.lowMemory) { this.cube.isXRRenderTarget = true; this.cube.texture.internalFormat = 'RGBA8'; }
+    this.cube.isXRRenderTarget = true; this.cube.texture.internalFormat = 'RGBA8';
     this.cams = new THREE.CubeCamera(R.near, R.far, this.cube);
     this.cams.coordinateSystem = this.renderer.coordinateSystem;
     this.cams.updateCoordinateSystem();
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
-    if (this.lowMemory) { // three r170's private cube-to-cubeUV material: decode the sRGB-encoded faces as it is made
-      let cm = null;
-      Object.defineProperty(this.pmrem, '_cubemapMaterial', { configurable: true, get: () => cm, set: (m) => {
-        if (m) m.fragmentShader = m.fragmentShader.replace(/gl_FragColor = (textureCube\([^;]*\));/, 'gl_FragColor = sRGBTransferEOTF( $1 );');
-        cm = m;
-      } });
-    }
+    // three r170's private cube-to-cubeUV material: decode the sRGB-encoded faces as it is made
+    let cm = null;
+    Object.defineProperty(this.pmrem, '_cubemapMaterial', { configurable: true, get: () => cm, set: (m) => {
+      if (m) m.fragmentShader = m.fragmentShader.replace(/gl_FragColor = (textureCube\([^;]*\));/, 'gl_FragColor = sRGBTransferEOTF( $1 );');
+      cm = m;
+    } });
   }
 
   /** Once a frame. `zone` = probeZone(…) or null, `sig` = the light's signature, `canRender` = a frame without the shadow

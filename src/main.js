@@ -155,6 +155,7 @@ import { updateReflections, reflectors, mirrorTarget } from './reflections.js';
 import { RoomProbe, probeZone, daylightBand, windowReflect } from './roomprobe.js';
 import { ROOM_PROBE } from './config.js';
 import { WarmUp } from './warmup.js';
+import { useWarmUp } from './programready.js'; // #3595
 import { loadingStep, loadingYield } from './loadingstep.js';
 import { Quality } from './quality.js';
 import { stairDayUniforms, dayBlend } from './stairdaylight.js'; // #2183
@@ -4439,6 +4440,7 @@ const warm = new WarmUp({ renderer, scene, camera, mirrorTarget,
   prepare: (root = scene) => { lights.wash?.patch(root); visitLights.wash?.patch(root); }, // (#668: both lamp washes' periodic patch, now; #1514: one late object)
   skip: skipWarmUp, lazyHidden: true, compileActiveOnly: true, rest: !appleTouch, sliced: lowMemory, log: perfEl ? (t) => console.log(t) : null,
   onSlowFrame: () => clock.getDelta() }); // (a slow warm-up frame is no reason to lower the resolution)
+useWarmUp(warm); // #3595
 catFigures.onBuilt = (body) => warm.add(body); // #3552: a cat is made when it is needed
 digging.onBuilt = hedgehogs.onBuilt = (made) => warm.add(made); // #3572
 ducks.onBuilt = (duck) => warm.add(duck); // #3554: made when somebody comes near the river
