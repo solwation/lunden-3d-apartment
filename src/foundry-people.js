@@ -7947,20 +7947,20 @@ var hairStyles = {
   "side-parting": { line: "natural", top: 17, front: 23, sides: 5, part: 0.58 },
   "combed-back": { line: "natural", top: 14, front: 24, sides: 5, back: true },
   curly: { line: "natural", top: 15, front: 15, sides: 4, curls: { size: 13, deep: 11 } },
-  "over-ears": { line: "long", top: 17, front: 19, sides: 13, fringe: "swept", fall: { kind: "sheet", length: 78, from: 1.2, front: 0.6, wave: [4, 1.1] } },
+  "over-ears": { line: "long", top: 17, front: 17, sides: 10, part: 0.42, rise: 9, fall: { kind: "sheet", length: 84, from: 0.9, front: 0.62, wave: [5, 1.3] } },
   balding: { line: "natural", top: 5, front: 5, sides: 5, bare: { down: 1.02, from: 1.08 } },
-  pixie: { line: "natural", top: 19, front: 19, sides: 8, fringe: "wispy" },
+  pixie: { line: "natural", top: 19, front: 19, sides: 8, fringe: "swept" },
   curls: { line: "natural", top: 14, front: 14, sides: 15, curls: { size: 19, deep: 15 } },
-  bob: { line: "long", top: 15, front: 15, sides: 13, fringe: "straight", fall: { kind: "sheet", length: 120, from: 0.94, front: 1 } },
-  "side-bob": { line: "long", top: 15, front: 20, sides: 13, part: 0.62, fringe: "swept", fall: { kind: "sheet", length: 66, from: 0.98, front: 1.1 } },
-  loose: { line: "long", top: 12, front: 12, sides: 12, part: 0, fall: { kind: "sheet", length: 390, from: 1.02, front: 0.9 } },
-  waves: { line: "long", top: 15, front: 15, sides: 13, part: 0.5, fall: { kind: "sheet", length: 250, from: 0.96, front: 0.86, wave: [8, 3.2] } },
-  "half-up": { line: "long", top: 10, front: 11, sides: 11, fall: { kind: "sheet", length: 290, from: 1.06, front: 0.7 }, knot: { arc: 0.85, size: [27, 24, 22] } },
-  "high-tail": { line: "tied", top: 7, front: 7, sides: 6, fall: { kind: "tail", length: 330, a: PI7, arc: 0.95, leaves: [0, 0.55, -1], size: [34, 24], wave: [5, 1.2] } },
+  bob: { line: "long", top: 15, front: 15, sides: 13, part: 0, fringe: "straight", fall: { kind: "sheet", length: 138, from: 0.86, front: 1 } },
+  "side-bob": { line: "long", top: 15, front: 17, sides: 13, part: 0.3, rise: 9, fall: { kind: "sheet", length: 168, from: 0.86, front: 1.06 } },
+  loose: { line: "long", top: 12, front: 12, sides: 12, part: 0.36, rise: 9, fall: { kind: "sheet", length: 390, from: 0.88, front: 0.92, wave: [9, 2.2] } },
+  waves: { line: "long", top: 15, front: 15, sides: 13, part: -0.16, rise: 12, fall: { kind: "sheet", length: 235, from: 0.86, front: 0.92, wave: [7, 2.3] } },
+  "half-up": { line: "long", top: 10, front: 11, sides: 11, fall: { kind: "sheet", length: 290, from: 1.06, front: 0.7 }, knot: { arc: 0.85, size: [29, 26, 24] }, wisps: 1 },
+  "high-tail": { line: "tied", top: 7, front: 7, sides: 6, fall: { kind: "tail", length: 330, a: PI7, arc: 0.95, leaves: [0, 0.55, -1], size: [34, 24], wave: [5, 1.2] }, wisps: 1 },
   "low-tail": { line: "tied", top: 8, front: 8, sides: 6, part: 0.45, fall: { kind: "tail", length: 270, a: PI7, arc: 1.85, leaves: [0, -0.6, -0.8], size: [31, 18], wave: [3, 1] } },
   plait: { line: "tied", top: 8, front: 8, sides: 6, part: 0, fall: { kind: "tail", length: 330, a: PI7, arc: 1.85, leaves: [0, -0.7, -0.7], size: [23, 16], plait: true } },
-  "top-knot": { line: "tied", top: 7, front: 7, sides: 6, knot: { arc: 0.28, size: [38, 32, 38] } },
-  chignon: { line: "tied", top: 8, front: 8, sides: 6, part: 0.5, knot: { arc: 0.83, size: [54, 42, 40] } }
+  "top-knot": { line: "tied", top: 7, front: 7, sides: 6, knot: { arc: 0.28, size: [45, 38, 40], messy: 1 }, wisps: 1 },
+  chignon: { line: "tied", top: 8, front: 8, sides: 6, part: 0.5, knot: { arc: 0.83, size: [54, 44, 41], messy: 1 }, wisps: 3 }
 };
 var strands;
 function strandTexture() {
@@ -8056,8 +8056,8 @@ function* radii(triangles2, centre, far, spent, cols = 128, rows2 = 64) {
 }
 function insideLine([x, y, z], line, { age, figure, seed }) {
   const ax = abs8(x), old = (age - 25) / 65 * figure, a = atan24(ax, z + 85), own = (k) => seed ? 2 * jitter(seed, k) - 1 : 0;
-  const front = 59 + 3 * own(31) + 9 * old + (4 + 3 * figure + 3 * own(32)) * ease7(a, 0.2, 0.62) * (1 + old) - (3 + 2.5 * own(33)) * bump(a, 0.15) + 1.6 * noise2(x * 0.09, 3.5, seed * 0.37);
-  const natural = line === "natural", temple = 1 - ease7(a, natural ? 0.44 : 0.5, natural ? 1.02 : 1.1), sideburn = ease7(a, 0.92, 1.04) * (1 - ease7(a, 1.1, 1.22)) * (natural ? 1 : 0.35), back = ease7(a, 1.5, 1.95);
+  const front = 55 + 3 * own(31) + 9 * old + (4 + 3 * figure + 3 * own(32)) * ease7(a, 0.2, 0.62) * (1 + old) - (3 + 2.5 * own(33)) * bump(a, 0.15) + 1.6 * noise2(x * 0.09, 3.5, seed * 0.37);
+  const natural = line === "natural", temple = 1 - ease7(a, natural ? 0.42 : 0.46, natural ? 0.94 : 0.96), sideburn = ease7(a, 0.88, 1) * (1 - ease7(a, 1.1, 1.22)) * (natural ? 1 : 0.35), back = ease7(a, 1.5, 1.95);
   let edge2 = front * temple + (1 - temple) * (21 - 33 * sideburn - 75 * back);
   edge2 = max8(edge2, 27 * bump(a - 1.42, 0.2) - 200 * (a > 1.62));
   return y - edge2 + 1.2 * sin7(a * 23 + y * 0.13) * sin7(a * 11);
@@ -8135,7 +8135,7 @@ function combed({ part, fall: fall2, knot, line, back, bare: bare2, fringe }, i,
     const side = abs8(a), to = max8(side, PI7 - 0.9 * side), where = Math.sign(a || 1) * to;
     return rooted(arched([a, end + (side < 0.7 ? 0.01 : -0.06)], [a * 1.15, mix7(0.25, end * 0.8, ease7(side, 0, 1.4))], [where, edge2(where)], (at, v4) => edge2(at) + mix7(0.03, -0.03, ease7(v4, 0, 0.2))));
   }
-  if (!tied2 && part !== void 0 && i % 4 === 1) {
+  if (!tied2 && part !== void 0 && !fall2 && i % 4 === 1) {
     const at = 1.9 * ((i + 0.5) / count - 0.5) + 0.05 * (jitter(i, 21) - 0.5), way = Math.sign(at - part) || 1, rise2 = 0.16 + 0.16 * jitter(i, 22), to = at + way * (0.62 + 0.3 * jitter(i, 23));
     return rooted(arched([at, edge2(at)], [at + way * 0.14, edge2(at) - 2 * rise2], [to, min8(edge2(to) - 0.04, edge2(at) + 0.1 * jitter(i, 24))], (a2) => edge2(a2) + 0.01));
   }
@@ -8155,9 +8155,9 @@ function bareTo({ down: down2, from }, a, end) {
 }
 function fringeAt(cut3, u, v4, line) {
   const x = 2 * u - 1;
-  if (cut3 === "straight") return [0.98 * x * (0.8 + 0.2 * v4), mix7(0.5, line + 0.36 - 0.05 * x * x, v4), 2 + 5 * sin7(PI7 * min8(1, 0.75 * v4 + 0.1))];
-  if (cut3 === "wispy") return [0.74 * x - 0.14 * v4, mix7(0.45, line + 0.17 - 0.08 * x * x, v4), 1.5 + 5 * sin7(PI7 * min8(1, 0.8 * v4 + 0.1))];
-  return [mix7(0.62 - 0.35 * u, 0.5 - 1.5 * u, v4), mix7(0.42, line + 0.06 + 0.2 * u, v4), 2 + 5 * sin7(PI7 * min8(1, 0.75 * v4 + 0.1))];
+  if (cut3 === "straight") return [0.98 * x * (0.8 + 0.2 * v4), mix7(0.5, line + 0.345 - 0.05 * x * x, v4), 2 + 5 * sin7(PI7 * min8(1, 0.75 * v4 + 0.1))];
+  if (cut3 === "wispy") return [0.74 * x - 0.2 * v4, mix7(0.45, line + 0.31 - 0.07 * x * x - 0.06 * x, v4), 1.5 + 5 * sin7(PI7 * min8(1, 0.8 * v4 + 0.1))];
+  return [mix7(0.62 - 0.35 * u, 0.5 - 1.5 * u, v4), mix7(0.42, line + 0.16 + 0.27 * u, v4), 2 + 5 * sin7(PI7 * min8(1, 0.75 * v4 + 0.1))];
 }
 function overJacket(shirt, kind, chest, gathered) {
   const all = shirt.flat(), top = max8(...all.map((p) => p[1])), ring = all.filter((p) => p[1] > top - 34), middle2 = (min8(...ring.map((p) => p[2])) + max8(...ring.map((p) => p[2]))) / 2;
@@ -8237,14 +8237,14 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
     const d = way(a, arc2);
     return add(centre, d, skull(d) + thick(a, arc2) + lift2);
   };
-  const hangs = fall2?.kind === "sheet";
+  const hangs = fall2?.kind === "sheet", draped = hangs && style.part !== void 0 && !knot;
   const begin = bare2 ? bare2.from : 0, cols = samples2(curls ? 108 : 88, 48, 28), rows2 = samples2(curls ? 32 : 21, 13, 8);
   const clear2 = room3 ? 1.1 * max8(0, 5.2 - style.sides) : 0;
   yield* sheet.patch(cols, rows2, (u, v4) => {
     const a = begin + u * (TAU - 2 * begin), end = edge2(a) + 0.014 * sin7(31 * a), start = bare2 ? bareTo(bare2, a, end) : 1e-4, arc2 = mix7(start, end, v4);
-    const lift2 = bare2 ? mix7(-4, 0.4, ease7(v4, 0, 0.25)) : v4 > 0.97 ? -0.1 : 0.3 + clear2;
+    const lift2 = bare2 ? mix7(-4, 0.4, ease7(v4, 0, 0.25)) : v4 > 0.97 ? -0.1 : 0.3 + clear2 - (draped ? 0.5 * thick(a, arc2) : 0);
     const deep = curls ? 0.5 + 0.6 * clamp6((thick(a, arc2) - mix7(style.top, style.sides, ease7(arc2, 0.55, 1.2))) / curls.deep) : 0.84 + 0.05 * cos7(9 * a + 4 * arc2);
-    return [...lock(a, arc2, lift2), deep, max8(0.59 * ease7(v4, 0.86, 1), bare2 ? 0.6 * (1 - ease7(v4, 0, 0.22)) : 0)];
+    return [...lock(a, arc2, lift2), deep, max8((draped ? 0.2 : 0.59) * ease7(v4, 0.86, 1), bare2 ? 0.6 * (1 - ease7(v4, 0, 0.22)) : 0)];
   }, (u, v4) => [u * 9 + 0.04 * sin7(v4 * 4), 0.08 + 0.58 * v4 + 0.32 * ease7(v4, 0.91, 1)]);
   const fringe = samples2(280, 86, 26);
   for (let i = 0; i < fringe; i++) {
@@ -8255,7 +8255,7 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
     yield* sheet.patch(1, fine2 ? 4 : 2, (u, v4) => {
       const t = a + drift * (v4 * v4 - 0.5) * (clipped ? 0.25 : 1) + (u - 0.5) * width * (1 - 0.95 * v4);
       const down2 = mix7(edge2(t), edge2(a), v4) + length2 * (v4 - 0.48) - 0.065 * (1 - v4);
-      return [...lock(t, down2, 0.26 + 1.2 * sin7(PI7 * v4)), 0.74 + 0.4 * shift, (0.54 + 0.32 * shift) * ease7(v4, 0, 0.9)];
+      return [...lock(t, down2, 0.26 + 1.2 * sin7(PI7 * v4)), 0.74 + 0.4 * shift, (draped ? 0.5 : 1) * (0.54 + 0.32 * shift) * ease7(v4, 0, 0.9)];
     }, (u, v4) => [shift + 0.03 * u, 0.25 + 0.65 * v4]);
   }
   if (curls) {
@@ -8280,7 +8280,7 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
       }, (u, v4) => [shift + 0.02 * u, 0.05 + 0.84 * v4]);
     }
   }
-  const count = clipped || curls ? 0 : bare2 ? samples2(32, 12, 5) : samples2(96, 38, 14);
+  const count = clipped || curls || draped ? 0 : bare2 ? samples2(32, 12, 5) : samples2(96, 38, 14);
   for (let i = 0; i < count; i++) {
     const path = combed(style, i, count, edge2), rise2 = (2 + 6 * jitter(i, 1)) * (bare2 || style.line === "tied" ? 0.5 : min8(1, style.top / 14)), shift = jitter(i, 6), tone = 0.86 + 0.22 * jitter(i, 7);
     const wide = 0.1 + 0.14 * jitter(i, 8), loose = !bare2 && !style.back && style.line !== "tied" && style.part === void 0 && !style.fringe && !knot;
@@ -8295,7 +8295,7 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
     const line = edge2(0);
     const over = (a, arc2, lift2) => {
       const d = way(a, arc2), inside2 = min8(arc2, edge2(a) - 0.12);
-      return add(centre, d, skull(d) + thick(a, inside2) * mix7(1, 0.25, ease7(arc2, inside2, line + 0.25)) + lift2);
+      return add(centre, d, skull(d) + thick(a, inside2) * mix7(1, 0.25, ease7(arc2, inside2, line + 0.25)) + lift2 + (draped ? 6 * ease7(arc2, 0.48, 0.68) - 1 : 0));
     };
     const blunt = style.fringe === "straight";
     yield* sheet.patch(samples2(24, 10, 8), samples2(8, 4, 3), (u, v4) => {
@@ -8320,14 +8320,31 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
       return middle2.map((m, k) => m + (k ? 0 : x) + up2[k] * y + out[k] * z);
     };
     yield* sheet.patch(samples2(36, 20, 14), samples2(22, 12, 7), (u, v4) => [...wrap(TAU * u, PI7 * (v4 - 0.5), 0), 0.76], (u, v4) => [2 * v4 + 3 * u, 0.1 + 0.4 * u]);
-    const loops = samples2(38, 10, 4);
+    const loops = samples2(38, 10, 4), messy = knot.messy && !room3;
     for (let i = 0; i < loops; i++) {
       const shift = jitter(i, 1), loose = fine2 && i % 4 === 1;
       yield* sheet.patch(loose ? 1 : room3 ? 2 : 3, samples2(20, 10, 6), (u, v4) => {
-        const a = TAU * (i / loops - v4 * (0.73 + 0.33 * shift)), p = PI7 * (v4 - 0.5) + (u - 0.5) * (loose ? 0.021 : 0.28) * sin7(PI7 * v4);
-        const lift2 = sin7(PI7 * v4) * ((loose ? 8 : 2 + 3 * sin7(PI7 * u)) + 3 * shift) - 1;
+        const a = TAU * (i / loops - v4 * (0.73 + 0.33 * shift)), p = PI7 * (v4 - 0.5) * (messy ? 0.55 + 0.45 * jitter(i, 2) : 1) + (messy ? 0.7 * (jitter(i, 3) - 0.5) * sin7(PI7 * v4) : 0) + (u - 0.5) * (loose ? 0.021 : messy ? 0.36 : 0.28) * sin7(PI7 * v4);
+        const lift2 = sin7(PI7 * v4) * ((loose ? 8 : 2 + 3 * sin7(PI7 * u)) + 3 * shift + (messy ? 13 * jitter(i, 4) ** 2 : 0)) - 1;
         return [...wrap(a, p, lift2), 0.72 + 0.37 * sin7(PI7 * u) + 0.25 * shift];
       }, (u, v4) => [shift + (loose ? 0.02 : 0.12) * u, 0.1 + 0.9 * v4]);
+    }
+  }
+  if (style.wisps) {
+    const sets = [
+      ...[-1, 1].flatMap((side) => Array.from({ length: style.wisps }, (_, i) => [side * (0.98 + 0.13 * i + 0.05 * jitter(i, side + 51)), (64 + 62 * jitter(i, side + 53)) * (i || style.wisps === 1 ? 0.8 : 1.25) * length])),
+      ...Array.from({ length: room3 ? 0 : 2 + style.wisps }, (_, i) => [PI7 + 1.1 * ((i + 0.5) / (2 + style.wisps) - 0.5), (15 + 17 * jitter(i, 55)) * length])
+    ];
+    for (const [i, [a, long]] of sets.entries()) for (let k = 0; k < samples2(5, 1, 1); k++) {
+      const face2 = i < 2 * style.wisps, own = a + 0.07 * (jitter(9 * i + k, 56) - 0.5), root = edge2(own) - 0.09, turn3 = TAU * jitter(i, 57), reach3 = long * (0.75 + 0.35 * jitter(9 * i + k, 58)), wide = (room3 ? 5 : fine2 ? 2.6 : 4) * (face2 ? 0.8 + 0.7 * jitter(9 * i + k, 59) : 0.5), shift = jitter(9 * i + k, 60);
+      yield* sheet.patch(1, samples2(14, 8, 4), (u, v4) => {
+        const gone = reach3 * v4, over = max8(0, (face2 ? 1.22 : root + 0.12) - root) * 100, arc2 = root + min8(gone, over) / 100, down2 = max8(0, gone - over), bow = ease7(v4, 0, 0.35);
+        const d = way(own, arc2), p = add(centre, d, skull(d) + 2 + (face2 ? 7 : 3) * sin7(PI7 * min8(1, v4 * 1.4)) + 4 * bow);
+        const curl = 6 * ease7(v4, 0.25, 0.8) * (face2 ? 1 : 0.6), phase2 = turn3 + 3.4 * v4 + 0.35 * k;
+        const x = p[0] + sin7(own) * curl * sin7(phase2) + cos7(own) * curl * cos7(phase2) + cos7(own) * (u - 0.5) * wide * (1 - 0.8 * v4 * v4), y = p[1] - down2, z = p[2] + cos7(own) * curl * sin7(phase2) - sin7(own) * curl * cos7(phase2) - sin7(own) * (u - 0.5) * wide * (1 - 0.8 * v4 * v4);
+        const q2 = sub2([x, y, z], centre), least2 = y > -105 ? skull(q2) + 1.5 : 0, far = hypot7(...q2);
+        return [...far < least2 ? add(centre, q2, least2 / far) : [x, y, z], 0.9 + 0.25 * shift];
+      }, (u, v4) => [shift + 0.05 * u, 0.08 + 0.86 * v4]);
     }
   }
   if (fall2) {
@@ -8335,11 +8352,20 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
     const { cover: outer, lean } = jacket === "none" ? { cover: shirt } : overJacket(shirt, jacket, chest, gathered), cover = hood2 && !hangs ? overHood(outer, hood2) : outer;
     const under2 = [...cover, ...skin.filter((t) => t.every((p) => p[1] < -128 && p[1] > -260 && abs8(p[0]) < 90))].filter((t) => t.every((p) => abs8(p[0]) < 205 && p[1] > -620));
     const reach3 = yield* radii(under2, chest, true, spent);
-    const clear3 = (p, gap) => {
+    const outside = (p, gap) => {
       const d = sub2(p, chest), r = hypot7(...d), least2 = reach3(d);
       return least2 && r < least2 + gap ? add(chest, d, (least2 + gap) / r) : p;
     };
-    const settle = (line, gap, slide = 0) => {
+    const before = (p, gap) => {
+      let q2 = p;
+      for (let k = 0; k < 5; k++) {
+        const d = sub2(q2, chest), least2 = reach3(d), short2 = least2 && least2 + gap - hypot7(...d);
+        if (!(short2 > 0.1)) break;
+        q2 = [q2[0], q2[1], q2[2] + 1.2 * short2];
+      }
+      return q2;
+    };
+    const settle = (line, gap, slide = 0, clear3 = outside) => {
       const hung = [...line];
       let touched = false;
       for (let j = 1; j < line.length; j++) {
@@ -8357,9 +8383,10 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
         const own = fall2.length * mix7(fall2.front ?? 1, 1, ease7(side, 0.1, 0.6));
         return hood2 ? min8(own, lock(from + u * (TAU - 2 * from), FREE, 0)[1] - hood2 + 42) : own;
       };
-      const hang2 = (u, v4, far, share3) => {
+      const hang2 = (u, v4, far, share3, whole2) => {
         const a = from + u * (TAU - 2 * from), over = 108 * (FREE - ROOT), gone = (long(u) * share3 + over) * v4, down2 = gone - over;
         const off2 = mix7(-2, 4.5, ease7(min8(FREE, ROOT + gone / 108), 0.7, 1.2)) + far;
+        if (draped) return drape(a, v4, far, share3, whole2);
         if (down2 <= 0) return lock(a, ROOT + gone / 108, off2);
         const [swing, waves] = fall2.wave ?? [1.5, 1], turn3 = TAU * waves * v4 * share3 + 1.3 * sin7(5 * a + 1) + 2.4 * noise2(a * 1.7, 4.5, seed * 0.7), free = swing * ease7(v4, 0.15, 0.55);
         const wave = free * sin7(turn3), sway = (gathered ? 0 : fall2.wave ? 0.9 : 0.4) * free * sin7(turn3 + 1.9);
@@ -8367,9 +8394,41 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
         const belly2 = 0.035 * sin7(PI7 * clamp6(down2 / 120)), x = 1 + belly2 - 0.17 * ease7(down2, 50, 230), z = 1 + belly2 * 0.6 - 0.24 * ease7(down2, 40, 170);
         return [centre[0] + (top[0] - centre[0]) * x + wave * sin7(to) + sway * cos7(to), top[1] - down2, centre[2] + (top[2] - centre[2]) * z + wave * cos7(to) - sway * sin7(to) - 0.05 * down2];
       };
+      const ways2 = /* @__PURE__ */ new Map(), body = style.sides * 0.8 + 2;
+      const wayOf = (a) => {
+        const known = ways2.get(a);
+        if (known) return known;
+        const s = a > PI7 ? a - TAU : a, side = Math.sign(s - style.part) || 1, back2 = ease7(abs8(s), from, 2.2);
+        const root = [style.part + side * 0.02, mix7(edge2(style.part) - 0.015, 0.1, back2)], bend2 = [mix7(style.part, s, mix7(0.6, 0.9, back2)), mix7(edge2(style.part) + 0.07, 0.55, back2)];
+        const [p, q2, t] = [root, bend2, [s, FREE]].map(onSkull), at = (v4) => unit2(p.map((x, k) => x * (1 - v4) ** 2 + q2[k] * 2 * v4 * (1 - v4) + t[k] * v4 * v4));
+        let over = 0;
+        for (let i = 1, last = at(0); i <= 8; i++) {
+          const d = at(i / 8);
+          over += 108 * Math.acos(clamp6(dot(last, d), -1, 1));
+          last = d;
+        }
+        const found2 = { s, back: back2, over, at };
+        ways2.set(a, found2);
+        return found2;
+      };
+      const drape = (a, v4, far, share3, whole2) => {
+        const { s, back: back2, over, at } = wayOf(a), u = (a - from) / (TAU - 2 * from), own = long(u), aside = abs8(whole2 === void 0 ? s : whole2 > PI7 ? whole2 - TAU : whole2);
+        const gone = (min8(own, whole2 === void 0 && !gathered ? mix7(own, 130, bump(aside - 1.53, 0.3)) : own) * share3 + over) * v4, down2 = gone - over;
+        const d = at(clamp6(gone / over)), turn3 = atan24(d[0], d[2]), arc2 = Math.acos(clamp6(d[1], -1, 1)), on = clamp6(gone / over);
+        const inside2 = min8(arc2, edge2(turn3) - 0.14), puff = (style.rise ?? 5) * sin7(PI7 * min8(1, on * 1.25)) * (1 - 0.6 * back2);
+        const close = mix7(0.15, 1, ease7(abs8(s), from, from + 0.5)), stand = (max8(thick(turn3, inside2), body * ease7(on, 0, 0.18)) + puff) * close + mix7(0.8, 1.8 + 2.7 * close, ease7(on, 0.1, 0.6)) + far * close;
+        const w = way(turn3, arc2), top = add(centre, w, skull(w) + stand);
+        if (down2 <= 0) return top;
+        const [swing, waves] = fall2.wave ?? [1.5, 1], phase2 = TAU * waves * v4 * share3 + 1.3 * sin7(5 * a + 1) + 2.4 * noise2(a * 1.7, 4.5, seed * 0.7), free = swing * (gathered ? 0.5 : 1) * ease7(v4, 0.2, 0.6);
+        const wave = free * sin7(phase2), sway = (gathered ? 0 : fall2.wave ? 0.9 : 0.4) * free * sin7(phase2 + 1.9);
+        const near2 = gathered ? 0 : bump(aside - 1.53, 0.5), swept = ease7(fall2.length, 190, 260) * (gathered ? ease7(down2, 10, 110) : ease7(down2, mix7(25, 125, near2), mix7(150, 240, near2))), ahead3 = gathered ? 0 : whole2 === void 0 ? 1 - ease7(aside, 1.48, 1.58) : +(aside < 1.53);
+        const to = PI7 + (a - PI7) * (1 - (gathered ? 0.68 : mix7(0.46, 0.52, near2)) * swept * (1 - ahead3)) - Math.sign(s) * 0.3 * swept * ahead3 * ease7(aside, 0.95, 1.5), w2 = way(to, FREE), base = add(centre, w2, skull(w2) + stand);
+        const belly2 = 0.035 * sin7(PI7 * clamp6(down2 / 120)), x = 1 + belly2 - (gathered ? 0.24 : mix7(0.17, 0.06, ahead3)) * ease7(down2, 50, 230), z = 1 + belly2 * 0.6 - 0.24 * ease7(down2, 40, 170) * (1 - ahead3);
+        return [centre[0] + (base[0] - centre[0]) * x + wave * sin7(to) + sway * cos7(to), base[1] - down2, centre[2] + (base[2] - centre[2]) * z + wave * cos7(to) - sway * sin7(to) - 0.05 * down2 * (1 - ahead3)];
+      };
       const rows3 = max8(room3 ? 5 : 8, Math.round((cut3.fall.length * grid2 + 90) / samples2(13, 25, 40)));
       const lay = function* (across2, middle2, half, far, share3, tone, shift) {
-        const base = across2 > 3, loose = across2 === 1;
+        const base = across2 > 3, loose = !base && half < 0.01;
         const lines = [];
         for (let i = 0; i <= across2; i++) {
           if (spent()) yield;
@@ -8377,30 +8436,32 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
             lines.push(lines[0].map(([x, y, z], j) => [x + 0.5 * (1 - j / rows3), y, z + 0.3 * (1 - j / rows3)]));
             continue;
           }
-          const s = i / across2, crest = base || loose ? 1 : sin7(PI7 * s);
+          const s = i / across2, crest = base || loose ? 1 : across2 === 1 ? 0.6 : sin7(PI7 * s);
           const line = Array.from({ length: rows3 + 1 }, (_, j) => {
             const v4 = j / rows3, weight = ease7(v4, 0.1, 0.6);
             const drift = (4e-3 + 0.011 * shift) * weight * sin7(v4 * 10 + shift * TAU);
-            const at = base ? s : middle2 + drift + (s - 0.5) * half * 2 * (1 - 0.95 * ease7(v4, 0.48, 1));
+            const at = base ? s : middle2 + drift + (s - 0.5) * half * 2 * (1 - (draped ? 0.7 : 0.95) * ease7(v4, draped ? 0.6 : 0.48, 1));
             const lift2 = base ? (fine2 ? -6 : -2) * ease7(v4, 0.25, 0.55) : far * (loose && gathered ? 0.3 : 1) * (0.45 + 0.55 * crest) * sin7(PI7 * v4) - (loose ? 2 : 0);
-            return lean ? lean(hang2(at, v4, lift2, share3)) : hang2(at, v4, lift2, share3);
+            const p = hang2(draped ? clamp6(at) : at, v4, lift2, share3, base ? void 0 : from + middle2 * (TAU - 2 * from));
+            return lean ? lean(p) : p;
           });
           const smooth4 = line.map((p, j) => j === 0 || j === rows3 ? p : lerp2(p, lerp2(line[j - 1], line[j + 1], 0.5), 0.55));
-          lines.push(settle(smooth4, (j) => 3 + far * crest * sin7(PI7 * j / rows3), -1.1));
+          const a = from + (base ? s : middle2) * (TAU - 2 * from), front2 = draped && !gathered && cos7(a) > cos7(1.53);
+          lines.push(settle(smooth4, (j) => 3 + far * crest * sin7(PI7 * j / rows3), front2 ? 0 : -1.1, front2 ? before : outside));
         }
         const pointAt = (s, v4) => lines[Math.round(s * across2)][Math.round(v4 * rows3)];
         yield* sheet.patch(across2, rows3, (s, v4) => {
           const point2 = pointAt(s, v4);
           const gleam = base ? 1 : (0.93 + 0.16 * v4) * (1 + 0.09 * noise2(v4 * 6 + shift * 40, shift * 90, 1.5));
-          return [...point2, tone * gleam * (base ? mix7(1, fine2 ? 0.6 : 0.9, ease7(v4, 0.2, 0.5) * (1 - 0.8 * ease7(-point2[1], 105, 150))) : loose ? 1 : 0.56 + 0.6 * sin7(PI7 * s))];
+          return [...point2, tone * gleam * (base ? mix7(1, fine2 ? 0.6 : 0.9, ease7(v4, 0.2, 0.5) * (1 - 0.8 * ease7(-point2[1], 105, 150))) : loose ? 1 : across2 === 1 ? 0.9 : 0.56 + 0.6 * sin7(PI7 * s))];
         }, (s, v4) => [shift + (base ? 4 : loose ? 0.03 : 0.22) * s, base && fine2 && v4 > 0.2 && v4 < 0.78 && pointAt(s, v4)[1] > -125 ? 0.5 * DEEP : 0.08 + 0.51 * v4 + 0.41 * ease7(v4, 0.72, 1)]);
       };
       yield* lay(samples2(54, 26, 14), 0, 0, 0, 0.79, 0.69, 0);
-      const locks = samples2(40, 22, 9);
+      const locks = samples2(draped ? 56 : 40, draped ? 26 : 22, draped ? 11 : 9);
       for (let i = 0; i < locks; i++) {
         const middle2 = (i + 0.5 + 0.55 * (jitter(i, 12) - 0.5)) / locks;
-        const half = (0.72 + 0.5 * jitter(i, 13)) / locks;
-        yield* lay(samples2(3, 2, 1), middle2, half, 4 + 11 * jitter(i, 14), 0.78 + 0.3 * jitter(i, 15), 0.84 + 0.38 * jitter(i, 16), jitter(i, 17));
+        const half = (draped ? 1.15 + 0.6 * jitter(i, 13) : 0.72 + 0.5 * jitter(i, 13)) / locks;
+        yield* lay(samples2(3, 2, 1), middle2, half, (4 + 11 * jitter(i, 14)) * (draped && gathered ? 0.4 : 1), 0.78 + 0.3 * jitter(i, 15), 0.84 + 0.38 * jitter(i, 16), jitter(i, 17));
         if (fine2) yield* lay(1, middle2, 13e-4, 10 + 9 * jitter(i, 4), 0.79 + 0.29 * jitter(i, 8), 1.08, jitter(i, 7));
       }
     } else {
@@ -8427,7 +8488,7 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
         sheet.tail[j].push(sheet.tones.length);
         const side = unit2(cross2(along3, off2)), out = cross2(side, along3), a = TAU * u, [w2, t2, shade] = ring(v4, a);
         const p = line[j].map((q2, k) => q2 + side[k] * (w2 * size * sin7(a) + sway(v4)) + out[k] * t2 * size * cos7(a));
-        return [...p[1] < -80 ? clear3(p, 1.5) : p, shade * tone];
+        return [...p[1] < -80 ? outside(p, 1.5) : p, shade * tone];
       };
       const cols2 = room3 ? 8 : fall2.plait ? fine2 ? 20 : 10 : fine2 ? 28 : 14;
       yield* sheet.patch(cols2, rows3, (u, v4) => tail(u, v4, 1, 1), (u, v4) => [2 * u, fall2.plait ? 0.1 + 0.5 * (v4 * 8 % 1) : mix7(0.05, 0.84, v4)]);
