@@ -53,6 +53,7 @@ import { pocketable, restPose } from '../../src/holdable.js';
 import { inventoryIcon, INVENTORY_KEYS } from '../../src/inventoryhud.js';
 import { MATERIAL_VERSION, RUG_MATERIAL_IDS, materialChoices, validMaterialChoice } from '../../src/materialcatalog.js';
 import { MATERIAL_LIBRARY } from '../../src/config.js';
+import { shadowRects } from '../../src/contactshadow.js';
 import { exportFlashlight, FLASHLIGHT_ID, flashlightRow } from './export-flashlight.js';
 import { exportVacuum, messRows, VACUUM_ID } from './export-mess.js';
 import { exportNerf, NERF_IDS } from './export-nerf.js';
@@ -1802,6 +1803,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (vegetation) measurements.vegetation = vegetation;
   for (const { root } of Object.values(roots)) root.updateMatrixWorld(true); // (the mesh centres below)
   measurements.furnishing = furnishingData(byZone, textures, worldMatrix);
+  const contact = contactShadowData(world.furniture?.object, byZone, seasons);
+  if (contact) measurements.furnishing.contactShadows = contact;
   const exportedParasols = parasolRows(parasols, parasolNodes, [...byZone.values()].flat());
   if (exportedParasols.length) measurements.furnishing.parasols = exportedParasols;
   if (wanted.includes('l1007')) {
@@ -2365,6 +2368,29 @@ function curtainMaterialRows(list, cloths) {
 
 /** Longest side of a texture image in the GLB (#2289): the web's largest canvases are 2048 px. */
 const FURNISH_TEXTURE_MAX = 2048;
+
+/** #3095: the soft shade on the floor under every standing piece (src/contactshadow.js), as the web lays it: each rectangle's
+ *  centre on the piece's own floor, its two unit axes and half sides, in Unreal's world. A shape that is not shown is left out. */
+function contactShadowData(furniture, byZone, seasons) {
+  const entries = furniture?.children.find((o) => o.userData.contactShadows)?.userData.entries;
+  if (!entries) return null;
+  const roots = new Map([...byZone.values()].flat().filter((a) => a.kind === 'furniture').map((a) => [a.object, a]));
+  const e = new THREE.Vector3(), rows = [];
+  for (const { object, rects, base } of entries) {
+    let root = object, shown = true;
+    for (; root && !roots.has(root); root = root.parent) shown &&= root.visible; // (the piece itself may be out of season or in store)
+    if (!root || !shown) continue;
+    object.updateWorldMatrix(true, false);
+    const axis = (x, z) => { e.set(x, 0, z).transformDirection(object.matrixWorld); return [r4(e.x), r4(e.z), r4(e.y)]; };
+    const seasonal = seasons.get(root);
+    rows.push({ id: roots.get(root).id, ...(seasonal ? { seasonal } : {}), rects: shadowRects(rects).map((r) => {
+      e.set((r.x0 + r.x1) / 2, base, (r.z0 + r.z1) / 2).applyMatrix4(object.matrixWorld);
+      return { centre: webToUnrealRounded([e.x, e.y, e.z]), x: axis(1, 0), y: axis(0, 1), half: [r4(50 * (r.x1 - r.x0)), r4(50 * (r.z1 - r.z0))] };
+    }) });
+  }
+  return rows.length ? { strength: C.CONTACT_SHADOW.strength, soft: r4(100 * C.CONTACT_SHADOW.soft), radius: r4(100 * C.CONTACT_SHADOW.radius), pieces: rows,
+    source: 'src/contactshadow.js buildContactShadows, src/config.js CONTACT_SHADOW' } : null;
+}
 
 /** #2289: where the web puts every piece of furniture, appliance and lamp (its node's world transform) in Unreal terms,
  *  and every furnishing texture with what it shows and where. Unreal's test (tools/unreal-engine/tests/test_furnishing.py)

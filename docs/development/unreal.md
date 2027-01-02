@@ -6034,8 +6034,17 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   it gets its mask again and no shadows. So E, the own figure, getting up, the cat and the others' view follow
   ([pictures](../verification/2845/README.md)). A rug placed in Unreal sends, in the same write, a row for every other
   floor piece whose rug lift changes and for what stands on it (`AddRugRows`, `src/rearrange.js` `reconcileRugSupport`; one
-  level of the group; loose things on the floor are not reconciled). Shadows and ambient occlusion follow by themselves: the project has no baked lighting (Lumen only) and the
-  web's contact shadows are not exported.
+  level of the group; loose things on the floor are not reconciled). Cast shadows follow by themselves. The
+  soft shade on the floor under a piece follows by its tag (`DecorTags`, `<id>:contact-shadow`).
+- **The soft shade under furniture (#3095, row #2771; `contact_shadows.py`, `build_contact_shadows.py`).** The rooms have no
+  global illumination (#2424), so without it every piece seemed to float. `furnishing.contactShadows` carries the web's own
+  rectangles (`src/contactshadow.js`: merged footprints of the pieces that stand on the floor) in Unreal's world, with the
+  strength, soft edge and corner radius of `CONTACT_SHADOW`. Each is a decal in `Level_l1007_interaction` that darkens
+  the floor's base colour, so all light on it is dimmed alike; the web's factor on the displayed colour becomes
+  `1 − (1 − strength · a)^2.2` in linear light. It reaches 2 cm over and 4 cm under the piece's floor (*guess*), so a rug
+  under the piece is shaded too. Seasonal pieces' shades carry their season tags. *Not carried:* another form of a piece
+  (the loft bed, the corner desk, a sofa without its chaise) keeps the default form's shade, and a copied piece and the
+  playhouse have none. [Pictures](../verification/3095/contact-shadows/README.md).
 - **Förrådet (#3485, `furniture_store.py`, `storage_view.py`; the web's [Förrådet](interactions.md#förrådet-3481)).** A piece with the
   web's `stored: true` is a row with a tenth field `1` in `furniture.csv`. `ParkPiece` moves it 1 km straight down, so
   seats, tops, rug places, lamps, screens, sounds, picks and collision go with it through the same Follow steps as a

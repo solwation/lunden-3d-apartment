@@ -16,7 +16,8 @@ a slot and stands on one of the piece's tops where the piece stood (LastFrame) k
 saved as a placed thing (RememberHome), so a restart, which replays the layout from the export pose, finds it there. Fixed
 decoration on a top that the web carries along but Unreal imports as a level actor of its own (the fruit bowl, src/fruit.js
 FruitBowl.carryable) is listed at build time (Decor) and moves with the piece, and so do the actors built later under its
-tags (DecorTags: the display cabinet's own light and washes, build_cabinet_washes.py).
+tags (DecorTags: the display cabinet's own light and washes, build_cabinet_washes.py; the soft shade under each piece,
+build_contact_shadows.py).
 
 FollowLamps moves the piece's BP_LundenLamp actors (the lighting level's lamp:<id>, src/rearrange.js placePiece: lamp.pos).
 Their light function (stair_lamp.py, #2732) is the plan's visibility from the exported place, so away from it a lamp's light
@@ -26,6 +27,7 @@ from pathlib import Path
 
 import unreal as u
 
+import contact_shadows
 from furniture_edit_graph import ME, remote
 import player_parts as pp
 
@@ -585,7 +587,7 @@ def props(row, model, measurements, low, high, by_id=None, owners=None, item_own
     rugs = [(i, r) for i, r in enumerate(measurements["interaction"]["carry"]["rugs"]) if row["webId"].split("-")[1] == "rug"
             and abs(r["centre"]["unreal"][0] - at.x) < 2 and abs(r["centre"]["unreal"][1] - at.y) < 2 and abs(r["centre"]["unreal"][2] - at.z) < 10]
     return {**loft_props(row, spots, local), "RugIndex": [i for i, _ in rugs], "RugAt": [local(r["centre"]["unreal"]) for _, r in rugs],
-            "RugYawHome": [float(r["yaw"]) for _, r in rugs], "HomeItems": inside, "BoxLow": low, "BoxHigh": high, "PlantIndex": [i for i, _ in plants], "PlantAt": [local(p["centreCm"]) for _, p in plants], "DecorTags": washes if any(l["id"] == row["id"] and "cabinetWashes" in l for l in measurements.get("lights", [])) else [], "LampTags": [u.Name("lamp:" + l["id"]) for l in lights], "LampAt": [local(l["position"]["unreal"]) for l in lights],
+            "RugYawHome": [float(r["yaw"]) for _, r in rugs], "HomeItems": inside, "BoxLow": low, "BoxHigh": high, "PlantIndex": [i for i, _ in plants], "PlantAt": [local(p["centreCm"]) for _, p in plants], "DecorTags": (washes if any(l["id"] == row["id"] and "cabinetWashes" in l for l in measurements.get("lights", [])) else []) + contact_shadows.tags(row["id"], measurements), "LampTags": [u.Name("lamp:" + l["id"]) for l in lights], "LampAt": [local(l["position"]["unreal"]) for l in lights],
             "TopIndex": [i for i, _, _ in top_rows], "TopAt": [local(at) for _, at, _ in top_rows], "TopHalf": [h for _, _, h in top_rows],
             "TopSpan": [u.Vector(h.y, h.x, 0) if quarter else h for _, _, h in top_rows], "LastFrame": home, "Decor": decor,
             "ExitIndex": [j for j, _ in exits], "ExitAt": [local(at) for _, at in exits],

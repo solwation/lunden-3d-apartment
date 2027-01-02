@@ -367,7 +367,7 @@ def run():
             chest_homes = {r: (r.get_editor_property("FurnitureActor").get_actor_location(), r.get_editor_property("FurnitureActor").get_actor_rotation())
                            for r in chests}
             lit = {str(t): lamp.get_actor_location() for r in chests for t, lamp, _ in lights(r)}
-            washes = {a: a.get_actor_location() for r in chests for t in r.get_editor_property("DecorTags")
+            washes = {a: a.get_actor_location() for r in chests for t in r.get_editor_property("DecorTags") if not str(t).endswith(":contact-shadow")
                       for a in u.GameplayStatics.get_all_actors_with_tag(game, t)}
             assert len(washes) == 6, len(washes)  # the display cabinet's own light and five washes
             things_before = {str(t): thing(t).get_actor_location() for t in tags}

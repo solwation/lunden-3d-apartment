@@ -81,6 +81,7 @@ export function buildContactShadows(entries, C = CONTACT_SHADOW) {
   mesh.raycast = () => {}; // never an E / measuring / rearranging target
   mesh.matrixAutoUpdate = false;
   mesh.userData.contactShadows = true;
+  mesh.userData.entries = entries; // the Unreal export reads them (#3095)
   const zero = new THREE.Matrix4().makeScale(0, 0, 0), m = new THREE.Matrix4(), inv = new THREE.Matrix4();
   const shown = (o) => { for (; o && o !== mesh.parent; o = o.parent) if (!o.visible) return false; return !!o; };
   const refresh = () => {
