@@ -24,6 +24,7 @@ import { lampUniforms, LAMP_FDECL, lampGlsl } from './avatarlight.js'; // #2039:
 import { SelfShadow, selfShadowUniforms, SELF_VDECL, SELF_VCODE, SELF_FDECL, selfLightsChunk, selfShadowKey } from './avatarselfshadow.js'; // #2143: the sun's self-shadow
 import { fabricKey, fabricLight } from './avatarfabric.js'; // #2165
 import { patternKey } from './avatarpattern.js'; // #2168
+import { bottomColour, shoeColour, topColour } from './avatarwear.js'; // #3574
 import { clothUniforms, clothDecl, clothNormal, installCloth } from './avatarcloth.js'; // #2034
 import { newSway, stepSway, SWAY_DECL, swayGLSL } from './avatarsway.js'; // #2014
 import { skirtKind, skirtUnder, skirtRegion, skirtTube, skirtGLSL, SKIRT_VDECL } from './avatarskirt.js'; // #2157
@@ -1309,7 +1310,7 @@ function base(style = 0, sleeves = 0, gender = 0, facial = 0, legs = 0, cut = 0,
 /** A geometry for one player: the variant's shared position / normal / skin attributes and an own colour attribute. */
 export function avatarModelGeometry(lk) {
   const b = base(lk.style, lk.sleeves, lk.gender ?? lk.figure ?? 0, (Number(lk.facial ?? lk.facialHair) || 0) + (beardCutOf(lk) > 1 ? 10 : 0), lk.legs | 0, lk.cut | 0, shoeModelOf(lk) + 4 * socksOf(lk)), n = b.attributes.position.count;
-  const pal = [lk.skin, (lk.cut | 0) > 2 ? outerColour(lk) : lk.top, lk.pants, lk.hair, 0, lk.shoes].map((c) => new THREE.Color(c)); // #2147: a worn layer has its own colour
+  const pal = [lk.skin, (lk.cut | 0) > 2 ? outerColour(lk) : topColour(lk), bottomColour(lk), lk.hair, 0, shoeColour(lk)].map((c) => new THREE.Color(c)); // #2147: a worn layer has its own colour
   pal[6] = lipColour(pal[0].clone().lerp(new THREE.Color(FACE.lipTint), 0.35).multiplyScalar(0.92), lk); // #1101: the lips, from the skin (#2170: or the chosen lipstick)
   pal[7] = new THREE.Color(EYES.includes(lk.eyes) ? lk.eyes : EYES[0]); // #1138: the irises
   pal[8] = new THREE.Color(lk.beard ?? lk.hair); // #1156: a beard of its own colour (Olof's grey one; players' follow their hair)
@@ -2033,7 +2034,7 @@ export class Avatar {
   /** #2033: the light the eyes stand in (avatarlight.js zone / env): the pupil follows it in updateEyes, the sun's glint dims indoors. */
   setEyeLight(zone, env) { (this.eyeLight ??= new EyeLight()).set(zone, env); }
 
-  setPump(value) { const next = pumpWire(value); if (next === this.pump) return; this.pump = next; this.material.userData.u.uPump.value = next; this.human?.switched(); }
+  setPump(value) { const next = pumpWire(value); if (next === this.pump) return; this.pump = next; this.material.userData.u.uPump.value = next; this.human?.flex(); }
 
   /** Talk (#1122): the mouth follows `text`'s letters for its length at MOUTH.rate, at most `secs` and MOUTH.maxSecs (then
    * faster), closed at the end. Local only (from a chat line that has already arrived, or a spoken line). */

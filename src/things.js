@@ -37,7 +37,7 @@ export class Thing extends Holdable {
       home: { pos, rot }, heldPose: { pos: new THREE.Vector3(...held.pos), rot: new THREE.Euler(...held.rot) },
       pick: { pos: mid, size: [size.x + 0.03, size.y + 0.03, size.z + 0.03] }, cooldown: kind === 'glass' ? 0.6 : 0.3,
     });
-    Object.assign(this, { kind, furnitureHome, fullName: fullName ?? name });
+    Object.assign(this, { kind, furnitureHome, size, fullName: fullName ?? name });
     this.rest = { q: new THREE.Quaternion(), lift: 0 }; // its origin is the bottom centre: put down standing
   }
 

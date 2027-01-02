@@ -5,10 +5,11 @@ import { WARM } from '../src/config.js';
 import { WarmUp } from '../src/warmup.js';
 const T = await import(process.env.THREE_DIR ? pathToFileURL(process.env.THREE_DIR + '/build/three.module.js') : 'three');
 
-for (const { sliced, compileActiveOnly = false } of [
+for (const { sliced, compileActiveOnly = false, rest = false } of [
   { sliced: true, compileActiveOnly: true }, // iPhone and touch iPadOS
-  { sliced: true }, // other phones
-  { sliced: false }, // desktop
+  { sliced: true, compileActiveOnly: true, rest: true }, // other phones (#3547)
+  { sliced: false, compileActiveOnly: true, rest: true }, // desktop (#3547)
+  { sliced: false }, // everything behind the cover
 ]) {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera();
   const mesh = () => new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial());
@@ -46,7 +47,7 @@ for (const { sliced, compileActiveOnly = false } of [
       draws.push({ target, shown });
     },
   };
-  const warm = new WarmUp({ renderer, scene, camera, sliced, compileActiveOnly, lazyHidden: true,
+  const warm = new WarmUp({ renderer, scene, camera, sliced, compileActiveOnly, rest, lazyHidden: true,
     compileExtras: o => o === near ? [focus] : [], mirrorTarget: () => mirror });
   if (compileActiveOnly) {
     // The first step after tick() selects the detail layers, before the compile list is built.
@@ -62,8 +63,18 @@ for (const { sliced, compileActiveOnly = false } of [
   if (!sliced) assert.equal(covered['compiling mirror'], false); // desktops play while the mirror variants compile
   assert.ok(warm.done);
   assert.equal(compiled.includes(mirror), !sliced);
-  for (const o of [near, far, focus, preload, body]) assert.ok(prepared.has(o));
+  for (const o of [near, far, preload, body]) assert.ok(prepared.has(o));
+  assert.equal(prepared.has(focus), !rest); // #3547: the look of a thing aimed at can wait
   for (const o of [background, hidden]) assert.equal(prepared.has(o), !compileActiveOnly);
+  if (rest) { // #3547: what was left out follows behind play, nearest first, each slice after the last one is ready
+    const away = warm.late.map((o) => o.getWorldPosition(new T.Vector3()).length());
+    assert.deepEqual(away, [...away].sort((a, b) => a - b));
+    renderer.compile = (input) => { renderer.info.programs.push({}); input.traverse((o) => prepared.add(o)); return new Set(); };
+    assert.equal(warm.lateSlice(), true);
+    assert.equal(warm.lateSlice(), false, 'the last slice is still compiling');
+    for (let n = 0; n < 200 && warm.late.length; n++) { warm.lateSlice(); await Promise.resolve(); await Promise.resolve(); }
+    for (const o of [background, hidden, focus]) assert.ok(prepared.has(o));
+  } else assert.equal(warm.late.length, 0);
   // #3314: desktops slice the compile too; no stage hands the whole scene to one renderer.compile.
   assert.ok(warm.slicedCompile && inputs.length > 0 && !inputs.includes(scene));
   assert.deepEqual(draws.map(d => d.target), sliced ? [null] : [null, mirror]);

@@ -123,8 +123,21 @@ export function heldBread(life, held) {
   const it=held?.item;
   return held?.life===life && held.held && it?.type==='breadSlice' && it.place.at==='hand' && life.items.get(it.id)===it && it.amount>0 && !it.parts.length && !life.runner.job ? it : null;
 }
+/** #3575: the bread bag to feed from when no slice is held: the one in the hand, else one in the inventory. */
+export function bagWithBread(life, held) {
+  if(life.runner.job)return null;
+  const own=held?.life===life&&held.held&&held.item?.type==='breadBag'&&held.item.place.at==='hand'?[held.item]:[];
+  return [...own,...(life.carried?.('breadBag')??[])].find(it=>life.items.get(it.id)===it&&!it.lock&&it.amount>=1-1e-6)??null;
+}
+/** A held slice gives a bite; a bag gives a whole slice, which the duck eats at once. */
 export function feedBread(life, held) {
-  const it=heldBread(life,held); if(!it)return false;
+  const it=heldBread(life,held);
+  if(!it){
+    const bag=bagWithBread(life,held); if(!bag)return false;
+    life.items.consume(bag,1);
+    life.items.set(bag,{pkg:life.items.isEmpty(bag)?'empty':'open'});
+    return true;
+  }
   const d=life.items.def(it), got=life.items.consume(it,d.amount/d.bites);
   if(life.items.isEmpty(it))life.items.remove(it);
   return got>0;

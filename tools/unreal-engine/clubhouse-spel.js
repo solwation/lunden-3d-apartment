@@ -10,7 +10,7 @@ import { curvedPanel, gamingPc } from '../../src/computerfurniture.js';
 export const SPEL_PX_PER_M = { poster: 640, rug: 192, pc: 640, wing: 320 }; // the baked pictures' resolution (our choice)
 
 /** A colour of the web's decor as an Unreal row colour: sRGB hex; an LED value above 1.0 (#1598) glows (emissive). */
-function rowColour(hex) {
+export function rowColour(hex) {
   if (!(hex instanceof THREE.Color)) return { colour: new THREE.Color(hex).getHex(), emissive: false };
   const m = Math.max(hex.r, hex.g, hex.b);
   return m > 1 ? { colour: hex.clone().multiplyScalar(1 / m).getHex(), emissive: true } : { colour: hex.getHex(), emissive: false };
@@ -33,10 +33,10 @@ function upright(centre, normal, size) {
 /**
  * The shelves, their items and the gap posters' frames as primitives ({ role, shape, bounds [x0,x1,y0,y1,z0,z1], colour,
  * emissive, radii? }) and the gap posters' places. The frame records each web box, cylinder (a cone or frustum when its
- * radii differ) and ellipsoid; the game cases' small emblem polygons are left out.
+ * radii differ) and ellipsoid; the game boxes' small emblem polygons are `emblems` (spel-furniture.mjs).
  */
 export function spelShelfParts() {
-  const parts = [], posters = [];
+  const parts = [], posters = [], emblems = [];
   let role = 'spelShelfDecor';
   for (const { side, mine, face } of sides()) {
     const frame = () => {
@@ -50,7 +50,7 @@ export function spelShelfParts() {
           put(same ? 'cylinder' : 'frustum', hex, [X(w) - r, X(w) + r, y0, y1, u - r, u + r], same ? {} : { radii: [r0 / r, r1 / r] });
         },
         ball: (u, y, w, rx, ry, rz, hex) => put('sphere', hex, [X(w) - rx, X(w) + rx, y - ry, y + ry, u - rz, u + rz]),
-        poly: () => {},
+        poly: (pts, w, hex) => emblems.push({ points: pts.map(([u, y]) => [X(w), y, u]), normal: side < 0 ? 1 : -1, ...rowColour(hex) }),
       };
     };
     const drawPoster = (F, u, hex) => { // the frame as a box; the picture is the baked panel
@@ -62,7 +62,7 @@ export function spelShelfParts() {
     };
     wallDecor(null, side, face, mine, frame, drawPoster);
   }
-  return { parts, posters };
+  return { parts, posters, emblems };
 }
 
 /**

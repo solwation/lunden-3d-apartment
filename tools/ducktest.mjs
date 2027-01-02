@@ -11,7 +11,7 @@ b.goal={x:4,z:0};b.x=0;b.z=0;b.update(.1,{x:-2,z:0});assert.ok(b.x<0);assert.ok(
 console.log('PASS held-food approach, eating pause and duplicate-feed cooldown');
 const items=new Items(ITEMS),life={items,runner:{job:null}},it=items.create('breadSlice',{at:'hand'}),held={life,item:it,held:true};
 assert.equal(heldBread(life,held),it);for(let i=0;i<4;i++){assert.equal(feedBread(life,held),true);assert.equal(it.amount,Math.max(0,1-(i+1)/4));}assert.equal(items.get(it.id),null);assert.equal(feedBread(life,held),false);
-const bag=items.create('breadBag',{at:'hand'});held.item=bag;assert.equal(feedBread(life,held),false);assert.equal(bag.amount,12);
-console.log('PASS real Items bread: exactly four bites, removal at zero, no package/infinite bread');
+const bag=items.create('breadBag',{at:'hand'});held.item=bag;assert.equal(heldBread(life,held),null);assert.equal(feedBread(life,held),true);assert.equal(bag.amount,11);
+console.log('PASS real Items bread: exactly four bites, removal at zero, one whole slice from a held bag');
 items.remove(bag);held.item=items.create('breadSlice',{at:'hand'});life.runner.job={};assert.equal(feedBread(life,held),false);life.runner.job=null;held.held=false;assert.equal(feedBread(life,held),false);held.held=true;held.item.parts.push({type:'cheeseSlice',amount:1});assert.equal(feedBread(life,held),false);
 assert.equal(DUCKS.count,4);console.log('PASS action reservation, stale/stowed hand and topped-food refusal; bounded flock');

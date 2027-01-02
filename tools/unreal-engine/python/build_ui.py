@@ -57,9 +57,10 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
-import build_boards  # noqa: E402
+import boards_bridge  # noqa: E402
 import menu_look  # noqa: E402
 import furniture_visibility  # noqa: E402
+import menu_portraits  # noqa: E402
 from build_pilot_doors import DOOR, interaction_target  # noqa: E402
 from privacy_content import windows_privacy  # noqa: E402
 
@@ -1104,6 +1105,25 @@ def rest_prompt(wbp):
     need(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
     rest = part(pawn, REST)
     key = pad_text(g, "Tryck E för att ", "Tryck X för att ")
+    if u.load_class(None, class_path(CAT)):
+        # #3097: the cat in the arms, aimed at a table or a worktop (cat_care.py ChooseDown): the web's refusal (src/main.js
+        # blockedText) stays by the crosshair while it is aimed at; anything else goes on below
+        held = g.pure("GameplayStatics:GetActorOfClass", ActorClass=class_path(CAT))
+        onward = [g.branch(g.pure("KismetSystemLibrary:IsValid", Object=held))]
+        cast = g.cast("CastToActor", u.Actor.static_class(), u.load_class(None, class_path(CAT)))
+        g.step(cast)
+        link(held, inp(cast, "Object"))
+        onward.append(out(cast, "CastFailed"))
+        cat = cast_out(cast)
+        onward.append(g.branch(g.pure("KismetMathLibrary:BooleanAND", A=own(CAT, "Carried", cat),
+                                      B=g.pure("KismetMathLibrary:EqualEqual_IntInt", A=own(CAT, "AimOn", cat), B=-1))))
+        g.ret(g.g.add_return_node(), Words=g.pure(class_path(CAT) + ":RefusalText", target=cat, result="Text"), Resting=False, Blocked=True)
+        joined = g.at(g.g.add_branch_node())
+        feed(joined, "Condition", True)
+        for way in onward:
+            link(way, inp(joined, "execute"))
+        g = Graph(g.g, out(joined, "then"))
+        g.x, g.y = 1400, 600
     standing = g.branch(at_least(own(REST, "Spot", rest), 0))
     # #3154: resting with nothing to use, the web's prompt names only the way up (src/main.js updateFocus)
     g.ret(result, Words=pad_text(g, "Mellanslag – res dig", "A – res dig"), Resting=True)
@@ -1819,7 +1839,7 @@ def menu(extensions, privacy, help_spec):
     variables(wbp, {"Hud": BP.get_object_reference_type(hud_bp.generated_class()), "IsOpen": BOOL, "IsStart": BOOL, "KeyNav": BOOL, "UpdatingResolutions": BOOL,
                     "ResolutionDesktop": BP.get_struct_type(u.IntPoint.static_struct()),
                     "LastFocus": BP.get_object_reference_type(u.Widget.static_class()), "MoreOpen": BOOL, "ReturnPage": INT, "SegmentOn": style, "SegmentOff": style,
-                    "Extension": BP.get_object_reference_type(u.UserWidget.static_class()), **build_boards.VARIABLES, **furniture_visibility.variables()})
+                    "Extension": BP.get_object_reference_type(u.UserWidget.static_class()), **boards_bridge.VARIABLES, **furniture_visibility.variables(), **menu_portraits.variables()})
     me = class_path(MENU)
     lib = class_path(LIBRARY)
     save_lib = class_path(SAVE_LIBRARY)
@@ -1917,18 +1937,32 @@ def menu(extensions, privacy, help_spec):
     side.x, side.y = 600, 500
     side.run("/Script/UMG.Button:SetStyle", target=p["Button"], InStyle=side.get("SegmentOff"))
 
-    # ShowBoards(Status, Tasks, Medals): the start page's top list, the launcher's lines "1. Namn  ·  12" in two columns.
+    menu_portraits.build(wbp, me, save_lib, menu_look.BOARD_ROWS)  # #3122
+
+    # ShowBoards(Status, Tasks, Medals): the start page's top list, the launcher's lines "1. Namn  ·  12" in two columns. It is the web's
+    # Totalpoäng (the string table's Scores); Tasks stands in, under its own title, when the launcher could not read that one.
     # An answer with neither rows nor a status is the web's empty list (src/welcome.js `empty`).
     g, p, _ = function(wbp, "ShowBoards", [(name, STRING) for name in ("Status", "Tasks", "Medals")])
-    some = g.pure(maths + "Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=p["Tasks"]))
+    scores = g.pure(boards_bridge.TABLE + "GetTableEntrySourceString", TableId=g.get("TableId"), Key="Scores")
+    total = g.pure(maths + "BooleanAND", A=g.pure("KismetStringLibrary:IsEmpty", InString=p["Status"]),
+                   B=g.pure(maths + "Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=scores)))
+    listed = select_string(g, total, scores, p["Tasks"])
+    some = g.pure(maths + "Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=listed))
     status = select_string(g, g.pure("KismetStringLibrary:IsEmpty", InString=p["Status"]),
                            "Inga resultat ännu. Bli en av de första!", p["Status"])
     set_label(g, "BoardStatus", select_string(g, some, "Flest klara vardagsuppdrag", status))
-    lines = g.pure("KismetStringLibrary:ParseIntoArray", SourceString=p["Tasks"], Delimiter="\n", CullEmptyStrings=True)
+    visibility(g, g.get("BoardStatus"), g.pure(maths + "Not_PreBool", A=total))
+    lines = g.pure("KismetStringLibrary:ParseIntoArray", SourceString=listed, Delimiter="\n", CullEmptyStrings=True)
     count = g.pure("KismetArrayLibrary:Array_Length", TargetArray=lines)
     there = [g.pure(maths + "Greater_IntInt", A=count, B=i) for i in range(menu_look.BOARD_ROWS)]
     for i in range(menu_look.BOARD_ROWS):
         visibility(g, g.get(f"BoardRow{i}"), there[i])
+    faces = g.named("Utilities|FlowControl|Sequence")
+    g.step(faces, exec_out="then_1")
+    filled = Graph(g.g, out(faces, "then_0"))
+    filled.x, filled.y = g.x, 900
+    filled.branch(some)
+    filled.run(me + ":FillFaces", Looks=select_string(filled, total, "ScoreLooks", "TaskLooks"))
     # #3144: the rows are filled in order and the chain ends at the first row past the list, so an empty or short
     # answer (waiting, offline, unavailable) never reads past the end of the array
     for i in range(menu_look.BOARD_ROWS):
@@ -1942,7 +1976,7 @@ def menu(extensions, privacy, help_spec):
         split = out(parts, "ReturnValue")
         set_label(g, f"BoardName{i}", select_string(g, split, out(parts, "LeftS"), out(item, "Item")))
         set_label(g, f"BoardValue{i}", select_string(g, split, out(parts, "RightS"), ""))
-    build_boards.bridge_functions(wbp, me + ":", {"waiting": "Hämtar topplistan …",
+    boards_bridge.bridge_functions(wbp, me + ":", {"waiting": "Hämtar topplistan …",
                                                   "failed": "Topplistan kan inte hämtas just nu. Du kan besöka Lunden ändå.",
                                                   "offline": "Topplistan är avstängd för det här besöket."})  # (src/welcome.js)
 
@@ -2045,6 +2079,7 @@ def menu(extensions, privacy, help_spec):
     g.run(me + ":FitStage")
     g.run(me + ":RefreshLabels")
     g.run(me + ":RequestBoards")
+    g.run(me + ":ShowFigure")
     g.run("/Script/UMG.Widget:SetVisibility", InVisibility="Visible")
     g.run("GameplayStatics:SetGamePaused", bPaused=True)
     g.run(hud_class + ":SetPlayIndicators", target=g.get("Hud"), Show=False)
@@ -2270,6 +2305,7 @@ def menu(extensions, privacy, help_spec):
     g.branch(g.pure("KismetMathLibrary:Not_PreBool", A=g.pure("/Script/UMG.Widget:IsInViewport", target=g.get("Extension"))))
     g.step(g.g.add_set_member_variable_node("Extension"))  # (none)
     g.run("/Script/UMG.Widget:SetVisibility", target=g.get("Front"), InVisibility="SelfHitTestInvisible")
+    g.run(me + ":ShowFigure")  # (the look may be another after Utseende)
     by_keys = g.pure("KismetMathLibrary:BooleanAND", A=g.get("KeyNav"), B=g.pure("KismetSystemLibrary:IsValid", Object=g.get("LastFocus")))
     by_mouse = g.branch(by_keys)
     g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("LastFocus"))  # #3125: the button the view was opened from
@@ -2410,7 +2446,7 @@ def menu(extensions, privacy, help_spec):
     for name, value_ in zip(("SegmentOn", "SegmentOff"), menu_look.segment_styles(), strict=True):
         default.set_editor_property(name, value_)
     furniture_visibility.defaults(default)
-    build_boards.use_table(wbp)
+    boards_bridge.use_table(wbp)
     return wbp
 
 
@@ -2580,9 +2616,10 @@ def main(argv):
                                       "items": Path(furniture_visibility.furniture_items.__file__).read_text(encoding="utf-8"),
                                       "media": Path(furniture_visibility.furniture_media.__file__).read_text(encoding="utf-8"),
                                       "kitchen": Path(furniture_visibility.furniture_kitchen.__file__).read_text(encoding="utf-8"),
+                                      "portraits": [Path(m.__file__).read_text(encoding="utf-8") for m in (menu_portraits, menu_portraits.portraits)],
                                       "interrupt": Path(furniture_visibility.furniture_interrupt.__file__).read_text(encoding="utf-8"),
                                       "nodes": furniture_visibility.MANIFEST.read_text(encoding="utf-8"),
-                                      "boards": Path(build_boards.__file__).read_text(encoding="utf-8"),
+                                      "boards": Path(boards_bridge.__file__).read_text(encoding="utf-8"),
                                       "look": {f.name: hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for f in menu_look.files()}
                                       }, sort_keys=True).encode()).hexdigest()
     stamp = json.loads(STAMP.read_text(encoding="utf-8")).get("spec", "") if STAMP.exists() else ""

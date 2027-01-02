@@ -57,7 +57,7 @@ def mix(a, b, t):
 
 def wear(bodies, data, fields):
     """What a look gives (avatar-person-rules.mjs wear): {figure, lacks} for one that keeps the earlier figure, else {figure, pieces, morphs,
-    rise, skin, eyes, hair} with the parameters of M_LundenPersonSkin, M_LundenPersonEyes and M_LundenHair."""
+    rise, skin, eyes, cloth, hair} with the parameters of M_LundenPersonSkin, M_LundenPersonEyes, M_LundenLook and M_LundenHair."""
     figure = figure_of(fields["gender"], fields["child"])
     lacks = [r["name"] for r in data["lacks"] if fits(r["any"], fields) or r.get("over") and fields["child"] and fields["height"] > r["over"]]
     if lacks:
@@ -67,6 +67,11 @@ def wear(bodies, data, fields):
     worn = [w for w in data["wears"] if fits(w["any"], fields) and (w["kind"], w["name"]) in meshes]
     morphs = weights({**body, "sliders": body["sliders"] + data["sliders"]}, fields)
     morphs.update({m: 1 for w in worn for m in w.get("morphs", ())})
+    paint, child = data["makeup"], fields["child"]
+    mascara = 0 if child else paint["mascara"][fields["eyeMakeup"]]
+    if mascara:
+        morphs["mascara"] = 1
+    socks = fields["socks"] if any(w["kind"] == "socks" for w in worn) else 0
     stubble = not fields["child"] and fields["beardCut"] == 1
     beard = next((w["name"] for w in worn if w["kind"] == "beard"), "stubble" if stubble else "none")
     grey = 0 if fields["child"] else fields["grey"] / data["greySteps"]
@@ -77,14 +82,18 @@ def wear(bodies, data, fields):
     return {"figure": figure, "pieces": [meshes[w["kind"], w["name"]] for w in worn], "morphs": morphs,
             "rise": body["rise"]["base"] + sum(w * body["rise"].get(m, 0) for m, w in morphs.items()),
             "skin": {"Skin": skin, "Brow": mix(brow, silver, 0.8 * grey), "Beard": mix(chin, silver, 0.8 * grey), "BeardPaint": data["beardPaint"][beard],
-                     "Old": 0 if fields["child"] else t * t * (3 - 2 * t), "Marks": [int(fields["freckles"] == k) for k in (1, 2, 3)] + [fields["marks"]]},
+                     "Old": 0 if fields["child"] else t * t * (3 - 2 * t), "Marks": [int(fields["freckles"] == k) for k in (1, 2, 3)] + [fields["marks"]],
+                     "Lips": paint["lips"][0 if child else fields["lipstick"]],
+                     "Makeup": [0, 0, 0, 0] if child else [int(fields["lipstick"] > 0), paint["liner"][fields["eyeMakeup"]], paint["blush"][fields["blush"]], mascara]},
+            "cloth": {"Leather": data["sockColours"][socks]},
             "eyes": {"Iris": palette["iris"][fields["eyes"]]}, "hair": {"Hair": hair, "Brow": brow, "Beard": chin, "Skin": skin, "Grey": grey ** 1.4}}
 
 
 def skin_hlsl():
     """UV1 = (shade, flush). Picture = T_LundenPersonSkin_* (alpha: 1 less the painted brow's cover) and OldPicture the same at 90. BeardMask
     (T_LundenPersonBeard) times BeardPaint is the painted beard's cover. MarksMask (T_LundenPersonMarks) times Marks is how dark freckles and moles
-    are, at half a step of e, with the tints of skin-map.js. Skin, Brow and Beard are linear (wear())."""
+    are, at half a step of e, with the tints of skin-map.js. MakeupMask (T_LundenPersonMakeup) times Makeup: a lipstick of the colour Lips, which
+    keeps the lips' furrows (the picture's red), the liner, the blush and the mascara. Skin, Brow, Beard and Lips are linear (wear())."""
     return """float fade = 1.0 - 0.45 * dot(Skin.rgb, float3(0.21, 0.72, 0.07));
 float3 tone = Skin.rgb * UV1.x * float3(1.0 + 0.05 * UV1.y, 1.0 - 1.3 * UV1.y * fade, 1.0 - 0.64 * UV1.y * fade);
 float4 pic = lerp(Picture, OldPicture, saturate(Old));
@@ -92,7 +101,9 @@ float3 under = max(Skin.rgb, 0.001), brow = min(1.25, Brow.rgb / under), beard =
 float4 grown = float4(BeardMask.rgb, 1.275 * (1.0 - BeardMask.a)) * BeardPaint; // (the fourth channel: 255 less 200 times its value)
 float chin = max(max(grown.x, grown.y), max(grown.z, grown.w));
 float3 speck = exp(-0.5 * (dot(MarksMask.rgb, Marks.rgb) * float3(0.775, 1.615, 1.892) + 1.275 * (1.0 - MarksMask.a) * Marks.a * float3(0.875, 1.395, 1.54)));
-return tone * pic.rgb * speck * lerp(float3(1.0, 1.0, 1.0), brow, 1.0 - pic.a) * lerp(float3(1.0, 1.0, 1.0), beard, saturate(chin));"""
+float4 made = float4(MakeupMask.rgb, 1.275 * (1.0 - MakeupMask.a)) * Makeup;
+float3 face = lerp(pic.rgb, pic.r * Lips.rgb / under, made.x) * (1.0 - made.y) * (1.0 - made.w) * (1.0 + made.z * float3(0.04, -0.3, -0.21));
+return tone * face * speck * lerp(float3(1.0, 1.0, 1.0), brow, 1.0 - pic.a) * lerp(float3(1.0, 1.0, 1.0), beard, saturate(chin));"""
 
 
 def relief_hlsl():

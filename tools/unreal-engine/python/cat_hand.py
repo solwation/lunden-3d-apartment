@@ -6,8 +6,8 @@ a sofa, the floor or the ground outdoors, or refuses a table. Otherwise UseCat p
 press, with a free hand, takes it up); a press that misses the cat goes on to the hand's other uses.
 
 #2956: a click (the pad's RT, TryFlashlightClick) with the cat in the arms hugs it (src/miele.js MieleHeld's "Krama": Hug), and
-every tick while it is carried the same answers go to AimRing, which shows the ring where E would put it down and says
-"Katten får inte vara på bordet" when the view turns to a table (cat_care.py)."""
+every tick while it is carried the same answers go to AimRing, which shows the ring where E would put it down; at a table the
+HUD says "Katten får inte vara på bordet" (cat_care.py, build_ui.py RestPrompt)."""
 import unreal as u
 
 import player_parts as pp

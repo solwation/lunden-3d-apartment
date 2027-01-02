@@ -11,7 +11,8 @@ import { OUTDOOR, WALK } from './config.js';
 import { GroundPlacement } from './groundplacement.js';
 import { finishStartupCaches } from './startupcache.js';
 import { DanceTime } from './dancescore.js';
-import { stepInfo } from './stepsurface.js';
+import { stepInfo, stepSurface } from './stepsurface.js';
+import { inSandbox } from './sandbox.js'; // #3572
 import { pickStep } from './footsteps.js';
 import { OutdoorGym } from './outdoorgym.js';
 import { GymEffortHUD } from './gymefforthud.js';
@@ -61,8 +62,9 @@ import * as THREE from 'three';
 import { sessionStartLook, keepOlofFace, fixedLookFields, resetLook, nameGetsOlofLook } from './olofname.js';
 import { POPCORN, FRIES, FISH, THING_SYNC, UNIT_TOP, SITE, COURTYARD, COLORS, LEVELS, DAY, START, PLAYER, JETPACK, DRAWING, STAIR, HOLD, LIFE, REMOTE, REST, DOOR_HEIGHT, TURBO, WEATHER, BREAK, CAR, KITCHEN, LAPTOP, NEST, AUTO_RELOAD, MIELE, CUPS, GARAGE, OLOF, CORE_A, CORE_B, CORE_C, PLAYROOM, BOULE, encodeAvatarLook, encodeAvatarWireLook, decodeAvatarLook, avatarBody, isChildLook } from './config.js';
 import { wetEnv } from './avatarweather.js';
+import { lampHeight } from './lamplit.js';
 import { lampLight } from './avatarlight.js'; // #2039: the street lamps on the avatars
-import { AVATAR_LIGHT, SCOOTER } from './config.js';
+import { AVATAR_LIGHT, HEDGEHOGS, SCOOTER } from './config.js';
 import { setupAvatarCustomizer, openAvatarCustomizer, closeAvatarCustomizer, isAvatarCustomizerOpen } from './customizer.js';
 import { MieleHeld, HeartFireworks } from './miele.js';
 import * as showFireworks from './fireworks.js';
@@ -82,6 +84,7 @@ import { BedCare } from './bedcare.js';
 import { HallCare } from './hallcare.js';
 import { CrashClock, crashView } from './ridecrash.js';
 import { Rearrange } from './rearrange.js';
+import { Copies } from './copies.js';
 import { plantPieces } from './plantpieces.js';
 import { StorageView } from './storageview.js';
 import { StoragePile } from './storagepile.js';
@@ -96,6 +99,7 @@ import { setupTouch } from './touch.js';
 import { setupTouchLayout } from './touchlayout.js';
 import { watchForUpdates, BUILD } from './version.js';
 import { CatSpawner, VARIANTS, BREEDS, kittenName, MieleDaily } from './cat.js';
+import { figureHooks as catFigures, setPhone } from './catfigure.js';
 import { metalNearness } from './rainsurface.js'; // #2200
 import { riverBabbleParams, cityHumParams, distToPolyline } from './ambientbed.js'; // #2190
 import { initAudio, sfx, toggleMuted, isMuted, updateListener, setRoomZone, setAcousticWorld, updateOcclusion, setWindPower, audioParts } from './audio.js';
@@ -121,6 +125,8 @@ import { Squirrels } from './squirrels.js';
 import { Mussels } from './mussels.js';
 import { Hearts } from './pingping.js'; // #1946: the hearts of a fed fish
 import { Ducks } from './ducks.js';
+import { Digging } from './digging.js'; // #3572
+import { Hedgehogs } from './hedgehogs.js';
 import { OutdoorCats } from './outdoorcats.js';
 import { catHabitatFree, createCatGround } from './cathabitat.js';
 import { skirtTop as catSkirtTop } from './edgebackdrop.js';
@@ -377,7 +383,7 @@ await beerShelfData;
 await loadingStep('Bygger huset', 0.25); // each awaited step paints once before the long synchronous block (#1130)
 const world = await buildWorldSliced(plan, (share) => loadingYield(0.25 + 0.17 * share)); // in parts, the heartbeat painted between them (#1133)
 scene.add(world.object);
-const paddock = params0.has('nopaddock') ? null : new Paddock({ scene, camera, ground: parkGround, trees: treeFeet }); // #1280: the fenced pony paddock and its two ponies (southbackdrop.js's far ground level)
+const paddock = params0.has('nopaddock') ? null : new Paddock({ scene, camera, ground: parkGround, trees: treeFeet, lowMemory }); // #1280: the fenced pony paddock and its two ponies (southbackdrop.js's far ground level)
 if (paddock) paddock.onPet = () => bump('ponyPets'); // #1320: a pat of a pony is worth a point
 await loadingYield(0.43);
 const garage = world.garage = new Garage(); // the garage and the förråd under the courtyard (#357)
@@ -636,7 +642,17 @@ function showBlind(b) {
   player.keys.clear();
 }
 document.getElementById('blind-close').addEventListener('click', () => showBlind(null));
-blinds.onMove = (b, first) => { shadowState.hold = Math.max(shadowState.hold, 0.3); if (first) bump(b.kind === 'curtain' ? 'curtains' : 'blinds', 1, b.id); }; // its shadow moves; the first pull each time scores
+{ // a finger on the cloth draws it (#3549)
+  const at = new THREE.Vector2(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1)), hit = new THREE.Vector3();
+  blindPanel.drawByHand((e, z) => {
+    const r = renderer.domElement.getBoundingClientRect(); plane.constant = -z;
+    ray.setFromCamera(at.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
+    return ray.ray.intersectPlane(plane, hit);
+  });
+}
+// its shadow moves too; a phone draws it when the cloth has stopped (#3549: a redraw of the whole map several times a second made the pull stutter)
+blinds.onRest = () => { shadowState.hold = Math.max(shadowState.hold, 0.1); };
+blinds.onMove = (b, first) => { if (!lowMemory) shadowState.hold = Math.max(shadowState.hold, 0.3); if (first) bump(b.kind === 'curtain' ? 'curtains' : 'blinds', 1, b.id); }; // the first pull each time scores
 if (params0.has('blinds')) for (const b of blinds.list) b.set(Number(params0.get('blinds')) || 0); // &blinds=0…1 (screenshots; not saved)
 if (params0.has('curtains')) for (const c of blinds.curtains) c.set(Number(params0.get('curtains')) || 0); // &curtains=0…1 drawn shut (#342; not saved)
 // the small lamps switch themselves with the dusk, the ceiling lamps are by hand only (#234); &lights: everything on
@@ -698,7 +714,7 @@ jetpack.onIndoors = () => badge('🚀 Här inne går det inte att flyga', false)
 jetpack.onRoofed = () => badge('🚀 Inte inomhus', false); // Space under the garage's ceiling (#441)
 fall.onWake.push(() => jetpack.goHome());
 fall.onWake.push(() => binoculars.setZoom(false)); // #1706
-// the Spider-Man suit in Walter & Kian's MALM drawer (#597): E on / off like the jetpack; climbs façades, shoots webs
+// the Spider-Man suit in Kian & Tuva's MALM drawer (#597): E on / off like the jetpack; climbs façades, shoots webs
 const suit = new SpiderSuit({ scene, camera, player, drawer: scene.getObjectByName('spidersuit-drawer'), button: document.getElementById('web-btn') });
 suit.onWear = () => badge(touch.enabled ? '🕷 Dräkten på: klättra på ytterväggar, 🕸 skjuter nät, hoppknappen hoppar' : '🕷 Dräkten på: klättra på ytterväggar, klicka för nät, Mellanslag hoppar och släpper', false);
 const flare = params0.has('noflare') ? null : new Flare({ scene, camera, day, player, weather, lowMemory }); // lens flare looking towards the sun (#1283)
@@ -814,6 +830,9 @@ fruit.initLife(life); // completed peels/cores survive visits and normal reloads
 const lifeStores = buildStores(life, world); // the fridge, the freezer, the pantry, the utensil drawer as slots (#369)
 const laundry = new Laundry(life,world);
 const watering = new Watering(life,world,{sillPots,things,lights});
+// #3572: the sandboxes' toys as things to take, the spade that digs for worms
+const digging = new Digging({ scene, camera, life, world, ground: renderedTerrainY, month: () => day.month, rain: () => (weather.kind === 'snow' ? 0 : weather.rain), say: (t) => badge(t, false), onWorm: () => bump('wormsDug') });
+digging.indoors = (p) => !player.outdoors || Math.abs(p.y - renderedTerrainY(p.x, p.z)) > 0.15;
 const plantWind=new PlantWind(world,weather);scene.traverse(windShadow);
 const curtainWind=new CurtainWind(blinds.curtains,world,LEVELS); // #2198
 const [windForce, windTime] = (params0.get('wind') ?? '').split(',').map((v) => (v === '' ? NaN : Number(v)));
@@ -1023,7 +1042,7 @@ function buildGhost(item) {
   m.updateMatrixWorld(true);
   const inv = m.matrixWorld.clone().invert();
   m.traverse((o) => {
-    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible || !o.geometry) return;
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible || !o.geometry || o.material.visible === false) return; // (#3572: nor what is only there to aim at)
     ghostGeometry.push({ object: o, geometry: o.geometry });
     const g = new THREE.Mesh(o.geometry, ghostMat);
     g.matrixAutoUpdate = false;
@@ -1054,8 +1073,8 @@ function showItemGhost(item) {
   itemGhost.scale.copy(item.model.scale);
   if (home) { home.decompose(itemGhost.position, itemGhost.quaternion, itemGhost.scale); if (item.lifeItem) itemGhost.scale.multiply(item.model.scale); }
   else item.poseAt(itemGhost, t.point, t.yaw ?? placeYaw());
-  itemGhost.visible = true;
-  placeGhost.visible = false; // (the ring only for things without a ghost)
+  itemGhost.visible = itemGhost.children.length > 0;
+  if (itemGhost.visible) placeGhost.visible = false; // (the ring only for things without a ghost)
 }
 const drawing = new Drawing(scene, camera); // crayons on the paper on the desk in Sovrum 3 (#93)
 const drawingDesk = world.furniture.movable.find((p) => p.item.type === 'alex' && p.level === DRAWING.level);
@@ -1073,6 +1092,8 @@ function setMeasure(value = !measure.active) {
 }
 measureBtn.addEventListener('click', () => setMeasure());
 const cat = new CatSpawner(world);
+setPhone(lowMemory);
+if (!lowMemory) cat.closeDetail = 'full'; // #3552: the finer body up close
 scene.add(cat.object);
 vacuum.cat = cat;
 const target = new Target(); // the Nerf target on the lawn (#99)
@@ -1119,7 +1140,7 @@ saber.onBurn = () => bump('cuts'); // the lightsaber's marks (#96)
 toys.darts.onSplash = () => bump('splashes'); // a Nerf dart's paint splash (#98)
 drawing.onDrawn = () => bump('drawn'); // a drawing changed and kept (#93)
 { const mocca = world.lids.find((l) => l.kind === 'coffee'); if (mocca) mocca.onBrewed = () => { bump('brews'); bump('handBrew'); }; } // a full jug brewed; handBrew: the first pot by hand (#334)
-// Tilly's basketball over her daybed; the hoop out front rises while it is out of its holder (basket.js)
+// Sovrum 4's basketball over the daybed; the hoop out front rises while it is out of its holder (basket.js)
 const hoop = new Hoop();
 scene.add(hoop.object);
 if (params0.has('hoop')) hoop.update(10, true); // &hoop: up from the start (screenshots)
@@ -1265,7 +1286,7 @@ const catCards = {recordPet(breed){stats.petsByBreed ??= {};stats.petsByBreed[br
 const currentCatId = () => catEntryId(cat.breed,cat.variant,cat.kitten);
 const bestiaryEnabled = () => active()&&overlay.hidden&&!otherOverlay()&&!reading&&!drawing.active&&!book.reading&&!document.hidden;
 const bestiaryObserver = new BestiaryObserver({collection:bestiary,camera,enabled:bestiaryEnabled,blocked:(p,id)=>marks.sightBlocked(camera.position,p,{ignore:id===currentCatId()&&cat.object.position.distanceTo(p)<1.5?cat.object:null}),
- actors:()=>({cat,ghosts,fishing,outdoorCats,squirrels,ducks,birds,riverFish,paddock,pingping,santa,olofDriver,marks})});
+ actors:()=>({cat,ghosts,hedgehogs,fishing,outdoorCats,squirrels,ducks,birds,riverFish,paddock,pingping,santa,olofDriver,marks})});
 // At most one event photograph per global interval, rechecking current visibility before rendering.
 const bestiaryPhotos = new BestiaryPhotoQueue({ every:BESTIARY.photoGlobalEvery,maxPending:BESTIARY.photoQueue,perEntry:BESTIARY.photoEveryMs/1000,
  candidate:id=>bestiaryObserver.candidates().find(c=>c.id===id&&observable(c.point,camera,c.maxDistance??BESTIARY.seenDistance)&&!bestiaryObserver.blocked(c.point,c.id))?.point,
@@ -1369,6 +1390,11 @@ if (params0.has('miele')) cat.forceMiele = true; // &miele: the next cat to turn
 // #1767: outdoor cats roaming the courtyard and the river park; near, one becomes the ordinary cat (pet, carry); &nooutdoorcats disables them
 // #1815: local ducks use the existing held Life bread portions.
 const ducks = new Ducks({scene,camera,life,ground:renderedTerrainY,say:t=>badge(t,false),hour:()=>day.hour});
+// #3572: hedgehogs on the lawns at night; they mind the visitor and the other players, and run up to a worm on the grass
+const hedgehogs = new Hedgehogs({ scene, camera, ground: renderedTerrainY, trees: treeFeet, worms: digging, lowMemory, month: () => day.month, daylight: () => day.daylight,
+  walkable: (x, z) => !inSandbox(x, z) && stepSurface(world, { x, y: renderedTerrainY(x, z), z }) === 'grass',
+  people: () => [{ id: 'me', x: player.pos.x, z: player.pos.z, low: player.crouched || rest.active }, ...[...(ghosts?.others.values() ?? [])].filter((g) => g.snaps.length > 0).map((g) => ({ id: g.id, x: g.feet.x, z: g.feet.z }))],
+  onFed: () => bump('hedgehogFeeds') });
 ducks.onFeed = () => bump('duckFeeds'); // #1827: successful finite bread consumption only
 // #1772: each has a brain (outdoorcatbrain.js): outings round its rest stops (trees from treeFeet/aoTrees like the squirrels', no wall
 // in the way while the visitor is out on the street level), butterflies by the game's day, squirrels on the ground to stalk
@@ -1541,7 +1567,7 @@ document.getElementById('to-start')?.addEventListener('click', () => {
 const params = new URLSearchParams(location.search);
 if (params.has('shot')) { overlay.hidden = true; if (loadingEl && startupSceneReady) loadingEl.hidden = true; }
 if (params.has('tv')) for (const t of world.furnitureTargets) if (t.kind === 'tv') t.toggle();
-// Tilly's laptop (#283): every clip kind seen counts once (stats `clips`); &laptop switches it on (screenshots)
+// Sovrum 4's laptop (#283): every clip kind seen counts once (stats `clips`); &laptop switches it on (screenshots)
 const laptops = [...new Set(world.furnitureTargets.filter((t) => t.kind === 'laptop').map((t) => t.laptop))];
 for (const l of laptops) l.onClip = (key) => bump('clips', 1, key);
 if (params.has('laptop')) for (const l of laptops) l.set(true);
@@ -2196,7 +2222,7 @@ function use(thing) {
   }
   if (thing.kind === 'fusebox') { thing.power.use(); return; } // the power cut (#604): trip it, or mend it while held
   if (thing.visit && thing.kind !== 'mirror') { visitUse(thing); return; } // a visited flat's door, window or lid (#574; its mirrors: the avatar editor below, #1110)
-  if (thing.kind !== 'note') shadowState.hold = 1.5; // reading the DOM note moves no shadow caster (#669)
+  if (!['note', 'blind', 'curtain'].includes(thing.kind)) shadowState.hold = 1.5; // reading the DOM note moves no shadow caster (#669), nor does taking hold of a curtain (#3549)
   if (!heldItem() && thing.kind !== 'ghost' && !['rest', 'place', 'note', 'taskNote', 'clock', 'calendar', 'binder', 'poster', 'paper', 'mirror'].includes(thing.kind) && focusPoint && thing === focused) hand.reach(focusPoint); // the arm reaches out (#195)
   if (thing.options && thing.kind !== 'life' && choices.rows && choices.target === thing) { // a lamp with a choice (#428): the marked row
     runChoice(choices.sel);
@@ -2291,7 +2317,9 @@ function use(thing) {
   else if (typeof thing.opening === 'function') useDoor(thing); // a real door: sound at its opening, the cat (#1194)
   else thing.toggle?.(); // anything else with a plain toggle (e.g. the free-throw line) never reaches the door path (#1194)
 }
-actionBtn.addEventListener('click', () => { if (slideRide.active) { slideRide.cancel(); return; } if (measure.active) return; if (reading) showNote(false); else if ((focused?.kind === 'fusebox' && !power.on) || focused?.kind === 'scooterTune') return; /* held, not clicked (#604, #2229) */ else if (focused) use(focused); else if (heldItem()?.useLabel) heldItem().use(); else if (football?.controlled) football.kick(1); else if (rest.active || player.riding) standUp(); });
+/** #3575: nothing in the hand or the crosshair: one out of a package in the inventory (not while seated, where E gets you up). */
+const carriedControl = () => (rest.active || player.riding ? null : life.carriedControl());
+actionBtn.addEventListener('click', () => { if (slideRide.active) { slideRide.cancel(); return; } if (measure.active) return; if (reading) showNote(false); else if ((focused?.kind === 'fusebox' && !power.on) || focused?.kind === 'scooterTune') return; /* held, not clicked (#604, #2229) */ else if (focused) use(focused); else if (heldItem()?.useLabel) heldItem().use(); else if (football?.controlled) football.kick(1); else if (rest.active || player.riding) standUp(); else carriedControl()?.use(); });
 const standBtn = document.getElementById('stand-btn'); // touch, sitting with something in reach or in the hand: get up (#184)
 standBtn.addEventListener('click', () => { if (rest.active || player.riding) standUp(); });
 const muteBtn = document.getElementById('mute');
@@ -2410,6 +2438,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyE' && football?.controlled && football.canPlay()) {if(!e.repeat)football.release();}
   else if (e.code === 'KeyE' && heldItem()?.useLabel) heldItem().use();
   else if (e.code === 'KeyE' && rest.active) standUp();
+  else if (e.code === 'KeyE' && !e.repeat) carriedControl()?.use(); // #3575
   else if ((e.code === 'Space' || e.code === 'KeyC') && (rest.active || player.riding || slideRide.active)) { e.preventDefault(); player.keys.delete(e.code); standUp(); } // seated, C gets you up (the Space that does it is no jump, #636)
   else if (e.code === 'KeyC' && !e.repeat) player.crouch = true; // (the repeats of the C that just stood you up do not crouch)
   if (e.code === SOUNDS.bellKey && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) ringBell();
@@ -2659,7 +2688,7 @@ function updateFocus() {
     } else if (spot && !lifeAim && !atBack && (!hit || spot.distance <= hit.distance + 0.05)) {
       if (!spot.snapped && !top?.stackSupport) snapSpot(spot, top && spot.point.y > LEVELS[Math.max(0, player.level)].floor + 0.05 ? top.object : null); // on a grid (#368)
       placeTarget = { name: `${item.name} här`, kind: 'place', verb: item.placeVerb ?? 'lägga ner', item, point: spot.point, yaw: top?.stackYaw ?? placeYaw() };
-      focused = mussels.strikeTarget(item, spot) ?? placeTarget; // (#1950: a diver knocks a closed mussel against the bed instead of putting it down)
+      focused = mussels.strikeTarget(item, spot) ?? digging.aim(item, placeTarget) ?? placeTarget; // (#1950: a diver knocks a closed mussel against the bed instead of putting it down)
       placeGhost.position.copy(spot.point).y += 0.003;
       placeGhost.visible = true;
     }
@@ -2806,7 +2835,7 @@ function updateFocus() {
     promptEl.textContent = simpleAction ? verb + named : same ? `Klicka för att ${verb}${named}${own}` : `E: ${verb}${named}`;
   }
   const seated = (rest.active || player.riding) && !reading; // sitting / lying: E with nothing in reach gets you up; Space / C always do
-  const holding = !focused ? (heldItem()?.useLabel ? heldItem() : football?.controlled&&football.canPlay() ? football.control : null) : null; // touch: the button uses what you hold (fire, wave, light); a cup or the jug has no use of its own
+  const holding = !focused ? (heldItem()?.useLabel ? heldItem() : football?.controlled&&football.canPlay() ? football.control : carriedControl()) : null; // touch: the button uses what you hold (fire, wave, light); a cup or the jug has no use of its own
   if (holding && touch.enabled) actionBtn.textContent = holding.useLabel;
   if (holding && !touch.enabled && !reading && !focused && !seated) {
     promptEl.textContent = holding.useLabel;
@@ -2884,7 +2913,7 @@ function toggleFurniture(on = !world.furnitureOn) {
   }
   if (!on && cat.visible && !(cat.released || cat.leaving)) cat.hide(); // (Any cat just put down walks off, #1061) // the cat goes too (and stops purring); none turn up until F is back
   if (!on) for (const t of world.furnitureTargets) if ((t.kind === 'tv' || t.kind === 'pc') && t.isOpen) t.toggle(); // screens off
-  if (!on) for (const l of laptops) l.set(false); // Tilly's laptop too (#283)
+  if (!on) for (const l of laptops) l.set(false); // Sovrum 4's laptop too (#283)
   if (!on) { nests.hush(); lightModes.release(); } // the smart speakers stop talking (#325), their light mode lets go (#1176)
   if (!on) world.hob?.set(false); // the hob stays (Peab's kitchen), but off
   if (!on) chicken?.reset(); // home to the fridge, no smoke
@@ -2923,21 +2952,27 @@ for (const piece of [...world.furniture.movable, ...curtainMaterialTargets, ...t
   surface.prepare = mesh => { lights.wash?.patch(mesh); visitLights.wash?.patch(mesh); };
 }
 world.furniture.movable.push(...lights.pendants); // the pendants move too (#1106)
-// #1568: Tilly's basketball holder is a wall piece like the posters; the ball's home is local to it, so it follows
+// #1568: Sovrum 4's basketball holder is a wall piece like the posters; the ball's home is local to it, so it follows
 world.furniture.movable.push(ball.holderMovable());
 world.furniture.movable.push(...plantPieces(sillPots, things, world.furniture.movable)); // #3492: every pot plant
 for (const piece of world.furniture.movable) {
   if (piece.item.type === 'bunk') installLoft(piece, world, lowMemory ? 'low' : 'high');
   else if (CONFIG_IDS.includes(piece.id) && !piece.object.userData.variant) installShape(piece, world, (made) => { lights.wash?.patch(made); visitLights.wash?.patch(made); }); // #3484
 }
-const rearrange = new Rearrange({ scene, camera, world, player, life, marks, materialOnly: [...curtainMaterialTargets, ...towelMaterialTargets],
+let storageView = null; // Förrådet's view, below
+let detail = null; // small-detail culling (#189), set up once everything is built (below)
+// #3545: what a copy of a piece of furniture is connected to, like the originals when the page was built
+const copies = new Copies({ scene, camera, world, life, lights, visitLights, sonos, nests, handWash, watering, bedCare, holdables, detail: () => detail, loftDetail: lowMemory ? 'low' : 'high',
+  addLaptop: (l) => { if (laptops.includes(l)) return; l.onClip = (key) => bump('clips', 1, key); laptops.push(l); },
+  dropLaptop: (l) => { const i = laptops.indexOf(l); if (i !== -1) laptops.splice(i, 1); } });
+const rearrange = new Rearrange({ scene, copies, camera, world, player, life, marks, materialOnly: [...curtainMaterialTargets, ...towelMaterialTargets],
   carryables: () => [...holdables, ...cups.cups, ...life.views.values(), fruit.carryable, ...fruit.placed],
   // #1601: the reason (truthy) Möblera om cannot start or act now, shown to the player instead of a silent no
   busy: () => (heldItem() ? 'Lägg ifrån dig det du håller först.' : rest.active ? 'Res dig först.' : drawing.active ? 'Avsluta teckningen först.' : !world.furnitureOn ? 'Visa möblerna med F först.' : ''),
   changed: (changes) => {
     if (rest.active && changes.some(({ p }) => p.object === rest.target?.pickable)) standUp();
     if (drawing.active && !shown(drawing.paper)) endDraw('Escape'); // #3503: someone put the desk away
-    quietStored();
+    quietStored(); storageView?.refresh();
     shadowState.hold = 1.5;
     lights.wash.relocate(new Set(world.lamps.flatMap((s) => s.lamp?.room.lamps ?? [])));
     document.dispatchEvent(new Event('furniture-moved'));
@@ -3010,8 +3045,10 @@ const adminReports = new AdminReports({ help: () => chat?.help ?? '', form: docu
   changed: on => { rearrange.unlocked = on; if (!on) rearrange.enable(false); editUI(); },
 });
 // Förrådet (#3481): the view over what is put away, and the heap in the basement
-const storageView = new StorageView({ el: document.getElementById('storage-view'), renderer, pieces: () => rearrange.storedPieces(), close: () => showStorage(false),
-  pick: (piece) => { if (rearrange.take(piece)) showStorage(false); editUI(); } });
+storageView = new StorageView({ el: document.getElementById('storage-view'), renderer, rearrange, close: () => showStorage(false),
+  pick: (piece) => { if (rearrange.take(piece)) showStorage(false); else storageView.tell(rearrange.message); editUI(); },
+  copy: (piece) => { if (rearrange.duplicate(piece)) showStorage(false); else storageView.tell(rearrange.message); editUI(); }, // #3545
+  discard: async (piece) => { await rearrange.discard(piece); storageView.refresh(); storageView.tell(rearrange.message); editUI(); } });
 garage.pile = new StoragePile({ garage, renderer, lowMemory, pieces: () => rearrange.storedPieces() });
 function showStorage(show, byKey = 'button') {
   if (show === storageView.open || (show && (!rearrange.enabled || reading || drawing.active || rearrange.saving))) return;
@@ -3034,12 +3071,13 @@ function showConfigure(show, piece = rearrange.selected?.piece ?? rearrange.targ
   if (!show && binderFreed) { binderFreed = false; if (byKey === 'Escape') { overlay.hidden = true; armEl.hidden = false; } else canvas.requestPointerLock()?.catch(() => { armEl.hidden = false; }); }
   editUI();
 }
+function copyPiece() { if (rearrange.duplicate()) editUI(); } // #3545
 async function storePiece(piece = rearrange.selected?.piece ?? rearrange.target?.piece) { const saved = rearrange.store(piece); editUI(); await saved; editUI(); }
 const editHelp = document.getElementById('rearrange-help'), editToggle = document.getElementById('rearrange-toggle');
 let editMenuPiece = null, resetFurnitureRequest = null, editHUDKey = '';
 let chat = null; // the console as a chat (#675, src/chat.js), set up with the ghosts below
 function renderRearrangeHUD() {
-  const p=rearrange.selected?.piece,aimed=p??rearrange.target?.piece,can=rearrange.configurable(aimed)&&!aimed.materialOnly,key=`${rearrange.enabled}|${rearrange.saving}|${p?.id??''}|${can?aimed.id:''}|${reading}|${rearrange.storedPieces().length}`;
+  const p=rearrange.selected?.piece,aimed=p??rearrange.target?.piece,can=rearrange.configurable(aimed)&&!aimed.materialOnly,key=`${rearrange.enabled}|${rearrange.saving}|${p?.id??''}|${can?aimed.id:''}|${!!rearrange.selected?.copy||rearrange.copyable(aimed)}|${reading}|${rearrange.storedPieces().length}`;
   if(key===editHUDKey)return;editHUDKey=key;
   editHelp.hidden=!rearrange.enabled||reading;
   document.getElementById('rearrange-step').textContent=rearrange.saving?'Sparar möbleringen…':p?`2. Placera ${p.name}`:'1. Välj ett föremål';
@@ -3047,6 +3085,7 @@ function renderRearrangeHUD() {
   const configure=document.getElementById('rearrange-configure');configure.hidden=!can||!!rearrange.selected?.config;configure.disabled=rearrange.saving;if(can)configure.textContent=`Konfigurera ${aimed.name}`; // #3484
   for(const id of ['rearrange-raise','rearrange-lower']){const b=document.getElementById(id);b.hidden=!p?.pendant;b.disabled=rearrange.saving;} // a pendant's height (#1106)
   const store=document.getElementById('rearrange-store'),storage=document.getElementById('rearrange-storage'),stored=rearrange.storedPieces().length; // #3481
+  const copy=document.getElementById('rearrange-copy');copy.hidden=!rearrange.copyable(aimed)||!!rearrange.selected?.copy;copy.disabled=rearrange.saving; // #3545
   store.hidden=!p||!!p.stored;store.disabled=rearrange.saving;storage.hidden=!!p;storage.disabled=rearrange.saving;storage.textContent=stored?`Förrådet (${stored})`:'Förrådet';
   document.getElementById('rearrange-menu').disabled=rearrange.saving;
 }
@@ -3177,6 +3216,7 @@ document.getElementById('terminal-cancel-move').addEventListener('click', () => 
 document.getElementById('rearrange-cancel').addEventListener('click', () => { rearrange.cancel(); rearrange.say('Flytten avbröts. Välj ett föremål.'); editUI(); });
 document.getElementById('rearrange-store').addEventListener('click', () => storePiece());
 document.getElementById('rearrange-storage').addEventListener('click', () => showStorage(true));
+document.getElementById('rearrange-copy').addEventListener('click', copyPiece);
 { // a tap turns a step, holding it down turns freely (#3494)
   const b = document.getElementById('rearrange-rotate'); let spun = false;
   b.addEventListener('pointerdown', (e) => { if (e.button) return; spun = false; b.setPointerCapture?.(e.pointerId); rearrange.holdTurn(true); });
@@ -3225,10 +3265,11 @@ document.addEventListener('keydown', (e) => {
   const enterKey = (e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === 'Enter') && !e.isComposing && !rearrange.enabled
     && !e.target?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]') && (locked || !e.target?.closest?.('button, a[href], summary'));
   if ((e.code === 'Backquote'||e.key === '§'||enterKey) && active() && !reading && !drawing.active && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); showTerminal(true); return; }
-  if (rearrange.enabled && !reading && ['KeyR', 'KeyX', 'KeyF', 'KeyL', 'KeyB', 'KeyK', 'Home', 'PageUp', 'PageDown'].includes(e.code)) {
+  if (rearrange.enabled && !reading && ['KeyR', 'KeyX', 'KeyF', 'KeyL', 'KeyB', 'KeyK', 'KeyN', 'Home', 'PageUp', 'PageDown'].includes(e.code)) {
     e.preventDefault(); e.stopImmediatePropagation();
     if (!e.repeat && e.code === 'KeyL') storePiece();
     if (!e.repeat && e.code === 'KeyB') showStorage(true);
+    if (!e.repeat && e.code === 'KeyN') copyPiece();
     if (!e.repeat && e.code === 'KeyK') showConfigure(true);
     if (e.code === 'PageUp' || e.code === 'PageDown') rearrange.raise(e.code === 'PageUp' ? 1 : -1); // a pendant's height (#1106)
     if (!e.repeat && e.code === 'KeyR') rearrange.rotate();
@@ -3303,6 +3344,8 @@ const ghosts = new Ghosts({ scene, camera, month: day.month, url: cloud.url, nam
 ghosts.light.lights = { hemi, ambient, fill, sun };
 // #2039: the outdoor lamp sets (street.js, courtyard.js) with their strength: the bollards are low and small
 const avatarLamps = [[world.outdoorLamps?.street, 1], [world.outdoorLamps?.bollards, AVATAR_LIGHT.lamp.bollard]].filter(([l]) => l).map(([l, gain]) => ({ at: l.at, get glow() { return l.glow; }, gain }));
+// #3572: the same light on a hedgehog and a worm, with a little left between the lamps
+hedgehogs.lamp = digging.lamp = (x, y, z) => (player.outdoors ? Math.max(HEDGEHOGS.nightFloor * (1 - day.daylight), lampLight(avatarLamps, x, lampHeight(y), z)) : 0);
 ghosts.light.env = () => ({ day: day.daylight, overcast: weather.overcast });
 ghosts.light.zone = (x, y, z) => {
   const p = world.playroom;
@@ -4005,7 +4048,6 @@ setInterval(() => { if (!statsEl.hidden) renderStats(statsBody); }, 250);
 const clock = new THREE.Clock();
 let lastLevel = -1, lastRoom = null, lastRoof = null, roofName = null;
 setRoomTotal(world.roomMaps.reduce((n, m) => n + new Set(m.rooms.map((r) => r.name)).size, 0) + garage.roomNames.length + 2); // + the garage's (#357), Trapphus and Hiss (#415)
-let detail = null; // small-detail culling (#189), set up once everything is built (below)
 let lastHeld = null;
 const tmpV = new THREE.Vector3();
 const nearFixed = params0.has('near') ? Number(params0.get('near')) : null; // &near=m (#1276): pin the near plane (comparison shots)
@@ -4032,7 +4074,7 @@ function step(dt) {
   const fov = binoculars.fov(PLAYER.fov + TURBO.fov * turbo.k);
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   updateCameraNear();
-  const clipsNear = laptops.some((l) => l.on && l.screen.getWorldPosition(tmpV).distanceTo(camera.position) < LAPTOP.near); // Tilly's clips playing near (#283)
+  const clipsNear = laptops.some((l) => l.on && l.screen.getWorldPosition(tmpV).distanceTo(camera.position) < LAPTOP.near); // its clips playing near (#283)
   sonos.setDuck(turbo.active ? 0.3 : car.radio.playing && car.occupied ? CAR.music.duckHouse : clipsNear ? LAPTOP.duck : nests.talkingNear(camera.position) ? NEST.duck : (vacuum.running && vacuum.nearSonos(sonos)) ? 0.45 : 1); // (sitting in the car with its music on, #268; vacuum motor nearby, #390)
   car.radio.setDuck(turbo.active ? 0.3 : 1);
   for (const d of world.doors) d.update(dt);
@@ -4163,6 +4205,7 @@ function step(dt) {
   riverFish?.update(dt, player.below, day.daylight); // #1752: drawn only within RIVER_FISH.drawDist m of the river
   fishHearts?.update(dt);
   ducks.update(dt, player.below || player.inCore || player.inPlayroom);
+  digging.update(dt); hedgehogs.update(dt, player.below || player.inCore || player.inPlayroom); // #3572
   mussels.update(dt); // #1945: drawn only for a swimmer
   squirrels?.update(dt, player.below, day.daylight, day.hour); // #1672: asleep (no AI, nothing drawn) in the snow months, far away and underground
   paddock?.update(dt, player.below, weather.kind === 'snow' ? 0 : weather.rain); // #1280: the ponies move only while the paddock is within view distance
@@ -4360,8 +4403,11 @@ const siteInstances = lowMemory ? null : installSiteInstanceBatch(renderer, scen
 const warm = new WarmUp({ renderer, scene, camera, mirrorTarget,
   compileExtras: skipWarmUp ? null : interactionOutline.warmCompiler(renderer, scene), // #1508: first-focus variants share the existing compile/readiness budget
   prepare: (root = scene) => { lights.wash?.patch(root); visitLights.wash?.patch(root); }, // (#668: both lamp washes' periodic patch, now; #1514: one late object)
-  skip: skipWarmUp, lazyHidden: true, compileActiveOnly: appleTouch, sliced: lowMemory, log: perfEl ? (t) => console.log(t) : null,
+  skip: skipWarmUp, lazyHidden: true, compileActiveOnly: true, rest: !appleTouch, sliced: lowMemory, log: perfEl ? (t) => console.log(t) : null,
   onSlowFrame: () => clock.getDelta() }); // (a slow warm-up frame is no reason to lower the resolution)
+catFigures.onBuilt = (body) => warm.add(body); // #3552: a cat is made when it is needed
+digging.onBuilt = hedgehogs.onBuilt = (made) => warm.add(made); // #3572
+ducks.onBuilt = (duck) => warm.add(duck); // #3554: made when somebody comes near the river
 posters.onBuilt = (p) => warm.add(p.mesh); // #1514: saved drawings arrive from IndexedDB during/after the compile stages
 freeSceneGeometryCopies(scene, renderer); // normals / uv / colours leave the CPU after the first upload (#628 phones, #3320 desktops)
 detail.buildProxies(scene, things, blinds.curtains); // phone (#1540, #1545): whole furnishings, the bottles / glasses at home and each curtain seen from outside, merged; before the first upload
@@ -4402,13 +4448,13 @@ function frame(raw) {
   viewportBinding.flush(); // catch up before the first uncovered frame; include resize work in its CPU diagnostics
   // only while playing, after the warm-up, and not with a pinned level
   // #1510: explicit holds; an active frame feeds its interval and the previous frame's main-thread work (lastFrameMs)
-  const hold = document.hidden ? 'hidden' : !overlay.hidden ? 'menu' : pinned !== null ? 'pinned' : !warm.done ? 'warmup'
+  const hold = document.hidden ? 'hidden' : !overlay.hidden ? 'menu' : pinned !== null ? 'pinned' : !warm.done || (!lowMemory && warm.late.length) ? 'warmup' // (#3547: preparing the rest is no reason to lower the quality)
     : lowMemory && (reading || portraitCover.matches) ? 'covered' : null;
   if (hold) quality.pause(hold);
   else quality.update(raw, lastFrameMs);
   if (!startupSceneReady && warm.blocksView) window.__lundenLoading?.advance?.(0.9 + 0.1 * warm.progress); // #3386: the bar moves and the start's time limits count from the last progress
   if (!warm.done && warm.tick()) hitch.frameInfo.warm = true;
-  else if (warm.done) warm.lateSlice(); // #1514: late drawings' programs, a few per frame
+  else if (warm.done) warm.lateSlice(!overlay.hidden); // #1514: late drawings' programs, a few per frame; #3547: and the rest of the site's
   hitch.phase('adapt');
   step(dt);
   wetEnv.rain = weather.rain; wetEnv.kind = weather.kind; wetEnv.temp = weather.temp ?? 10; // #2018
@@ -4470,6 +4516,10 @@ function frame(raw) {
     }
     if (!startupSceneReady) {
       startupSceneReady = true;
+      if (window.__lundenLoading) { // #3547: where a slow start spends its time: the console, and the crash report's `start`
+        window.__lundenLoading.viewAt = performance.now();
+        console.info(`Starten tog ${(performance.now() / 1000).toFixed(1)} s: ${window.__lundenLoading.steps.map((x) => `${x.name} ${(x.at / 1000).toFixed(1)}`).join(', ')}; ${renderer.info.programs?.length ?? 0} program`);
+      }
       document.documentElement.classList.remove('resuming');
       hideLoading(); // the full scene is now on the canvas; sliced uploads never show through the cover
     }
@@ -4819,4 +4869,4 @@ const openPanel = () => !overlay.hidden ? 'menu' : !reading ? (lowMemory && port
   : viewing ? 'poster' : isAvatarCustomizerOpen() ? 'avatar' : cinema.open || computerHub.open || tvMedia.open ? 'video' : 'other';
 crashlog.attach({ renderer, bufferBytes, camera, quality, player, world, sun, scene, mirrorTarget, frameDiag, viewportBinding, panel: openPanel }); // what the crash heartbeat shows (#629)
 // handle for tests/debugging (tools/touchtest.html, tools/perfcount.html)
-window.__app = { flightCamera, death, crash, idleGpu, scooters, screwdriver, scooterFx: { get slow() { return scooterSlow; }, get chase() { return scooterChaseOn; } }, sunDust, roofSteam, curtainWind, valleyVeils, showerMoisture, roomProbe, riverFlora, riverDrift, mussels, diveAir, sharkHunt, picnicSync, roofPicnic, football, sharedFish, ghosts, outdoorGym, ducks, medals, squirrels, outdoorCats, footprints, riverFish, fishing, fishQuest, balloon, billiardCues, cueRack: playroom.cueRack, popcornTubs, santa, santaTV, christmasGifts, colorFrustum, siteInstances, computerHub, tvMedia, phoneFrustum, slideRide, cinema, flare, outdoorSpot, paddock, birds, microwave, carLodState, showFireworks, newYear, sausages, frameRate, fpsDiag: { events: fpsDiagEvents, get active() { return lastFpsActiveState; }, get whyNot() { return lastFpsActiveReason; } }, testMode, visitLights, power, olofDriver, beerCans, frame, hitch, warm, christmas, plantWind, cheats, cheatNote, showCheatNote, beerShelf, hallCare, bedCare, tableSetting, watering, laundry, compass, showOverlay, resumeFromMenu, interactionOutline, eggs, cookStores, vesselBusy, configureView, showConfigure, isPhoneDevice, get activeMode() { return activeMode; }, set activeMode(v) { activeMode = v; }, rearrange, showTerminal, quality, adaptResolution, loadingEl, hideLoading, dropoff, dishProg, handWash, click, clickIsE, toiletPaper, lifeStores, placement: { ghost: itemGhost, ring: placeGhost, turn: turnPlacement, target: () => (focused?.kind === 'place' ? focused : null) }, jetpack, suit, toaster, life, combat, choices, runChoice, moveChoice, focus: () => ({ focused, focusPoint, raycaster }), fall, todo, tasks, showTaskNote, coffeeJar, miele, fireworks, nests, lightModes, fruit, resetHome, bump, fries, keepWorld, countEl, airFryer, blinds, blindPanel, showBlind, pingping, breaker, weather, snowCover, snowState, frostCover, greet, ball, hoop, hand, totalScore, leaderboard, turbo, grill, autoReload, smokeAlarm, cloud, detail: () => detail, secret, sillPots, takeDownPoster, throwPoster, showPoster, balls, car, sonos, showSonos, milk, fridge, fish, posters, heldDrawing, takeDrawing, chicken, pan, reloadedEl, things, realNow, timeSync, goToStart, beer, book, showBook, reflectors, updateReflections, target, marks, remote, toggleFurniture, calendar, calPanel, showCalendar, drawing, beginDraw, endDraw, cups, toys, heldItem, stairHeight, stairUnderside, stats, saber, rest, standUp, renderer, scene, player, world, camera, touch, step, showUpdate, cat, useDoor, use, note, showNote, measure, taps, bestiary, bestiaryPhotos, bestiaryImages, bestiaryRegistry:registry, catCards, catCardsLoaded, binderPanel, showBinder, lights, day, windowLight, wallClock, clockPanel, showClock, patio, vacuum, cloth, BREEDS, VARIANTS, avatarCustomizer: { open: openAvatarCustomizer, close: closeAvatarCustomizer, isOpen: isAvatarCustomizerOpen, getLook: () => ghosts.myLook, setLook: setMyLook }, openAvatarCustomizer, closeAvatarCustomizer, isAvatarCustomizerOpen, checkPublishedHtml, prepareUpdateUrl };
+window.__app = { digging, hedgehogs, showBlind, flightCamera, death, crash, idleGpu, scooters, screwdriver, scooterFx: { get slow() { return scooterSlow; }, get chase() { return scooterChaseOn; } }, sunDust, roofSteam, curtainWind, valleyVeils, showerMoisture, roomProbe, riverFlora, riverDrift, mussels, diveAir, sharkHunt, picnicSync, roofPicnic, football, sharedFish, ghosts, outdoorGym, ducks, medals, squirrels, outdoorCats, footprints, riverFish, fishing, fishQuest, balloon, billiardCues, cueRack: playroom.cueRack, popcornTubs, santa, santaTV, christmasGifts, colorFrustum, siteInstances, computerHub, tvMedia, phoneFrustum, slideRide, cinema, flare, outdoorSpot, paddock, birds, microwave, carLodState, showFireworks, newYear, sausages, frameRate, fpsDiag: { events: fpsDiagEvents, get active() { return lastFpsActiveState; }, get whyNot() { return lastFpsActiveReason; } }, testMode, visitLights, power, olofDriver, beerCans, frame, hitch, warm, christmas, plantWind, cheats, cheatNote, showCheatNote, beerShelf, hallCare, bedCare, tableSetting, watering, laundry, compass, showOverlay, resumeFromMenu, interactionOutline, eggs, cookStores, vesselBusy, configureView, showConfigure, isPhoneDevice, get activeMode() { return activeMode; }, set activeMode(v) { activeMode = v; }, rearrange, showTerminal, quality, adaptResolution, loadingEl, hideLoading, dropoff, dishProg, handWash, click, clickIsE, toiletPaper, lifeStores, placement: { ghost: itemGhost, ring: placeGhost, turn: turnPlacement, target: () => (focused?.kind === 'place' ? focused : null) }, jetpack, suit, toaster, life, combat, choices, runChoice, moveChoice, focus: () => ({ focused, focusPoint, raycaster }), fall, todo, tasks, showTaskNote, coffeeJar, miele, fireworks, nests, lightModes, fruit, resetHome, bump, fries, keepWorld, countEl, airFryer, blinds, blindPanel, showBlind, pingping, breaker, weather, snowCover, snowState, frostCover, greet, ball, hoop, hand, totalScore, leaderboard, turbo, grill, autoReload, smokeAlarm, cloud, detail: () => detail, secret, sillPots, takeDownPoster, throwPoster, showPoster, balls, car, sonos, showSonos, milk, fridge, fish, posters, heldDrawing, takeDrawing, chicken, pan, reloadedEl, things, realNow, timeSync, goToStart, beer, book, showBook, reflectors, updateReflections, target, marks, remote, toggleFurniture, calendar, calPanel, showCalendar, drawing, beginDraw, endDraw, cups, toys, heldItem, stairHeight, stairUnderside, stats, saber, rest, standUp, renderer, scene, player, world, camera, touch, step, showUpdate, cat, useDoor, use, note, showNote, measure, taps, bestiary, bestiaryPhotos, bestiaryImages, bestiaryRegistry:registry, catCards, catCardsLoaded, binderPanel, showBinder, lights, day, windowLight, wallClock, clockPanel, showClock, patio, vacuum, cloth, BREEDS, VARIANTS, avatarCustomizer: { open: openAvatarCustomizer, close: closeAvatarCustomizer, isOpen: isAvatarCustomizerOpen, getLook: () => ghosts.myLook, setLook: setMyLook }, openAvatarCustomizer, closeAvatarCustomizer, isAvatarCustomizerOpen, checkPublishedHtml, prepareUpdateUrl };

@@ -44,13 +44,14 @@ const result = { scenes: {}, errors: [] }, save = () => fs.writeFileSync(path.jo
         run(2, 0.05);
         const gy = c.group.position.y;
         a.player.spawn(c.x + scene.offset[0], c.z + scene.offset[1], 0);
+        await c.puppet.figure.want('full', { first: true, whole: true }); // (#3552: its body, all at once)
         run(4, 0.05);
         const cam = a.camera.position, dx = c.x - cam.x, dz = c.z - cam.z, ty = c.group.position.y + 0.15;
         a.camera.rotation.set(Math.atan2(ty - cam.y, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), 0, 'YXZ');
         a.camera.updateMatrixWorld(true);
         const t = a.testMode; t?.setFull(true); for (let i = 0; i < 3; i++) { await new Promise((r) => requestAnimationFrame(() => r())); t?.draw(); }
         return { cat: c.name, st: c.st, activity: c.activity, walking: c.walking, x: c.x, z: c.z, h: c.h, groundY: gy, yaw: c.yaw,
-          eye: [cam.x, cam.y, cam.z], visible: c.group.visible, full: c.puppet.object.visible, clock, at: (clock - start) };
+          eye: [cam.x, cam.y, cam.z], visible: c.group.visible, full: c.puppet.figure.level, clock, at: (clock - start) };
       }, scene);
       await p.screenshot({ path: path.join(out, `${scene.file}-web.png`), timeout: 300000 });
       result.scenes[scene.file] = { ...row, hud: await p.evaluate(() => __app.day?.hour) }; save();

@@ -1,6 +1,7 @@
 // #2069: neutral, cached timber surfaces. Geometry and world-metre floor UVs stay with World.
 import * as THREE from 'three';
 import { PARQUET_SURFACE as S } from './config.js';
+import { CPU_CANVAS } from './config.js';
 
 const cache = new WeakMap();
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -83,7 +84,7 @@ export function parquetSurface(P) {
   const L = parquetLayout(P), color = document.createElement('canvas'), rough = document.createElement('canvas');
   color.width = L.width; color.height = L.height;
   rough.width = Math.round(L.width * S.roughScale); rough.height = Math.round(L.height * S.roughScale);
-  const c = color.getContext('2d'), r = rough.getContext('2d');
+  const c = color.getContext('2d', CPU_CANVAS), r = rough.getContext('2d', CPU_CANVAS);
   for (const b of L.boards) {
     b.base = P.base; grain(c, b, 1); grain(r, b, S.roughScale, true);
     // Keep the old fine joints; only the fibre recipe and matching gloss are new.

@@ -106,6 +106,10 @@ export function report({ outcome, diff, failed, runUrl, commit, repo }, gh) {
   if (problems.length) {
     const what = problems.map((p) => `- ${p}`).join('\n');
     if (issue) {
+      // #3513: the same problem on every push is one comment, not eighty
+      const seen = JSON.parse(gh(['issue', 'view', String(issue), ...R, '--json', 'comments']).stdout || '{"comments":[]}').comments ?? [];
+      const last = seen.filter((c) => (c.body ?? '').includes(MARKER) || (c.body ?? '').includes(GREEN)).at(-1);
+      if (last?.body?.includes(`\n\n${what}\n\n`)) return { action: 'same', issue };
       gh(['issue', 'comment', String(issue), ...R, '--body', `${MARKER}\nExporten avviker eller misslyckades igen.\n\n${what}\n\n${where}`]);
       return { action: 'comment', issue };
     }

@@ -6,6 +6,9 @@
     "furn_airfryer",
     "furn_airfryer_basket",
     "furn_alex_l1_x193_z84",
+    "furn_alsted_l0_x160_z1060",
+    "furn_anjaskank_l0_x160_z940",
+    "furn_anjavitrin_l0_x160_z1000",
     "furn_armchair_l0_x79_z839",
     "furn_basketball_l1_x33_z1108",
     "furn_basketholder_l1_x31_z1108",
@@ -25,6 +28,7 @@
     "furn_coffeetable_l0_x364_z1056",
     "furn_dani_l1_x366_z689",
     "furn_daybed_l1_x68_z1108",
+    "furn_deskchair_l0_x143_z962",
     "furn_dishcloth",
     "furn_dynbox_l0_x39_z1433",
     "furn_flashlight_l1007",
@@ -60,6 +64,7 @@
     "furn_kidchair_l1_x191_z138",
     "furn_klk_l1_x474_z492",
     "furn_kullen_l1_x240_z310",
+    "furn_laiva_l0_x145_z1130",
     "furn_laptop_l1_x240_z1175",
     "furn_life_boardRack_0",
     "furn_life_freezerDrawer3_0",
@@ -121,7 +126,7 @@
     "furn_nerf_blaster_0",
     "furn_nerf_blaster_1",
     "furn_nerf_blaster_2",
-    "furn_nerfboard_l1_x279_z938",
+    "furn_nerfboard_l1_x280_z939",
     "furn_nesthub_l0_x382_z34",
     "furn_nestmini_l0_x23_z1160",
     "furn_nestmini_l1_x157_z601",
@@ -133,9 +138,11 @@
     "furn_palm_l0_x50_z1199",
     "furn_parasol_l0_x450_z1555",
     "furn_patiostringlights_l0_x287_z1522",
+    "furn_paula_l0_x160_z900",
     "furn_photoframe_l1_x349_z39",
     "furn_pineapple_l1_x22_z365",
     "furn_pingping",
+    "furn_plaindesk_l0_x145_z1030",
     "furn_planter_l0_x43_z1324",
     "furn_planter_l0_x530_z1644",
     "furn_ragrund_l1_x292_z92",
@@ -205,6 +212,7 @@
     "furn_symfonisk_l0_x455_z1230",
     "furn_symfonisk_l1_x457_z33",
     "furn_tillydesk_l1_x228_z946",
+    "furn_tonstad_l0_x160_z1100",
     "furn_towelhooks_l0_x75_z516",
     "furn_towelhooks_l0_x77_z482",
     "furn_towelhooks_l1_x40_z703",
@@ -238,6 +246,16 @@
     "furn_zzplant_l0_x35_z1140",
     "int_kaffebryggaren_l0_x545_z140",
     "int_nyckelskapet_l0_x194_z51",
+    "mesh_cabinet-stock-103-1_l0_x366_z804_y58",
+    "mesh_cabinet-stock-103-2_l0_x365_z802_y58",
+    "mesh_cabinet-stock-104-1_l0_x425_z805_y54",
+    "mesh_cabinet-stock-104-2_l0_x425_z798_y54",
+    "mesh_cabinet-stock-105-1_l0_x486_z804_y64",
+    "mesh_cabinet-stock-105-2_l0_x485_z803_y58",
+    "mesh_cabinet-stock-106-1_l0_x365_z803_y21",
+    "mesh_cabinet-stock-107-1_l0_x445_z803_y21",
+    "mesh_cabinet-stock-107-2_l0_x425_z799_y18",
+    "mesh_cabinet-stock-108-1_l0_x485_z803_y19",
     "mesh_cabinet-stock-87-1_l0_x40_z1085_y50",
     "mesh_cabinet-stock-88-1_l0_x39_z1025_y53",
     "mesh_cabinet-stock-91-1_l0_x36_z1085_y174",
@@ -814,6 +832,118 @@
       "yaw": 0
     },
     {
+      "root": "furn_laiva_l0_x145_z1130",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        31,
+        12,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_plaindesk_l0_x145_z1030",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        60,
+        30,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_deskchair_l0_x143_z962",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        33.5,
+        33.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_tonstad_l0_x160_z1100",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        122.55,
+        18.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_alsted_l0_x160_z1060",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        80,
+        20,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_anjavitrin_l0_x160_z1000",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        52.5,
+        21.8,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_anjaskank_l0_x160_z940",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        81,
+        22,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_paula_l0_x160_z900",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        90,
+        21,
+        100
+      ],
+      "yaw": 0
+    },
+    {
       "root": "furn_bunk_l1_x504_z1110",
       "center": [
         1.375,
@@ -1319,6 +1449,49 @@
     }
   ],
   "topMask": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
     true,
     true,
     true,

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { PONY_MOTION as M } from '../src/config.js';
 import { newPonyMotion, stepPonyMotion, ponyWind, flySeason, grazeDrift } from '../src/ponymotion.js';
-import { patchPonyMotion } from '../src/paddock.js';
+import { patchPonyMotion } from '../src/ponymodel.js';
 
 const run = (secs, o, seed = 7, dt = 1 / 30) => { const m = newPonyMotion(seed), tr = []; for (let t = 0; t < secs; t += dt) { stepPonyMotion(m, dt, typeof o === 'function' ? o(t) : o); tr.push(JSON.parse(JSON.stringify({ ...m, rnd: 0 }))); } return { m, tr }; };
 const still = { x: 0, z: 0, power: 0 };

@@ -3,22 +3,24 @@ StringTable nodes. The pause/start menu opens it with the "Felanmälan" button (
 ReportBridge (unreal/Launcher/ReportBridge.cs, -LundenReportBridge=) signs in at the Worker's /report-session with the
 private game code and sends the report to /reports; the session token never reaches the game.
 
-The dialog: the admin code (a password field, cleared at once) and Logga in; once signed in the report text, an optional
-screenshot of the game view ("Bifoga skärmbild av spelvyn": a one-shot scene capture from the player's camera, without the
-menus, 1280 x 720, written as a JPEG beside the request) and Skicka, Logga ut and Stäng. A retry of an unchanged report
-keeps its submission id (and its screenshot), so the receiver stores it once; a changed text or image choice is a new
-submission, like the web's pending snapshot. Without a bridge (offline, or no launcher) the dialog says so.
+The dialog (#3122) is the web's #admin-report in a wide window: index.html's sizes, colours and words, the text on the left and
+the screenshot on the right. Ta skärmbild draws the game view at once (a one-shot scene capture from the player's camera,
+without the menus, 1280 x 720) and shows it; Ta bort skärmbild takes it away. The admin code, which the web asks for in its
+chat, has a card in the same colours before it (a password field, cleared at once). A retry of an unchanged report
+keeps its submission id and its screenshot, so the receiver stores it once; a changed text or image choice is a new
+submission, like the web's pending snapshot. Without a bridge (offline, or no launcher) a third card says so.
 
     run-python.ps1 tools/unreal-engine/python/build_report.py [--check]
-Writes /Game/Lunden/UI/Report/WBP_LundenReport and ST_LundenReport; logs LUNDEN_REPORT_WIDGET_OK.
+Writes /Game/Lunden/UI/Report/WBP_LundenReport and ST_LundenReport; logs LUNDEN_REPORT_WIDGET_OK. Then build_menu_views.py (the keys).
 """
-import hashlib
 from pathlib import Path
 import sys
 
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import menu_dialog
+import menu_look as look
 import player_parts as pp
 from build_drawings import ensure_asset, save
 from build_network import empty, join, replace
@@ -36,21 +38,27 @@ SYS = "KismetSystemLibrary:"
 S = "KismetStringLibrary:"
 TABLE = "KismetStringTableLibrary:"
 R = "KismetRenderingLibrary:"
-METHODS = ("SetShown", "Show", "Bridge", "SendRequest", "HandleReply", "PollReply", "RequestState", "Login", "Capture",
-           "Prepare", "Submit", "Logout", "CloseReport")
-INK = u.LinearColor(.05, .09, .12, 1)
+# index.html #admin-report (#3122), its desktop layout: CSS pixels
+WIDTH, SIGN_IN_WIDTH, COLUMN, GAP = 1040, 440, 475, 24  # (#terminal form, where the web signs in, is the 440)
+PAPER, PAPER_INK, EDGE = "#172322", "#e5f4e6", "#648571"
+FIELD, FIELD_INK = "#07110d", "#c7f5cd"
+BUTTON_EDGE, NOTE_INK = "#809488", "#b7d4bf"
+PICTURE = (256, 144)  # max-height 20dvh of a 720 px window, inside its 1 px edge
 SHOT = (1280, 720)  # REPORTS.imageEdge 1280 (src/config.js); the web scales its capture to the same edge
 SHOT_QUALITY = 60   # *guess*: keeps a 1280 x 720 game view under REPORTS.imageBytes (200 KiB)
 TAG = "Lunden.ReportWidget"
 # Status lines: the web's own words where it has them (src/adminreports.js)
 WORDS = {
-    "in": "Inloggad. Skriv rapporten och välj Skicka.",
+    "in": "Inloggad. Skriv rapporten och välj Skicka rapport.",
     "out": "Ange din adminkod för att öppna rapporteringen.",
     "expired": "Adminsessionen har gått ut. Ange din adminkod igen.",
     "denied": "Inloggningen misslyckades.",
     "rate": "Vänta en minut innan nästa försök.",
     "off": "Adminrapportering är inte aktiverad på servern.",
     "net": "Kunde inte ansluta. Försök igen; texten finns kvar.",
+    "shot": "Skärmbilden är vald. Du kan ersätta eller ta bort den före sändning.",
+    "noshot": "Skärmbilden är borttagen. Rapporten kan skickas utan spelbild.",
+    "shotfail": "Kunde inte ta skärmbilden. Texten finns kvar; du kan skicka utan spelbild.",
     "sent0": "Rapporten utan bilder är sparad och väntar på granskning.",
     "sent1": "Rapporten med 1 bild är sparad och väntar på granskning.",
     "image": "Skärmbilden kunde inte bifogas. Försök igen eller skicka utan bild; texten finns kvar.",
@@ -65,88 +73,91 @@ WORDS = {
 }
 
 
+TITLE, LABEL, HINT = "Rapportera", "Beskriv felet eller ditt önskemål", "Vad vill du rapportera?"
+# the web's first sentence; the rest of it is about the player's own photos, which this dialog does not take
+HELP = "Rapporten kan skickas utan bilder. Skärmbilden visar spelvyn utan menyer."
+TAKE, RETAKE, UNPICKED, PICKED = "Ta skärmbild", "Ta ny skärmbild", "Ingen skärmbild vald", "Skärmbild vald"
+
+
+def field_look(box, font, hint=""):
+    """#admin-report textarea and #terminal input"""
+    look.typing_look(box, font, (10, 10, 10, 10))
+    style = box.get_editor_property("widget_style")
+    for key, edge in (("normal", EDGE), ("hovered", BUTTON_EDGE), ("focused", PAPER_INK), ("read_only", EDGE)):
+        style.set_editor_property("background_image_" + key, look.box_brush(look.css(FIELD), 0, look.css(edge), 1))
+    words = style.get_editor_property("text_style")
+    words.set_editor_property("color_and_opacity", look.slate(look.css(FIELD_INK)))
+    style.set_editor_property("text_style", words)
+    for key in ("foreground_color", "focused_foreground_color", "read_only_foreground_color"):
+        style.set_editor_property(key, look.slate(look.css(FIELD_INK)))
+    box.set_editor_property("widget_style", style)
+    if hint:
+        box.set_editor_property("hint_text", u.Text(hint))
+
+
 def tree(bp):
-    def add(cls, key, parent=""):
-        widget = u.EditorUtilityLibrary.add_source_widget(bp, cls, key, parent)
-        if not widget:
-            raise RuntimeError("Could not create " + key)
-        return widget
+    dialog = menu_dialog.Dialog(bp)
+    ink = look.css(PAPER_INK)
+    full = menu_dialog.FULL
+    layer = dialog.layer()
+    dialog.image(layer, look.box_brush(look.css("#000000", 0.6)), "DialogDim", **full).set_visibility(look.VIS.VISIBLE)  # ::backdrop #0009
 
-    def pad(widget, left, top, right, bottom):
-        widget.get_editor_property("slot").set_padding(u.Margin(left, top, right, bottom))
+    def card(name, width, close, shown=False):
+        """One of the three cards, an InvalidationBox the graphs show: a widget they can reach (panels are not variables)."""
+        dialog.holder(name + "Box", layer, **full)
+        dialog.tree.find(name + "Box").set_visibility(look.VIS.VISIBLE if shown else look.VIS.COLLAPSED)
+        paper = look.box_brush(look.css(PAPER), 10, look.css(EDGE), 1)
+        body = dialog.column(dialog.sheet(dialog.overlay(name + "Box"), name, close, width, paper, (33, 25, 33, 29), look.CLEAR))
+        dialog.text(dialog.box(body, height=36, pad=(0, 0, 64, 12)), TITLE, 24, ink, "bold", v=look.CENTER_V)
+        return body
 
-    def text(key, parent, words, size, bold=False, live=False):
-        if live:
-            holder = add(u.InvalidationBox, key, parent)
-            holder.set_editor_property("can_cache", False)
-            parent, key = key, key + "Text"
-        block = add(u.TextBlock, key, parent)
-        block.set_text(u.Text(words))
-        font = block.get_editor_property("font")
-        font.set_editor_property("size", size)
-        font.set_editor_property("typeface_font_name", "Bold" if bold else "Regular")
-        block.set_editor_property("font", font)
-        block.set_editor_property("color_and_opacity", u.SlateColor(specified_color=INK))
-        block.set_editor_property("auto_wrap_text", True)
-        return holder if live else block
+    def status(name, parent, pad):
+        dialog.text(parent, "", 16, ink, line=1.5, wrap=True, box=name, pad=pad)
 
-    def button(key, parent, title):
-        made = add(u.Button, key, parent)
-        pad(made, 0, 12, 10, 0)
-        text(key + "Text", key, title, 16, bold=True)
+    def button(name, parent, text, pad=(0, 0, 0, 0)):
+        """#admin-report button"""
+        edge = look.css(BUTTON_EDGE), 1
+        style = look.button_style(*(look.box_brush(look.css(fill), 6, *edge) for fill in (PAPER, "#22332f", "#0f1918")), text=look.WHITE)
+        size = dialog.box(parent, height=44, pad=pad, h=u.HorizontalAlignment.H_ALIGN_LEFT)
+        dialog.button(name, size, style, (15, 0, 15, 0), look.CENTER_H, look.CENTER_V)
+        dialog.text(name, text, 13.333, box=name + "Label", inherit=True)
+        dialog.fit(name + "Label")
 
-    add(u.CanvasPanel, "Root")
-    dim = add(u.Image, "Dim", "Root")
-    slot = dim.get_editor_property("slot")
-    slot.set_anchors(u.Anchors(minimum=u.Vector2D(0, 0), maximum=u.Vector2D(1, 1)))
-    slot.set_offsets(u.Margin(0, 0, 0, 0))
-    dim.set_color_and_opacity(u.LinearColor(.015, .027, .04, .72))
-    frame = add(u.Border, "Card", "Root")
-    slot = frame.get_editor_property("slot")
-    slot.set_anchors(u.Anchors(minimum=u.Vector2D(.5, .5), maximum=u.Vector2D(.5, .5)))
-    slot.set_alignment(u.Vector2D(.5, .5))
-    slot.set_position(u.Vector2D(0, 0))
-    slot.set_auto_size(True)
-    frame.set_brush_color(u.LinearColor(.96, .975, .983, 1))
-    frame.set_padding(u.Margin(26, 22, 26, 22))
-    width = add(u.SizeBox, "Width", "Card")
-    width.set_width_override(580)
-    add(u.VerticalBox, "Body", "Width")
-    pad(text("Title", "Body", "Felanmälan", 27, bold=True), 0, 0, 0, 6)
-    pad(text("About", "Body", "Rapporten går till spelets granskning, inte till andra spelare.", 14), 0, 0, 0, 8)
-    pad(text("Status", "Body", "", 15, live=True), 0, 0, 0, 10)
-
-    # (an InvalidationBox around each box: a widget the graphs can reach as a variable; panels are not variables)
-    add(u.InvalidationBox, "LoginBox", "Body").set_editor_property("can_cache", False)
-    add(u.VerticalBox, "LoginBody", "LoginBox")
-    pad(text("CodeLabel", "LoginBody", "Adminkod", 15, bold=True), 0, 0, 0, 4)
-    code = add(u.EditableTextBox, "Code", "LoginBody")
+    body = card("Login", SIGN_IN_WIDTH, "LoginClose", shown=True)
+    dialog.text(body, "Adminkod", 16, ink, line=1.5)
+    code = dialog.add(u.EditableTextBox, "Code", dialog.box(body, height=44))
     code.set_editor_property("is_password", True)
-    add(u.HorizontalBox, "LoginActions", "LoginBody")
-    button("LoginButton", "LoginActions", "Logga in")
-    button("LoginClose", "LoginActions", "Stäng")
+    code.set_editor_property("clear_keyboard_focus_on_commit", False)  # #3125: Enter keeps the keys in the view
+    field_look(code, dialog.font("regular", 16), "Adminkod")
+    status("LoginStatus", body, pad=(0, 12, 0, 0))
+    button("LoginButton", body, "Logga in som admin", pad=(0, 12, 0, 0))
 
-    report = add(u.InvalidationBox, "ReportBox", "Body")
-    report.set_editor_property("can_cache", False)
-    report.set_visibility(u.SlateVisibility.COLLAPSED)
-    add(u.VerticalBox, "ReportBody", "ReportBox")
-    pad(text("TextLabel", "ReportBody", "Beskriv felet", 15, bold=True), 0, 0, 0, 4)
-    size = add(u.SizeBox, "TextSize", "ReportBody")
-    size.set_height_override(170)
-    add(u.MultiLineEditableTextBox, "ReportText", "TextSize")
-    add(u.HorizontalBox, "ShotRow", "ReportBody")
-    pad(add(u.CheckBox, "ShotCheck", "ShotRow"), 0, 10, 8, 0)
-    pad(text("ShotLabel", "ShotRow", "Bifoga skärmbild av spelvyn (utan menyer)", 15), 0, 10, 0, 0)
-    add(u.HorizontalBox, "ReportActions", "ReportBody")
-    button("SendButton", "ReportActions", "Skicka")
-    button("LogoutButton", "ReportActions", "Logga ut")
-    button("ReportClose", "ReportActions", "Stäng")
+    body = card("Report", WIDTH, "ReportClose")
+    columns = dialog.row(body)
+    left = dialog.column(dialog.box(columns, width=COLUMN))
+    dialog.text(left, LABEL, 16, ink, line=1.5)
+    text = dialog.add(u.MultiLineEditableTextBox, "ReportText", dialog.box(left, height=220))
+    field_look(text, dialog.font("regular", 16), HINT)
+    dialog.text(left, HELP, 16, ink, line=1.5, wrap=True, pad=(0, 8, 0, 0))
+    status("Status", left, pad=(0, 16, 0, 0))
+    actions = dialog.row(left, pad=(0, 16, 0, 0))
+    button("SendButton", actions, "Skicka rapport")
+    button("LogoutButton", actions, "Logga ut", pad=(8, 0, 0, 0))
+    right = dialog.column(dialog.box(columns, width=COLUMN, pad=(GAP, 0, 0, 0)))
+    row = dialog.row(right, pad=(0, 8, 0, 0))
+    button("ShotButton", row, TAKE)
+    dialog.text(row, UNPICKED, 13, look.css(NOTE_INK), box="ShotLabel", pad=(8, 0, 0, 0), v=look.CENTER_V)
+    dialog.holder("ShotBox", right, pad=(0, 8, 0, 0))
+    dialog.tree.find("ShotBox").set_visibility(look.VIS.COLLAPSED)
+    chosen = dialog.column("ShotBox")
+    frame = dialog.panel(chosen, look.box_brush(look.css(FIELD), 6, look.css(EDGE), 1), (1, 1, 1, 1), h=u.HorizontalAlignment.H_ALIGN_LEFT)
+    brush = u.SlateBrush()
+    brush.set_editor_property("image_size", look.vector(*PICTURE))
+    dialog.image(dialog.box(frame, *PICTURE), brush, "ShotPicture")
+    button("ShotRemove", chosen, "Ta bort skärmbild", pad=(0, 8, 0, 0))
 
-    offline = add(u.InvalidationBox, "OfflineBox", "Body")  # #3125: without the launcher neither box shows: a way out
-    offline.set_editor_property("can_cache", False)
-    offline.set_visibility(u.SlateVisibility.COLLAPSED)
-    add(u.HorizontalBox, "OfflineActions", "OfflineBox")
-    button("OfflineClose", "OfflineActions", "Stäng")
+    body = card("Offline", SIGN_IN_WIDTH, "OfflineClose")  # #3125: without the launcher neither of the others shows: a way out
+    dialog.text(body, WORDS["offline"], 16, ink, line=1.5, wrap=True)
 
 
 def text_of(g, key):
@@ -159,12 +170,17 @@ def clear(g, key):
     g.run(UMG + cls + ":SetText", g.get(key), InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=""))
 
 
+def say(g, key, words):
+    g.run(UMG + "TextBlock:SetText", menu_dialog.label(g, key), InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=words))
+
+
 def csv_value(g, value):
     """A value inside a quoted CSV field: quotes doubled (the string table's CSV import)."""
     return g.pure(S + "Replace", SourceString=value, From='"', To='""', SearchCase="CaseSensitive")
 
 
 def functions(bp, network):
+    menu_dialog.fit_stage(bp)
     widget_type = pp.BP.get_object_reference_type(u.Widget.static_class())
     g, p = pp.function(bp, "SetShown", [("Target", widget_type), ("On", pp.BOOL)])
     hidden = g.fork(g.branch(p["On"]), g.y + 300)
@@ -182,13 +198,18 @@ def functions(bp, network):
 
     # Show(Words): the status line and which box is open (the report box when signed in, else the login box; none offline)
     g, p = pp.function(bp, "Show", [("Words", pp.STRING)])
-    widget = g.pure(UMG + "ContentWidget:GetContent", g.get("Status"))
-    block = g.cast(widget, ["CastToTextBlock"], u.TextBlock.static_class())
-    g.run(UMG + "TextBlock:SetText", block, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p["Words"]))
+    for key in ("Status", "LoginStatus"):  # (the offline card has its own words)
+        say(g, key, p["Words"])
     online = g.op("Not_PreBool", A=empty(g, g.pure(ME + "Bridge", result="Path")))
     g.run(ME + "SetShown", Target=g.get("ReportBox"), On=g.op("BooleanAND", A=g.get("SignedIn"), B=online))
     g.run(ME + "SetShown", Target=g.get("LoginBox"), On=g.op("BooleanAND", A=g.op("Not_PreBool", A=g.get("SignedIn")), B=online))
     g.run(ME + "SetShown", Target=g.get("OfflineBox"), On=g.op("Not_PreBool", A=online))
+
+    # ShowShot(): the chosen screenshot, or none (adminreports.js renderScreenshot)
+    g, _ = pp.function(bp, "ShowShot")
+    for key, yes, no in (("ShotButtonLabel", RETAKE, TAKE), ("ShotLabel", PICKED, UNPICKED)):
+        say(g, key, g.op("SelectString", A=yes, B=no, bPickA=g.get("HasShot")))
+    g.run(ME + "SetShown", Target=g.get("ShotBox"), On=g.get("HasShot"))
 
     # SendRequest(Packet, Code, Name, Text): one string-table request file and the reply it waits for (20 s)
     g, p = pp.function(bp, "SendRequest", [("Packet", pp.STRING), ("Code", pp.STRING), ("Name", pp.STRING),
@@ -240,7 +261,8 @@ def functions(bp, network):
     g = other
     other = g.fork(g.branch(string_eq(g, head, "sent")), g.y + 300)
     clear(g, "ReportText")
-    g.run(UMG + "CheckBox:SetIsChecked", g.get("ShotCheck"), InIsChecked=False)
+    g.set("HasShot", False)
+    g.run(ME + "ShowShot")
     g.set("Submission", "")
     g.set("LastText", "")
     g.run(ME + "Show", Words=g.op("SelectString", A=WORDS["sent1"], B=WORDS["sent0"],
@@ -285,11 +307,8 @@ def functions(bp, network):
     g.branch(pp.out(sent, "Sent"))
     g.run(ME + "Show", Words=WORDS["wait"])
 
-    # Capture(Id): the game view from the player's camera, without menus, as a JPEG beside the request
-    g, p = pp.function(bp, "Capture", [("Id", pp.STRING)], [("Done", pp.BOOL)])
-    file = join(g, [g.pure(ME + "Bridge", result="Path"), "/report-image-", p["Id"], ".jpg"])
-    kept = g.fork(g.branch(g.op("Not_PreBool", A=g.pure("BlueprintPathsLibrary:FileExists", InPath=file))), 400)
-    kept.ret(Done=True)  # (a retry keeps the picture it already took)
+    # DrawShot(): the game view from the player's camera, without menus, in the render target Shot
+    g, _ = pp.function(bp, "DrawShot", outputs=[("Done", pp.BOOL)])
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     none = g.fork(g.branch(g.pure(SYS + "IsValid", Object=camera)), 700)
     none.ret(Done=False)
@@ -325,15 +344,47 @@ def functions(bp, network):
     g.run("SceneCaptureComponent:HideActorComponents", capture, InActor=avatar, bIncludeFromChildActors=True)
     g = g.fork(done, 400)
     # (#3050: twice; the sky's materials read the exposure of the view's previous frame, which a first frame does not have:
-    # its sky came out dark. The second picture is the one written)
+    # its sky came out dark. The second picture is the one kept)
     g.run("SceneCaptureComponent2D:CaptureScene", capture)
     g.run("SceneCaptureComponent2D:CaptureScene", capture)
+    g.run("Actor:K2_DestroyActor", actor)
+    g.ret(Done=True)
+
+    # WriteShot(Id): the drawn picture as a JPEG beside the request; a retry keeps the file it already wrote
+    g, p = pp.function(bp, "WriteShot", [("Id", pp.STRING)], [("File", pp.STRING), ("Done", pp.BOOL)])
+    file = join(g, [g.pure(ME + "Bridge", result="Path"), "/report-image-", p["Id"], ".jpg"])
+    kept = g.fork(g.branch(g.op("Not_PreBool", A=g.pure("BlueprintPathsLibrary:FileExists", InPath=file))), 400)
+    kept.ret(File=file, Done=True)
     g.run("/Script/ImageWriteQueue.ImageWriteBlueprintLibrary:ExportToDisk", Texture=g.get("Shot"), Filename=file,
           Options=g.get("WriteOptions"))
-    g.run("Actor:K2_DestroyActor", actor)
-    g.ret(Done=g.pure("BlueprintPathsLibrary:FileExists", InPath=file))
+    g.ret(File=file, Done=g.pure("BlueprintPathsLibrary:FileExists", InPath=file))
 
-    # Prepare(Same, Text, Shot): a changed text or image choice starts a new submission (and a new picture)
+    # TakeShot(): a new picture, shown from its own file (the render target's alpha is not a picture's), for a new submission
+    g, _ = pp.function(bp, "TakeShot")
+    busy = g.fork(g.branch(empty(g, g.get("PendingResponse"))), 400)
+    busy.run(ME + "Show", Words=WORDS["busy"])
+    g.set("HasShot", False)
+    g.set("Submission", "")
+    g.set("Preview", g.pure("KismetGuidLibrary:Conv_GuidToString", InGuid=g.pure("KismetGuidLibrary:NewGuid")))
+    g.run(ME + "ShowShot")
+    g.run(ME + "Show", Words=WORDS["shotfail"])  # until the picture is there
+    g.branch(pp.out(g.run(ME + "DrawShot"), "Done"))
+    written = g.run(ME + "WriteShot", Id=g.get("Preview"))
+    g.branch(pp.out(written, "Done"))
+    texture = pp.out(g.run(R + "ImportFileAsTexture2D", Filename=pp.out(written, "File")), "ReturnValue")
+    g.branch(g.pure(SYS + "IsValid", Object=texture))
+    g.run(UMG + "Image:SetBrushFromTexture", g.get("ShotPicture"), Texture=texture, bMatchSize=False)
+    g.set("HasShot", True)
+    g.run(ME + "ShowShot")
+    g.run(ME + "Show", Words=WORDS["shot"])
+
+    g, _ = pp.function(bp, "RemoveShot")
+    g.set("HasShot", False)
+    g.run(ME + "ShowShot")
+    g.run(ME + "Show", Words=WORDS["noshot"])
+    g.run(UMG + "Widget:SetKeyboardFocus", g.get("ShotButton"))  # (the button that had it is gone)
+
+    # Prepare(Same, Text, Shot): a changed text or image choice starts a new submission
     g, p = pp.function(bp, "Prepare", [("Same", pp.BOOL), ("Text", pp.STRING), ("Shot", pp.BOOL)])
     g.branch(g.op("Not_PreBool", A=p["Same"]))
     g.set("Submission", g.pure("KismetGuidLibrary:Conv_GuidToString", InGuid=g.pure("KismetGuidLibrary:NewGuid")))
@@ -343,7 +394,7 @@ def functions(bp, network):
     # Submit: the report text, the player's name and the optional screenshot, as one submission
     g, _ = pp.function(bp, "Submit")
     text = text_of(g, "ReportText")
-    shot = g.pure(UMG + "CheckBox:IsChecked", g.get("ShotCheck"))
+    shot = g.get("HasShot")
     length = g.pure(S + "Len", S=g.pure(S + "TrimTrailing", SourceString=g.pure(S + "Trim", SourceString=text)))
     bad = g.fork(g.branch(g.op("BooleanAND", A=g.op("Greater_IntInt", A=length, B=0),
                                B=g.op("LessEqual_IntInt", A=g.pure(S + "Len", S=text), B=4000))), 400)
@@ -357,7 +408,7 @@ def functions(bp, network):
     g.run(ME + "Prepare", Same=same, Text=text, Shot=shot)
     nopic = g.fork(g.branch(shot), 1300)
     pictured = g
-    taken = pictured.fork(pictured.branch(pp.out(pictured.run(ME + "Capture", Id=pictured.get("Submission")), "Done")), 1600)
+    taken = pictured.fork(pictured.branch(pp.out(pictured.run(ME + "WriteShot", Id=pictured.get("Submission")), "Done")), 1600)
     taken.run(ME + "Show", Words=WORDS["image"])
     for chain, flag in ((pictured, "1"), (nopic, "0")):
         pawn = chain.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
@@ -386,7 +437,7 @@ def functions(bp, network):
 def events(bp):
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventConstruct", "Construct", 0)
-    for key, method in (("LoginButton", "Login"), ("LoginClose", "CloseReport"), ("SendButton", "Submit"),
+    for key, method in (("LoginButton", "Login"), ("LoginClose", "CloseReport"), ("SendButton", "Submit"), ("ShotButton", "TakeShot"), ("ShotRemove", "RemoveShot"),
                         ("LogoutButton", "Logout"), ("ReportClose", "CloseReport"), ("OfflineClose", "CloseReport")):
         widget = g.get(key)
         choice = next(str(c) for c in g.g.list_available_nodes([widget]) if str(c).endswith("|AssignOnClicked"))
@@ -402,6 +453,7 @@ def events(bp):
     g.set("Shot", g.pure(R + "CreateRenderTarget2D", Width=SHOT[0], Height=SHOT[1], Format="RTF_RGBA8"))
     # the state is asked on the first tick, so a test can set BridgePath right after the menu opens the dialog
     g.set("NeedsState", True)
+    g.run(ME + "FitStage")
     g.run(ME + "Show", Words=WORDS["wait"])
     g.run(UMG + "Widget:SetKeyboardFocus", g.get("Code"))
     pp.event(g, bp, "AddEvent|EventTick", "Tick", 900)
@@ -421,7 +473,7 @@ def events(bp):
 
 
 def main(argv):
-    digest = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    digest = menu_dialog.spec(__file__)
     existing = pp.ASSETS.load_asset(WIDGET) if pp.ASSETS.does_asset_exist(WIDGET) else None
     if "--check" in argv:
         if not existing or pp.ASSETS.get_metadata_tag(existing, TAG) != digest:
@@ -437,7 +489,7 @@ def main(argv):
     pp.variables(bp, {"TableAsset": pp.BP.get_object_reference_type(u.Object.static_class()), "TableId": pp.NAME,
                       "BridgePath": pp.STRING, "PendingResponse": pp.STRING, "NextPoll": pp.REAL, "Deadline": pp.REAL,
                       "SignedIn": pp.BOOL, "NeedsState": pp.BOOL, "Submission": pp.STRING, "LastText": pp.STRING,
-                      "LastShot": pp.BOOL, "LastReply": pp.STRING, "Sending": pp.BOOL,
+                      "LastShot": pp.BOOL, "HasShot": pp.BOOL, "Preview": pp.STRING, "LastReply": pp.STRING, "Sending": pp.BOOL,
                       "Shot": pp.BP.get_object_reference_type(u.TextureRenderTarget2D.static_class()),
                       "WriteOptions": pp.BP.get_struct_type(u.ImageWriteOptions.static_struct())})
     pp.BP.set_blueprint_variable_instance_editable(bp, "BridgePath", True)  # (the PIE test points it at its bridge)

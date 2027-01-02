@@ -26,7 +26,7 @@ const VIEW = { width: 900, height: 560 }, CLIP = { x: 900 / 2 - 210, y: 560 / 2 
       page.on('console', (m) => { if (m.type() === 'error' || /Shader Error|WebGLProgram/.test(m.text())) consoleErrors.push(m.text().slice(0, 300)); });
       const t0 = Date.now();
       await page.goto(`${game}/?test&cloud=&month=7&time=12&freeze&weather=clear&wind=0.5`, { waitUntil: 'commit' });
-      await page.waitForFunction(() => window.__app?.squirrels?.animals?.[1]?.isRigged, null, { timeout: 900000, polling: 500 });
+      await page.waitForFunction(() => window.__app?.squirrels?.animals?.[1]?.mixer, null, { timeout: 900000, polling: 500 });
       await kit.skipNameDialog(page);
       const load = Date.now() - t0;
       const setup = await page.evaluate(async (pick) => {

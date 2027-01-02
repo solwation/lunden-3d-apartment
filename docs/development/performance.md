@@ -9,6 +9,20 @@ current slice has active layers during each render. The phone mirror uses the sc
 program variants and the explicit mirror-avatar preload (#1558). Both devices leave hidden textures
 for first use. A newly visited area may therefore pay an upload cost when it first appears.
 
+**#3547: the cover waits only for the programs of the starting view.** Desktops and Android phones used to compile the whole site's
+programs behind the cover, while iPhones (#3391) took only the active layers. Two crash reports from a Windows desktop (2560×1440)
+spent 27 s and 73 s there, on 354 programs. Now every device takes the active layers first. On desktops and Android the rest goes to
+`WarmUp.late` when the warm-up is done (`queueRest`): nearest first, `WARM.behind` a frame, for the screen and the mirrors, and a slice
+waits for the one before it, so a program a frame needs never queues behind the whole site. With the menu open the slices are larger.
+The first-focus variants wait too. The quality level is held until the rest is in on desktops. In headless Chromium with SwiftShader (900×520)
+the cover went from 354 programs to 178 or fewer, and from 87 s to 60 s, 29 s of which is SwiftShader drawing the first view.
+
+Three smaller causes went with it. The two lamp washes were added in either order, which compiled the same shader twice; `patch` now adds all
+of a scene's washes in one order. Thirteen painters of static textures drew about 200,000 strokes on canvases that Chrome keeps on the
+graphics card; they use `CPU_CANVAS`, as the rugs already did. Its effect on a real card is not measured.
+
+The console prints `Starten tog … s` with the time of every loading step, and a crash report carries the same numbers as `start`.
+
 On iPhone and touch iPadOS (#3391), the sliced shader compile uses the same visibility and layer
 rules as the draw list. The first simulation step selects the layers behind the loading cover.
 Offscreen objects on those layers keep their program and first-focus preparation for turns.

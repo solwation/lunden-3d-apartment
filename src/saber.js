@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SABER as S, LEVELS } from './config.js';
 import { sfx } from './audio.js';
 import { Holdable } from './holdable.js';
+import { hiltModel } from './nerfmodels.js';
 
 // The lightsaber in Sovrum 2 (#78), a Holdable (holdable.js). It hangs on two pegboard hooks on the Nerf board (#324); E takes
 // it down: it ignites (snap-hiss), hums, and is held low on the right of the view. Looking around fast or
@@ -10,19 +11,9 @@ import { Holdable } from './holdable.js';
 // floor or a piece of furniture (#96) it leaves a burn mark with a puff of smoke (marks.js) and sizzles;
 // the cat hisses and runs off (#288, cat.hurt).
 
-const hiltMat = new THREE.MeshStandardMaterial({ color: 0xc9cdd2, roughness: 0.25, metalness: 0.9 });
-const gripMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.6 });
-const red = new THREE.MeshStandardMaterial({ color: 0xc0262b, roughness: 0.4 });
-
-export function buildSaber() {
-  const g = new THREE.Group(); // along local +y: hilt 0 … S.hilt, blade above
-  const cyl = (r, h, y, m, seg = 16) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), m); c.position.y = y; return c; };
-  g.add(cyl(0.017, S.hilt, S.hilt / 2, hiltMat));
-  for (let k = 0; k < 6; k++) g.add(cyl(0.019, 0.012, 0.05 + k * 0.025, gripMat));
-  g.add(cyl(0.022, 0.03, S.hilt - 0.015, hiltMat), cyl(0.02, 0.02, 0.01, hiltMat));
-  const btn = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.02, 0.012), red);
-  btn.position.set(0.02, S.hilt * 0.62, 0);
-  g.add(btn);
+export function buildSaber(hilt = hiltModel({ light: true })) {
+  const g = new THREE.Group(); // along local +y: the hilt 0 … S.hilt (Foundry's, #3567), our blade above
+  g.add(hilt);
   const blade = new THREE.Group();
   blade.position.y = S.hilt;
   const core = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, S.blade, 12).translate(0, S.blade / 2, 0),
@@ -51,20 +42,23 @@ export class Saber extends Holdable {
       lip.position.set(S.x + 0.05, y0, S.z + dz);
       parts.push(h, lip);
     }
-    const { g, blade, glowMat } = buildSaber();
+    const hilt = new THREE.Group(), wall = hiltModel({ light: true }), hand = globalThis.document?.body?.classList?.contains('phone') ? wall : hiltModel(); // in the hand the near level
+    hilt.add(wall, hand); if (hand !== wall) hand.visible = false;
+    const { g, blade, glowMat } = buildSaber(hilt);
     super(scene, camera, {
       name: 'lightsabern', backName: 'hållaren', backVerb: 'hänga tillbaka lightsabern på', model: g, parts,
-      home: { pos: new THREE.Vector3(S.x + 0.04, y0 + 0.012, S.z - S.hilt / 2), rot: new THREE.Euler(Math.PI / 2, 0, 0) }, // hilt on the hooks
+      home: { pos: new THREE.Vector3(S.x + 0.04, y0 + S.lift, S.z - S.hilt / 2), rot: new THREE.Euler(Math.PI / 2, 0, 0) }, // hilt on the hooks
       heldPose: { pos: new THREE.Vector3(S.held.x, S.held.y, S.held.z), rot: new THREE.Euler(-1.0, 0, -0.25) }, // tipped forward, inwards
-      pick: { pos: new THREE.Vector3(S.x + 0.06, y0, S.z), size: [0.12, 0.2, 0.4] },
+      pick: { pos: new THREE.Vector3(S.x + 0.06, y0, S.z), size: [0.12, 0.14, 0.36] }, // (clear of the blasters below, #3562)
       swing: S.swingSpeed, cooldown: 0.3, useLabel: 'Svinga', grip: S.grip, // hilt grip along ridged segment (#913)
     });
-    Object.assign(this, { saber: g, blade, glowMat, hum: null, swingT: 0, marks: null, cat: null, touchT: 0, meowT: 0, hitsTarget: true, clickIsUse: true }); // the lawn target comes up (#179)
+    Object.assign(this, { near: (on) => { wall.visible = !on || hand === wall; hand.visible = on || hand === wall; }, saber: g, blade, glowMat, hum: null, swingT: 0, marks: null, cat: null, touchT: 0, meowT: 0, hitsTarget: true, clickIsUse: true }); // the lawn target comes up (#179)
   }
 
   get swings() { return this.uses; }
 
   onTake() {
+    this.near(true);
     this.glowMat.color.setHex(S.colors[Math.floor(Math.random() * S.colors.length)]);
     this.blade.visible = true;
     sfx.saberOn(this.where());
@@ -72,6 +66,7 @@ export class Saber extends Holdable {
   }
 
   onPut() {
+    this.near(false);
     this.hum?.stop(); this.hum = null;
     sfx.saberOff(this.where());
     this.blade.visible = false;

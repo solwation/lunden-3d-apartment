@@ -150,6 +150,7 @@ tools/unreal-engine/export-clubhouse-textures.mjs (#2988) bakes the web's own cl
                                    signs (neonSignCell) and the hall's four sign rows (src/clubhouse.js clubhouseSigns); --check
 tools/unreal-engine/clubhouse-spel.js         (#3205, #3209) SPEL's shelves, figures and gap-poster frames recorded from src/clubhouseshelves.js
                                    wallDecor, and the places and sources of SPEL's baked pictures (export-clubhouse.js uses both)
+tools/unreal-engine/spel-furniture.mjs  (#3096) plain Node: SPEL's chairs, desk parts, LED lines and emblems as packed meshes (spel-furniture.json) + palette pictures
 tools/unreal-engine/export-spel-textures.mjs  (#3205, #3209) plain Node: rasterises the web's own SPEL geometry (gap posters, rug, PC glass,
                                    wing monitor pictures) into clubhouse-textures/Spel*.png, alpha = glow mask; --check compares pixels
 tools/unreal-engine/python/clubhouse_shapes.py (#3209) generated `hexagon` and `frustum` meshes for clubhouse rows (build_clubhouse.py)
@@ -236,6 +237,7 @@ tools/unreal-engine/python/wand_magic.py      (#3063) the star wands' magic in B
                                    Burst of sparkles from the star, the pling at 1-1.6, Wand.tick's turn, Magic: the view's ray, star
                                    decals, `magic`, the target), WandFrame (sparkles, a fast look, take / put plings)
 tools/unreal-engine/tests/wand_spark_test.py  (#3247) the sparkles against a wall: the web's sum and Unreal's, calculated without the editor
+tools/unreal-engine/tests/wand_butterfly_test.py  (#3096) the wand's butterfly: Unreal's corners and wing beat against the web's, without the editor
 tools/unreal-engine/graph_sim.py              (#3486) runs a builder's Blueprint functions in Python, without Unreal
 tools/unreal-engine/check-without-editor.py   (#3467) syntax, unproved engine names and changed HLSL of the builders, without Unreal
 tools/unreal-engine/check-graphs.py           (#3496) runs a builder's graph code against stand-ins, without Unreal
@@ -542,6 +544,9 @@ tools/unreal-engine/python/menu_look.py       the web menu's look in UMG: fonts,
 tools/unreal-engine/python/build_menu_fonts.py   the menu's fonts from ui-art/fonts (the whole editor: it needs Slate, #3122)
 tools/unreal-engine/python/build_task_card_font.py the task note's font F_LundenTaskCard (Selawik + DejaVu Sans Bold fallback; the whole editor, #3158)
 tools/unreal-engine/python/build_menu_views.py   the same look for the views the menu opens (#3122)
+tools/unreal-engine/python/menu_dialog.py      the web's dialog card as a view of its own: Byt spelare, Återställ hemmet and Topplistor (#3122)
+tools/unreal-engine/python/tasks_window.py     the Vardagsuppdrag paper, built by build_tasks.py (#3122)
+tools/unreal-engine/tests/widget_html.py       draws a builder's widget tree as a web page, without Unreal (#3122)
 tools/unreal-engine/ui-art/                   the menu's fonts, icons and pictures; menu-art.cjs draws the pictures from the web's files (#3122)
 tools/unreal-engine/ui-extensions.json        menu buttons (#2291) and volume rows with sound classes (#2287) the UI builds from
 tools/unreal-engine/tests/test_ui.py          PIE test: compass = web for 9 yaws, menu, Esc, every setting, restart
@@ -818,14 +823,14 @@ itself: `build_site.py`'s boules court bakes the billiard impact sounds (`billia
 #3405: a versioned Blueprint can already be current when the generated files it reads are missing. The hand step
 runs `python/generated_dependencies.py` before the builder survey on every full sync, including `-AllBuilders`.
 It restores missing entries in `generated-dependencies.json` using the asset generators for the task pictures and
-sounds, dishwashing sound, pony breath and saber smoke. It leaves the versioned owners alone. The first final check
+sounds, the statistics' and medals' emoji, dishwashing sound, pony breath and saber smoke. It leaves the versioned owners alone. The first final check
 loads these packages from disk, including under `-ChecksOnly`. The release gate checks for missing or empty files
 again in case something was removed after sync.
 
 To reproduce the loss, use a separate Windows checkout with its LFS assets and current export, before the first
 full sync. The following commands run from `tools/unreal-engine` in PowerShell. The first check must fail and
-leave the missing files absent. The repair prints `restored=12` on a clean copy. The reference test in a new
-editor must find 13 references to 12 packages. The second repair prints `restored=0` and leaves timestamps unchanged.
+leave the missing files absent. The repair prints `restored=129` on a clean copy. The reference test in a new
+editor must find every one of them referenced (it prints the counts). The second repair prints `restored=0` and leaves timestamps unchanged.
 For the full pipeline, substitute `./sync-import.ps1` for the two repair commands.
 
 ```powershell
@@ -2984,9 +2989,9 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   [profile checks](../verification/3416/README.md).
   `ListPlayers`, `SelectPlayer(Id)`, `CreatePlayer(Name)` (a name already there, any case, gives that player),
   `RemovePlayer(Id)` (not the active one; deletes its slot) and `SetPlayerName` (also renames in the list).
-  `WBP_LundenPlayers` (`build_players.py`, `ui-extensions.json` row `Players`, "Byt spelare") lists up to 8 players;
+  `WBP_LundenPlayers` (`build_players.py`, `ui-extensions.json` row `Players`, "Byt spelare") lists up to 8 players, each with the whole figure;
   a switch or a new player restarts the map as that player, Ta bort asks for a second click. Unlike the web, the active
-  player cannot be removed. `save_isolation.isolate()` moves every `Lunden*.sav` aside. `test_players` checks the list
+  player cannot be removed. OK or Enter without a name waits for one, and the active player's row closes, as on the web. `save_isolation.isolate()` moves every `Lunden*.sav` aside. `test_players` checks the list
   in the editor and the window in Play In Editor.
 - **Loose items and hand (#2626).** On `L_Lunden`, the hand saves a placement or pickup immediately to the active
   player's slot. Taking a placed item keeps its saved world pose and records its exported item ID as held.
@@ -3171,9 +3176,6 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   #2947: "Matade ekorrar" (above zero) follows "Matade ankor"; the squirrels' feed counts `squirrelFeeds`
   (`squirrel_feed.py FeedReward`, main.js `onFeed: () => bump('squirrelFeeds')`).
   `test_stats` opens and shuts the oven, switches the hob on and off, finishes a jug, starts a turbo and checks the rows.
-  The rows no longer fit the card, so they scroll (`RowScroll`, like the medals' `MedalScroll`) and a long row wraps; an
-  older `WBP_LundenStats` without `RowScroll` makes `build_stats.py` stop and ask for the asset to be deleted and built
-  anew, and then `build_menu_views.py` gives it the menu's look again.
 - **Other features' counters (#2876).** Love, greetings, the jetpack, the gym, the wand, the Nerf board, falls and the
   outdoor cats' raw fish were counted by their features and now have their rows; `unit` in the contract is a word after
   the value ("12 höjdmeter") and `sub.factor` multiplies the sub counter (a kiss's points). `BP_LundenOven` counts
@@ -3295,15 +3297,21 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `pvpKills` ("Dödade spelare"). "Hela kycklingar stekta" shows `cooked`, which nothing has counted on the web since
   `onCooked` moved to `grilledChicken`, so only an old web save has it; Unreal counts neither (`grilledChicken`'s points
   are not ported).
-- **Window.** Meny → Inställningar → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
-  (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
-  Esc or Stäng closes it.
+- **Windows (`stats_window.py`, #3122).** Meny → Inställningar → **Statistik** (`WBP_LundenStats`) is the web's full page `#stats`: the ported rows in as many
+  columns of at least 260 px as the page is wide, each with its emoji, value and small line. Meny → Fler val → **Medaljer**
+  (`WBP_LundenMedals`) is the web's `#medal-dialog`: two cards a row, unlocked ones first on yellow paper with level and day, locked ones grey, each with
+  a bar from its level's threshold to the next, and the secret ones last as "???"; "N av 40 medaljer" above them. Esc, B or × closes them.
+  `Describe` leaves the lists in the component's `View…` variables; its plain text stays in the hidden `Rows` and `Medals` for the tests.
+  The emoji are 117 pictures (`ui-art/emoji`, drawn from the contract's `icon`s by `emoji-art.cjs`) imported to `Generated/Stats/Art`
+  (`generated-dependencies.json`). A widget tree cannot be changed in place: after a new `LAYOUT` run `build_stats.py --fresh` and then
+  `build_stats.py`, and `build_menu_views.py` after it. `tests/stats_window_test.py` runs the graphs without Unreal and compares
+  every row and medal with what `src/stats.js` and `src/medals.js` show for the same counters. Deviation: "Kattspårare" shows its rounds, not the
+  cats found in the round in progress.
 - **Not yet (deviations).** Only the rows above are counted; the web's other rows (the secrets
   and the laptop's clips; see "Other features' counters") are not shown until their
   features are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
   player switch (quitting flushes them); the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
-  playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no
-  progress bar. A removed player's board row
+  playroom counts nothing (the web counts the playroom). A removed player's board row
   stays on the server, as on the web.
 - **Score total (#3252, `score_total.py`).** `score-contract.mjs` (`--check`) writes `score-contract.json` from `SCORE`
   (`each`; `first` / `again`, less `tasks`, paid per task below; `visited` is the rooms of `place_visits.py`; the
@@ -3340,8 +3348,9 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
 
 ```text
 node tools/unreal-engine/stats-contract.mjs [--check]
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_stats.py [--force | --check]
-then build_player.py and build_ui.py (twice), which add the Stats rows
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_stats.py [--fresh | --force | --check]
+(an older WBP_LundenStats: first build_stats.py --fresh, and build_menu_views.py after it; the builder says so)
+then build_player.py and build_ui.py (twice), which add the Stats and Medals rows
 copy tools\unreal-engine\tests\test_stats.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_stats -WithRhi -ExtraArgs "-LundenBoardsBridge=<empty dir>"   (#2877: the test plays the launcher there)
 dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~BoardsBridge   (#2877: sync and restore against a local Worker)
@@ -3388,7 +3397,10 @@ ports the day, the selection and the goal and reward rules for the active local 
 - **Window.** Meny → **Vardagsuppdrag** (`WBP_LundenTasks`) shows the panel's title and intro, "Dagens uppdrag · day"
   (with "· N tillgängliga" when fewer than three), "Alla uppdrag avklarade · +15" once the bonus is paid, and the
   selected tasks in definition order: "title · +points", "Utfört" when done, each goal as `[x]` or `[  ]`, and "Tips: …"
-  while not done and the tips are on. Esc, E or Stäng closes it. Showing it reads the list (`Read`, below).
+  while not done and the tips are on. Esc, E or × closes it. `tasks_window.py` makes it (#3122) as the web's `#task-note .paper`:
+  480 px wide and 0.8° askew on #fffbe9, in Comic Neue (the next typeface in the web's list after Segoe Print, which may not be shipped;
+  `build_menu_fonts.py`), the whole paper in one scroll box at most the page's height less 32 px. The Tips button has the
+  colours that the web shows (`src/hudicons.css` wins over the paper's own blue). **Deviation:** the × stays in its corner while the paper scrolls. Showing it reads the list (`Read`, below).
   **The cards (#3055).** The list is drawn as the web's `#task-note .task-card`s: `BPC_LundenTasks.Cards()` gives each
   card's title, done, quest and tip and its goals with their ticks (`CardTitles` … `CardTicks`, padded to `MaxCards` = the
   day's tasks + the quest's card and `MaxGoals` rows), and `WBP_LundenTasks.ShowCard<n>` fills its slot: a rounded card
@@ -3505,7 +3517,7 @@ ports the day, the selection and the goal and reward rules for the active local 
 node tools/unreal-engine/tasks-contract.mjs [--check]
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_tasks.py [--force | --check]
 then build_player.py and build_ui.py (twice), which add the Tasks rows
-(#2888: an older WBP_LundenTasks without the tips button must be deleted first; the builder says so)
+(an older WBP_LundenTasks: first build_tasks.py --fresh, and build_menu_views.py after it; the builder says so)
 run-python.ps1 tools/unreal-engine/python/build_task_note.py [--check]   (the note in the coffee level; sync-import runs it)
 copy tools\unreal-engine\tests\test_tasks.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_tasks -WithRhi
@@ -3656,8 +3668,7 @@ and `tests/test_sandwich.py`.
   on the board or a plate they ride it. The board pushing its bread onto a plate (`Push`) pushes the cheese and cucumber
   slices on its result spots too, after the bread (#3156, `pushSlices`: the board's children); the plate's grab box stands for
   the slice or piece on it nearest the view's line (`Retarget`, within 7 cm). Saved as `.q<i>.<k w s p lx ly lz lyaw>`; one
-  saved in the hand lies on a free result spot after a restart. A piece is always its own size (#3156: an unused one hangs
-  under the sandwich actor, whose X scale shows its bites, and kept a quarter width when it was cut). The station check
+  saved in the hand lies on a free result spot after a restart. A piece is always its own size. The station check
   (`Station`) reads the board's own state (not attached to the view, its grab box on), since the hand's `HeldActor` still
   names the board after it is put down (#3118).
 - **The blocks ride the board (#3156).** The web's cheese and cucumber lying on the board are its children and move with it.
@@ -3665,9 +3676,13 @@ and `tests/test_sandwich.py`.
   attaches it to the view and its put-down detaches it. While the board is carried (attached to the view, or its grab box off: in the
   hand or a pocket) a riding block's grab box is off too; once the board lies again, a block it moved is saved where it is
   (`BPC_LundenHand.RememberHome`, `BlockSaves`). A block still takes the spot it lies on (`BlockAt`).
-- **Look.** Engine shapes in `MI_Clubhouse_<colour>` (bread, butter layer, cheese slice, up to six cucumber slices; the web's
-  colours, sizes are *assumptions*), a Visibility pick box; the sandwich rides with the board and is drawn shorter as it is
-  bitten.
+- **Look (#3096).** The web's own shapes: `export-sandwich.mjs` runs `src/lifemodels.js` and `src/eggmodels.js` and writes the
+  bread with its crust, the butter and the cheese on it after 0 - 3 bites, the loose cheese slice, the cucumber slice with its
+  painted cut face and the fried egg to `sandwich-shapes.json`. `python/sandwich_shapes.py` makes a static mesh of each and a material
+  of each look in `/Game/Lunden/Kitchen/Sandwich`. `dress` (used by `Show` and `ShowSpare`) changes the meshes with the bites,
+  hides the cucumber slices over the bitten edge, stacks the layers by the web's heights, and toasts crumb and crust.
+  A Visibility pick box the size of a whole slice is aimed at, also when it is bitten. `tests/sandwich_shapes_test.py` runs the
+  graphs without Unreal for every mix of bites and layers.
 - **Worktop test (#3153).** `test_sandwich.py` uses the exported counters on either side of the hob. It checks the
   hand's placement preview and each item's actual position after E. The board belongs between the sink and hob,
   the three dirty tools on the counter south of the hob.
@@ -3680,7 +3695,7 @@ and `tests/test_sandwich.py`.
   otherwise it is one more part (`EggN`, saved as `.e`; it counts as a layer, a topping and, eaten, a `sandwiches`
   sandwich) and the egg leaves the hand: `BP_LundenHob`'s egg is eaten up (`EggState` 0), the hand lets it go home
   (`HandHome`) and `RefreshMovedHob` parks it, as after its last bite. The bread shows src/eggmodels.js `friedEgg` at its
-  cooked look (`sandwich-contract.json` `egg`: a white disc and a flattened yolk) on top of the layers under it.
+  cooked look on top of the layers under it, smaller for each bite of the bread as on the web.
   Deviations: one egg is drawn however many lie on the bread, always with the cooked look (a burnt egg too), and a bitten
   egg goes on whole.
 - **Not yet (deviations).** A slice on a plate's outer spot is not turned to face the middle; one slice in the toaster,
@@ -3695,6 +3710,8 @@ and `tests/test_sandwich.py`.
 
 ```text
 node tools/unreal-engine/sandwich-contract.mjs [--check]
+node tools/unreal-engine/export-sandwich.mjs [--check]   (after a change of the sandwich's models on the web)
+python3 tools/unreal-engine/tests/sandwich_shapes_test.py   (without Unreal)
 node tools/unreal-engine/tasks-contract.mjs [--check]   (then build_tasks.py: makeSandwich prep / eat are signals)
 run-python.ps1 tools/unreal-engine/python/build_sandwich.py [--force | --check]   then build_hand.py and compose_world.py
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_sandwich
@@ -4091,12 +4108,16 @@ The two toilets' lid, flush button and toilet paper (`src/toilet.js` #155/#321, 
 - **The flush's water (#3382, #321).** While `FlushT` < 1 `Water` runs `Flush.update`'s water: `Swirl`, the engine
   plane attached to the water's own actor at `Init` (scale 2 over its unit disc, 1 mm up, so it drains and shrinks with
   it), carries `M_LundenToiletSwirl` (additive, unlit): `swirl()`'s 256 px canvas (5 arms of 60 arcs) computed in a Custom
-  node from the plane's local position, custom primitive data 0 = glow (`0.55 × min(1, secs / 0.2) × sw`), 1 = the web's
+  node from the plane's local position (the mean of 4 × 4 points in each screen pixel, as the web's mipmaps: with one point the arms
+  broke into spots at the 30 - 60 pixels the water often covers, #3096), custom primitive data 0 = glow (`0.55 × min(1, secs / 0.2) × sw`), 1 = the web's
   `emissiveMap.rotation` (`-= dt × spin × (0.3 + 0.7 sw)`). `Run` shows `SM_LundenToiletRun` (`bowlGeo(ha, hb, 0.003,
   waterDy − 0.02)`'s five rings, 48 segments, built from the contract's `water.run.rings`) in `M_LundenToiletRun`
   (translucent, lit, two-sided, `6fc0e4` with emissive `2a6f90`): its opacity is `runlets()`, the same 40 seeded streaks
   and 0.12 film, repeated 4 × 1 and scrolled down by data 1 (`offset.y += dt × runSpeed × (0.4 + 0.6 run)`), times data 0
   (`0.85 × min(1, run)`). Both hide when the tank is full.
+- **The strip's paper (#3096).** `M_LundenToiletStrip` draws `paperTexture()` (the contract's `paper.emboss`) in a Custom node: the quilted
+  dots and the row of holes at every sheet. Custom primitive data 0 (`Shape`) is the strip's length in sheets, so the holes follow the
+  paper off the roll as `stripMap.repeat` / `offset` do.
 - **Spare rolls (#3382, #557).** `BP_LundenToiletSpares` (spawned once at the world origin by `SpareSetup`) holds the
   HAVBÄCK's five rolls (`interior.js` `door.toiletRolls`: the contract's `spares.at` in the cabinet's `frameMatrix('n')`,
   placed from the door's hinge in `measurements.json` `interaction.storage` `högskåpet`) as `toiletRoll()`'s upright roll
@@ -4107,7 +4128,7 @@ The two toilets' lid, flush button and toilet paper (`src/toilet.js` #155/#321, 
 - **Deviations / not ported.** The spent card core does not come into the hand (the web's `exchangeHand` gives it to
   the hand for the bin), a spare in the hand is not saved and goes back to its place when something else is taken
   (the web's Items hand keeps it), and the web's restocking of the rolls (`life.stock`) is only Återställ hemmet. The
-  strip's perforation texture and the hand's grip round the wad are not built; the cleaning codes do not clear a wad in
+  hand's grip round the wad is not built; the cleaning codes do not clear a wad in
   the hand or the bowl.
 - **The visited flats' toilets (#3387, #574).** The export makes each of L1004's and L1201's four toilets one
   `int_toalettlocket_*` node in `hus-l.glb` too (`export-scene.js`: the units' `lid` lids with a `flush`, as L1007's;
@@ -4177,6 +4198,8 @@ Pingping, the penguin cushion between the pillows of the big bed (`src/pingping.
   one-hand pose (`export-hand.js`).
 - **Arms.** `hand_motion.py` gives him mode 8: while the hand's held carry id is `furn_pingping`, both arms go round him
   at `PINGPING.grips` in his held pose (`hand-contract.mjs` `pingpingHug`, the same hug hand as the carried cat's).
+  #3097: `HugGrip` carries each grip with him from where he rested in the view (`HugRest`) to where he is now, so the
+  arms follow the pull and the squash of a hug, as the web's grips follow the model.
 - **Hug.** `BPC_LundenPingping` (character row `Pingping`) watches the hand. Taking him and putting him down play
   `sfx.plush` (`onTake`, `onPut`). With him in the hand, not paused and no cursor, the right mouse button or LT hugs him
   (`Holdable.use`, `useLabel` 'Krama', a new hug after `hugTime` × 0.7 s): over `hugTime` s he moves 10 cm in and 2 cm up
@@ -4197,8 +4220,9 @@ Pingping, the penguin cushion between the pillows of the big bed (`src/pingping.
   tops after the hard ones (`TopSoft`), marks the contract's `soft` item (`ItemSoft`), and `FindSpot` takes a soft top
   only while a soft thing is held. *Deviation:* a soft top of a moved sofa stays where the export had it (FollowTops
   moves the hard tops only).
-- **Deviations / not ported.** The arms stay at his held grips while he is squashed (the web's grips follow the
-  model). A left click with nothing in focus does what it does for any held thing in Unreal, not a hug.
+- **A left click (#3097, `pingping_hand.py`).** With him in the hand, nothing in focus and nowhere to put him down, a left
+  click hugs him too (the web's `held.use()`): `TryUse` counts the click in `IdleClicks`, and `BPC_LundenPingping` hugs
+  when the count changes. `build_pingping.py` therefore runs after `build_hand.py`.
 
 ```text
 node tools/unreal-engine/pingping-contract.mjs [--check]
@@ -4234,15 +4258,21 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   above that; the title follows `clamp(44px, 5.6vw, 76px)`, and the page and the dialogs scroll when a window is
   lower than they are. `ui-art/menu-art.cjs` (Windows Chrome) draws the pictures from the web's files, and `build_ui.py`
   fails when the web's picture or the styles it drew from have changed (`art.json`). **Fonts:** Segoe UI and Georgia may not be shipped, so
-  Selawik and Gelasio (SIL OFL, the same letter widths) stand in for them; run `build_menu_fonts.py` in the whole
+  Selawik and Gelasio (SIL OFL, the same letter widths) stand in for them, and Comic Neue (SIL OFL) for Segoe Print on the Vardagsuppdrag paper; run `build_menu_fonts.py` in the whole
   editor when a font changes. **Deviations:** the second start button is Utseende, not Touch; settings the web lacks (resolution, frame rate,
-  mouse, volumes) use the web's `.menu-btn` box; Kontroller is a dialog of its own; the player's picture is a neutral
-  portrait; icons are Noto Emoji; the top list shows "Flest klara vardagsuppdrag" (`ShowBoards`), the list the launcher has; like the web's `.lb` it holds
-  all ten rows in a scroll box 310 px high with the thin bar 12 px right of the values (#3186, `BoardScrollHolder`).
+  mouse, volumes) use the web's `.menu-btn` box; Kontroller is a dialog of its own; the player's picture is
+  Unreal's own figure for the look code in flat colours (`menu_portraits.py`: `ShowFigure` asks `BP_LundenPortraits.Figure(Code)` when the menu opens, when
+  Utseende closes and only for a new code), framed as src/avatarpreview.js (2.35 m, centre 1.05 m over the feet) in the web's 36 x 56 px; each row of
+  the top list has its 22 px face (`FillFaces`, the launcher's `ScoreLooks`). Run `build_board_portraits.py` before `build_ui.py`, which hashes it. Icons are Noto Emoji; the top list shows Totalpoäng (`ShowBoards`; "Flest klara vardagsuppdrag" when only that list could be read); like the web's `.lb` it holds
+  all ten rows, 45 px each, in a scroll box 310 px high with the browser's thin bar (without its arrows) 12 px right of the values (#3186, `BoardScrollHolder`).
   Without rows it shows the web's status words (`src/welcome.js`: empty, unavailable, off) and fills no row past the
   list's end, so a waiting, offline or failed bridge logs no array warning (#3144).
-  **Views opened from the menu** keep their own builders and layouts; `build_menu_views.py [--check]` gives them the same typeface,
-  card, buttons and inputs. Run it after a builder that has made its widget anew.
+  **Views opened from the menu** keep their own builders, looks and layouts; `build_menu_views.py [--check]` gives them the keys they share. Run it after a builder that has made its widget anew.
+  **Byt spelare, Återställ hemmet, Topplistor, Vardagsuppdrag** (`tasks_window.py`), **Medaljer and Statistik** (`stats_window.py`, a full page), **Djurpärmen** (`bestiary_ui.py`) **and Felanmälan** (`build_report.py`) have the web's own layout too (#3122): `menu_dialog.py` puts the start menu's card (`menu_look.Look.dialog_card`:
+  ×, kicker, title, 420 px wide) over the dimmed page, and their builders add the web's rows, picker and two equal buttons. `FitStage` gives them the menu's scale
+  and the lists their `32vh` and `min(340px, 60vh)`. Their trees cannot be changed in place: after a new `LAYOUT` run the builder with `--fresh`, then without.
+  `tests/menu_dialog_test.py` holds the words against `index.html` and runs the list's graphs; `tests/widget_html.py <builder> <file.html>` draws a builder's
+  tree with the game's own letters, which a browser can measure and show beside the web's dialog ([pictures](../verification/3122/dialogs.png)).
 - **Menu** (`WBP_LundenMenu`). `Open(Start)` shows the web's introduction (#2716: kicker, "Välkommen till Lunden.",
   the description and the highlights, as `#overlay` at a first visit) / Spela, or its pause texts ("Pausmeny") /
   Fortsätt, the name field
@@ -5653,9 +5683,23 @@ the export and the pictures section of `notices.mjs`.
   textures (upholstery, rugs, bedding, towels, curtains, printed labels, the "THIS KITCHEN IS FOR DANCING" print) at
   once, nothing is modelled twice, and the owner's photos are never versioned as `.uasset`s (they are rebuilt with
   the generated assets, [below](#generated-assets-rebuilt-not-versioned-decided)). `/Game/Lunden/Furnishing/` and
-  `build_furnishing.py` therefore stay empty until something hand-made is needed. Not ported: normal, bump,
+  `build_furnishing.py` therefore stay empty until something hand-made is needed. Relief follows since #3096 (below). Not ported:
   roughness and alpha maps, emissive maps other than printed curtain cloth, the web's `onBeforeCompile` tweaks, video and animated canvases (the TV
   and the smart display show their first frame). The lighting and material comparisons below cover the upholstery and other furnishing surfaces.
+- **Relief (#3096, not yet built in Unreal).** `export-relief.js` writes a glTF `normalTexture` on every material that keeps
+  Interchange's own glTF material (furnishing textures, the materials with a direct map, tree trunks): the web's normal map
+  with its `normalScale`, or its bump map worked out as normals. Interchange then sets `bHasNormalTexture`, `NormalTexture`
+  and `NormalScale`; the project's copies of the glTF masters keep them, so no graph is needed.
+  three tilts a bump map's normal by `bumpScale` times the height step from one *screen pixel* to the next, whatever the distance.
+  A normal map has one fixed slope, so the export takes the slope the web shows where 1.75 texels cover a pixel (`TEXELS`,
+  measured on a cushion and a towel a step or two away).
+  The same rule means that strengths written in metres (brick 0.0045, bark 0.004, tiles 0.0008, gravel 0.0006) tilt
+  nothing one can see on the web. Those give no normal map, and their hand-made Unreal materials need none to look like the web.
+  Looks that share a key but not their relief stay smooth; the export prints both counts. A surface whose other fabrics drop the
+  relief on the web (`src/upholstery.js` `replaceDetails`) carries `smooth` in `interaction.upholstery`, and
+  `upholstery_variations` turns `bHasNormalTexture` off for them. Relief on the second UV channel is not written: Unreal takes tangents from
+  the first, and no exported piece uses it today.
+  Checks without Unreal: `node --test tools/unreal-engine/tests/export-relief.test.mjs`.
 - **Furnishing colours and source display pools (#2322, verified Linux diagnostic profile).**
   The rug, sofa and oak table import their actual sRGB image textures. The table retains the exported
   linear base tint (0.565, 0.332, 0.153) and UV scale (2, 6); the sofa retains its texture and vertex colours.
@@ -6008,6 +6052,13 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   Each stored piece is a row `heap, id, origin, rotation, scale, rolled length and radius` in `furniture.csv`, and
   `ShowHeap` shows copies of its real models there without collision (a rug as a roll in its own material); one box blocks
   the cage beyond the metre inside the door. Only pieces bound in Unreal are shown; the others keep their gap. Test: `tests/test_furniture_store.py` (needs the editor, first run listed in #3466).
+  What lies in Förrådet from the start (#3543) has `stored` with its home pose in `storage-pile.json`; without an entry in the shared layout
+  the launcher writes it as put away (`WithFirstStored`), since the export builds it standing. `furniture_layout.py` binds these pieces by
+  itself (`WAITING`, after `PORTED`) and warns about one the import lacks. Glasses and bottles stand behind a cabinet's glass doors (#3579,
+  the web's #3578): `export-showcase.js` runs `src/showcase.js` for every piece with glasses and every such cabinet into
+  `interaction.carry.showcase`, and `furniture_showcase.py` picks the cabinet and the place. What fell and was never touched goes back to its
+  place when the piece is taken out (`Dropped`; its home moves with it, so nothing is saved and a restart lets it fall again).
+  Test without the editor: `python3 tools/unreal-engine/tests/furniture_showcase_test.py`.
 - **Last accepted layout without a connection (#2885).** As the web's `lunden.furniture.layout` (`src/rearrange.js`
   `CACHE`: the whole accepted state, written whenever one is applied, applied at start before the first `/furniture`
   answer), the hub stores every new `furniture.csv` packet and every new `furniture-materials.csv` packet from the
@@ -6412,8 +6463,9 @@ The web draws players with Foundry's person (`src/avatarhuman.js`, #3440). Unrea
 |---|---|---|---|
 | hair | all the web's hairstyles (a child has no bald crown) | 1,600 to 5,700 | `M_LundenHair` |
 | brows, beard | brow hairs; beard, moustache, full, short, goatee (stubble is only painted) | 400 to 800, 300 to 4,000 | `M_LundenHair` |
-| top | t-shirt, long sleeves, tank top, hoodie | 3,200 to 9,400 | `M_LundenLook`, bare arms in the figure's skin |
-| bottom, shoes | trousers, shorts; trainers, leather shoes | 3,300 to 3,700, 1,000 | the same |
+| top | t-shirt, long sleeves, tank top, hoodie, jacket, coat | 3,200 to 9,400 | `M_LundenLook`, bare arms in the figure's skin |
+| bottom | trousers, wide trousers (both also as they go into boots), shorts, skirt, dress | 3,300 to 3,700, skirts 7,900 to 9,400 | the same |
+| shoes, socks | trainers, leather shoes, boots, sandals with and without the foot; socks for closed shoes and for sandals | 1,000 to 1,500, a bare or knitted foot 4,600 to 5,200; 700 | the same |
 | glasses, hat | round, square, sunglasses, aviator; cap, cap turned round, knitted, felt | 2,700 to 6,100 | `M_LundenLook`, `M_LundenLookLens` |
 
 - **Hair is Foundry's own**, grown on this head. The pieces of #3482 cannot be reused: they are grown on the earlier head, whose
@@ -6421,35 +6473,47 @@ The web draws players with Foundry's person (`src/avatarhuman.js`, #3440). Unrea
 - **One set of morph weights.** The pieces have the body's morph names and follow the body's surface beside them (`follow`), since Foundry cuts
   garments and grows beards with new vertices for every shape. Hair on an older or younger head, `hair_short`, `hair_long`, `hair_<hat>` and `hair_hood` are grown and
   pressed by Foundry. Brow thickness spreads the same hairs; the painted brow under them keeps its width.
+- **Layers** give way through morph targets that the worn pieces name: `under_sleeves` (the arms), `tucked` (the shirt goes into a skirt),
+  `under_boots` and `under_socks` (the calf, a child's leggings), `hair_jacket` and `hair_coat` (long hair lies on the collar).
+- **Skirts and coats.** Foundry hangs them on 72 joints that the web lays round the legs in every pose. Here each side goes with its own leg, by
+  shares fitted to the web's cloth when the figure sits, steps and strides (`avatar-person-bake.mjs` `hung`). Seated it is close to the web's.
+  In a stride the hem dips between the legs, where the web's goes straight across. `StepSkirt` and the hem's sway do not move it.
+- **Make-up.** `T_LundenPersonMakeup` is where lipstick (R), liner (G), blush (B) and mascara (A) lie. `Makeup` is how much of each there is and
+  `Lips` the lipstick's colour. `mascara` on the body makes the lashes longer. Children have none, as on the web.
 - **Skin.** `T_LundenPersonBeard` is the shade under each beard, `T_LundenPersonMarks` freckles (three steps) and moles, `*_old` the same
   skin at 90. `M_LundenPersonSkin` mixes them by `BeardPaint`, `Marks` and `Old`. Freckles have one pattern for everyone, and the web's `blotch` is not there.
-- **Cost.** The whole looks among `cases` have 31,000 to 49,000 triangles, 41,000 on average, in seven to nine skinned meshes (body included), each with
-  at most 46 morph targets. Hair is at Foundry's `low` detail as in #3482; the web has 14,000 to 30,000 triangles in the hair alone close up, and curls look finer there.
+- **Cost.** The whole looks among `cases` have 33,500 to 52,400 triangles, 43,400 on average, in seven to nine skinned meshes (body included), each with
+  at most 49 morph targets. The heaviest wear a skirt or dress with a tank top or a coat. Hair is at Foundry's `low` detail
+  as in #3482; the web has 14,000 to 30,000 triangles in the hair alone close up, and curls look finer there.
 
 **How `ApplyLook` picks** (for the slice that connects it). `avatar-person-rules.mjs` `wear()` and `python/avatar_person.py` `wear()` are the same function:
 fields in, `{figure, pieces, morphs, rise, skin, eyes, hair}` out, or `{figure, lacks}`. The generator checks the rules against the web's `humanRecipe` for 1,200
 looks, and `cases` keeps 60 with code, fields and answer for the Python and Blueprint tests.
 
-1. `LookValues` gives the field values. `lacks` has boxes of values, as the earlier pieces' `any`. One that fits keeps the earlier figure whole. So do a child
-   over 160 cm, the fixed portrait, make-up and a code with further choices after `_`.
+1. `LookValues` gives the field values. `lacks` has boxes of values, as the earlier pieces' `any`. One that fits keeps the earlier figure whole. So do headphones, jewellery
+   and watches that show, a child over 185 cm or with a bald crown, the fixed portrait and a code with further choices after `_`.
+   `cut` is 3 in a worn jacket and 4 in a worn coat (2 + `outer` while `OuterWorn`), as for the earlier pieces.
 2. The figure is `child` (`isChildLook`), else `woman` or `man` by gender. `Figure` gets that body mesh, and the head mesh of `WearPortrait` goes away.
 3. `ChoosePieces` runs unchanged on `wears`' boxes with the figure's `pieces`. Slot 0 is `HairMat` or `Mat`; slot 1 the figure's skin or the lenses.
-   A hat needs its own instance of `M_LundenLook`, with the pattern off.
+   A hat needs its own instance of `M_LundenLook`, with the pattern off and `Top` always the top's own colour.
 4. `ShapeLook` sets the morph weights on the body and every piece: `axes` (linear between the two nearest steps), `corners` (the product of two), `sliders`
    (steps from the middle over 4, the pieces' three included), `noseForms`, and 1 for the worn pieces' own `morphs` (hair under a hat or on a hood, the arm in a long sleeve).
 5. `ColourLook` also sets `skin` and `eyes` on the body's materials and on the pieces' skin slot. `HairMat` and `Mat` keep their parameters, with this `palette`.
+   Two regions of `Mat` mean something else on the person: `Leather` is the socks' colour (`cloth`), and `Lips` the top's own colour, for the
+   shirt under a jacket. `Top` is the jacket's then, as today.
 6. `ABP_LundenLook` lowers a seated figure by `rise`. Smile, speech, blink, pucker, gaze and grip go to the same names on the body, brows and beard.
 
 The slice-1 mesh `*_clothes` is the same everyday clothes in one piece, without the trousers' seams. No rule picks it, so that slice can remove it.
 
 ```
 node tools/unreal-engine/avatar-person.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-person
-node tools/unreal-engine/avatar-person-pieces.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-person   (about five minutes, 3 GB)
+node tools/unreal-engine/avatar-person-pieces.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-person   (about five minutes, 4.3 GB)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_avatar_person.py [--force | --check]
 node --test tools/unreal-engine/tests/avatar-person.test.mjs tools/unreal-engine/tests/avatar-person-pieces.test.mjs; python3 tools/unreal-engine/tests/avatar_person_test.py
 ```
 
-`tests/capture_avatar_person.py` shows the earlier figure and the person side by side in Unreal, `avatar-person.html` the web's and the GLBs.
+`tests/capture_avatar_person.py` shows the earlier figure and the person side by side in Unreal, `avatar-person.html` the web's and the GLBs
+(`capture-avatar-person.cjs`; `clothes` as its last argument gives the trousers, skirts, outerwear, footwear and make-up).
 Run the generators, in that order, after a Foundry release or a change in `src/avatarhumanlook.js`, `src/avatarhuman.js` or the face sliders.
 
 ## Avatars: look choices (#2670)
@@ -6572,7 +6636,10 @@ it: other players, the mirror figure and the own body. Numbers come from `avatar
   web's three air poses on their own at `AVATAR_AIR.ease`: flying (as the jetpack's), swinging (the same hanging legs with
   `AVATAR_AIR.swing`) and climbing (the feet apart and against the wall, one lifted at a time on a phase that moves with the
   figure's speed on the wall over `climb.stride`, the hips lower, a forward lean); no jump pose, walking clip or take-off
-  wait with one. Not carried: the climber's knee pole, the flyer's sideways leg angle and the eyes kept ahead on a wall.
+  wait with one. #3097: the hanging legs also trail
+  sideways, the climber's knees point outward (`KneePoleL/R`, the leg IK's joint targets), the eyes stay ahead on a wall
+  (`avatar_life.py` StepGaze) and the suit's empty hand aims with the gaze (`web` in avatar-aim.json). `air_legs_test.py`
+  plays the leg graph without Unreal beside the web's airFeet.
 - A jump or a flight ends an idle arm gesture (`JumpOn`, `avatar_idle.py`).
 - **Lean sign** (deliberate difference): `poseOlof`'s `lean` tips the torso back, so the web renders the crouch and the
   landing leaning back and a heavy load leaning forwards, against what `config.js` says of them. Unreal follows the
@@ -8244,7 +8311,7 @@ living room and in the upstairs hall. `build_nest.py` writes into the ignored `G
   Engine Plane there with `M_LundenClubPoster`. The poster uses the picture as base colour, roughness 0.75 (*guess*).
 - **Neon signs.** The hall's LET'S PLAY!, BIO, BILJARD and SPEL are src/clubhouse.js `clubhouseSigns` atlas rows
   (`HallSignN.png`). The wall signs 8-BALL, GAME ON and SPEL PÅ are `neonSignCell` (`NeonSign_<name>.png`). Both carry
-  the web's own glow. They are unlit planes (`M_LundenClubNeon`, emissive × `NEON_BOOST` 3, *guess*), so the bloom glows
+  the web's own glow. They are unlit planes (`M_LundenClubNeon`, emissive = the picture's own colour, `unexposed`, #3096), so the bloom glows
   round the tubes. Each has a small rect light of its tube colour, 6 cm in front and facing into the room. The light is
   6 cd (*guess*). The TextRender versions of these seven signs are gone. POPCORN and the four
   NÖDUTGÅNG signs are still TextRenders.
@@ -8291,20 +8358,34 @@ living room and in the upstairs hall. `build_nest.py` writes into the ignored `G
   `gamingPc`: fans, board, pump, RAM, card) and the wing monitors' city pictures (`SpelWing_<id>_L/R`, `curvedPanel`). RGB is
   the colour (3-D parts get a small facing shade, *our choice*); alpha marks the web's LED colours above 1.0. The panels are
   `kind: "baked"` rows (`clubhouse-spel.js` `spelPictures`); `clubhouse_panels.py` puts them on planes with
-  `M_LundenClubBaked`: lit, emissive = picture x alpha x 2 (`BAKED_GLOW`, as the clubhouse's emissive rows). The rug is a
+  `M_LundenClubBaked`: lit where alpha is 0; where it is 1 the picture shines with no light on it (`clubhouse_panels.unexposed`, below). The rug is a
   `flat` row lying on the floor. Run the script after a change to those web modules; `--check` fails when the pictures differ.
 - **Shelves and figures.** `clubhouse-spel.js` runs src/clubhouseshelves.js `wallDecor` with a recording frame, so every
   shelf, LED strip, robot, wizard, blob, astronaut, trophy, controller, headset and game box is a clubhouse row
   (`spelShelfDecor`): boxes, cylinders, ellipsoids and, for the cones and tapered parts, generated `frustum` meshes
   (`clubhouse_shapes.py`, the row's `radii`). LED colours above 1.0 are emissive rows. The game boxes' small emblem
-  polygons are left out.
+  polygons belong to the models below.
+- **Chairs, desk parts, LED lines (#3096).** `spel-furniture.mjs` (`--check` in `check-contracts.mjs`) packs the web's own
+  `computerFurniture` parts into `spel-furniture.json`: one mesh per station frame (`SpelStation`: racing chair, keyboard, mat,
+  mouse, headset, monitor arms, LED strips; placed four times) and one for the room (`SpelWall`: the south wall's chains of
+  diamonds and the emblems). Each colour is a column in a small palette picture per place (`clubhouse-textures/SpelStation_*.png`,
+  alpha = glows), read through the mesh's UV by `M_LundenClubPalette`, so a station is one draw call
+  (`python/clubhouse_station.py`). The meshes have no collision; the chair's seat and back boxes and Lime's keyboard stay as
+  `hidden` rows that only stop the player. Desk tops, legs, screens, PCs and the wings are rows and baked panels as before.
+  The generator stops when it no longer recognises one of those parts in src/computerfurniture.js.
 - **Hexagon panels.** Each src/clubhouseleds.js cell is a generated six-sided `hexagon` slab, pointy side up, with its face;
   a glowing cell's face carries the dim wash of its colour under the coloured inset and the bright core.
+- **Brightness of what glows (#3096).** The web draws the LEDs, neon, hexagons (the dark slabs too), sconces, pendants, exit signs and
+  light panels with `MeshBasicMaterial` `toneMapped: false`, so they never follow the exposure. `clubhouse_panels.unexposed` multiplies
+  the emissive colour by `EyeAdaptationInverse`: it reaches the Neutral curve as the web's own colour. Before, a fixed factor of 2 gave
+  0.51 of it in `docs/verification/3209/spel-gaming-web-unreal.jpg` (2 x the web's exposure 1.49 there x 2^-2.55), and 3 for the neon
+  0.76. `Boost` (default 1) still scales a row's colour (the disco light's dim panel). A lamp's diffuser has the web's warm white x its
+  room's level (`ceilingLights[].panel`, `PLAYROOM.zones.panel`), not the lamp's colour.
 - **Board floor.** `interaction.clubhouse.floorBoards` (PLAYROOM.appearance) gives `M_Clubhouse_FloorBoards`, a Custom node
   with src/clubhousematerials.js's plank code on the world position: rows along X staggered by the same hash, seams to
   0.64, 0.94 to 1.06 per plank and the grain. It covers every room's floor.
-- **Deviations.** The baked PC interiors and posters are flat pictures (no parallax behind the glass); the web's room shader
-  and unlit hexagons are lit surfaces here (#2952).
+- **Deviations.** The baked PC interiors and posters are flat pictures (no parallax behind the glass); the surfaces the web's
+  room shader draws are lit by real lamps here (#2952).
   [#3209 verification](../verification/3209/)
 
 ## Billiards: numerals, the cue in the hand, sounds and the power meter (#3000)
@@ -8459,6 +8540,11 @@ connection each 0.4 s). The game joins the same protocol:
   second, the web's +y turn as Unreal's -yaw) while that deck plays (`On`, the web's `isDeckSpinning` for the booth): a
   pivot carries the web's white cue stripe, the label's white dot and the spindle over the clubhouse export's plain vinyl
   and label (a plain disc's turn would not show). The tonearms (base and arm, steel) stand still, as on the web.
+- **The panel (#3027).** The mixer plate is 0.5 mm thick as on the web (`PLAYROOM.dj.panel.mixerLift`); at 1 cm it covered
+  the fader slots and the volume labels. The labels take the web atlas's pixel sizes (`dj-contract.json` `pixel`, 0.117 cm,
+  times `TEXT` for the sign font's line height). The sign font has no ◀ ▶, so those are flattened cones. The master knob's
+  marker turns with the volume, and every button has its bezel. `build_clubhouse.py` `METALS` gives the clubhouse's brass
+  and steel the web's metal finish (`finishFor`). `tests/dj_panel_test.py` runs `Draw` without Unreal.
 - **Lights.** The web's booth has no light that follows the music's level: its music lights are the lit PLAY buttons
   (ported in #2690) and the DANSA lamp (below). The podium's LED strips in the export are static on the web too.
 - **Dancing (#3026).** `avatar-social.mjs` writes `dance`: `DANCE`'s numbers and reference poses from the web's own
@@ -9289,31 +9375,34 @@ leaderboards, the changelog (`ChangelogBridge`), the fridge's issue post-its (`T
 cache; see [Lighting, sky and weather](#lighting-sky-and-weather-2283)) and the BIO's film choice (`CinemaBridge`, #2677;
 see [The BIO's film choice](#the-bios-film-choice-2677)).
 
-For leaderboard portraits (#2836) the transient `BoardsBridge` result keeps the original three fields in
-`Packet`. On success, two more string-table keys, `TaskLooks` and `MedalLooks`, list the corresponding
-appearance codes in each board's displayed rank order, one per line. A dash means a neutral silhouette
-(missing or invalid code) or an empty list. Ignore absent keys on older launchers. These codes come from
-the same public board response, without another request or player ids. `BoardsBridgeTests` checks the web's validator
-and both rankings with a local Worker.
+**The top lists** (#2343, #3122). The transient `BoardsBridge` result is a string table. `Packet` keeps its original three fields
+for older games. The start page shows `Scores` (Totalpoäng from `GET /scores`, as "1. Namn  ·  12" lines) with the appearance
+codes `ScoreLooks`, one per line in the same order, or without them `Packet`'s first list and `TaskLooks`. Topplistor shows every
+list of the web's picker: `Boards` has a line per list (`id`, title and hint, tabs between) and `Board.<id>` its rows (name with its
+place, day, value with its unit, look code, 1 for the own row) or the words for an empty list. `BoardLists.cs` writes them as
+`src/boards.js` and `src/leaderboard.js` do, from `boards-contract.json` (`boards-contract.mjs [--check]`, embedded in the launcher), so a
+new list on the web needs a new launcher and no new view. A code's dash is the neutral silhouette. The own row is the one of the
+player in the last statistics sync. No player ids reach the game. `BoardsBridgeTests` runs the web's own code on the same
+answers and compares every list.
 
-`WBP_LundenBoards` draws them (#2836, `python/build_board_portraits.py`, which builds the whole panel from
-`build_boards.py`'s pieces; `build_boards.py` itself is left unchanged because `build_ui.py` hashes its text, and alone it
-still makes the panel without portraits). A list that starts "1. " is shown as up to ten rows, each a 22 px face and the
-line, as the web's `.lb-who`; anything else (waiting, offline, "Inga resultat ännu.") stays the old text. A row's face is
-`M_LundenPortraitUI` (a square with round corners, `drawPortraitThumb`): a dash gives the web's neutral silhouette, a
-code its portrait from `BP_LundenPortraits`, and an absent key (an older launcher) no face. `BP_LundenPortraits` is one
+`WBP_LundenBoards` (`python/build_boards.py`) is the web's `#leaderboard-dialog` in `menu_dialog.py`'s card, asked for anew each time it
+opens. `boards_bridge.py` is the request and the polling, shared with the start menu. Another choice in the picker reads only the
+table. The chosen list is kept on `BP_LundenPortraits` while the map is open (**deviation:** the web keeps it between visits, and
+groups the picker). Build `build_board_portraits.py`, `build_boards.py` (after a new `LAYOUT` first with `--fresh`), `build_menu_views.py`.
+
+`build_board_portraits.py` makes the faces (#2836). A row's face is
+`M_LundenPortraitUI` (a square with round corners, `drawPortraitThumb`): a dash gives the web's neutral silhouette and a
+code its portrait from `BP_LundenPortraits`. `BP_LundenPortraits` is one
 actor spawned on first use 600 m under the map. `Portrait(Code)` returns the code's 128 px render target at once (cached
 per code, at most 48 as the web's `THUMB_CACHE`; a full cache starts again) and queues it; its Tick, which runs while the
 menu pauses the game, spawns a `BP_LundenAvatar`, `ApplyLook`s each queued code, waits 4 frames for the pose and takes
-the head and shoulders with a 10° `SceneCaptureComponent2D` in base colour (show-only list: the figure and a flat
+the head and shoulders (`Figure(Code)`: the whole figure, 256 px, for the start menu) with a 10° `SceneCaptureComponent2D` in base colour (show-only list: the figure and a flat
 `M_LundenPortraitBack` backdrop, the web preview's #22313f), takes each portrait once more 3 s later (a look material
 still compiling in the editor, or a pipeline state not yet ready, draws a grey stand-in on the first take) and removes
 the figure when both queues are empty. Every part
 of that figure is visible to scene captures only. **Deviation:** the web's portrait is its look editor's 2D drawing;
-Unreal shows its own figure for the same code, unlit, so it matches what players see in the game. Rows added to a kept
-widget tree from Python are no Blueprint variables, so `FillRow` reaches each row through the tree, and a panel without
-rows is made anew with `build_board_portraits.py --fresh` and a second run. After the builder run
-`build_menu_views.py --force Boards`. `tests/test_board_portraits.py` (`-WithRhi -ExtraArgs "-LundenBoardsBridge=<empty
+Unreal shows its own figure for the same code, unlit, so it matches what players see in the game.
+`tests/test_board_portraits.py` (`-WithRhi -ExtraArgs "-LundenBoardsBridge=<empty
 dir>"`, `LUNDEN_TEST_PORTRAITS_EVIDENCE=<dir>`) answers the bridge itself with `BoardsBridgeTests`' two profiles and checks
 the rows, the shared cached portrait, the silhouettes, the pause and the rendered picture;
 `tests/capture-board-portraits-web.cjs` draws the web side. Results: [docs/verification/2836/](../verification/2836/).
@@ -9666,19 +9755,24 @@ is `text/plain` without a User-Agent or cookies.
 ### Authorised manual report from the game (#2360, #2712)
 
 The pause/start menu's **Felanmälan** opens `WBP_LundenReport` (`tools/unreal-engine/python/build_report.py`, the
-`Report` row in `ui-extensions.json`). It ports the web's admin report (`src/adminreports.js`) to the ordinary Windows
-controls and uses the same separate receiver (`cloudflare/reports.js`), so the agent import (`docs/development/report-import.md`)
+`Report` row in `ui-extensions.json`). It ports the web's admin report (`src/adminreports.js`) and uses the same separate receiver (`cloudflare/reports.js`), so the agent import (`docs/development/report-import.md`)
 sees the game's reports like the web's.
 
-- **Sign-in.** The player types the admin code (the private game code) in a password field and chooses Logga in. The
+- **Look (#3122).** The card is the web's `#admin-report` in a wide window: the same sizes, colours and words, the text on the left
+  and the screenshot on the right (`tests/menu_dialog_test.py` holds them against `index.html` and `src/adminreports.js`;
+  [picture](../verification/3122/report.png)). Sign-in, report and the offline message are three cards (`LoginBox`, `ReportBox`,
+  `OfflineBox`), each with its own × (`LoginClose`, `ReportClose`, `OfflineClose`). **Deviations:** the web signs in and out in its chat, so
+  the sign-in card is the web's chat colours and words at its 440 px, and Logga ut stands beside Skicka rapport; the help text
+  leaves out the player's own photos. The builder makes the whole asset anew each time; run `build_menu_views.py` after it.
+- **Sign-in.** The player types the admin code (the private game code) in a password field and chooses Logga in som admin. The
   game writes it once into a request file for the launcher's `ReportBridge` (`unreal/Launcher/ReportBridge.cs`,
   `-LundenReportBridge=`), clears the field and empties its string table. The launcher reads and deletes the request at
   once, normalises the code like the web (`normalizeCode`) and posts it to `/report-session`. The session token (one
   hour) stays in the launcher process; the game only learns "in" or "out". A wrong code shows "Inloggningen
   misslyckades." and an expired or refused session signs the dialog out.
-- **Report.** The text (1–4000 characters), the player's shown name and, when "Bifoga skärmbild av spelvyn" is ticked, one
-  screenshot go to `PUT /reports/<uuid>` with the session as bearer. The screenshot is a one-shot scene capture from the
-  player's camera without menus, 1280 × 720, written by the game as a JPEG beside the request (quality 60, a *guess*
+- **Report.** The text (1–4000 characters), the player's shown name and the chosen screenshot, if any, go to `PUT /reports/<uuid>` with the session as bearer. Ta skärmbild takes it at once
+  (`TakeShot`), shows it in the card and says so; Ta bort skärmbild (`RemoveShot`) leaves it out. It is a one-shot scene capture from the
+  player's camera without menus, 1280 × 720 (`DrawShot`), written by the game as a JPEG beside the request (`WriteShot`, quality 60, a *guess*
   that keeps it under the receiver's 200 KiB). The launcher checks it against the receiver's JPEG rules and sends it as
   the web's `image` field. The web's own photo uploads (`photos`) are not part of the Windows dialog.
   #3050: the capture keeps a view state (`bAlwaysPersistRenderingState`), since Unreal gives the post-process light and tone
@@ -10120,8 +10214,9 @@ Pages workflow (no export exists there); the Unreal export workflow and the rele
 
 Web changes reach the Unreal import without anyone running the export and import by hand, in two halves.
 
-**Export in GitHub Actions** (`.github/workflows/unreal-export.yml`, Linux). Every push to `main` checks the versioned
-Lighting against its export. A manual run (`workflow_dispatch`, `force`) can also re-export the scene.
+**Export in GitHub Actions** (`.github/workflows/unreal-export.yml`, Linux). Every push to `main` queues a run that checks the versioned
+Lighting against its export. A run whose commit `main` has already passed when its turn comes ends at once (job `later`, #3513): the
+newest one in the queue covers it. A manual run (`workflow_dispatch`, `force`) can also re-export the scene.
 Canvas text is baked into the textures with the exporting machine's fonts: the workflow installs `fonts-noto-cjk`, and
 `export-world.mjs` stops in CI (warns locally) when Korean syllables come out as identical empty boxes (#3115).
 
@@ -10145,11 +10240,15 @@ Canvas text is baked into the textures with the exporting machine's fonts: the w
    `build_network_peers.py`'s own `digest()` with a stand-in `unreal` module against the export's measurements and
    compares it with both packages' `Lunden.NetworkPeerBuild` tag. The stamp hashes the export's door centres and
    shared thing ids (`peer_reach.py`), so a change to `shared_thing_ids.py` or the exported things stales it too
-   (#3343's weapons did, and every later `build_player.py` wanted to rewrite the pair). A failure names the rebuild:
+   (#3343's weapons did, and every later `build_player.py` wanted to rewrite the pair).
+   **An asset older than its sources is not a failure (#3513).** Sources are pushed without the editor and rebuilt on Windows
+   afterwards (#3467), so both checks end with their own exit code 3 and the workflow shows a warning, "Waits for Windows
+   (#3466)", in the run and its summary. An unreadable asset, a broken signature or another error still fails the run. A
+   person or a release that runs the checks still gets a nonzero exit code. The message names the rebuild:
    lock both, run `build_network_peers.py` with the current export in `unreal/Lunden/Import`, commit both;
 6. `export-ci.mjs report` keeps **one tracking issue** (marker `<!-- unreal-export-ci -->`, `bug`, `priority: medium`,
    title `Bugg: Unreal-exporten i Actions misslyckas eller avviker`). A failed step or a deviation opens it, or comments
-   on it while it is open; the first green run afterwards notes that once. Closing it stays with whoever fixes the
+   on it while it is open, unless its last comment already names the same problems (#3513); the first green run afterwards notes that once. Closing it stays with whoever fixes the
    cause. Deviations: a zone no longer exported, a zone's nodes or triangles at 0 or below half of the previous export
    (`SHRINK_LIMIT`, a *guess*), or other bytes from the same source hash (a forced re-export that is not deterministic).
    A zone that merely changed is the normal case and only appears in the summary. `--dry-run` prints the `gh`
@@ -10598,7 +10697,7 @@ The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus
   (#2506). The importer's `--check` verifies the generated graph against the checked-in PNGs. To rebuild the
   instance after changing its spec, use `build_materials.build_entries` with the instance and its generated master.
   Existing mesh bindings and geometry stay valid. The maps include the original roughness, but the web's
-  sub-millimetre bump-normal relief is not ported here. Peab-derived visual dimensions remain *guess*.
+  sub-millimetre bump-normal relief is not ported: it is not visible on the web either (#3096). Peab-derived visual dimensions remain *guess*.
 - **Visit-flat parquet (#2605).** The Hus L export embeds the colour and roughness canvases from
   `parquetSurface(STANDARD.parquet)` with the source 1.2 × 4.4 m repeat. Interchange keeps them on its imported
   material for the standard three-stave oak floors and stair treads in L1004 and L1201.
@@ -10839,7 +10938,10 @@ Compare streets, yard and kitchen with the web through `tests/street-wear-views.
 
 `M_LundenTiled` draws in UV units, so these instances give `Size` and `Joint` in the web's own UV units (a Hus L brick is
 0.25 × 0.125 units, the 8 px joint 0.0156), which keeps the web's brick and joint proportions on every surface. Colours
-are the canvases' (a roof's face and seam are its key colour times the roof map's linear face 0.613 and seam 0.300).
+are the canvases' (a roof's face is its key colour times the roof map's linear face 0.613).
+The three roofs draw the web map's seam with `SeamTexels` (#3096): a shadow, a light lip and a faint back, one texel each, blended
+as the graphics card blends them. That shading is why the web's seams look raised; the roof has no bump map. `Joint` is 0 there, which
+also removes the cross joints every 50 UV units that the web does not have.
 The cobbles' round stones (square setts), bump relief, moss and roof mottle are not drawn: *guess* in each entry's `assumption`. Left on the
 import default: the old S:t Lars bays' painted window grid (`std_ffffff_r95_m0_tex`, no class) and the school façade.
 The three running-bond brick instances use `FilterBrick` to integrate mortar over the pixel footprint. Close up, two
@@ -11241,9 +11343,8 @@ level → shore path → Höje å valley, each checkpoint within 20 cm of the we
 the elevation grid on purpose (src/surroundings.js `terrainSurface`). Results: [#2280 verification](../verification/2280/README.md).
 
 **Paddock ponies (#2658).** `export-paddock-ponies.js` (with the `paddock` zone) writes one skeletal zone per pony,
-`paddock-pony-zoey` and `paddock-pony-princess`: the web's `models/pony-rigged.glb` with its idle, walk, graze and (#2659) pet clips,
-and each pony's palette atlas (`createPonyTexture`: coat, mane/points, eyes/hooves, star, muzzle by UV region) multiplied
-into COLOR_0, so the generated vertex-colour master `M_PonyCoat` shows the same coat without a texture. It also steps the
+`paddock-pony-zoey` and `paddock-pony-princess`: the web's `ponyFigure` (#3558, Realism Foundry 3D's full body) with its idle, walk, graze and (#2659) pet clips and its coat
+in COLOR_0. U holds which part a vertex is (0.1 coat, 0.3 mane, tail and points, 0.5 the rest) for the mane and the flies, and the generated vertex-colour master `M_PonyCoat` shows the same coat without a texture. It also steps the
 web's own `Paddock` (`stepPony`: `decide`, `hop`, `driftPony`, the grass mask) for 300 s at 20 Hz on `parkGround` and
 `treeFeet`, in summer daylight without rain and with nobody within `PADDOCK.curious`, and writes 5 samples a second
 (position, heading, state) as `site.paddockPonies`; on its own seeded random, so the rest of the export keeps its
@@ -11607,8 +11708,9 @@ tag `courtyard-cat:Kanel`, by which Djurboken and the world clock find it; `expo
 is still exported and imported for `catRig`, the coat master and Djurboken's card, but no longer placed):
 
 - **Models:** one zone per cat, `utekatt-<name>` (ASCII: `snoboll`), with the production puppet (`src/cat.js`
-  createCatPuppet, the cat's breed and coat) skinned as Kanel's (`catRig` in `export-courtyard-cat.js`) and nine clips
-  sampled from `src/outdoorcats.js` animate: Walk, Creep, Chase, Climb, Look, Wash, Sleep, Sniff, Pounce. The
+  createCatPuppet, the cat's breed and coat) as one skinned mesh (#3552: `catRig` in `export-courtyard-cat.js`, below) and fifteen clips
+  sampled from `src/outdoorcats.js` animate: Walk, Creep, Chase, Climb, Look, Wash, Sleep, Sniff, Pounce, Eat, Descend, and for
+  the visitor layer alone (#3097) Nuzzle, Chatter, Crouch and LookUp. The
   importer runs them through `import_courtyard_cat.py` with the coat master `M_OutdoorCatCoat` (vertex colours).
 - **Routines:** the web brain is a pure function of the wall clock, so the export samples `OutdoorCatBrain.schedulePose`
   every 0.5 s for whole days per season (a butterfly month, July, and a month without butterflies, April; local
@@ -11624,7 +11726,7 @@ is still exported and imported for `catRig`, the coat master and Djurboken's car
 - **Fade (#2928):** as the web's `c.alpha`, `Fade` (every tick) moves `Alpha` towards 1 while the cat is out and not away
   and towards 0 otherwise, over `OUTDOOR_CATS.fade` (1.2 s, read from `src/config.js`: the export does not carry it); the
   cat is hidden at 0. Below 1 the figure's slots wear dynamic instances of `cat_fade.py`'s dithered `M_LundenCatFade`
-  (#3192: masked, per-pixel dither of `CatFade`, the coat's colours copied; its strands and sheen left out while fading);
+  (#3192: masked, per-pixel dither of `CatFade`, the coat's colours copied);
   at 1 its own coat is back (`ClearFade`). As on the web, going away hides it at once and it fades in on its return,
   becoming the ordinary cat hides it at once and taking over again shows it at once.
 - **Varied days and snow days (#2928):** `UpdateWeather` picks variant (day of the year mod 3) of the season's days from
@@ -11687,16 +11789,17 @@ is still exported and imported for `catRig`, the coat master and Djurboken's car
   `TickKeep` frees it as one eaten from the hand, and the room's drop journal with it), counted (`catFishFeeds`, the
   `catfish` medal) and the cat purrs (`cat_audio.py`'s 3 s purr in its voice) and goes home. A fish taken, cooked or gone
   first, rain, or a blocked way ends it (`LetGo`). A catch held out in the hand lures it too (#2344: `CatFood`, 10 cm under to
-  `OUTDOOR_CATS.food.held` over the ground; eaten, `CatEaten` takes it out of the hand). *Not ported:* the bestiary's `feed`.
+  `OUTDOOR_CATS.food.held` over the ground; eaten, `CatEaten` takes it out of the hand). The book
+  counts the meal on the cat's own card (#3097: `Fed`, `DiscoveryId`, `build_bestiary.py` `ObserveActs`; also the indoor cat's fried and caught fish).
 - **Butterflies (#2926):** the butterfly a cat chases (`src/outdoorcatbrain.js` `bfAt` / `poseAt`: an ellipse about the
   chase spot, a bobbing height with a fast wobble, about from 6 s before the chase to 5 s after it, settling before and
   rising away after) is exported as its chases, not keys (`export-outdoor-cats.js` `flightRows`, `cats[].butterfly`):
   per chase the stretch it is about, the chase's start and end on the day's clock, the ellipse's centre (on the ground
   there) and half axes and the brain's `w1`, `w2`, `ph`; the brain's literal numbers are `FLIGHT`, and the bake checks
-  `flightAt` against the brain's own position at every 0.5 s sample. The zone `utekatt-fjarilar` holds `butterflyGeometry`
-  once per colour (the courtyard's yellow, the other cats' orange, `BUTTERFLY_SURFACE.colors`; the web's tints times the
-  colour as vertex colours, UV0.x its `wing`), imported by `cat_butterflies.py` with `M_LundenCatButterfly`: vertex
-  colour, two-sided, and `hingeButterfly`'s wing fold as a World Position Offset on the material's clock (phase per cat in
+  `flightAt` against the brain's own position at every 0.5 s sample. The zone `utekatt-fjarilar` holds the web's
+  `butterflyMesh` once per kind (#3559: Foundry's brimstone for the courtyard's cats, small tortoiseshell for the others, with
+  their vertex colours; UV0.x is 1 on the wings), imported by `cat_butterflies.py` with `M_LundenCatButterfly`: vertex
+  colour, two-sided, and the web's wing fold as a World Position Offset on the material's clock (phase per cat in
   custom primitive data 0). `build_outdoor_cats.py` gives every cat a butterfly actor (`outdoor-cat-butterfly:<name>`, no
   shadow, cull distance the web's `near`, 7 m: the web draws it only near); `BP_LundenOutdoorCat` `AdvanceButterfly`
   finds the chase on the day's clock (`FindBfKey`), flies it there by the same sums, heading along the ellipse, and shows
@@ -11710,27 +11813,28 @@ is still exported and imported for `catRig`, the coat master and Djurboken's car
   `catNoseShape` measures the model) together on the line between them, on clear ways (`Clear` on each cat's own grid)
   and with the noses' heights within `maxHeadShift`; then the chance `chance` × (0.6 + 0.4 × their mean `social`). Both
   enter `social` (`NzJoin`) and walk there (`NzBehave`): each turns toward its goal's heading at `turn` and, once facing it
-  within `face`, walks at `speed` (Walk clip); arrived, it stands nose to nose with the **Sniff** clip and leans up to 15 cm
+  within `face`, walks at `speed` (Walk clip); arrived, it stands nose to nose with the **Nuzzle** clip (#3097: the web's
+  head rub, `rub` and `rubHz`, from `settle` s of contact on; both cats count the contact, the lead reads the clip backwards, so both heads go to the same side) and leans up to 15 cm
   along its heading so the nose bones touch (the web moves the head: `poseCatNuzzle`). After `settle` s of both arrived the
-  lead bursts the kiss's hearts (`BP_LundenKissHearts`, as the squirrels', at `heartScale`, `heartLift` above the noses);
+  lead bursts `hearts` of the kiss's hearts (`BP_LundenKissHearts`, as the squirrels', at `heartScale`, `heartLift` above the noses);
   after `settle` + `duration` (or `timeout`, a cat no longer available or seen, a blocked way) both get the `cooldown`
   (`NzStop` / `NzLeave`) and walk `home` onto their days. The numbers are read from `src/config.js` `OUTDOOR_CATS.nuzzle`
   (`web_social`: the export does not carry them). Sotis and Kanel share the courtyard, Findus and Smulan theirs. The other cat's
   state, nose and ground are read through `NzInfo` (impure: Blueprint gives neither a get nor a pure call of another
-  instance of its own class a target pin). *Differences:* no head rub (`rub`, `rubHz`: a single-node clip has no head control) and the Sniff clip lowers the head a little where
-  the web keeps it level; ten hearts (`KISS.hearts`) instead of the web's five, as the squirrels'.
+  instance of its own class a target pin).
 - **Chattering at birds (#2928):** as the brain's `chatter` (`outdoorcatbrain.js`, `outdoorcatprey.js`): each stop of the
   day (its clip leaving Walk, Creep, Chase or Climb) gets one chance, `chatterChance` × (0.4 + `curious`) (`ChatScan`);
   resting there (Look, Wash or Sniff) on the ground and off `chatterCool`, every 0.5 s it looks for the nearest small bird
   (`small_birds.py`'s `small-birds:bird` actors, refreshed every 5 s) that is perched (still since the last look and drawn
   within the last second) at least `chatterUp` above its ground and 1 m … `chatterRange` away (`pickPerched`), and
-  chatters (`chatter`, `ChatBehave`) for `chatterSecs` s: turned to it on the spot (3 rad/s) with the Look clip, a burst of
+  chatters (`chatter`, `ChatBehave`) for `chatterSecs` s: turned to it on the spot (3 rad/s) with the Chatter clip (#3097: low on its feet, the head
+  raised, jaw and tail trembling in the same bursts), a burst of
   clicks every `burstEvery` s (`SW_LundenCatChatter`, `sfx.catChatter` baked once: 8 band-passed clicks, at `level`).
   The bird moving more than 1.5 m (flown) or no longer drawn, the visitor within `notice` + 0.5 m, or its time up ends it:
   `chatterCool`, then it notices the visitor or goes home. *Differences:* the web's chance is a hash of the cat and the
   stop (the same on every visit), Unreal draws it per stop; a bird the visitor's camera does not draw does not count
-  (Blueprint cannot read another actor's hidden flag, so "shown" is `WasRecentlyRendered`); the web sits up with the head
-  raised at the bird and the jaw and tail tip trembling, Unreal sits with the Look clip (no head, jaw or tail control);
+  (Blueprint cannot read another actor's hidden flag, so "shown" is `WasRecentlyRendered`); the web raises the head
+  by the bird's height, Unreal always by 26° (a single-node clip has no head control);
   the baked clicks are the same each burst (the web draws 7–10 anew) and use the storage attenuation (1.2 m) where the web's
   is 1.5 m. The small birds react to a cat as to the visitor (#2344, below in [Small birds](#small-birds-corvids-and-gulls-2945)).
 - **Hunting prey (#2928):** as the brain's `prey` and `leap` (`outdoorcatbrain.js`, `outdoorcatprey.js` pickPrey / leapTo /
@@ -11741,53 +11845,44 @@ is still exported and imported for `catRig`, the coat master and Djurboken's car
   way (a bird's distance × `birdBias`): a squirrel (`lunden:squirrel`, `squirrels.py`) or a small bird whose loop is shown
   (`small-birds:loop`, `small_birds.py`), either within 40 cm of the cat's walk grid's ground (the web: on the ground).
   `PreyBehave` creeps up to it (the Creep clip at `brain.creep`, following it while it moves less than 1.5 m between
-  ticks), a squirrel to 1.8 m, a bird to `stop`, and crouches (`Crouch`: the Creep clip held still where it stopped, the low body of the web's crouch, frozen mid-step). A squirrel is
+  ticks), a squirrel to 1.8 m, a bird to `stop`, and crouches with the web's bottom wiggle (`Settle`: the Crouch clip, #3097). A squirrel is
   watched until it is gone, the stalk ends or after 25 s; a bird, once within `stop` + 0.12 m for `wait` s, gets the leap
   (`StartLeap`: `leapLen` or 85 % of the way, on a clear way; the Pounce clip from its hop, `leapPose`'s way forward over
   `leapSecs`), the bird's flock flies off (`FlushPrey`: the flock's clock jumps to the stay's departure, as for the eye) and
-  the cat looks `after` s, then `huntCool`. A bird gone close by within `giveUp` still gets the leap at the empty spot. Then
+  the cat looks up after it for `after` s (the LookUp clip, #3097), then `huntCool`. A bird gone close by within `giveUp` still gets the leap at the empty spot. Then
   it walks home onto its day. Nothing is caught. The numbers are `src/config.js` `OUTDOOR_CATS.brain` (`preyRange`,
   `creep`) and `brain.hunt` (`web_social`); the squirrel's 1.8 m and 25 s are the brain's literals. *Differences:* the
   stalk is read from the clips (the walk back from the pounce spot is no longer a stalk); a squirrel is on the ground by
   height above the walk grid (the web: by its brain's height), a bird by the same test and its flock shown (the web: a
   sitting bird of a ground group; Unreal may count one still landing); a chatter chosen in the same scan wins over prey (the web
   checks prey first); the web's flock already lifts for a creeping cat within `stalkFlush` × its flush distance (Unreal
-  flushes only at the leap; a creeping cat stops beyond that distance anyway) and the cat looks up after it (`lookUp`;
-  Unreal: the Look clip); no crouch clip: the held creep has no bottom wiggle and its legs stay mid-step; the squirrels do not react to a cat, as on the web; as on the web a squirrel hunt has no
+  flushes only at the leap; a creeping cat stops beyond that distance anyway);
+  the squirrels do not react to a cat, as on the web; as on the web a squirrel hunt has no
   cooldown, so a cat back on a stalk may go for the same squirrel again.
 - **Test:** `tests/test_outdoor_cats.py` (PIE) with the scenes in `tests/outdoor-cats-scenes.json`; the matching web
   pictures come from `tests/outdoor-cats-web.cjs`. `LUNDEN_OUTDOOR_CATS_ONLY=social` (through `WSLENV` from WSL) runs only
-  the nuzzle and chatter steps, `=prey` only the hunt's.
+  the nuzzle and chatter steps, `=prey` only the hunt's. Without the editor: `tests/outdoor_cats_clips_test.py` (which clip each pose plays, the nuzzle's hearts), `tests/bestiary_cat_meals_test.py` (the book's meals) and
+  `tests/cat-rig-web.cjs` (the clips, drawn).
 - **Not ported (#2654, #2928):** the far LOD (the web draws two baked poses beyond `near`;
   Unreal keeps the skeletal mesh to the cull distance, an intended difference: it costs little and looks better).
-- **Coat (#2921):** every cat zone's generated coat master (`M_KanelCoat`, `M_OutdoorCatCoat`, a copy of
-  `M_LundenGltfVertexColor`) carries `src/catfur.js` as one Custom step on BaseColor (`import_courtyard_cat.py` `fur_step`):
-  strand clumps of the web's value noise on the pre-skinned position along the lie of the coat (`FurDir`, the web's
-  `CAT_LIFE.fur.dir` turned into the rig's axes from its body and nose bones), faded by their screen size, and the
-  Kajiya-Kay sheen across the strands toward `MPC_LundenWeather` `SunDir` (`MoonDir` at night), the tail along its tube's
-  tangent. The numbers are the export's `fur` rows (`freq` … `white` as the master's defaults; per slot `FurStrands`,
-  `FurGloss`, `FurTail`: 0.25 on the sphynx, 0 on nose, eyes and pupils); `import_world.py --check` compares them through
-  the zone fingerprint and the cat tests through `tests/cat_fur_check.py`. The sheen brightens the base colour, so the
-  sun, lamps and shadows scale it through Unreal's own lighting (the web scales it by the surface's direct light; ambient
-  light also lifts it a little in Unreal, and a white coat clips at base colour 1). The noise follows the bind pose, not
-  each part's own frame. Close-ups: `tests/capture_cat_fur.py` and `tests/cat-fur-web.cjs` (`--shade`: a board puts the cat
-  in the sun's shadow; Unreal `--lumen`, `--ev=N`; [#2921 verification](../verification/2921/)). In sun both brighten the
-  sunlit flank alike; in shade the web's fur all but vanishes while Unreal's sheen lifts the head and chest by about 2 %
-  (the sky light on the base colour). `capture_cat_fur.py` renders one discarded shot first: the first Lumen capture on its
-  fresh level comes out before Lumen's scene has settled, which made the furred cat look a quarter darker in shade (#3176,
-  [verification](../verification/3176/); `--order=` sets and repeats the shots).
-  The cat tests pass with the fur step (2026-12-18).
+- **Foundry's cat (#3552):** `catRig` builds the web's own puppet (Foundry's cat in `full` detail), merges its body to one skinned mesh
+  with a slot per surface (coat, skin, eyes, small parts, fur) and bakes each clip from the web's behaviours: the bones turn about their own
+  joints, only the hips and the head's size are also moved. The coat's pattern is in the vertex colours, the fur is real geometry and the
+  tail is a chain of six bones. The old coat shader (#2921, `fur_step`, `FurStrands`, the painted tabby maps) is gone: a zone imported before
+  #3552 must be imported again with `--force` (`has_coat_shader` in `import_courtyard_cat.py` stops otherwise). Without the editor:
+  `tools/unreal-engine/tests/cat-rig-web.cjs` builds the GLBs as the export does, reads them back and draws a contact sheet of every clip.
 
 ### River mallards (#2345, #2662)
 
 The four Höje å mallards come from `export-river-ducks.js` (zones `river-duck-female` / `river-duck-male`, exported
 with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, called by `build_site.py`):
 
-- **Models:** the web's `models/duck-rigged.glb` rebound with `duckRigGeometry` per sex, its five clips (idle, swim,
-  waddle, flap, eat) and seven clips baked from `src/duckmotion.js` `duckPose` and `src/ducklife.js` `duckSleepPose` on top
-  of a rig clip: sleep (tucked neck, breathing), dabble (head under, tail up about the waterline pivot), preen (both
-  sides), shake, the take-off (lift, wing beats, flap until 85%) and the swim stroke (#2943). The body's pitch, roll, lift and forward shift,
-  which the web puts on the whole mesh, go on `Joint_Root` (its rest is the model origin at the feet).
+- **Models (#3554):** Realism Foundry 3D's drake and hen at full detail (12,000 triangles, three 1024 px pictures, one
+  material), with the 13 clips of `DUCK_BAKES` baked from `src/duckfigure.js`, the web's own translation from behaviour to
+  movement: idle, swim, waddle, flap, eat, sleep, dabble, both preens, shake, take-off, stroke and upend. Bones carry turn, place
+  and size; the body's own movement is on `Hips`. A bird in the water stands `DUCKS.habitat.sink` under it, so the clips for
+  standing, eating, preening and the take-off serve both land and water. The imported instance keeps its pictures on
+  `M_MallardPlumage` (a copy of the Lunden glTF master) and the import fails without the plumage's colour picture.
 - **Day:** `river-duck-day.mjs` runs the web's local flock without a player (`DuckFlock.update` with `duckNight(hour)`
   and each bird's seeded `DuckActivity`, `DUCKS.maxStep` steps) from 18:00 the day before through a whole day, samples
   it every 0.25 s and keeps the keys straight interpolation needs (2 cm, 2°, every clip or rate change). Each sample is
@@ -11871,11 +11966,9 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   is the same for every player. Deviation: the web hides an arm where the drawn ground rises over the water (`maskEvery`);
   in Unreal the bank's surface hides it by the depth test. `tests/test_river_ducks.py` checks the wake on the swimming bird
   and none on the sleeping one, and pictures it (`swim-wake`).
-- **Stroke, greeting and calls (#2943).** The swim stroke is a seventh baked clip, `stroke` (`DUCK_POSES`, base `swim`):
-  `duckPose`'s surge, neck and head bob and roll of a swimming, moving bird plus the 1.5 cm `DUCKS.bob`, on `Joint_Root`
-  and the neck and head. It is five swim cycles (6 s) with two roll periods, so the clip loops; its phase rate is 4.19
-  rad/s, 1.4 % under the web's 4.25. The day's swimming birds play it; a greeting bird's approach keeps the plain swim
-  clip (`duckPose` gives a kissing bird the neutral pose). The bake now runs the web's `DuckKiss` between the mates, as
+- **Stroke, greeting and calls (#2943).** The swim stroke is a clip of its own, `stroke` (`DUCK_BAKES`): seven paddle
+  strokes in 6 s with the body's roll and the head's bob. The day's swimming birds play it; a greeting bird's approach keeps
+  the calmer `swim` clip with its head still (`figureTarget`). The bake now runs the web's `DuckKiss` between the mates, as
   if someone sees the pair (the web's `seen` asks the local camera; the day is shared), with its own seeded chance roll
   (`KISS_SEED`). The pair turns, swims bill to bill and parts in the keys; the burst's time and point are the female's
   `hearts`/`heartCm`. `StepGreet` bursts five hearts there when the hour passes one (the ponies' `Burst`/`StepHearts`
@@ -11956,10 +12049,8 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   legs are in the bind pose and the clips). Cat rows: the grown cats, then Miele (`mieleIndex`), then the kittens in the
   grown cats' order (`kittenOf`). A kitten has three more clips, `PlayPounce`, `PlaySpin` and `PlayBat`, sampled from the
   CatSpawner's own `updatePlay` on the sitting pose for `KITTEN.play` s; the controller's `ClipCount` covers them (13 with #2938's clips) and the grown
-  cats repeat Look there. Miele's GLB keeps the web's painted `tabbyTextures` (the coat map on body, haunches and head, the
-  tail map on the tube) over white vertex colours. She imports as the other cats (`M_OutdoorCatCoat`): the coat master is a
-  copy of Interchange's glTF master, which already samples `BaseColorTexture`, and her instances keep the imported maps
-  there when they are re-parented. `BP_LundenIndoorCat` draws as `placeBehind`: `KittenNext` first
+  cats repeat Look there. Miele is Foundry's brown tabby and white (#3552) and imports as
+  the other cats (`M_OutdoorCatCoat`). `BP_LundenIndoorCat` draws as `placeBehind`: `KittenNext` first
   (`KITTEN.chance`; a cat that moves keeps it), so `ChooseSet` puts a kitten-to-be up on furniture at
   max(`CAT_FURNITURE.chance`, `KITTEN.furniture`); then the breed by weight with Miele's `MIELE.weight` among them, a huskatt
   instead while she is out (`MieleLock`, opened only when she has walked off, not when she vanishes behind a door), and
@@ -12036,13 +12127,14 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   they call the same `Hurt` (with their name, for `catShot` / `kittenShot`). The figure has no collision, so the cat watches
   the weapons' own counters and the weapon Blueprints are unchanged: a new shot (`Shots`, `LastDir`), a new wave (`Waved`,
   along the view) and the lit blade every frame (eye to tip). A line within `hurt.radiusCm` x size of its middle, with a
-  clear Visibility trace from the eye to the middle, hurts it. Unlike the web the shot also goes on behind the cat
-  (hole, burn or stars), as a Nerf dart already does.
+  clear Visibility trace from the eye to the middle, hurts it. #3097: the cat stops the shot, as the web's ray test meets it
+  first: the hole the rifle made behind it goes (`StopShot`), a dart is spent, bounces 3 cm off and falls (`StopDart`), and
+  another player's dart does not hurt it (the web's `d.remote`). Without the editor: `tests/cat_stops_shots_test.py`.
+  *Unreal difference:* the blade's burns and the wand's stars behind a cat still appear, and the cat is a sphere to all of them.
   #3192: walking off it fades out over the last `CAT_LEAVE.fade` s (`FadeTo` from `LeaveStep`, src/cat.js setOpacity):
   `cat_fade.py` swaps the figure's slots for the fade only to dynamic instances of `M_LundenCatFade`, a masked copy of the
   glTF vertex-colour master whose opacity mask is a per-pixel dither of `CatFade`, each copying its slot's parameters
-  (colours, Miele's maps); `HideCat` puts the slots' own materials back (`ClearFade`, `FadeKept`). *Trade-off:* the coat
-  shader's strands and sheen (#2921) are left out for that second.
+  (colours, Miele's maps); `HideCat` puts the slots' own materials back (`ClearFade`, `FadeKept`).
   #3192: the ears towards what it hears and the tail's spring (`cat_life.py`): each cat zone has a generated
   post-process AnimBlueprint (`Generated/IndoorCats/Life/ABP_LundenCatLife_<zone>`, set on each placed figure's component at BeginPlay
   through `SetOverridePostProcessAnimBP` from the controller's `LifeAnims`, as the override is transient and a level cannot
@@ -12056,13 +12148,12 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   controller own every figure) and works on the shown figure only (`LifeOn`, `LifeActor`). `LifeStep` picks the mood
   (catlife moodOf: asleep, happy, cross, alert, play, calm), hears (`Hear`: a door opening through `HearDoor` in
   `OnInteractableChanged`, the visitor moving faster than `ears.moving` within `ears.reach` or waking it, the fish, the cup;
-  followed `ears.hold` s) and turns each ear by catlife `earYaw` of the angle in the head bone's frame, about the axis the
-  web's `ear.rotation.y` turns about (bone space). The figure's yaw rate drives `TailMotion`'s spring (1/60 s steps); the
+  followed `ears.hold` s) and turns each ear by catlife `earYaw` of the angle in the head bone's frame, about the
+  ear bone's own upright axis. The figure's yaw rate drives `TailMotion`'s spring (1/60 s steps); the
   other moods' flicks and sway are drawn per window (the same rate, length and share as catlife `bumps`, not hashed); the
   lift and the posture's share (src/cat.js live: x mix(mix(0.35, 0.15, wrap), 1, stand) by clip) as on the web. The tail is
-  one rigid bone per ring under the rig root, so `LifeRings` turns each ring about ring 0 by bendPoint's yaw and lift at its
-  u (`u^BEND_POW`) in component space: it reads the shown pose and takes away last frame's move to get the clip's ring. The
-  export's `life` row and each cat's `life` bones (version 7). Test: `tests/test_cat_life.py`
+  a chain of six bones (#3552), so the AnimBlueprint turns each bone in its own frame by its share of the bend (`life.bend`) and of the
+  lift (each cat's `life.lift`), on top of the clip. The export's `life` row and each cat's `life` bones (version 8). Test: `tests/test_cat_life.py`
   ([#3192 verification](../verification/3192/README.md)); `tests/cat-life-web.cjs` renders the web halves.
   *Unreal differences:* the clips already carry the calm flicks and the ears' twitch, so the calm mood adds only the spring
   and the other moods add their flicks on top; the cross mood's flat ears are not drawn; the tail turns about the cat's up
@@ -12088,10 +12179,10 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   plane actors with the generated additive `M_LundenCatStar` turned to the camera. Carried, the hand's tick (`cat_hand.tick`)
   gives its view answers to `AimRing`, which runs `ChooseDown` (#2656's choice, now also behind `PutDownAim`) and lays the
   web's faint ring (`M_LundenCatRing`, src/main.js placeGhost: 3.5 – 5 cm, opacity 0.45) where E would put it down; when the
-  view turns to a table it says "Katten får inte vara på bordet" (Kattungen, Miele: the export's `refusal`) once through
-  BPC_LundenTasks' notice, and E on the table says it again. Test: `tests/test_cat_carry.py` (the hug, the ring on the sofa,
+  view turns to a table it says "Katten får inte vara på bordet" (Kattungen, Miele: the export's `refusal`) by the
+  crosshair as long as it is aimed at (#3097: `build_ui.py` `RestPrompt` reads the cat's `AimOn` and `RefusalText`), and E there clicks. Test: `tests/test_cat_carry.py` (the hug, the ring on the sofa,
   the words at the table, Stand on the floor, a rare cat's stars; [#2956 verification](../verification/2956/README.md)).
-  *Unreal differences:* the words are the notice badge (2.6 s), not the web's focus label that stays while aiming; the head
+  *Unreal differences:* the head
   does not turn towards the visitor while petted (the clip looks straight ahead) and the clips loop (Held's faster nods jump a
   little every 12.6 s); the hearts are the ponies' opaque pink, not the hug's dimmer additive pink; the stars are all gold
   (the web mixes in pale pink and blue); the web's choice menu stays the
@@ -12106,14 +12197,55 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   a second, so a change in the last second before quitting is lost. Test: `tests/test_cat_keep.py`
   ([#2344 verification](../verification/2344/keep/README.md)).
 - **Not ported (#2655, #2938):** the cross mood's flat ears (#3192's differences above). The fade, the ears and the tail's
-  spring came with #3192; the coat's strands and sheen (`src/catfur.js`) are ported as for the outdoor cats (#2921).
+  spring came with #3192.
+
+### Hedgehogs (#3581)
+
+The web's three hedgehogs (#3572) come from `export-hedgehogs.js` (zone `hedgehog`, exported with `omgivning`: Foundry's model
+at full detail with its nine clips, the nose merged into the skin as a second material) and live on `SiteWorld` (`hedgehogs.py`,
+called by `build_site.py`): per animal a skeletal actor tagged `hedgehog:<name>` and a BP_LundenHedgehog.
+
+- **Brain.** `hedgehogs.py` has the web's `HedgehogBrain` state by state (round, freeze, flee, curl, ball, uncurl, wait, food,
+  eat, home, in). The round is a function of the UTC clock, so it is at the same place as on the web. The export gives each
+  animal's legs, the trees round its lawn and a 0.5 m grid of the ground's height and of where it may walk.
+- **Who scares it.** The player and the other players (`BP_LundenPeer`), by how fast they move and how long they have been
+  still; crouching or sitting lets the player come nearest. Another player's crouch is not known, as on the web.
+- **Night.** Out April-October while the weather's `Daylight` is under 0.3 (home above 0.42).
+- **Worms.** `Yard` reads the worms on the grass from BP_LundenDigging (below), tells it which one is being run for, and has
+  each bitten one taken away. A meal gives hearts, `hedgehogFeeds` and the book's `feed`.
+- **Differences.** What it does at a stop follows a simpler rule than the web's hash; ten hearts instead of six; the web's faint
+  light of its own on a hedgehog in the dark is left out (#2952).
+- **Checks.** `tests/hedgehog_brain_test.py` plays the graph beside the web's brain over seven scripted nights (at most
+  0.01 cm apart) and checks the figure on a slope. Not built in Unreal yet.
+
+### Sandbox toys, digging and worms (#3581)
+
+`export-digging.js` exports the web's digging (#3572) with `omgivning`: the zone `digging-props` (the seven toys, the worm lying
+and over a finger, the turned turf; one vertex-coloured mesh each, textures read into the vertices) and
+`measurements.interaction.digging`. `build_digging.py` makes BP_LundenDigging and `Level_Digging`; `build_hand_classes.py` runs it
+before the hand compiles, and `digging_hand.py` is the hand's side.
+
+- **Toys.** Carry items whose home is where they lie in the sand. The bucket's handle falls down when it is put down.
+- **Digging.** E with the spade where it could be put down on a lawn: three stabs in 2.4 s, the arm along with them; walking off
+  or letting go stops it. Anywhere else the spade is put down and the web's sentence says why one cannot dig there. Crouching
+  puts it down on a lawn too. Every second hole has a worm, more after rain.
+- **Holes.** Sixteen turned turfs; the grass closes over each in ten real minutes.
+- **Worms.** Fifteen pooled carry items. On grass one goes down again after about half a minute, nose first; in the hand, in the
+  inventory, on a table or on paving it stays. Near a hedgehog it is eaten.
+- **Save.** Holes and worms are in `KitchenValues` as `digging.*`; where a worm lies is the hand's own saved place.
+- **Differences.** Worms are not shared with other players, and each takes a place of its own in the inventory. The web's choice
+  list is replaced by crouching. The burrowing is a stiff worm tipping down, the wriggle a wave in the material `M_LundenWorm`.
+  Whether a worm lies on the ground or on a table is judged by the height of one's own feet.
+- **Checks.** `tests/digging_test.py` runs the whole Blueprint without Unreal, the stabs beside the web's own. Not built in Unreal yet.
+
+`baked_sound.py` makes SoundWaves from samples computed in Python (the snuffle); use it for new sounds.
 
 ### Squirrels (#2345, #2663)
 
 The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squirrel-<name>` in ASCII, exported with
 `omgivning`) and live on the derived `SiteWorld` level (`squirrels.py`, called by `build_site.py`):
 
-- **Models:** the web's `models/squirrel-rigged.glb` with each animal's `squirrelRigGeometry(spec)` (the near look: coat,
+- **Models:** the web's `squirrelFigure(spec)` (`src/squirrelmodel.js`, Foundry's squirrel, #3553; the near look in its summer coat: coat,
   belly, tail and tail tip as vertex colours, roughness 0.85) and the rig's five clips (idle, run, flick, climb, eat). The
   importer keeps COLOR_0 through `M_SquirrelCoat` (a skeletal copy of `M_LundenGltfVertexColor`). The look's `scale` is
   the component's scale and the rig sits `HAUNCH` (6.5 cm × scale) ahead of the actor along the body (the AnimBlueprint's root offset, #2954), as `Squirrels.pose`
@@ -12301,8 +12433,7 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   - **Values:** `site.squirrels.scare.lure` and each look's `lureCm` (`export-squirrels.js lureRows`). An export without
     them leaves `LureCm` 0: nothing is lured.
   - *Deviations:* feeding needs the room (Unreal has no nuts without it); the approach runs straight (no walkable rule);
-    the lure reads the pawn's ground speed, not the camera's smoothed speed; the hearts are the kiss's ten at
-    `heartScale`, not `SQUIRRELS.hearts` (8); the take shows the eat clip without the sit-up rise; after the take it
+    the lure reads the pawn's ground speed, not the camera's smoothed speed; the take shows the eat clip without the sit-up rise; after the take it
     clings for the scare's calm time; a refused feed shows the shared nuts' put notice, and the shared nuts' "Ekorren tog
     din nöt!" notice shows for every feed.
   - **Test:** `tests/test_squirrel_feed.py` (PIE `-WithRhi`, the launcher bridge as `test_squirrel_nuts.py`): standing
@@ -12383,14 +12514,13 @@ The web's small-bird flocks and corvids (`src/birdflock.js` SmallFlock, `src/cor
 come from `export-small-birds.js` (zone `small-birds`, exported with `omgivning`) and live on the derived `SiteWorld` level
 (`small_birds.py`, called by `build_site.py`):
 
-- **Models:** one static mesh per kind, the web's own geometry at unit size (`sparrowGeometry`; `corvidGeometry` for the
-  jackdaw, the hooded crow and the magpie) with its vertex colours and UV0.x = 1 on the wing vertices (the web's `aWing`;
-  its side is the sign of x). `M_LundenSmallBird` is lit (#2952: the web's look is the gull shader's flat two-tone shade) and
+- **Models:** one static mesh per kind, Foundry's bird with every feather through the web's `birdBody` (#3555) at unit size, with
+  spread wings, standing legs, its vertex colours and UV0.x = 1 on the wing vertices (the side is the sign of x). `M_LundenSmallBird` is lit (#2952: the web's look is the gull shader's flat two-tone shade) and
   does the gull shader's wing as a World Position Offset in the mesh's frame: the folded wing pulled in and swept back
   (`fold`), the wingbeat about the wing root (`flap` × `flapAngle` × sin(time × `flapHz` × 2π + phase)) and the far
   enlargement (`farScale` × the bird's enlarge from `scaleFrom` to `scaleTo` m); flap, fold, phase, `flapHz` and the enlarge
   are custom primitive data 0–4 (the enlarge defaults to the small birds' `farEnlarge`; the gulls set 1, as `writePose`).
-  The actor's scale is the kind's `size`. The gull is one more kind (`gullGeometry`, the near model).
+  The actor's scale is the kind's `size`. The gull is one more kind (near level).
 - **Loops:** `small-birds-day.mjs` builds the web's flocks as `Birds.setupLife` does, on the perches `collectPerches` finds
   with main.js `birdSources` on the export's site (tree crowns, the built world's roofs, the pergola beams and the park
   bridge's handrails, the courtyard's gravel and lawns, the park's glades): per home area of `BIRD_LIFE.flocks` the small
@@ -12449,10 +12579,10 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
 `omgivning`, imported by `river_fish.py` through `import_world.py`'s adapter path) and live on the derived `SiteWorld` level
 (`river_fish.build`, called by `build_site.py`):
 
-- **Models:** one static mesh per species (`river-fish-<species>` in ASCII): `src/fishsurface.js` `buildFishSurface` at the
-  live density, normalised as `riverfishmodel.js` does and scaled to the species' `len`, `w`, `h`, with the species' own
-  skin colours as vertex colours. UV0 carries the web's flex (`x` the tail share, `y` the amplitude in m), so
-  `M_LundenRiverFish` bends the tail as `fishSpeciesMaterial` does, as World Position Offset. Plus the rise ring
+- **Models:** one static mesh per species (`river-fish-<species>` in ASCII): Foundry's light fish through `src/riverfishmodel.js`
+  (#3556) at its real length, with its own colours and markings as vertex colours. UV0 carries Foundry's bend (`x` the tail share,
+  `y` the swing in m at the tail's tip, half way between drifting and swimming), so `M_LundenRiverFish` bends the tail as
+  World Position Offset. Plus the rise ring
   (`river-fish-ring`, the web's `RingGeometry`). No Nanite, no collision, no shadow, culled at `RIVER_FISH.drawDist`.
 - **Loop:** the fish are pure functions of the room's clock on the web (riverfishswim.js `fishAt`, riverfishschool.js
   `presentAt`: loose schools, still moments in the lee of a stone or a seasonal lily pad, quick takes
@@ -12497,9 +12627,9 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   on its test schedule. The game draws the swimming shark and the landed carcass and skeleton (below) and asks
   for the catch from the rod (below).
 - **The weekly shark (#2965, `river_shark.py`).** `export-river-shark.js` adds the web's shark meshes to the `river-fish`
-  zone (`river-fish-shark-*`: the swimming fin, shark.glb's `Shark_fin` × 1.15; the body, `sharksurface.js`
-  `sharkBodyGeometry` at `SHARK.len` with the cut painted as its back and the fish's flex in UV0; the carcass rolled on
-  either side and lifted onto the ground; the skeleton, shark.glb's `Shark_skeleton`; the wake's V) and writes
+  zone (`river-fish-shark-*`: Foundry's models by `src/sharkfigure.js` (#3557): the
+  swimming fin × 1.15; the whole fish with the fish's flex in UV0, its own dorsal inside the fin; the carcass on its side,
+  its back either way; the skeleton; and the wake's V) and writes
   `site.riverFish.shark`: every weekly `sharkWindow` for the default seed for ten years from `RIVER_FISH.epoch`, its start
   and end on Lund's civil clock (seconds since 2026-11-01 00:00 civil, Europe/Stockholm, the clock BP_LundenSky shows) and
   the numbers of its path (`pathOf`: centre, half span, the two phases, recovered from `sharkAt`), plus the river's
@@ -13226,8 +13356,16 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
   use here (greet him, open the parcel in the hand, the clip on the locked TV) his marker tagged `lunden:use-claim-e` has
   its collision flag on, and the hand's `TryUse` ends the press there (right after `Look`, before every other use, but
   not a left click) and counts it in `ClaimUses` / `ClaimMarker`, which Santa acts on in the same frame. The right button
-  still opens a held parcel (the web's right click). *Not ported:* stacking parcels on each other (`stackHit`); an
-  opened toy keeps the parcel's grab box and hand pose.
+  still opens a held parcel (the web's right click). An opened toy keeps the parcel's grab box and hand pose, as the
+  web's does (`hand.js` `gripOf` remembers the grip per thing).
+- **Parcels on each other (#3097, `gift_stack.py`).** With a wrapped parcel in the hand and another one's top under the view,
+  the ghost stands on that top, in the middle and turned like the one below, and use puts it there (`stackHit`). Taking a
+  parcel from under others lets those down by one parcel (`removeSupport`), and a parcel whose own place has been taken
+  goes back on top of the pile (`putBack`). The step between two parcels (12.3 cm) is `carry.stack` in
+  `santa-contract.json`. A pile is read from where the parcels stand, not stored, so the hand's ordinary save keeps it.
+  `BP_LundenSanta` tells the hand which ones are opened (`GiftOpened`): a toy is neither piled nor piled on.
+  `tests/gift_stack_test.py` runs the graphs without Unreal (the places, a pile that comes down, the homes, and
+  Pingping's arms).
 - **Late join (#3239).** Santa follows the room's shared clock, so a player who joins later must get the same visit.
   `unreal/Launcher.Tests/SantaLateJoinTests.cs` joins two real launcher `PlayerRoom`s 1.5 s apart to one room whose welcome
   carries its running clock (`tm`, v2) at Christmas Eve 18:00; both world-time packets read the same civil time, in
@@ -13668,13 +13806,13 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   edge from 1 − Fresnel, glow 4, one dynamic material each, hidden when dead; they stay pinker than the web's, #3247).
   Results: [#3063 verification](../verification/3063/README.md). The magic butterflies (#3245): `Magic` sends 2–3
   in random magic colours to the hit (`Flutter`, `src/marks.js` `Flutter.spawn`), from a pool of
-  `MARKS.magic.flutter.n` hidden actors of `SM_LundenWandButterfly` (`butterflyGeometry({ magic: true })`: three strips
-  of a 9 cm quad) with `M_LundenWandButterfly` (unlit, translucent, two-sided: `T_LundenWandButterfly`, the web's
-  `paintButterfly` atlas painted in Python, times `Color`, alpha times `Fade`; the wings' hinge as a World Position
-  Offset with the phase in custom primitive data 0). `FlyStep` circles each at 8–20 cm round the spot, bobs it 6 ± 4 cm
+  `MARKS.magic.flutter.n` hidden actors of `SM_LundenWandButterfly` (Foundry's small tortoiseshell in greys at 9 cm, #3559:
+  `src/butterflymodel.js` `magicButterflies`, whose corners `export-nerf.mjs` writes to `nerf-params.json` `wands.butterfly`)
+  with `M_LundenWandButterfly` (unlit, masked, two-sided: the grey in UV0.y times `Color`, `Fade` as the cats' dither; the wings'
+  hinge, `hinge` out and `rise` up, as a World Position Offset with the phase in custom primitive data 0). `FlyStep` circles each at 8–20 cm round the spot, bobs it 6 ± 4 cm
   off the surface, turns it along its circle and fades it in over 1/3 s and out over `MARKS.fade` s of its life;
-  `DropTargetMarks` ends the ones at the target as it sinks (`DropFlies`). The surface's fold and atlas numbers are
-  copied from `BUTTERFLY_SURFACE` into `wand_magic.py`. A successful spell finds the magic butterfly card (#3293).
+  `DropTargetMarks` ends the ones at the target as it sinks (`DropFlies`). The sums are checked against the web's
+  wings in `tests/wand_butterfly_test.py`. A successful spell finds the magic butterfly card (#3293).
   Magic breaks a coffee cup, a glass, a bottle or the coffee jug (#3240, "Darts break cups"); the cat's hiss is pending.
 - **Lightsaber (#3064).** `saber-contract.mjs` (`--check`; `tests/saber-contract.test.mjs`) builds the web's own `Saber` and
   writes `saber-contract.json`: every triangle of the hilt by material (metal, grip, the red button) in the model's frame and
@@ -13936,10 +14074,16 @@ Visibility trace from the camera (ignoring the player and the animal) that meets
 `sightBlocked`, a hit on a part that draws nothing (the ponies' query-only pick box), on a translucent material or on
 Höje å's surface (`RiverMaterials`; the web looks at its fish under it, *guess*) is passed and traced again, at most four
 times. `Traced` tells a blocked view from one that never got to the trace. A new card is saved at once (`LundenBestiary-<profile>`), so every profile keeps
-its own collection. `WBP_LundenBestiary` shows "Sedda djur: N av M" and a card per variant in a
-scroll box: number, family and rarity, then name, **Sedd** and src/catbinder.js's information list with the first two
-facts, or **???** and **Oupptäckt**. A source widget cannot be moved or removed, so a book built for a different set
-of cards (or without #2668's card page) is deleted and made anew at the same path (the menu's class reference survives). Test: `tests/test_bestiary_species.py` (D3D12 PIE: a hidden and a walled
+its own collection. `WBP_LundenBestiary` (`bestiary_ui.py`) is the web's `#binder-view` (#3122): the blue cover with its paper, **Hittade** and
+**Sedda** as "N / M" and per cent, and the families in the web's order with eight tiles a row: picture, number, name, rarity and ✓ **Hittad**, ◉ **Sedd**
+or ? **Oupptäckt**; an unseen tile is a silhouette named ???. A card opens as a spread of two, the chosen one and the next, on its rarity's paper, with
+information, the first two facts, "Dina möten", the photos and a cat's "Former och utveckling" (kitten → adult, each opens its card).
+E, Esc or the pad's B goes one step back; ← → turn the cards, Home and End go to the first and the last.
+The pictures are drawn from the web's own models and card styles by `node tools/unreal-engine/ui-art/bestiary-art.cjs <url> [--check]` (`ui-art/bestiary/`,
+`art.json`); run it after a change of a creature's model version or of the card styles. Without editor: `tests/menu_dialog_test.py` (words, styles, every graph) and
+[the same views beside the web's](../verification/3122/bestiary.png). Unreal shows still pictures where the web turns the model and lets the
+foil shimmer. A source widget cannot be moved or removed, so a book built for a different layout or set
+of cards is deleted and made anew at the same path (the menu's class reference survives). Test: `tests/test_bestiary_species.py` (D3D12 PIE: a hidden and a walled
 mallard are not recorded, then it is; a pony, a squirrel and a fish; the book's cards; a second profile's empty book).
 Walking up to the animals may scare a squirrel, which is found (#3365): the count line expects the book's own found
 cards and accepts no recorded action other than a squirrel's `scare`.
@@ -13953,11 +14097,10 @@ counters instead of the animals calling the book, so the versioned pony and cat 
 and `!from`) with its `DiscoveryId`, and `BP_LundenIndoorCat.Pets` with the shown figure's `cat-breed:`/`cat-coat:` tags
 (src/bestiary.js `catEntryId`, adult). Each new pat since the last tick is one `record(id, 'pet')`; a world starts its
 counters at nought, so a restart or a profile change (which reloads the world) counts nothing twice, and a pat while the
-indoor cat is already gone only moves its counter. The card's state line is **Sedd**, or **Hittad** followed by the
-counted actions with src/catbinder.js `actionNames` (`Hittad · Klappningar: 2`), and the count line adds
-`Hittade: N av M`. Besides petting, feeding the mallards (#2939) and scaring a squirrel (#2947, `Record` from
+indoor cat is already gone only moves its counter. The tile says **Sedd** or **Hittad**, and the card's "Dina möten" lists the
+counted actions with src/catbinder.js `actionNames` (Klappningar 2). Besides petting, feeding the mallards (#2939) and scaring a squirrel (#2947, `Record` from
 `squirrel_scare.py`) count, and so does hugging the carried indoor cat (#2975: `BP_LundenIndoorCat.Hugs`, raised by
-`cat_care.py` `Hug`, is one `record(id, 'hug')` per new hug, `Hittad · Klappningar: 1 · Kramar: 1`). `CountPets` keeps one
+`cat_care.py` `Hug`, is one `record(id, 'hug')` per new hug). `CountPets` keeps one
 counter per doer and action (`DoerKeys`: `<actor path>|<action>`), so the cat's pats and hugs are counted apart. Feeding a
 squirrel (#2947) and feeding and catching a given fish (#2965) have no Unreal interaction yet, so their cards are found once
 those land (each then raises a counter or calls `Record`). Small difference: Unreal's indoor cat
@@ -13967,14 +14110,14 @@ hugged with a click (#3261: held for one frame of game time and pressed again wh
 three times; a console LeftMouseButton let go in the tick it was pressed never reached the controller's `UsePrimaryClick`);
 the pinned cat is a kitten with its own card (#3183); a renewed pat is not counted, a fresh one is (#3204: the renewing E comes before the shot, which a slow frame rate made outlast the 2.6 s pat); the book's lines; PIE restarted with the same collection; a second profile without it).
 
-**Card page and photo album (#2668).** As src/catbinder.js, a card is a button that opens its page in the book: the
-card's head, name, family · variant, information and first two facts; "Dina möten" with **Första mötet** (src/catbinder.js
+**Card page and photo album (#2668).** As src/catbinder.js, a tile is a button that opens its card: number,
+name, rarity, picture, family · variant, information and first two facts; "Dina möten" with **Första mötet** (src/catbinder.js
 `date()`, "8 dec. 2026", or "Inte ännu"), **Hittad** (the sum of the counted actions, the web's `foundCount`) and each
 counted action; and **Mötesfoton**, the card's photos newest first, or "Inga mötesfoton ännu.". A photo opens large
 (560 × 420, *Unreal layout*) with "<name> · Mötesfoto k av n · <date>" and steps to the album's other photos
 (← Förra fotot / Nästa foto →); ← Förra / Nästa → step between the cards as the web's detail page. Back (the buttons,
 Escape or the pad's B) goes photo → card → all animals → closed, as `BinderPanel.back()`. Not ported: the web's "Sedd"
-count on the page (Unreal does not count repeated sightings), the 3D model thumbnails and the adjacent next card.
+count on the page (Unreal does not count repeated sightings) and the turning 3D model (a still picture).
 
 The photos follow src/bestiarystore.js and src/bestiaryphotos.js: a card's first sighting (`MarkSeen`) and every
 counted play action (`Record`) ask for a photo (`RequestPhoto`: not within `perEntrySeconds` (30 s) of the card's last

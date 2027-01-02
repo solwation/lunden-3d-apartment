@@ -81,11 +81,14 @@ export function ownBody(p, mesh, size, hands) {
   /** How far out the body is round each bone, its points in `from` as made, or as its bones are now when `now`. */
   function learn(key, from, now) {
     for (const shape of shapes) {
-      const far = new Float32Array(bands*sectors), wide = shape[key] = new Float32Array(bands*sectors), { takes, back, rest } = shape
+      const far = shape[key + 'Seen'] = new Float32Array(bands*sectors), wide = shape[key] = new Float32Array(bands*sectors), { takes, back, rest } = shape
       for (let n = 0; n < body.length; n++) {
         const bone = skinIndex.getX(body[n])
         if (!takes[bone][made[3*n] > 0 ? 1 : 0] || now && isSoft[bone]) continue
         place.fromArray(from, 3*n)
+        // Once seated, a shoe or the chest can be directly below or above a thigh.
+        // Measure only what bends with that thigh. Skirts use the allowance below.
+        if (now && leg.test(shape.name) && names[bone] !== shape.name) continue
         if (now) place.sub(shape.place).applyQuaternion(back).add(rest)
         const t = (shape.top - place.y)/shape.long
         if (t < 0 || t > 1) continue
@@ -96,7 +99,9 @@ export function ownBody(p, mesh, size, hands) {
       for (let band = 0; band < bands; band++) for (let k = 0; k < sectors; k++) {
         let most = 0
         for (let b = Math.max(0, band - 1); b <= Math.min(bands - 1, band + 1); b++) for (const by of [sectors - 1, 0, 1]) most = Math.max(most, far[b*sectors + (k + by)%sectors])
-        wide[band*sectors + k] = Math.sqrt(most) + (wears && now && leg.test(shape.name) ? lies : 0)
+        // A skirt bridges both thighs. Keep at least the room its cut took before it folded.
+        const i = band*sectors + k
+        wide[i] = wears && now && leg.test(shape.name) ? Math.max(Math.sqrt(most), shape.far[i]) + lies : Math.sqrt(most)
       }
     }
   }
@@ -139,6 +144,20 @@ export function ownBody(p, mesh, size, hands) {
       locate()
       fold()
       learn('sat', folded, true)
+    },
+    /** How far a folded thigh's cloth is out from its bone toward `way`, a share `along` of the way to the knee. */
+    thighAt(side, along, toward) {
+      locate()
+      const shape = shapes[side === 'left' ? 0 : 1], { satSeen: seen, sat } = shape
+      way.copy(toward).applyQuaternion(shape.back)
+      const at = clamp(along*bands - .5, 0, bands - 1), band = Math.min(bands - 2, Math.floor(at)), k = Math.round((Math.atan2(way.x, way.z)/(2*Math.PI) + 1)*sectors)
+      const most = band => Math.max(...[-1, 0, 1].map(by => seen[band*sectors + (k + by)%sectors]))
+      // The skin may be gone under a skirt. Then the nearest there is counts.
+      const from = band => {
+        for (let by = 0; by < bands; by++) for (const near of [band + by, band - by]) if (near >= 0 && near < bands && most(near)) return Math.sqrt(most(near))
+        return sat[band*sectors + k%sectors]
+      }
+      return lerp(from(band), from(band + 1), at - band) + (wears ? lies : 0)
     },
     /** How the hand or forearm on that side has to move to be out of the body, into `by`. Whether it has to at all. */
     wayOut(side, by, seated, forearm = false) {

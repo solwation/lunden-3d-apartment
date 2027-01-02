@@ -78,7 +78,7 @@ def run():
             path = folder.as_posix().replace("%", "%25").replace(" ", "%20").replace(",", "%2C").replace(")", "%29")
             network.call_method("ConfigureBridge", ("-LundenPlayersBridge=" + path,))
             seats = [r for r in receivers if len(r.get_editor_property("SeatIndex"))]
-            assert len(seats) == 16, [r.get_editor_property("FurnitureId") for r in seats]
+            assert len(seats) == 17, [r.get_editor_property("FurnitureId") for r in seats]
 
             def layout(revision, poses):
                 rows = ["\\t".join([r.get_editor_property("FurnitureId"), str(revision), *map(str, (at.x, at.y, at.z, q.x, q.y, q.z, q.w))])

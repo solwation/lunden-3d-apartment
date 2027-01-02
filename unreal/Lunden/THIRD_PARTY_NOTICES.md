@@ -348,8 +348,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ## Menu icons: Noto Emoji (SIL Open Font License 1.1)
 
-The small pictures on the menu's buttons and on the daily task cards (the fishing rod and the light bulb) are from
-Noto Emoji (https://github.com/googlefonts/noto-emoji), unchanged.
+The small pictures on the menu's buttons and on the daily task cards (the fishing rod and the light bulb) and those of the
+statistics and the medals are from Noto Emoji (https://github.com/googlefonts/noto-emoji), unchanged but for size and, on a
+medal that is not won yet, its colours.
 Copyright 2013 Google LLC. Licensed under the repository's LICENSE file, below; its README names the Apache License 2.0
 (https://www.apache.org/licenses/LICENSE-2.0) for the image files.
 
@@ -632,6 +633,6 @@ stämmer och verifierar arkivets SHA-256 innan någon bild packas upp.
 
 ## 3D models
 
-Apart from the figures' heads above, every model file (`avatar-rigged.glb`, `car-megane.glb`, `car-parked.glb`, `cat-rigged.glb`, `duck-rigged.glb`, `fish-generic.glb`, `pingping.glb`, `pony-rigged.glb`, `santa.glb`, `shark.glb`, `squirrel-rigged.glb`)
+Apart from the figures' heads above, every model file (`avatar-rigged.glb`, `car-megane.glb`, `car-parked.glb`, `pingping.glb`, `santa.glb`)
 and all generated geometry are the project's own work, exported from its JavaScript recipes (`models/ATTRIBUTION.md`).
 No other third-party model, texture pack, Fab/Marketplace or Starter Content asset is included.

@@ -14,7 +14,7 @@ import { RiverFlora, stoneGeometry, weedGeometry, lilyGeometry, flowerGeometry }
 import { driftRiver } from '../../src/riverdriftview.js';
 import { DriftField } from '../../src/riverdrift.js';
 import { musselSpots } from '../../src/musselfield.js';
-import { musselGeometry, crackedGeometry } from '../../src/mussels.js';
+import { musselGeometry, crackedGeometry, musselMaterial } from '../../src/musselmodel.js';
 import { riverPath, riverAt, pierBoxes } from '../../src/riverbridge.js';
 import { swimBedY, swimWater, farWalls } from '../../src/farwalk.js';
 import { MUSSELS, RIVER_DRIFT, RIVER_FLORA, SITE, WALK } from '../../src/config.js';
@@ -28,7 +28,7 @@ export const HABITAT_ZONE = 'river-habitat';
 export const HABITAT_NODES = {
   stone: 'river-habitat-stone', weed: 'river-habitat-weed', lily: 'river-habitat-lily', flower: 'river-habitat-lily-flower',
   mussel: 'river-habitat-mussel', drift: 'river-habitat-drift',
-  musselOpen: 'river-habitat-mussel-open', // #2969: the cracked shell (src/mussels.js crackedGeometry), only on a picked mussel
+  musselOpen: 'river-habitat-mussel-open', // #2969: the cracked shell (src/musselmodel.js crackedGeometry), only on a picked mussel
 };
 const LANE_EDGE = 1.25; // the ribbon reaches this far past the outermost lane (lane units), so a fleck there is drawn whole
 const LANE_COLUMNS = 11; // vertices across the ribbon
@@ -151,7 +151,7 @@ export async function riverHabitatExport(formatVersion) {
   const ribbon = driftRibbon();
   const shell = musselGeometry();
   const geometries = { stone: stoneGeometry(), weed: weedMesh(), lily: lilyGeometry(), flower: flowerGeometry(), mussel: shell,
-    drift: ribbon.geometry, musselOpen: crackedGeometry(shell) };
+    drift: ribbon.geometry, musselOpen: crackedGeometry() };
   let triangles = 0;
   for (const [kind, geometry] of Object.entries(geometries)) {
     const id = HABITAT_NODES[kind];
@@ -168,7 +168,7 @@ export async function riverHabitatExport(formatVersion) {
   const rows = {
     version: 1, zone: HABITAT_ZONE, nodes: HABITAT_NODES,
     source: 'src/riverflora.js floraLayout, floraSeason; src/riverfloraview.js RiverFlora and its geometries; src/musselfield.js musselSpots; ' +
-      'src/mussels.js musselGeometry, lift; src/riverdrift.js driftPath, DriftField; src/riverdriftview.js driftRiver, RiverDriftSurface; ' +
+      'src/musselmodel.js musselGeometry, src/mussels.js lift; src/riverdrift.js driftPath, DriftField; src/riverdriftview.js driftRiver, RiverDriftSurface; ' +
       'src/config.js RIVER_FLORA, LILY_SURFACE, MUSSELS, RIVER_DRIFT',
     flora: floraRows(flora),
     mussels: musselRows(),
@@ -177,7 +177,7 @@ export async function riverHabitatExport(formatVersion) {
     musselDrawDistanceCm: MUSSELS.near * 100,
     season: { leaves: F.lilies.months, bloom: F.lilies.bloom },
     weed: { lean: W.lean, sway: W.sway[0], hz: W.sway[1] },
-    mussel: { roughness: MUSSELS.rough, metalness: MUSSELS.metal },
+    mussel: (({ roughness, metalness }) => ({ roughness, metalness }))(musselMaterial()), // Foundry's (#3559)
     drift: {
       speed: D.speed, lengthM: r4(ribbon.length), stations: ribbon.stations, lanes: LANES, chance: CHANCE,
       // the web's density: `count` parcels over 2 x `range` m of river; a cell is as long as gives the same number per metre

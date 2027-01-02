@@ -88,15 +88,11 @@ docs/verification/2178/README.md.
 ## Module and test map
 
 ```text
-docs/development/rigged-cat-evaluation.md #1892 architecture & mobile performance evaluation for rigged GLB cats
-tools/riggedcattest.html  #1892 interactive & headless prototype for rigged vs procedural cat evaluation
-tools/riggedcattest.mjs   #1892 automated model validation for rigged GLB cat evaluation
-src/corvids.js         #2196 corvid counts by species/season, CorvidFlock (walk/hop gaits) (node test tools/corvidtest.mjs, browser tools/corvids2196browser.cjs)
-src/birdsong.js        #2178 bird song / gull call schedule, phrases, perch pick, scheduler (node test tools/birdsongtest.mjs, browser tools/birdsongbrowser.cjs)
+src/foundry-cat.js     #3552 Foundry's cat and the modules behind it in one file (built: `bash tools/build-foundry.sh cat`), loaded with the first cat
+src/catfigure.js       #3552 every cat's body: breed/coat → Foundry's, `figurePose` (what the cat does → the model's numbers), models made a few ms per frame (node test tools/catfiguretest.mjs)
 src/cat.js             the cat: random coat, washing animation, appears/moves/vanishes behind doors
 src/catlife.js         #2125 pure helpers: sitting habits, grooming kind, tail spring + mood flicks, ear aim/twitch, stretch (node test tools/catlifetest.mjs)
 src/catrest.js        #2192 pure helpers: where a cat that turns up behind a door sleeps: `sunOnFloor` (the window's sun patch on the floor from `day.sunDir`), `inWarmZone` (floor in front of a window = radiator), `restPlan` (sun / evening bed / radiator), CAT_REST in config.js (node test tools/catresttest.mjs; browser tools/catrest2192browser.cjs)
-src/catfur.js          #2125 coat shader on the cats' own materials: strand clumps, strand sheen, tail bend (browser tools/catlife2125browser.cjs)
 src/outdoorcatroute.js the outdoor cats' loops as a pure function of the clock (#1767; node test src/outdoorcatroute.test.mjs, #1882 coverage/site checks)
 tools/catrange1882browser.cjs  development planner/site capture for the #1882 loops (docs/verification/1882/site.json, proposed.json)
 tools/outdoorcats1882browser.cjs  #1882 real scene: added routes walkable, pictures of new cats, binder pages, meet/pet, draw-call delta
@@ -165,7 +161,7 @@ src/catcards.js        legacy cat-photo data model (#1249, #1254–#1257); its f
                        'catPhotos' are COPIED in once (`migrate`, flag `lunden.catCards.migrated` in RESET_KEEP, ids `legacy-<id>` so no
                        duplicates): kept → saved, 'Miele' → her slot, the rest (no breed was stored) → the legacy page (`CAT_CARD.legacy`),
                        none deleted. Weights / facts in CAT_CARD are typical breed figures, all *guess*. Test: `node --test tools/catcardstest.mjs`.
-src/laptop.js          Tilly's laptop on the vanity (#283, LAPTOP): an unbranded rose-gold laptop with stickers; `Feed` draws "Klipp",
+src/laptop.js          Sovrum 4's laptop on the vanity (#283, LAPTOP): an unbranded rose-gold laptop with stickers; `Feed` draws "Klipp",
                        an invented short-video app (no real brand / people) on a canvas — eight canvas clips (`CLIPS`) in a phone
                        column, user, caption, likes, progress bar — swiping up every `swipe` s; two E targets (kind 'laptop'): the
                        screen (on, then the next clip) and the keyboard (on / off); a quiet beat per clip (sfx.beat), the Sonos
@@ -210,7 +206,7 @@ tools/mieletest.html   headless test of Miele (#328, &miele): her coat, first si
                        (+100), F while held, the rarity (seeded draws, ~1 in 68), the daily guarantee (#1134) and the lock
 tools/sonostest.html   headless test: music in all three speakers, songs, volume, panel, pause, upstairs, F; each channel
                        rendered offline (only outside --virtual-time-budget; there it says SKIP)
-tools/laptoptest.html  headless test: Tilly's laptop (#283) on with E on the screen, swipes by itself and with E, every clip kind
+tools/laptoptest.html  headless test: Sovrum 4's laptop (#283) on with E on the screen, swipes by itself and with E, every clip kind
                        counted once, off with the keyboard, not through the wall from Sovrum 2, F
 tools/nesttest.html    headless test (#325): aim at the display and both round speakers, press: an answer, the wake light, the
                        caption / bubble, the (mocked) speech call, counted, the Sonos ducked, quiet after; 300 presses never repeat;
@@ -253,12 +249,9 @@ missing/invalid data clears the visual. Welcome snapshots include it. Older clie
 ignore the field and old senders retain empty hands. No cat names, gameplay, saves
 or ownership transfer are sent.
 
-`createHeldCatVisual` in cat.js reuses the existing geometry, breed/coat and held
-pose without spawning, audio or simulation. Its materials are cloned before the
-shared local-cat materials are restored in `finally`. GhostCat batches visible
-parts per material, shares snapshots with reference counts and releases geometry
-and cloned materials on the last user's release/disconnect; shared tabby textures
-remain owned by cat.js. Both arms cradle the natural-size cat. The visual follows
+`createHeldCatVisual` in cat.js gives a whole cat of that breed and coat in the held pose (#3552: Foundry's, made before the
+promise resolves) without spawning, audio or simulation; `GhostCat` lets it go (`figure.dispose()`) on release or disconnect.
+Both arms cradle the natural-size cat. The visual follows
 the final skinned hand midpoint and body heading, including crouching and the local
 mirror pass. Bicycle stow removes it until the same holder is restored. It has no
 interaction or combat raycasts.
@@ -286,8 +279,8 @@ Four cats of their own (`OUTDOOR_CATS.cats` in config.js: names, breeds, coats, 
 the courtyard lawns, Findus and Smulan the river park's central lawn; #1882 added eight more in further areas ([More outdoor cats (#1882)](#more-outdoor-cats-1882)). `src/outdoorcatroute.js` (no three.js) makes each a **pure function of
 the wall clock**: a closed loop of route points walked at `speed`, a rest at each point, the rest's activity (wash / look / sleep) hashed per
 lap, so every client sees roughly the same cat in the same place without any sync. `src/outdoorcats.js` draws them: within `near` m (3D
-distance from the eye) the real animated cat (`cat.js createCatPuppet`, its own cloned transparent materials, ~22 draw calls), out to
-`drawDist` (`drawDistPhone` on `lowMemory`) one merged vertex-coloured mesh in the sitting or standing pose (1 call), beyond that nothing.
+distance from the eye) the animated cat with all its detail (`cat.js createCatPuppet`), out to
+`drawDist` (`drawDistPhone` on `lowMemory`) the same cat in Foundry's `distant` detail (#3552), beyond that nothing.
 Their meshes carry `userData.noDetail`: the small-detail culler would otherwise judge them by their start-up spot and hide them.
 A visitor within `notice` m makes it stop, sit and look; within `take` m, while the ordinary cat is free, it **becomes** the ordinary cat
 (`CatSpawner`, sitting outdoors as in #1287, `outdoorCat` = its name), so petting, carrying and putting down are the cat's own. Left alone
@@ -333,14 +326,10 @@ climbing and chasing, never in water or on a road, the shy one); browser `tools/
 
 ### Butterfly surfaces (#1925)
 
-The existing yellow/orange chase companions use `src/butterflymodel.js` and the
-visual guesses in `BUTTERFLY_SURFACE`: one shared 82-triangle surface with a small
-body/antennae, wing contours and restrained vertex markings. `OutdoorCats.step`
-updates a single fold uniform while each wing pair turns around the body; the
-whole insect no longer narrows along X. Near/season/time/chase/visibility rules
-remain in the existing cat controller and brain. The collection uses the same
-surface/material recipe. Original-only ambient chase/gameplay: no public port.
-[Matched views, consumer checks, geometry/texture costs and limits](../verification/1925/README.md).
+The yellow and orange chase companions are Foundry's brimstone and small tortoiseshell (#3559, `src/butterflymodel.js`,
+`BUTTERFLY`: twice life size so that they are seen). `OutdoorCats.step` folds each one's wings by its cat's own time; the body
+stays still. Near/season/time/chase/visibility rules remain in the cat controller and brain, and the collection draws the
+same figure. Original-only ambient chase/gameplay: no public port.
 
 ### Feeding the outdoor cats raw fish (#1782)
 
@@ -360,22 +349,18 @@ busy, points once, cooked/burnt ignored, shy Smulan and a fish held out). Images
 
 ### Living cats (#2125)
 
-The fur materials of every cat (the ordinary cat, each puppet's clones, the outdoor cats' far LOD) carry one shared coat shader
-(`src/catfur.js`, cache key `|catfur1`; the nose, eyes and pupils get the same program with the effect off, so no program is added):
-strand clumps stretched along the lie of the coat (back and down per part, along the tube on the tail) fade out by screen size, and a
-Kajiya-Kay strand sheen follows the light the surface already gets. A sphynx gets `CAT_LIFE.fur.naked` of both. The tail bends in the
-vertex shader (`uCatTail`, uv.x along the tube; registered as a bounded vertex edit of `TAIL_SLACK` m); the tip blob uses the CPU twin
-`bendPoint`. `src/catlife.js` (no three.js) holds the behaviour: `TailMotion` (a spring trailing the body's turn rate plus mood flicks that
+(#3552: coat, whiskers and body are Foundry's; the strand shader and the bending tail tube of #2125 are gone with the old model.)
+`src/catlife.js` (no three.js) holds the behaviour: `TailMotion` (a spring trailing the body's turn rate plus mood flicks that
 are a pure function of the clock, low-passed and clamped), `earYaw`/`earTwitch`, `sitChoice` (blocks of `sit.block` s, a multiple of the
 6 s washing cycle: the first always grooming as before, then grooming, the tail round the paws or looking about), `groomKind` (some
 washing cycles lick the flank) and `stretchPose`. `CatSpawner.live` (run by `pose`) applies ears and tail for every cat; `senses` sets the
 ordinary cat's mood and listens to the visitor moving near it, a fish finger, a kitten's toy and a door opening (`onOpen` → `hear`). Up
 after `stretch.after` s of sitting (the tail-up idle) it stretches before it turns. Outdoors `OutdoorCats.animate` maps the brain's
-activity to a mood, folds the legs for `creep`/`crouch` (`CAT_LIFE.crouch`, a low stalk towards squirrels), aims the ears at the prey,
+activity to a mood, crouches for `creep`/`crouch` (a low stalk towards squirrels), aims the ears at the prey,
 the butterfly or a visitor walking near, picks sitting habits on the shared wall clock (`now − epoch`, so every client sees the same)
 and stretches over the last `stretch.secs` of a scheduled rest (`OutdoorCatBrain.restTimes`, read only; choices and tests unchanged).
-No new network field, draw call, texture or pass; ghost/held snapshots keep the unbent tail. Tunables: `CAT_LIFE` (all *guess*).
-Tests: `node --test tools/catlifetest.mjs`; browser `tools/catlife2125browser.cjs` (before/after frame sequences).
+No new network field. Tunables: `CAT_LIFE` (all *guess*).
+Tests: `node --test tools/catlifetest.mjs`.
 [Verification](../verification/2125/README.md).
 
 ## Cat and sound
@@ -393,21 +378,23 @@ Tests: `node --test tools/catlifetest.mjs`; browser `tools/catlife2125browser.cj
   while it is visible. Tests must call `updateMatrixWorld` on objects they move (no render runs).
 - Room detection: labels come from the PDF plus `EXTRA_ROOMS` (WC/dusch upstairs, the passage by
   the stair = Hall); `ROOM_DIVIDERS` split open-plan areas (hall | kitchen | passage | living room).
-- Walking (#224, `CAT_WALK`, `pose` in cat.js): the cat blends between two poses (`POSE.sit` / `POSE.stand`, size-1 local
-  metres; the legs are turned, tapering `limb`s, #241): it rises in `rise` s before it walks (fish fingers, leaving after a pat) and sits down again when it stops;
-  standing, the hips (hind legs on hip pivots: haunch + a hock pivot with shin and paw) are at shoulder height, the back
-  level, the tail up. Behaviours set `wantStand`, call `stride(m)` for the diagonal-pair gait and put head offsets in
-  `headOff`; `pose` runs after them every frame (the tail tube is rebuilt only while the pose changes). `&catwalk` (with
+- The body (#3552, `src/catfigure.js`, `CAT_MODEL`): every cat is Realism Foundry 3D's. cat.js keeps the behaviours and only says what the
+  cat does (`stand` 0 sitting … 1 on its feet, `act.groom/lick/eat/swat/pounce/climb/jaw`, `crouch`, `bow`, the head, the ears, the tail);
+  `figurePose` turns that into the model's pose and `CatFigure.update` eases towards it. A model is made `buildMs` per frame, so a cat
+  that turns up is there at once for the game and fades in when its body is ready (`figure.want(detail, { first, whole })` waits for it);
+  the last `spare` models are kept. Positions the game asks for (nose, head, hips) come from the bones. The balls `figure.pick` are what a
+  click or a shot hits.
+- Walking (#224, `CAT_WALK`): it rises in `rise` s before it walks (fish fingers, leaving after a pat) and sits down again when it stops.
+  Behaviours set `wantStand`, call `stride(m)` for the gait (the model's own stride length, a gallop when it is fast) and put head offsets in
+  `headOff`; `pose` runs after them every frame. `&catwalk` (with
   `&cat=`) = walking on the spot.
-- Tail up (#262, `CAT_TAIL_UP`, `updateTail` / `tailIdle` in cat.js): now and then (sooner while it is on its feet, and
-  `leave` of the times it walks off after a pat) the cat gets up, raises its tail straight up (`TAIL_UP`, blended over either
-  pose; the tube is rebuilt while `tailU` changes), turns round on the spot and a small dark X (`parts.butt`) shows under the
+- Tail up (#262, `CAT_TAIL_UP`, `tailIdle` in cat.js): now and then (sooner while it is on its feet, and
+  `leave` of the times it walks off after a pat) the cat gets up, raises its tail straight up (`tailU`), turns round on the spot and a small dark X (`parts.butt`) shows under the
   tail root; sitting it never does, a pat lowers it. Seen from behind (`buttFacing`: within `cone`° and `dist` m, main.js
   `checkCatButt`: on screen, not `behindWall`) it counts once per tail-up (`tailPeriod`): stats `catButts`, SCORE.first per cat.
 - Miele (#328, `MIELE` in config, `MIELE_COAT` + the BREEDS entry 'Miele' with `superRare` in cat.js, src/miele.js): the family's
-  own cat (the photo on the Sovrum 1 window board, #322), a brown mackerel tabby and white (docs/miele-foto-ram.jpg): the tabby
-  is painted on canvases (`tabbyTextures`: the coat material's map — white below the middle, stripes, a white V up the face —
-  and rings on the tail), the rest plain colours; amber eyes. Drawn by her BREEDS `weight` (~1 in 68 cats, plus the daily guarantee below), never through
+  own cat (the photo on the Sovrum 1 window board, #322), a brown mackerel tabby and white (docs/miele-foto-ram.jpg): Foundry's brown
+  tabby and white shorthair with amber eyes (#3552). Drawn by her BREEDS `weight` (~1 in 68 cats, plus the daily guarantee below), never through
   `&catb`; `mieleLock` keeps a second one out until she has walked off. Named "Miele" always. First seen (main.js
   `checkMiele`: within `see` m, on screen, not `behindWall`) once per time she turns up: heart fireworks, a trill + pling,
   stats `miele` (SCORE.first 1000, again 100), "💖 Du hittade Miele!"; not counted as a found cat / breed. E takes her up
@@ -561,21 +548,14 @@ for rendered arms, size, purr audio, release and bicycle stow regression.
 
 This is personal animal gameplay, excluded from the public downstream scope.
 
-Ponies (#1280, #1293, corrected rig #1906, surfaces #1919): Zoey (grey/white) and Princess (bay,
-black points, white star) live in the fenced paddock on the kidney-shaped meadow
-(environment.md, "Pony paddock"). `tools/buildponyglb.mjs` bakes the retained
-photo-based `ponyGeometry()` loft into `models/pony-rigged.glb`: 2,652 triangles,
-one skinned mesh/material per pony, 22 bones and idle/walk/graze/watch/pet clips.
-The complete bone hierarchy is attached and updated before inverse bind matrices
-are calculated. Five padded UV palette regions preserve the two animals' coats,
-points, muzzle, eyes/hooves and optional star without overlapping atlas paint.
-`PONY_SURFACE` centralizes authored smooth loft profiles/density, shallow eye/nostril
-lenses and tapered hair. The export preserves the shared surface normals across
-palette regions. Pony thumbnail modelVersion 2 invalidates the earlier generated
-factory images. [Comparable forms, costs and limits](../verification/1919/README.md).
-The rigid torso retains the existing rug frame; look offsets are removed before
-mixer updates so idle heads cannot accumulate yaw. The previous instanced shader
-mesh remains the asynchronous fallback and the rug/interaction anchor.
+Ponies (#1280, #1293, Foundry's since #3558): Zoey (grey/white) and Princess (bay, black points, white star) live in
+the fenced paddock on the kidney-shaped meadow (environment.md, "Pony paddock"). The body, hair, coats, rugs, 22 joints and
+the walk are Realism Foundry 3D's (`src/realism-foundry-3d/pony.js`; improve them there, #3516). `src/ponymodel.js` has the
+rest: `ponyFigure(animal, detail)` chooses coat (`look`) and rug (`rug`) from `PADDOCK.pony.animals` and adds our calm clips
+(idle, graze, watch, pet), and `patchPonyMotion` lets the wind and the flies (`src/ponymotion.js`) move the shared coat. Foundry
+has no regions in its data, so `aHair` is read from its colours: 0 coat, 1 mane, tail and points, 2 the rest. One draw per pony:
+3,132 triangles, or 9,848 within `PADDOCK.pony.near` (14 m, never on phones). Look offsets come off before the mixer, so an idle
+head does not add up its turn. The bestiary draws the same figure (modelVersion 3).
 `tools/riggedponytest.mjs` tests actual neutral/posed skinning and grazing reach;
 `tools/ponyvisualtest.html` exercises actual Paddock consumers on controlled flat
 ground. [Scoped evidence and limits](../verification/1906/README.md).
@@ -630,11 +610,12 @@ the ghosts' retry brings the follower back to the leader's ponies and hay ([evid
 `src/windsound.js` (pure, config-only; `WIND_SOUND` in config.js, all *guesses* by ear) turns the weather's wind (#2117, `weather.wind` →
 `windPower`), a gust sweep (`gustAt`: two slow sines, deeper in strong wind), leaf cover (`SEASON.trees[month][3]`), nearness of the
 nearest tree (`treeNearness` over `treeFeet`, 14 m) and indoors into the settings of ONE looping noise through two filters
-(`sfx.windBed()`, audio.js; built once at the first update after audio starts): a low-pass body (whoosh; Q rises into a howl in strong
-wind) and a band-pass (summer: broad high rustle near trees; winter: narrow, resonant bare whistle). main.js updates them every
+(`sfx.windBed()`, audio.js; built once at the first update after audio starts): a low-pass body (whoosh, rounder in strong
+wind) and a band-pass (summer: broad rustle near trees; winter: lower, hollow sough in bare branches). #3560: the user's ears hurt, so the levels
+are far lower and no filter may resonate enough to whine (`tools/windsoundtest.mjs`; measured with `tools/windlevel3560browser.cjs`). main.js updates them every
 `WIND_SOUND.every` s with `ease` s smoothing. Indoors (not outdoors / below / core / playroom) the gain is x0.18 and the low-pass capped at 420 Hz
 (the master's own muffle for water still applies). The open-window wind (`sfx.wind`) follows the same strength through `setWindPower`
-(gain and low-pass; its slow LFO gust stays). Tests: `tools/windsoundtest.mjs` (pure, node), `tools/windsoundbrowser.cjs` (real graph in an
+(gain and low-pass; its slow LFO swing is `window.gust` / `window.lfoHz`). Tests: `tools/windsoundtest.mjs` (pure, node), `tools/windsoundbrowser.cjs` (real graph in an
 OfflineAudioContext: built once, params update). Parameter table: docs/verification/2177/README.md. #2101/#2117 sway and wind are untouched.
 
 ## Ambient bed: Höje å and the distant city (#2190)
@@ -972,14 +953,30 @@ unchanged (the observer reads a landed gull's real position via `Birds.gullPoint
 optional hook for stalking cats (#2125), not used yet. Tunables: `BIRD_LIFE` (*guess*). Browser: `tools/birds2129browser.cjs`;
 [evidence](../verification/2129/README.md).
 
+### The birds' model (#3555)
+
+Gull, sparrow, jackdaw, hooded crow and magpie are Realism Foundry 3D's birds (`src/realism-foundry-3d/bird.js`, updated only with Foundry's
+`sync.js`). `src/birdmodel.js` `birdBody(species, near)` bakes two of Foundry's poses into one geometry: wings spread with the feet tucked up
+(`position`) and sitting with folded wings on its own legs (`aSit`), and says what each point belongs to (`aPart`: body, arm and hand of the
+wing, leg). The shader in `src/birds.js` goes between them with the flock's `fold`, beats the wing about the shoulder with the hand following
+(`GULL_SURFACE.wristFlap`, `wristLag`), keeps a standing bird's feet still while its body pecks, and swings the legs of a walking crow or
+jackdaw (`CORVIDS.step`). `standY` in `BIRD_LIFE` and `CORVIDS` is the real height on those legs.
+
+- **Light**, 227–235 triangles: every small bird and corvid by default, and always on phones; gulls beyond `GULL_SURFACE.lodNear`.
+- **Every feather**, 2,711–2,735 triangles: gulls within `lodNear`, and a batch of small birds or corvids while one of its birds is within
+  `GULL_SURFACE.feathers` m of the eye. The batch switches body over the same instances, so it stays one draw.
+
+Checks: `node --test tools/birdmodel.test.mjs tools/gullsurfacetest.mjs tools/corvidtest.mjs`; browser `tools/bird3555browser.cjs` (every
+pose), `tools/birds2129browser.cjs`, `tools/corvids2196browser.cjs`. Images: [docs/verification/3555](../verification/3555/).
+
 ### Corvids all year (#2196)
 
 Jackdaws, hooded crows and magpies (`CORVIDS` in config.js, all *guesses*) live in the same two home areas as the #2129 flocks and use the same perches
 (`collectPerches` groups are shared) and the same `SmallFlock` rules; `src/corvids.js` (no three.js; `tools/corvidtest.mjs`) adds `corvidCount`
 (species x home x month: jackdaws gather in winter and pair off while nesting, crows stay a pair, phones keep only courtyard jackdaws and crows at half
 the number) and `CorvidFlock`, which overrides the ground behaviour: jackdaw and crow STRIDE (`walkSpeed` m/s, `stride` legs, body rock per step,
-pauses, pecks), the magpie hops and flicks its tail (a short pitch kick of the whole body; there is no separate tail bone). Drawing: `corvidGeometry(kind)`
-(gullmodel.js, ~150 triangles each, legs included) on the gull shader, ONE instanced mesh per species (three draws at most, none on phones for the
+pauses, pecks), the magpie hops and flicks its tail (a short pitch kick of the whole body; there is no separate tail bone). Drawing: `birdBody(kind)`
+(#3555, below) on the gull shader, ONE instanced mesh per species (three draws at most, none on phones for the
 magpie) with a CLONE of the gull material (same shader source, so no new program) whose `uFade`/`uTime` are the corvids' own: they are shown by
 daylight in the area whatever the weather or snow (the gulls and small birds stay gated by rain/snowfall and the cloud whiteout). Cats stalk their ground
 birds and chatter at their perched ones through the existing `groundBirds()` / `perchedBirds()`. Calls: `corvidCall(species)` (birdsong.js; jackdaw
@@ -1012,7 +1009,7 @@ plume opening in a leap, a tighter curl sitting up and siteWind flutter, bounded
 `eatPaws` (forearms folded to the mouth, the nut turned). The brain gets `env.month()` (squirrels.js from `registerSeasonal`), the `scan`
 ground state (wire `search`) and eats a found nut from its paws (`hasNut`, off the ground at once). `Squirrels.pose()` resets the life
 joints to rest before the mixer, then adds the offsets; everything is derived from the shared pose, so squirrelsync has no new field.
-`SQUIRREL_SURFACE.tail` is wider with a ragged `fringe` of hair locks (same vertices; bestiary `modelVersion` 3). #2132's `limb`
+#2132's `limb`
 climbing state joins the air states with a WIRE entry (below). Tests: `node --test tools/squirrellifetest.mjs`; browser `tools/squirrel2128browser.cjs`.
 [Before/after frame sequences](../verification/2128/README.md).
 
@@ -1032,46 +1029,15 @@ leader / a solo visitor; the woody limbs themselves do not sway. Trees without a
 `node --test tools/squirrelclimbtest.mjs` (against the drawn trunk geometry); browser `tools/squirrel2132browser.cjs`.
 [Before/after frame sequences](../verification/2132/README.md).
 
-### Continuous squirrel surfaces (#1920)
+### The squirrels' model (#3553)
 
-The shared `squirrelParts` recipe now uses a closed, tapered trunk and face, inset
-smaller eyes and one curved, filled tail plume with shallow fur flow, rather than
-stacked core/lock volumes. `SQUIRREL_SURFACE` contains the authored shape/density
-estimates. All ten palettes, scales and widths, including pale tail tips and the
-slim dark animal, use the same near/far topology. The existing 25-bone binding,
-five clips, three fallback morphs and sole `Squirrels.pose()` authority remain;
-nose, feet, haunch, carried-nut and paw frames are unchanged. The ten squirrel
-thumbnail versions are now 2, invalidating disposable images without changing IDs,
-discoveries or saved photographs.
-
-Submitted near/far cost is one draw and 3062/1228 triangles per squirrel (historical
-#1908: 3382/1396). All ten rig+retained fallback/morph geometry views total 3562800 B
-near and 1614000 B far, versus 5844000/2635440 B before. The separately retained
-neutral loaded GLB geometry is 132492 B; the binary asset is 147840 B. These are
-scoped geometry/resource figures, not total heap or GPU memory. No new texture,
-light, material cache, per-frame surface builder or AI/sync change was introduced.
-`tools/riggedsquirreltest.mjs` checks all looks, neutral binding and all five clips;
-`tools/capture-squirrel-quality.cjs` exercises actual production poses, missing-GLB
-fallbacks and all ten actual `BestiaryImages` recipes. Matched images, source
-hashes, warm software-renderer timings and limitations are recorded in
-[#1920 verification](../verification/1920/README.md).
-
-### Historical anatomical rig correction (#1908)
-
-At #1908 the GLB baked the established rounded `squirrelParts` recipe instead of boxes:
-cheeks, muzzle, separate eyes/nose, tufted ears, articulated paws and a continuous
-bushy curved tail. `squirrelRigGeometry(spec, far)` keeps the exact vertex colours
-and proportions of all ten configured looks, including the pale tail tip and slim
-dark animal. It supplies the same skin weights to the offline export and runtime
-near/far geometries. The skeleton's complete world matrices precede binding.
-All five clips use normalized local rotations; the consumer owns the whole-body
-sit/climb pivot and the carried nut remains a separately visible game object.
-At that revision near/far stayed at the original 3382/1396 triangles and one material/draw per squirrel;
-there was no three-to-one draw-call saving. The GLB was 229824 bytes (old box file
-52648 bytes). That restored visual detail rather than establishing a performance gain.
-At #1908, `tools/riggedsquirreltest.mjs` checked every rest vertex, all looks against
-the then-current recipe, triangle parity and deformed bounds for all five clips. Actual consumer
-views and limits: [#1908 verification](../verification/1908/README.md).
+The body, coat and 25 joints are Realism Foundry 3D's squirrel (`src/realism-foundry-3d/squirrel.js` and `squirrel-coat.js`, updated only
+with Foundry's `sync.js`). `src/squirrelmodel.js` holds what is the home's own: each animal's colours and width (`SQUIRRELS.animals`),
+the winter coat (`SQUIRREL_COAT`: greyer and with longer ear tufts from November to March; they stay in while the snow lies) and the
+five movements (idle, run, flick, climb, eat). Nothing is downloaded, so there is no fallback model. One draw call per animal, 7 262
+triangles within `SQUIRRELS.look.near` and 1 604 beyond it (3 062 and 1 228 before), no texture and no shadow. Animals with the same look
+share their geometry. Checks: `node --test tools/riggedsquirreltest.mjs` and the pictures of `tools/squirrel3553browser.cjs`
+([before and after](../verification/3553/)). The earlier model's history is in #1908, #1920 and #2128.
 
 ### Roaming the valley and a fluffier look (#1716)
 
@@ -1295,59 +1261,26 @@ the heat), optional `eat`; steps only count in order and are saved at once. Comp
 the task list (tasks.js `secretQuests`, set by main.js) shows it on top with its steps. Tests: `node --test src/fishquest.test.mjs
 cloudflare/medals.test.mjs cloudflare/boards.test.mjs`; browser `tools/fishcooktest.cjs` (solo). Images: [docs/verification/1754](../verification/1754/).
 
-## Shared six-species fish surfaces (#1922)
+## The fish's model (#3556)
 
-`fishsurface.js` now supplies authored mört/abborre/braxen/gädda/öring/ål forms at
-separate fixed live/caught densities, using `FISH_SURFACE` art estimates and the
-existing `CAUGHT_FISH` dimensions/palettes. Pike have a broad flat beak and rear
-fins, bream a deep compressed profile, and eel a continuous slender tail/fin and
-blunt head. Caught surfaces have smoother sections, skin-bound smaller eyes,
-cambered fins and the established species markings. Original length data, nose
-plane, hand pose, surface anchors, raw/cooked species IDs and all cooking rules
-remain; contact lift continues through the ordinary `restPose` path.
+Mört, abborre, braxen, gädda, öring and ål are Realism Foundry 3D's river fish (`src/realism-foundry-3d/fish.js` and `swim.js`, updated only
+with Foundry's `sync.js`): bodies, fins, scales, markings and the bend. They replaced the local surfaces of #1765 and #1922 and
+`models/fish-generic.glb`. `src/riverfishmodel.js` holds the home's own part:
 
-The live object remains one `InstancedMesh` and one material; **it submits two
-transparent DoubleSide passes**, as before. It contains 411 triangles per filled
-fish (822 submitted), versus the historical 433 (866 submitted). Rings are the
-unchanged separate batch. Five quantized target attributes pack position XYZ and
-two oct-normal bytes; base position/normal plus colour and instancing use 14
-active attribute slots (measured MAX_VERTEX_ATTRIBS 16, highest location 15).
-Temporary source surfaces are dropped after packing. `RiverFish.update()` keeps
-all fishAt/rise/murk/opacity/distance rules and drives one bounded visual phase
-from its existing clock; there is no new mixer or per-frame surface build.
-Matching neutral GLB position/index views are shared; missing/older GLB uses all
-six source forms. The asset's five bones/two clips are inspection data, not live
-per-fish animation or eighteen skinning/mixer systems.
+- **Caught** (`caughtFishGeometry(name, far)`): one cached geometry per species and level, in units of the fish's length with the nose at
+  z = +0.5, so CaughtFish scales it by the caught length alone. Every scale (3,279–5,583 triangles) in the hand, on the spear, in the
+  collector's binder and within `FISHING.near` m of the eye; the light body (355–511) further off. One draw each. `userData.lum` is the
+  skin's mean shade: cooking (#1754 `paint`) tints every species to the same brown with its markings faintly showing.
+- **Swimming** (`RiverFishBodies`): one instanced mesh per species, drawn only while a fish of it is within `RIVER_FISH.drawDist`, so at most
+  six draws (each in the two passes of a transparent double-sided material) against one before. The species' own colours replace the one
+  tinted grey. Each fish has its own phase and strength of Foundry's bend (`RIVER_FISH.bend`, the strength by its speed), and `aDeep` takes a
+  deep fish to the water's dark tone. Place, depth, rise, schools and feeding are untouched.
+- **In another player's hand** the category `fish` still has no species: Foundry's light roach in the old hanging envelope
+  (`RIVER_FISH.ghost`, `src/ghostprops.js`).
 
-Caught/binder species cache one geometry each, 743/743/743/847/879/743 triangles
-and one draw. Their six thumbnail versions are now 2; stable IDs, discoveries and
-photographs are preserved. Shared world drops already carry species metadata and
-use these same CaughtFish forms. The remote **held category proxy remains generic** because the existing player
-protocol says only `hi=fish`, with no species field. Its old sphere/cone is now
-a 161-triangle neutral shared-recipe fish (5,754 B cached geometry, one draw),
-using the exact old hanging envelope/hand frame. No protocol expansion is included. Shark uses its unchanged legacy
-custom-spec recipe and asset.
-
-The conservative live raw budget was 25860 B; final geometry+18 instance data is
-19539 B. All six caught caches total 135540 B within 164424 B. The GLB is 44576 B,
-with loaded neutral views counted separately and shared attributes deduplicated.
-Actual production-water pixels, twelve natural up/down states, six held species,
-raw/cooked/contact views and both binder sizes were checked; source hashes and
-bounded software timings: [#1922 verification](../verification/1922/README.md).
-
-## Historical caught-fish look (#1765)
-
-`src/caughtfish.js` builds a caught fish's model per RIVER_FISH species from `CAUGHT_FISH` (config.js, all *guess* after general pictures):
-`caughtFishGeometry(name)` is cached and shared by every fish of that species (never dispose it), in units of the fish's length (nose at
-z = +0.5), so CaughtFish scales it by the caught length alone. The body is a loft of elliptical sections from the caudal peduncle to the nose
-(`depth`, `width`, `peak`, `ped`, `top`, the `nose` taper exponents: the pike's flat beak), with a section at each perch bar and at the gill
-line; fins are flat polygons (forked / rounded tail, dorsal, the perch's spiny dorsal, adipose, anal, pectoral and pelvic pairs, the eel's long
-fin); eyes and spots are small discs on the skin. Everything is vertex colour: no texture, one draw call, 409–547 triangles per species. The
-material is double-sided (the fins are single polygons) and white when raw; cooking (#1754 `paint`) tints it towards `FISHING.cook.golden` /
-`char`, divided by the species' mean skin luminance (`geometry.userData.lum`) and scaled by `cook.skin`, so every species browns alike with its
-pattern faintly showing. The river fish keep the cheap `fishGeometry()`; the `fish` ghost proxy is unchanged. Tests: `node tools/caughtfishtest.mjs`
-(triangle budget, one shared geometry, finite data, distinct shapes); browser `tools/fishingtest.cjs`, `tools/fishcooktest.cjs`. Images:
-[docs/verification/1765](../verification/1765/).
+Checks: `node --test tools/caughtfishtest.mjs`, `node tools/ghostfishgeometrytest.mjs`; browser `tools/fish3556browser.cjs` (pictures and
+draws), `tools/fishfeedtest.cjs`, `tools/fishingtest.cjs`, `tools/fishcooktest.cjs`. Images: [docs/verification/3556](../verification/3556/).
+Earlier models: [#1765](../verification/1765/README.md), [#1922](../verification/1922/README.md).
 
 ## The rare shark in Höje å (#1769)
 
@@ -1356,26 +1289,23 @@ seed and the week's number, all *guess*) a large shark's fin cuts the surface of
 tests use it) makes it a pure function like the fish: `sharkWindow(k)` / `sharkNow(t)` / `nextSharkWindow(t)`, `sharkAt(w, t)` (back and forth
 along up to `span` m of one of the fish's swim stretches, so clear of the road bridge's piers, a little sideways, at the surface; `show` lets it
 rise at the start and sink at the end), `sharkPhase(record, ms)` ('body' for `SHARK.body` s, 'bones' for `SHARK.bones` s, then null) and
-`cleanSharkRecord`. `src/shark.js` now uses the authored `sharksurface.js` / `SHARK.surface`
-recipe (#1926): a tapered shark head, underside mouth, five gills, swept paired fins
-and asymmetric tail. The landed/binder body is 852 triangles and deliberately
-lacks the removed first dorsal. The fin is 66 triangles, smoothly swept, in the
-same height/hand frame. The existing shadow shares the body's geometry, flattened
-in its original centre/heading/material; wake, rings and phase authority remain.
-The actual swim phase submits five shark passes (the transparent DoubleSide wake
-already uses two), not four inferred from object count. Body/skeleton/held phases
-remain one call. The 660-triangle skeleton is unchanged. Absence or far distance
-builds no shark meshes; the existing one-hour body/day skeleton schedule remains.
-`RiverFish` owns it (`riverFish.shark`, updated in `RiverFish.update`). The shark's
-thumbnail version is 2; ID/number 57 and saved photos remain stable.
-[Matched images, all retained views, submitted costs and limits](../verification/1926/README.md).
+`cleanSharkRecord`. The models are Realism Foundry 3D's (#3557, `realism-foundry-3d/shark.js`); `src/sharkfigure.js`
+turns them to the game's frame and joins each to one draw: the loose fin (110 triangles), the trophy with its red cut, the
+caught one on its side without its dorsal (9,140), the skeleton (4,564) and the whole fish for the binder (9,010). The dark
+shape on the water is the light fish (1,518) pressed to `SHARK.shadowFlat`, its highest triangles first so that the
+see-through material covers each spot once. The swim phase submits five shark passes (the transparent DoubleSide wake
+uses two); body, skeleton and held fin one each. Absence or far distance
+builds no shark meshes; the one-hour body/day skeleton schedule is unchanged.
+`RiverFish` owns it (`riverFish.shark`, updated in `RiverFish.update`). The carcass turns its grey back away from the
+river. The thumbnail version is 3; ID/number 57 and saved photos remain stable. Checks: `tools/sharksurfacetest.mjs`,
+`tools/capture-shark-quality.cjs`. [Pictures before and after](../verification/3557/README.md).
 
 
 Fishing (#1753): `Fishing.appetite` adds the shark (`shark.near`, id −1) with appetite `SHARK.bite`; its bite must be struck within
 `strike.window` s and tears loose with chance `strike.slip` before the room is asked ("Något stort slet sig loss!"). A strike calls
 `RiverFishSync.catchShark(p, yaw)` with the landing spot (`dropSpot(1.7)`); the room answers `sok` / `sno`. Caught: `landShark` lays the rod
 down and puts `SharkFin` ("hajfenan", a Holdable with no home, at most `keepFins`) in the hand; keep.js's `fishing` record gets `fins` (`h`, or
-`p` / `q`). The others see it as held category `sharkfin` (ghostprops.js shared-profile proxy, 66 triangles/one draw, exact legacy hand envelope). main.js `onSharkCatch` pays `bump('sharkFin')`
+`p` / `q`). The others see it as held category `sharkfin` (ghostprops.js, Foundry's light trophy, 78 triangles/one draw, in the old hand envelope `SHARK.ghost`). main.js `onSharkCatch` pays `bump('sharkFin')`
 once (`SCORE.first.sharkFin` 400 with its badge); nothing about the shark is listed beforehand.
 
 Sync (`src/riverfishsync.js`, `cloudflare/riverfish.js`, protocol in that file): 'L' carries `sh` (the room's live catch record) and `sk: 1`
@@ -1433,13 +1363,44 @@ change. Badges: "🦈 En haj! Simma i land!" (it surfaced), "Hajen gav upp – d
 free outdoor spot with all lives, the shared shark's bite, its unchanged drawing); images in [docs/verification/1947](../verification/1947/).
 
 
+## Hedgehogs, worms and the sandbox's toys (#3572)
+
+On the lawns from dusk to dawn, April to October, three hedgehogs walk a round of their own: two in the courtyard, one in the park by
+Höje å (`HEDGEHOGS` in config.js). With the spade from a sandbox one digs for worms in a lawn, and a hedgehog runs up to a worm on
+the grass and eats it, if everybody near it keeps still. All models are Realism Foundry 3D's (`hedgehog`, `earthworm`, `sandToys`, `dugTurf`).
+
+```text
+src/sandbox.js         the heaped sand and where the toys lie (pure; also courtyard.js)
+src/sandpitmodels.js   the life-sim views of the toys and the worm, filled in when src/foundry-sandpit.js has loaded
+src/digging.js         the sandboxes as stores, where one may dig and why not, the holes, and the worms on grass that go down again
+src/hedgehogbrain.js   what a hedgehog does (pure): the round, how near who may come, freeze / run / curl up, the way to a worm
+src/hedgehogs.js       draws them: one model made in steps (`hedgehogSteps`), clones with mixers, the worm in the mouth, sounds, the card
+src/lamplit.js         the outdoor lamps' light (#2039) on small things without a light of their own
+src/foundry-hedgehog.js, src/foundry-sandpit.js   built: `bash tools/build-foundry.sh hedgehog|sandpit`
+```
+
+- **The toys and the worm are life-sim items** (`ITEMS`: `sandSpade`, `sandRake`, `sandBucket`, `sandMould`, `earthworm`), so carrying,
+  pockets, putting down, saving and sharing with the room are the ordinary ones. `stack: true` lets worms share a pocket like the
+  squirrels' nuts (`stackOf` in holdable.js). courtyard.js builds its still toys only for the export to Unreal (`stillToys`).
+- **Digging.** With the spade in the hand `Digging.aim` turns the place target on the ground into a choice: dig, or put the spade down.
+  `digRefusal` has the reasons (sand, beds, slabs, asphalt, gravel, frozen). Half the digs give a worm, more in the rain and 20
+  minutes after. Holes are saved with the home (`digs`), lie in one instanced mesh and close after ten minutes of real time.
+- **Worms on grass** go down after about half a minute. One that a hedgehog is on its way to stays up (`nearest` with its id).
+- **The round** is a function of the clock (`routePlan` / `catAt`, as for the outdoor cats), so every player sees a hedgehog in the
+  same place until somebody near it makes it do something else. Each page decides that by itself from the positions of all players; it is not sent.
+- **Shy** (`HEDGEHOGS.shy`): sitting or crouching still one may be half a metre away, standing still 1.5 m, walking 4.2 m, running 7 m.
+- Distances, habits, chances and times are guesses; the size and the gaits are Foundry's.
+
+Tests: `node --test src/hedgehogbrain.test.mjs src/digging.test.mjs`; the whole flow in the real game:
+`node tools/hedgehogbrowser.cjs <base URL> <output directory>`.
+
 ## Ducks by the river (#1815)
 
 The original fixed-reach description below is historical; #1839 expands the habitat and adds mixed pairs as documented in the following section.
 
 `duckbrain.js` owns a four-duck local flock's pure walking/swimming, food approach, eating pause,
-distance-driven waddle phase and seeded occasional quacks. `ducks.js` draws one shared 640-triangle,
-vertex-coloured model per duck, with no lights, shadow casters or material textures. The guessed home
+distance-driven waddle phase and seeded occasional quacks. `ducks.js` draws one model per duck
+([#3554](#realism-foundry-3ds-mallards-3554)), with no lights or shadow casters. The guessed home
 reach is centred near (-160, 207), west of the timber bridge ramps. Shore goals are on the northern
 bank, clear of the paddock fence. Existing river shape, terrain, water and shore levels are unchanged.
 Surface contact uses the actual supplied park ground and `waterYAt`; 3D stride length slows the duck
@@ -1451,8 +1412,9 @@ E / the touch action button on a duck feeds **one existing bread bite**, not a s
 Life bread bag is opened and dispenses a held `breadSlice` (one unit, four bites). `heldBread` validates
 the authoritative live Items instance, physical hand, plain bread and idle action runner. `feedBread`
 uses `Items.consume(amount / bites)`, preserving view/save notifications; the last bite removes the
-instance through Items. Feeding has reach/height checks and a chewing cooldown. Bags, topped bread,
-stowed/stale hands and a reserved Life action cannot feed a duck. Player eating/health is unchanged;
+instance through Items. Feeding has reach/height checks and a chewing cooldown. Without a slice in the hand a carried bread bag
+(hand or inventory, `bagWithBread`, #3575) gives the duck one whole slice; only bread in the hand lures it. Empty bags, topped bread,
+stale hands and a reserved Life action cannot feed a duck. Player eating/health is unchanged;
 #1827 adds the successful-feed counter and capped reward described below. The flock is local gameplay, without a new multiplayer protocol or
 public-project transfer. Checks and images: [#1815 verification](verification.md#river-ducks-1815).
 
@@ -1552,7 +1514,7 @@ browser `tools/outdoorcathuntbrowser.cjs` ([evidence](../verification/1885/)).
 
 `src/duckkiss.js` lends one existing mixed pair a short local pose/approach pause; it never changes pair id, mate id, home, goal, normal mode or random seed. Only available nearby birds inside the camera image on the same nearly level water/land surface can start, outside a flock-grouping interval. `DUCKS.kiss` contains explicit guesses: 10 s scan, 12% chance, 180 s per-pair-member cooldown, 12 m visual reach and five reusable Hearts at scale 2.5. The ordinary 65 m brain / 100 m body distance rules are not extended.
 
-The female first moves a little forward if turning space is needed; both turn toward their mate, approach the actual merged model's bill fronts and pause for contact. `duckBill` measures the existing vertex positions, including the low-poly front's vertical interval, rather than treating a guessed sphere radius as the model tip. A brief withdrawal creates room before restoring their previous headings and ordinary female-led following. Position follows the existing habitat surface throughout; bob/waddle is damped during the greeting to keep contact steady. Normal walk/swim animation resumes unchanged afterwards.
+The female first moves a little forward if turning space is needed; both turn toward their mate, approach bill to bill and pause for contact. `DUCK_MODEL.bill` is measured on the actual model (`tools/duckfiguretest.mjs`). A brief withdrawal creates room before restoring their previous headings and ordinary female-led following. Position follows the existing habitat surface throughout; bob/waddle is damped during the greeting to keep contact steady. Normal walk/swim animation resumes unchanged afterwards.
 
 Ducks pauses only those two brains through the existing flock active-pair gate. Food lures, feeding/eating cooldown, lost view, hidden state, invalid surface or timeout release both immediately; successful real feeding still consumes one normal finite bread bite and fires its unchanged `onFeed` once. No social score, medal, new sound, interaction button, storage or network call is created. A single lazy Hearts pool expires or hides on abort, adding one visible Points draw with five particles, zero triangles/lights.
 
@@ -1568,41 +1530,31 @@ A 0.75 s observer considers actual visible near instances, including shader-driv
 
 CaughtFish uses `SharedFish` for authoritative stable-ID pickup/drop/consume; foreign world views cannot independently feed cats, and transfer never calls onCatch. Existing cooking/eating/cat callbacks run for the confirmed custodian, final consumption after durable ACK. Natural nut spawning/animal snapshots remain near-gated; explicit three-dimensional nut drops use the room's bounded persistent list. They are excluded from autonomous ground foraging (including a pending fetch/eat), but ordinary hand-feeding uses the original actual feeder callback after committed F. [Implementation, limits and checked table contacts](../verification/1855/README.md).
 
-### Rounded rigged mallards (#1909)
+### Realism Foundry 3D's mallards (#3554)
 
-The GLB export now uses the established `duckModel` form and anatomical vertex colours,
-with folded wings, a white drake collar, smaller eyes, short legs and a tapered low tail.
-`duckRigGeometry` preserves the original bill coordinates; idle leaves them still for
-DuckKiss. Runtime selects the correct male/female geometry rather than a generic atlas.
-The correctly world-bound14-joint rig has idle/swim/waddle/flap/eat clips. One draw/bird,
-960/896 male/female triangles; this restores visual quality without claiming a saving.
-[Checks, whole-model and actual consumer views](../verification/1909/README.md).
+The birds are Foundry's `duck` module (`src/foundry-duck.js`, built by `tools/build-foundry.sh duck`); the local model, its
+GLB and the #1909/#1921 recipes are gone. Shape, plumage, skeleton and movements are changed in Foundry, never here.
+`src/duckfigure.js` is the only translation: `figureTarget` picks one of Foundry's movements from the brain and
+`DuckActivity`, and `DuckFigure` eases every pose value, so a bird never jumps between two things it does. Steps follow the
+distance walked. A greeting bird holds its head still, and `DUCK_MODEL.bill` says where the two bills meet.
+Half of the dabbling birds tip the whole body (`upend`), the shake is a stretch with beating wings, and the take-off is
+Foundry's take-off and landing in one.
 
-### Mallard surface refinement (#1921)
-
-`duckModel` now lofts central `DUCK_SURFACE` profiles for an elongated body,
-tapered head/bill, neck seated in the breast, low folded wings/tail and webbed feet.
-Male/female plumage remains vertex colour, with a collar, eye stripe, subdued
-feather variation and blue wing patch. The same indexed surface recipe serves
-live rigged geometry, fallback and collection thumbnails (modelVersion 2).
-Bill z/y/half-height remain exactly unchanged. Existing rig/clips/brain/rewards
-are retained. One draw/bird, 1,312 triangles; four actual loaded birds submit
-5,248 triangles. Full retained raw geometry, including the decoded unused GLB
-template, increases 206,016→224,328 bytes; download falls 62,808→60,324 bytes.
-These remain stylised mallards, with visible part joins and broad colour patches.
-[Matched views, costs and limitations](../verification/1921/README.md).
+`Ducks.build` makes the models `DUCK_MODEL.buildMs` of a frame at a time, when somebody comes within `DUCKS.draw` +
+`DUCK_MODEL.ahead` m; nothing is made or loaded at start. The two of a kind share shape, pictures and material. One draw
+per bird: 12,000 triangles and 3 x 1024 px pictures on a computer, 2,400 and 3 x 512 px on a phone (`lowMemory`), no shadow.
+`size` 1.2 gives a 63 cm drake; the birds before were over a metre long. The bestiary's card uses the light model.
+Checks: `tools/duckfiguretest.mjs` (bills, size, waterline, every behaviour without a jump).
+[Before and after](../verification/3554/README.md).
 
 ### Mallard body language and V wake (#2126)
 
-`src/duckmotion.js` is a pure, seeded layer over `DuckBrain`. Swimming birds get a small forward surge, roll and
-neck/head bob tied to the existing stroke phase. Every 7–21 s a resting behaviour may start: dabbling (water only; the
-model tips about a waterline pivot so the bill goes under and the tail up), preening (neck turned back, nibbling) or a
-short shake. These set `brain.hold`, which pauses wandering but never a bread lure; eating, a lure or a DuckKiss
+`src/duckmotion.js` is a pure, seeded layer over `DuckBrain`. Every 7–21 s a resting behaviour may start: dabbling
+(water only), preening or a shake; `src/duckfigure.js` shows them (#3554). These set `brain.hold`, which pauses wandering but never a bread lure; eating, a lure or a DuckKiss
 cancels them and a kissing bird keeps an exact neutral pose. A player running at a duck (within 2.6 m, over 2.2 m/s
-toward it, no bread) starts a 2–2.6 s take-off: lift to 0.75 m with the existing `flap` clip, 25 s cooldown. Each bird
+toward it, no bread) starts a 2–2.6 s take-off: lift to 0.75 m and down again, 25 s cooldown. Each bird
 has its own seed stream, so goals/quacks, feeding, rewards and sync are unchanged and no network field is added.
-Rigged poses are added to the mixer result after resetting the touched bones to rest; the procedural fallback gets the
-body-level pitch/roll/lift. A faint V wake (Kelvin half-angle, fading ribbons with travelling ripple alpha) follows
+A faint V wake (Kelvin half-angle, fading ribbons with travelling ripple alpha) follows
 real swim speed only, never still/ashore/airborne birds, and is clipped where the drawn bank rises above the water
 (mask refreshed every 0.2 s). All four wakes share one transparent DoubleSide Lambert batch (112 vertices, 96
 triangles), hidden when no bird leaves a wake; #2082's water surface is untouched. Cost: one extra draw while any
@@ -1612,11 +1564,10 @@ wake shows, one extra program, zero textures. Tunables: `DUCK_MOTION` in `src/co
 ### Mallard calls and shore sleep (#2202)
 
 `ducklife.js` supplies a smooth fixed local-hour night weight (settle 18–20, wake 05–07; artistic guesses, not a seasonal
-sunrise model), a four-note fading female quack, a shorter/lower drake rasp and a tucked-neck sleeping pose. `main.js` passes
+sunrise model), a four-note fading female quack, a shorter/lower drake rasp. `main.js` passes
 `day.hour` to `Ducks`; `DuckFlock` sends each stable pair to two cached dry-bank points within its original territory at dusk.
 The normal habitat waypoints/slope checks get it there; no teleport, new brain range, mesh, light or render pass. At arrival
-wandering stops and the existing rig's idle mix receives additive neck/head offsets and a slight low breathing body. The
-procedural asset-failure fallback retains its whole-body rest but has no neck bones to tuck. Morning resumes existing goals.
+wandering stops and the bird lies down with its bill on its back (#3554). Morning resumes existing goals.
 Nearby valid bread, eating and a rushing visitor wake the pair; take-off holds it awake for 15 seconds. Kisses cannot start
 while roosting and their exact neutral bill pose, feeding/rewards, pair ids, distance freeze and network protocol are retained.
 The original quack clock runs at eight percent at full night and sleeping birds emit no ambient quack; a feeding response
@@ -1628,10 +1579,7 @@ app. [Own views, exact setup and limits](../verification/2202/README.md).
 
 ### Historical fish export quality correction (#1911)
 
-`riverfishmodel.js` supplies the same finned, eyed neutral geometry to the unit-sized
-static/skinned GLB and the fallback; instance species dimensions are applied once.
-At #1911 river fish still used one generic underwater batch; #1922 above supersedes it. The detailed per-species caught and
-bestiary models remain the existing `caughtFishGeometry`, not a claimed full migration.
+The fish part was replaced by #3556 above.
 Shark export uses the existing anatomical body, correctly sized fin and detailed
 skeleton. `Shark_whole` is a separate intact inspection variant; the actual carcass
 retains its intentionally detached first dorsal. No anatomy is reduced to an ellipsoid
@@ -1642,29 +1590,10 @@ Santa fallback startup and whole actual-sofa sitting/sleeping evidence: [#1914](
 ## Restored cat geometry and breed/coat parity (#1910; historical baseline)
 
 This 2026-11-11 restoration precedes #1918. Its budgets and asset size below are
-historical; [current cat surfaces/costs](../verification/1918/README.md) and the
-[corrected GLB evaluation](rigged-cat-evaluation.md) supersede them.
+historical.
 
-The foreign generic GLB/atlas path from #1894 is replaced by the established articulated
-cat recipe. The neutral legacy-named `cat-rigged.glb` now supplies matching immutable
-primitive geometry only; original part references, breed/kitten transformations,
-eye/coat materials, Miele's existing photo-bound maps and walking/washing/petting/
-eating/held/play/climbing pose code remain authoritative. No SkinnedMesh/second mixer
-or generic colour overlay replaces them. Missing/invalid assets preserve the source
-recipe; shared primitive buffers retain CPU attributes for later snapshot/LOD clones.
-Cat-only modelVersion 2 refreshes generated binder thumbnails without changing saved photos.
-
-Measured component budget returns to the existing Pages fallback:24 mesh calls/10008tri
-with open eyes,22/8968 with closed eyes, existing one-mesh far LOD. Neutral GLB45880bytes;
-no frame-rate/startup/memory improvement is claimed. Whole five-form views, actual
-CatSpawner/OutdoorCats setup and actual96/320px BestiaryImages,37-form vertex parity,
-phone cleanup/clone and preservation checks: [#1910](../verification/1910/README.md).
-Public cd79c14 retains its generic procedural catpuppet without the faulty migration,
-so no restoration applies there; no Miele/gameplay/service transfer. Final model
-publication/full-app acceptance is tracked by #1913/#1914.
-
-Final whole-model/actual-consumer audit of all12 new GLBs, independent visual
-acceptance and published full-app delivery: [#1905](../verification/1905/README.md).
+(#3552 replaced that recipe, `cat-rigged.glb` and their tests with Foundry's cat; the details are in the history of this file and in
+[#1910](../verification/1910/README.md) and [#1905](../verification/1905/README.md).)
 
 ## Room acoustics (#2153)
 

@@ -47,6 +47,7 @@ export function clubhouseMeasurements() {
       blocks,
     };
     if (opts.emissive) out.emissive = true;
+    if (opts.hidden) out.hidden = true;
     if (opts.shape && opts.shape !== 'box') out.shape = opts.shape;
     if (opts.yaw !== undefined && opts.yaw !== 0) out.yaw = Math.round(opts.yaw * 10) / 10;
     if (opts.radii) out.radii = opts.radii.map(r => Math.round(r * 100) / 100); // #3209: a frustum's bottom and top share
@@ -292,7 +293,7 @@ export function clubhouseMeasurements() {
       box('djCounter', 0x17171d, [DJ.x - DJ.w / 2, DJ.x + DJ.w / 2, PD.h, DJ.h - DJ.top, DJ.z - DJ.d / 2, DJ.z + DJ.d / 2], true),
       box('djCounterTop', 0x553b35, [DJ.x - DJ.w / 2 - .02, DJ.x + DJ.w / 2 + .02, DJ.h - DJ.top, DJ.h, DJ.z - DJ.d / 2 - .02, DJ.z + DJ.d / 2 + .02], true),
       box('djPanel', 0x17171d, [DJ.x - DJ.panel.w / 2, DJ.x + DJ.panel.w / 2, DJ.h, DJ.h + DJ.panel.top, DJ.z - DJ.panel.d / 2, DJ.z + DJ.panel.d / 2], false),
-      box('djMixer', 0x8b9099, [DJ.x - .12, DJ.x + .12, DJ.h + DJ.panel.top, DJ.h + DJ.panel.top + .01, DJ.z - .18, DJ.z + .18], false),
+      box('djMixer', 0x8b9099, [DJ.x - .12, DJ.x + .12, DJ.h + DJ.panel.top, DJ.h + DJ.panel.top + DJ.panel.mixerLift, DJ.z - .18, DJ.z + .18], false),
       box('djLed', DL.colors[0], [PD.x0, PD.x1, PD.h * .3, PD.h * .3 + DL.h, PD.z1, PD.z1 + DL.t], false, { emissive: true }),
       box('djLed', DL.colors[1], [PD.x0 - DL.t, PD.x0, PD.h * .3, PD.h * .3 + DL.h, PD.z0, PD.z1], false, { emissive: true }),
       box('djLed', DL.colors[1], [DJ.x - DJ.w / 2, DJ.x + DJ.w / 2, PD.h + .1, PD.h + .1 + DL.h, DJ.z + DJ.d / 2, DJ.z + DJ.d / 2 + DL.t], false, { emissive: true }),
@@ -363,17 +364,8 @@ export function clubhouseMeasurements() {
           stationBox(s, 'gamingMonitor', 0x15171d, [D.monitorWidth + .024, D.monitorHeight + .024, D.monitorDepth], [0, M, -D.monitorDepth / 2], false),
           stationBox(s, 'gamingScreen', COMPUTER_MEDIA.offColor, [D.monitorWidth, D.monitorHeight, .006], [0, M, .003], false),
           stationBox(s, 'gamingMonitorStand', 0x2a2d36, [.034, M + .1 - H, .034], [0, (M + .1 + H) / 2, -D.depth / 2 + .03], false),
-          stationBox(s, 'gamingKeyboard', 0x15171d, [D.keyboard[0] + .03, .016, D.keyboard[2] + .016], [-.08, H + .016, D.depth / 3], false),
-          stationBox(s, 'gamingKeyboardRgb', accent, [D.keyboard[0] * .92, .006, D.keyboard[2] * .75], [-.08, H + .027, D.depth / 3], false, { emissive: true }),
         );
       }
-      // Desk LED lip, desk mat, mouse & headset stand (safe around pc-lime's existing desk/monitor)
-      boxes.push(
-        stationBox(s, 'gamingDeskLed', accent, [D.width - .08, .016, .012], [0, H - D.top - .012, D.depth / 2 + .005], false, { emissive: true }),
-        stationBox(s, 'gamingMat', 0x0c0d12, [D.mat[0], .006, D.mat[1]], [0, H + .003, D.mat[2]], false),
-        stationBox(s, 'gamingMouse', 0x15171d, [.062, .028, .108], [.36, H + .022, D.depth / 3], false),
-        stationBox(s, 'gamingHeadset', 0x23252d, [.14, .25, .11], [-.57, H + .13, -.2], false),
-      );
       // Angled side wing monitors (their city-at-night pictures are baked panels below)
       for (const side of [-1, 1]) {
         const lcx = side * (D.monitorWidth / 2 + .016 + ww / 2 * Math.cos(wa));
@@ -391,15 +383,12 @@ export function clubhouseMeasurements() {
         stationBox(s, 'pcPedestalLed', accent, [pw - .04, .008, .008], [px, ph - .025, PC.z + pd / 2 + .004], false, { emissive: true }),
         stationBox(s, 'pcCase', 0x15171c, [cw, ch, cd], [px, ph + ch / 2, PC.z], true),
       ); // #3209: the fans, board and cards behind its front and side glass are baked panels (SpelPc_*)
-      // Racing gaming chair (pc-lime keeps non-blocking so #2353/#2818 close-up & walk tests stay unobstructed)
+      // Racing gaming chair: only what stops the player; the chair, the keyboard, mat, mouse, headset, arms and LED strips
+      // are the web's own model (spel-furniture.mjs, #3096; pc-lime keeps non-blocking so #2353/#2818 close-up & walk tests stay unobstructed)
       const cz = D.seatOffset, sy = D.seat, cW = D.chair[0], cD = D.chair[2], chairBlocks = !isLime;
       boxes.push(
-        stationBox(s, 'gamingChairBase', 0xa7acb6, [.38, .06, .38], [0, .06, cz], false),
-        stationBox(s, 'gamingChairStem', 0xa7acb6, [.055, sy - .12, .055], [0, .09 + (sy - .12) / 2, cz], false, { shape: 'cylinder' }),
-        stationBox(s, 'gamingChairSeat', 0x17181d, [cW, .07, cD], [0, sy - .035, cz], chairBlocks),
-        stationBox(s, 'gamingChairAccent', accent, [cW + .07, .085, cD * .88], [0, sy - .015, cz], false),
-        stationBox(s, 'gamingChairBack', 0x17181d, [.42, .66, .085], [0, sy + .34, cz + .17], chairBlocks),
-        stationBox(s, 'gamingChairBackAccent', accent, [.50, .54, .06], [0, sy + .35, cz + .17], false),
+        stationBox(s, 'gamingChairSeat', 0x17181d, [cW, .07, cD], [0, sy - .035, cz], chairBlocks, { hidden: true }),
+        stationBox(s, 'gamingChairBack', 0x17181d, [.42, .66, .085], [0, sy + .34, cz + .17], chairBlocks, { hidden: true }),
       );
     }
 
@@ -420,7 +409,8 @@ export function clubhouseMeasurements() {
     const leds = room.posters.leds, Hx = leds.hex;
     const pitch = Math.sqrt(3) * Hx.r + Hx.gap, rowPitch = 1.5 * Hx.r + Hx.gap * Math.sqrt(3) / 2;
     // #3209: src/clubhouseleds.js: each cell a six-sided slab (pointy side up) with its face; a glowing cell's face carries a dim
-    // wash of its colour (halo) under a coloured inset and a bright core (the colour toward white)
+    // wash of its colour (halo) under a coloured inset and a bright core (the colour toward white). #3096: all of it is unlit on the
+    // web (src/playroomposters.js, one MeshBasicMaterial), the dark slabs too
     const hexRow = (role, colour, a, cy, r, d0, d1, emissive) =>
       box(role, colour, [a - r * Math.sqrt(3) / 2, a + r * Math.sqrt(3) / 2, cy - r, cy + r, north + d0, north + d1], false, { shape: 'hexagon', emissive });
     const linearHex = (c) => new Color(c);
@@ -430,10 +420,10 @@ export function clubhouseMeasurements() {
           const a = cluster.x + (i - (rowStr.length - 1) / 2) * pitch;
           const cy = cluster.y + ((cluster.rows.length - 1) / 2 - j) * rowPitch;
           const glow = key !== 'x' && Hx.colors[key];
-          boxes.push(hexRow('spelHexPanel', Hx.side, a, cy, Hx.r, 0, Hx.depth, false));
+          boxes.push(hexRow('spelHexPanel', Hx.side, a, cy, Hx.r, 0, Hx.depth, true));
           boxes.push(glow
             ? hexRow('spelHexHalo', linearHex(Hx.colors[key]).multiplyScalar(Hx.halo).getHex(), a, cy, Hx.r, Hx.depth, Hx.depth + .001, true)
-            : hexRow('spelHexFace', Hx.face, a, cy, Hx.r, Hx.depth, Hx.depth + .001, false));
+            : hexRow('spelHexFace', Hx.face, a, cy, Hx.r, Hx.depth, Hx.depth + .001, true));
           if (glow) boxes.push(
             hexRow('spelHexLed', Hx.colors[key], a, cy, Hx.r * Hx.inset, Hx.depth + .001, Hx.depth + Hx.glowDepth, true),
             hexRow('spelHexLed', linearHex(Hx.colors[key]).lerp(new Color(0xffffff), .55).getHex(), a, cy, Hx.r * Hx.core,
@@ -441,10 +431,7 @@ export function clubhouseMeasurements() {
         });
       });
     }
-    for (const ch of leds.lines.chains) {
-      boxes.push(box('spelLedLine', ch.color, [ch.x0, ch.x1, leds.lines.y - .02, leds.lines.y + .02,
-        southPart - leds.lines.off - .01, southPart - leds.lines.off + .01], false, { emissive: true }));
-    }
+    // (the south wall's chains of diamonds and the game boxes' emblems: spel-furniture.mjs, #3096)
     const LP = leds.lamp;
     for (const l of leds.lamps) {
       boxes.push(
@@ -484,7 +471,7 @@ export function clubhouseMeasurements() {
     // Green emergency-exit sign backing plates above all 3 passages and the south exit door (src/clubhouseexit.js)
     const E = room.exitSigns;
     for (const spot of exitSignSpots()) {
-      boxes.push(box('exitSignPlate', E.green, [spot.x - E.w / 2, spot.x + E.w / 2, E.y - E.h / 2, E.y + E.h / 2,
+      boxes.push(box('exitSignPlate', new Color(E.green).multiplyScalar(E.brightness).getHex(), [spot.x - E.w / 2, spot.x + E.w / 2, E.y - E.h / 2, E.y + E.h / 2,
         spot.z - .006, spot.z + .006], false, { emissive: true }));
     }
   }
@@ -512,6 +499,8 @@ export function clubhouseMeasurements() {
     if (cx > C.side) return 480;   // SPEL (dim gaming room)
     return 700;                     // BILJARD (warm pub)
   };
+  // #3096: the light panels are unlit on the web: warm white x the room's panel level (PLAYROOM.zones.panel: BIO, BILJARD, SPEL, hall)
+  const panelLevel = (cx, cz) => room.zones.panel[cz > C.front ? 3 : cx < -C.side ? 0 : cx > C.side ? 2 : 1];
   const ceilingLights = [-2 * C.side, 0, 2 * C.side].flatMap(a =>
     [(north + C.front) / 2, (z + C.front) / 2].map(b => ({
       at: point(a, h - room.appearance.lampDrop, b),
@@ -519,6 +508,7 @@ export function clubhouseMeasurements() {
       lumens: roomLumens(a, b),
       radius: 500,
       diffuser: true,
+      panel: new Color(0xfff6dc).multiplyScalar(panelLevel(a, b)).getHex(),
     })));
   for (const pz of room.posters.pendants.z) {
     ceilingLights.push({

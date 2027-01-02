@@ -309,7 +309,7 @@ export function lathe(profile, segs) {
 }
 
 // Part numbers in the merged mesh. A steered part also turns with the handlebar.
-const numbers = { Frame: [0, 0], Stand: [0, 0], Steering: [0, 1], RearWheel: [1, 0], FrontWheel: [2, 1], Crank: [3, 0], PedalLeft: [4, 0], PedalRight: [5, 0], Hatch: [0, 1] }
+const numbers = { WheelRack: [0, 0], Frame: [0, 0], Stand: [0, 0], Steering: [0, 1], RearWheel: [1, 0], FrontWheel: [2, 1], Crank: [3, 0], PedalLeft: [4, 0], PedalRight: [5, 0], Hatch: [0, 1] }
 
 /**
  * Nodes with the pieces of a kit. `pivots` holds the centres [x, y] of rear, front, crank, left and right pedal at rest, and
@@ -320,6 +320,7 @@ export function cycleModel(name, parts, pivots, material) {
   root.name = name
   const node = (name, parent, x, y, turn = 0, z = 0) => { const g = new Group(); g.name = name; g.position.set(x, y, z); g.rotation.z = turn; parent.add(g); return nodes[name] = g }
   node('Frame', root, 0, 0)
+  if (parts.WheelRack) node('WheelRack', root, 0, 0)
   if (pivots.stand) {
     const { at: [x, y, z], fold, lean, start } = pivots.stand
     node('Stand', root, x, y, 0, z).userData = { fold, lean, start }
@@ -346,22 +347,65 @@ export function cycleModel(name, parts, pivots, material) {
   return { root, nodes, turn: pose => poseCycle(root, pose) }
 }
 
-/** Lowers or raises a model as it is posed so that its lowest point is on the ground. Leaning, and with the wheel turned, a tyre meets it elsewhere. */
+/** Settle the two tyres and, when down, the foot on one plane. Work in the
+ * parent's coordinates so a host can still move or tilt the whole scene. */
 export function onGround(root) {
-  root.position.y = 0
-  root.updateWorldMatrix(true, true)
-  const local = root.parent && new Matrix4().copy(root.parent.matrixWorld).invert()
-  const matrix = new Matrix4()
-  const box = new Box3(), at = new Vector3()
-  let low = Infinity
-  root.traverse(mesh => {
-    // Far off the spokes are a picture on a square, with clear corners.
-    if (!mesh.isMesh || /Spokes$/.test(mesh.name)) return
-    const { geometry } = mesh, { position } = geometry.attributes
-    const matrixWorld = local ? matrix.multiplyMatrices(local, mesh.matrixWorld) : mesh.matrixWorld
-    if (!geometry.boundingBox) geometry.computeBoundingBox()
-    if (box.copy(geometry.boundingBox).applyMatrix4(matrixWorld).min.y < low) for (let i = 0; i < position.count; i++) low = Math.min(low, at.fromBufferAttribute(position, i).applyMatrix4(matrixWorld).y)
-  })
+  const leg = root.getObjectByName('Stand'), rack = root.getObjectByName('WheelRack')
+  // Start from the hinge each time, never from the previous correction.
+  // The frame only starts to lean in the last quarter of the swing.
+  const hinge = leg?.userData
+  const load = hinge?.lean ? Math.max(0, 1 - 4*Math.acos(Math.min(1, Math.abs(leg.quaternion.w)))/Math.acos(hinge.fold[3])) : 0
+  root.rotation.x = load ? -hinge.lean : 0
+  if (load > 0 && load < 1) {
+    // Interpolate toward the actual parked angle for *this* turn. Otherwise
+    // the frame can jump sideways exactly when the foot finishes lowering.
+    const swung = leg.quaternion.clone()
+    leg.quaternion.identity()
+    settle(root, true)
+    leg.quaternion.copy(swung)
+    root.rotation.x *= load
+  }
+  settle(root, load === 1)
+  if (rack) {
+    // The holder is bolted to the ground, independent of the frame.
+    rack.quaternion.copy(root.quaternion).invert()
+    rack.position.set(0, -root.position.y, 0).applyQuaternion(rack.quaternion)
+  }
+}
+
+function settle(root, down) {
+  root.position.y = root.rotation.z = 0
+  const local = root.parent && new Matrix4(), matrix = new Matrix4()
+  const box = new Box3(), at = new Vector3(), rear = new Vector3(), front = new Vector3(), foot = new Vector3()
+  for (let pass = 0; pass < 6; pass++) {
+    root.updateWorldMatrix(true, true)
+    if (local) local.copy(root.parent.matrixWorld).invert()
+    rear.y = front.y = foot.y = Infinity
+    root.traverse(mesh => {
+      // The clear corners of the spoke cards do not touch the road.
+      if (!mesh.isMesh || /Spokes$/.test(mesh.name)) return
+      const part = mesh.parent.name
+      const point = part === 'RearWheel' ? rear : part === 'FrontWheel' ? front : part === 'Stand' ? foot : null
+      if (!point) return
+      const { geometry } = mesh, { position } = geometry.attributes
+      const world = local ? matrix.multiplyMatrices(local, mesh.matrixWorld) : mesh.matrixWorld
+      if (!geometry.boundingBox) geometry.computeBoundingBox()
+      if (box.copy(geometry.boundingBox).applyMatrix4(world).min.y >= point.y) return
+      for (let i = 0; i < position.count; i++) {
+        at.fromBufferAttribute(position, i).applyMatrix4(world)
+        if (at.y < point.y) point.copy(at)
+      }
+    })
+    // Pitch about the rear tyre, then lean about the line between tyres.
+    // The next pass picks up a different patch of tread if the contact moved.
+    const slope = (front.y - rear.y)/(front.x - rear.x)
+    const gap = foot.y - rear.y - slope*(foot.x - rear.x)
+    const supported = down || gap < 0
+    if (pass === 5 || (Math.abs(front.y - rear.y) < .00001 && (!supported || Math.abs(gap) < .0004))) break
+    root.rotation.z -= Math.atan(slope)
+    if (supported) root.rotation.x += Math.atan(gap/(foot.z - rear.z))
+  }
+  const low = Math.min(rear.y, front.y, foot.y)
   if (Math.abs(low) > 1e-6) root.position.y = -low
 }
 
@@ -373,14 +417,13 @@ export function poseCycle(root, { wheel, crank, steer, stand }) {
   set(['Steering'], 'y', steer)
   set(['Crank'], 'z', crank)
   set(['PedalLeft', 'PedalRight'], 'z', crank === undefined ? undefined : -crank)
-  const leg = stand === undefined ? null : root.getObjectByName('Stand')
-  if (leg?.userData.fold) {
-    const vehicle = leg.parent, { fold, lean } = leg.userData
-    leg.quaternion.identity().slerp(new Quaternion().fromArray(fold), 1 - stand)
-    // Keep the tyres loaded until the last quarter of the swing.
-    vehicle.rotation.x = -lean * Math.max(0, 4 * stand - 3)
-    onGround(vehicle)
+  const leg = root.getObjectByName('Stand'), vehicle = root.getObjectByName('RearWheel')?.parent
+  if (stand !== undefined && leg?.userData.fold) {
+    leg.quaternion.identity().slerp(new Quaternion().fromArray(leg.userData.fold), 1 - stand)
   }
+  // With the wheels rolling the host supplies the road transform, as for a fleet.
+  const parked = wheel === undefined ? steer !== undefined : vehicle?.rotation.x !== 0
+  if (vehicle && (stand !== undefined || parked)) onGround(vehicle)
 }
 
 /** The same pieces as one geometry for each layer, for instancing. The attribute `cyclePart` says what each vertex turns with. */

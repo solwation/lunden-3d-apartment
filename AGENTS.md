@@ -119,6 +119,13 @@ Retain private measurements, scene bindings, textures and gameplay in this host.
   [room views](docs/verification/3522/README.md), close to the window too.
 - For `chest` (#3524), trace `kullen` in `src/furniture.js`. Rebuild with `bash tools/build-chest.sh`, open both
   drawers and repeat the [room views](docs/verification/3524/README.md).
+- For `cabinet` (#3564), trace `oakCabinet` in `src/furniture.js` and the `cabinet` options in `src/config.js`. Rebuild with
+  `bash tools/build-cabinet.sh`, then run `tools/storage3481browser.cjs … new`.
+- For `bookcase`, `desk` and `deskChair` (#3543, #3544), trace `laiva`, `plaindesk` and `deskchair` in `src/furniture.js`. Rebuild with
+  `bash tools/build-bookcase.sh`, `build-desk.sh` and `build-desk-chair.sh`, then run `tools/storage3481browser.cjs … new`.
+- For `duck` (#3554), trace `src/duckfigure.js` (the only place that turns behaviour into Foundry's movements), `src/ducks.js`,
+  `src/bestiarymodels.js` and `tools/unreal-engine/export-river-ducks.js`. Rebuild with `bash tools/build-foundry.sh duck`, run
+  `node --test tools/duckfiguretest.mjs` and repeat the [river views](docs/verification/3554/README.md).
 - For `wardrobe` (#3510), only the clothes on hangers (`hangers.js`) are used here. Trace `garment` in `src/stuff.js`, its
   rods in `src/world.js` and `src/closet.js`, and `hallWardrobe` in `src/contents.js`. Rebuild with `bash tools/build-hangers.sh`, run `tools/hangtest.html` and repeat
   the [room views](docs/verification/3510/README.md).

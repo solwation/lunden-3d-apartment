@@ -33,7 +33,8 @@ try {
  newPalm.placed=true;
  check(R.looseOn(newSecretary).includes(newPalm),'placed yucca on secretary top is recognized geometrically');newPalm.placed=false;
  const palmBefore=pos(newPalm.model),homeBefore=newPalm.home.pos.clone(),original=newSecretary.object.matrixWorld.clone();
- R.begin(newSecretary);check(R.selected.loose.includes(newPalm),'yucca carried through original furniture association');
+ R.begin(newSecretary);// (#3492: a pot plant is a piece of its own, so it comes along in the group, and not as a loose thing as well)
+ check(R.selected.group.some(p=>p.holdable===newPalm)&&!R.selected.loose.includes(newPalm),'yucca carried once, with the secretary it stands on');
  const turn=new T.Matrix4().makeRotationY(Math.PI/2),at=pos(newSecretary.object);R.candidate=new T.Matrix4().makeTranslation(at.x,at.y,at.z).multiply(turn).multiply(new T.Matrix4().makeTranslation(-at.x,-at.y,-at.z)).multiply(original);R.valid=true;
  const motion=R.candidate.clone().multiply(original.clone().invert());await R.confirm();
  check(pos(newPalm.model).distanceTo(palmBefore.applyMatrix4(motion))<.001&&newPalm.home.pos.distanceTo(homeBefore.applyMatrix4(motion))<.001,'yucca position and return target follow rotation');

@@ -31,6 +31,9 @@ export function buildBones(list, joints) {
   return bones
 }
 
+/** Leave a small bend so the joint still has a direction to turn. */
+export const reachLimit = (a, b) => (a + b)*.9999
+
 /** Turns joints by where they are in the figure. */
 export function poser(bones) {
   const all = [...bones.values()], hips = all[0], rest = new Map(all.map(b => [b.name, b.getWorldPosition(v())]))
@@ -57,7 +60,7 @@ export function poser(bones) {
     place(upper, root)
     const a = rest.get(upper).distanceTo(rest.get(lower)), b = rest.get(lower).distanceTo(rest.get(end))
     line.subVectors(target, root)
-    const d = clamp(line.length(), Math.abs(a - b)*1.001, (a + b)*.9999), u = line.normalize()
+    const d = clamp(line.length(), Math.abs(a - b)*1.001, reachLimit(a, b)), u = line.normalize()
     side.copy(pole).addScaledVector(u, -pole.dot(u)).normalize()
     const along = (a*a - b*b + d*d)/(2*d)
     aim(upper, place(lower, current), targetJoint.copy(root).addScaledVector(u, along).addScaledVector(side, Math.sqrt(Math.max(0, a*a - along*along))))
@@ -356,6 +359,7 @@ function* restHand(p, side, size, board, gap, spent) {
  * Sits down with the soles on the floor, or hanging when the seat is too high for them.
  * under() gives the lowest point of the lap as posed, over(x, z) its height at a place, and
  * gaps(side) how far each part of the hand is from the cloth, as a map from bone to metres.
+ * lap is how far from hip to knee a hand lies on its thigh, unless the knees are crossed or there is a board.
  * rested() are steps to take once the legs lie still. In a skirt knees is how far from the middle they go when the legs meet. Its cloth spans the thighs and carries the thumbs too.
  *
  * plan holds what differs from that: crossing [side, 'knee' or 'ankle'] with between to measure the legs, press() to
@@ -368,7 +372,7 @@ export function sit(p, seat, size, { gaps, ...surfaces }) {
 }
 
 /** The same in steps. Here gaps(side) is made in steps too. */
-export function* sitSteps(p, seat, size, { under, over, gaps, hands, knees, rested, plan = {} }, spent = never) {
+export function* sitSteps(p, seat, size, { under, over, gaps, hands, knees, rested, lap = .52, plan = {} }, spent = never) {
   const sides = ['left', 'right'], ankle = p.rest.get('leftFoot').y, start = p.place('hips')
   const { crossing, between, ring, board, rest = [] } = plan, raise = { left: 0, right: 0 }
   p.bend('hips', [1, 0, 0], -.16)
@@ -429,7 +433,7 @@ export function* sitSteps(p, seat, size, { under, over, gaps, hands, knees, rest
     // Who has short legs for the ring points the toes down to it, and then sits further out on the seat.
     const at = p.place('hips')
     let wrong
-    for (const [down, ahead, out = 0] of ring ? [[0, 0], [.3, 0], [.6, 0], [.6, .04], [.75, .08], [.75, .12]] : [[0, 0], [0, 0, .03], [0, .04, .03], [0, .08, .03], [0, .04, .06], [0, .08, .06]]) {
+    for (const [down, ahead, out = 0] of ring ? [[0, 0], [.3, 0], [.6, 0], [.6, .04], [.75, .08], [.75, .12], [.75, .14]] : [[0, 0], [0, 0, .03], [0, .04, .03], [0, .08, .03], [0, .04, .06], [0, .08, .06]]) {
       tip = down
       tuck = out
       p.move(0, at.y - p.place('hips').y, at.z + ahead - p.place('hips').z)
@@ -505,7 +509,7 @@ export function* sitSteps(p, seat, size, { under, over, gaps, hands, knees, rest
       } }, spent)
     }
     // Under a low table the hand draws back on the thigh, and then turns in over the lap, to stay outside the edge.
-    if (!board) yield* lay(.52, 0)
+    if (!board) yield* lay(lap, 0)
     else {
       let fits = false
       for (const at of [[.52, 0], [.44, 0], [.36, 0], [.28, 0], [.36, .5], [.32, .5]]) {

@@ -30,7 +30,9 @@ import bestiary_store as store
 import player_parts as pp
 from hand_place import join  # #3183
 from bestiary_photo import begin, encode_batch
-from bestiary_ui import WIDGET, build_widget
+import menu_dialog
+import menu_look
+from bestiary_ui import ART, WIDGET, build_widget
 from build_drawings import ensure_asset, save
 
 ROOT = "/Game/Lunden/Bestiary"
@@ -58,6 +60,7 @@ PONY = pp.class_path("/Game/Lunden/Paddock/BP_LundenPaddockPony")  # paddock_pon
 DUCK = pp.class_path("/Game/Lunden/Outdoor/BP_LundenRiverDuck")  # river_ducks.py: Feeds, DiscoveryId (#2939)
 WANDS = pp.class_path("/Game/Lunden/Nerf/BP_LundenNerf")  # wand_magic.py: FlyActors and successful Magics
 INDOOR_CAT = pp.class_path("/Game/Lunden/Cats/BP_LundenIndoorCat")  # build_indoor_cats.py: Pets, Figure, FigureActors (#2656)
+OUTDOOR_CAT = pp.class_path("/Game/Lunden/Generated/OutdoorCats/BP_LundenOutdoorCat")  # build_outdoor_cats.py: Fed, DiscoveryId (#3097)
 SANTA_TAG, SANTA_PARTS, OLOF_TAG = "santa:l1007", "santa:part", "car:olof"  # #3183: build_santa.py, build_olof.py
 PINGPING_TAG = "furn_pingping"  # #3383: the export's carry item (export-home-things.js)
 KEY_SEPARATOR = "|"  # ActionKeys rows are "<card id>|<action>" (the web keeps row.actions[action] per card)
@@ -305,8 +308,8 @@ def count_pets(bp):
 
 
 def observe_acts(bp):
-    """ObserveActs: the ponies' and the indoor cat's pats since the last tick (#2667), the mallards' feeds (#2939) and the
-    indoor cat's hugs (#2975: cat_care.py Hugs, src/main.js discoverCreature(currentCatId(), 'hug'))."""
+    """ObserveActs: the ponies' and the indoor cat's pats since the last tick (#2667), the mallards' feeds (#2939), the cats'
+    fish (#3097) and the indoor cat's hugs (#2975: cat_care.py Hugs, src/main.js discoverCreature(currentCatId(), 'hug'))."""
     g, _ = pp.function(bp, "ObserveActs")
     g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
     ponies = pp.out(g.node_of(store.GAME + "GetAllActorsOfClass", ActorClass=PONY), "OutActors")
@@ -323,6 +326,14 @@ def observe_acts(bp):
         duck = g.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, DUCK))
         g.run(ME + "CountPets", Doer=duck, Pets=g.get("Feeds", DUCK, duck), Id=g.get("DiscoveryId", DUCK, duck), Action="feed")
 
+    if u.load_class(None, OUTDOOR_CAT):  # #3097: a caught fish eaten (src/outdoorcats.js eat: discoverCreature(catEntryId(...), 'feed'))
+        g = cats
+        outdoor = pp.out(g.node_of(store.GAME + "GetAllActorsOfClass", ActorClass=OUTDOOR_CAT), "OutActors")
+        actor, _, done = g.loop(outdoor)
+        cats = g.fork(done, 1150)
+        cat = g.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, OUTDOOR_CAT))
+        g.run(ME + "CountPets", Doer=cat, Pets=g.get("Fed", OUTDOOR_CAT, cat), Id=g.get("DiscoveryId", OUTDOOR_CAT, cat), Action="feed")
+
     if u.load_class(None, WANDS):
         g = cats
         casters = pp.out(g.node_of(store.GAME + "GetAllActorsOfClass", ActorClass=WANDS), "OutActors")
@@ -335,9 +346,11 @@ def observe_acts(bp):
     found = pp.out(g.node_of(store.GAME + "GetAllActorsOfClass", ActorClass=INDOOR_CAT), "OutActors")
     actor, _, _ = g.loop(found)
     cat = g.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, INDOOR_CAT))
+    meals = lambda h: h.op("Add_IntInt", A=h.get("FishEaten", INDOOR_CAT, cat), B=h.get("CatchesEaten", INDOOR_CAT, cat))  # noqa: E731 (fried and caught)
     gone = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("Figure", INDOOR_CAT, cat), B=0)), 1000)
     gone.run(ME + "CountPets", Doer=cat, Pets=gone.get("Pets", INDOOR_CAT, cat), Id="", Action="pet")
     gone.run(ME + "CountPets", Doer=cat, Pets=gone.get("Hugs", INDOOR_CAT, cat), Id="", Action="hug")
+    gone.run(ME + "CountPets", Doer=cat, Pets=meals(gone), Id="", Action="feed")
     # The shown figure's tags (build_indoor_cats.py): cat-breed:<breed>, cat-coat:<coat>, cat-age:<kitten|adult> -> src/bestiary.js
     # catEntryId (#3183: a kitten's own card).
     model = g.item(g.get("FigureActors", INDOOR_CAT, cat), g.get("Figure", INDOOR_CAT, cat))
@@ -354,6 +367,7 @@ def observe_acts(bp):
     ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=part(3, "cat-age:"))
     g.run(ME + "CountPets", Doer=cat, Pets=g.get("Pets", INDOOR_CAT, cat), Id=ident, Action="pet")
     g.run(ME + "CountPets", Doer=cat, Pets=g.get("Hugs", INDOOR_CAT, cat), Id=ident, Action="hug")
+    g.run(ME + "CountPets", Doer=cat, Pets=meals(g), Id=ident, Action="feed")  # #3097: main.js cat.onFishEaten
 
 
 def in_frame(g, pc, point, limit, require):
@@ -738,6 +752,8 @@ def watch_rows(measurements, spec):
     # #3383: Pingping (src/bestiaryworld.js figure:pingping 0.12 m over his model): the hand's carry item, tagged by its id
     if any(i["id"] == PINGPING_TAG for i in interaction["carry"]["items"]):
         rows.append((PINGPING_TAG, "figure:pingping", 12))
+    # #3581: src/bestiaryworld.js add('hedgehog', ...): hedgehogs.py's figures, hidden while they are at home
+    rows += [(f"hedgehog:{a['name']}", "hedgehog", aim["hedgehog"]) for a in (site.get("hedgehogs") or {}).get("animals", [])]
     known = {c["id"] for c in spec["cards"]}
     missing = sorted({row[1] for row in rows} - known)
     if missing:
@@ -758,6 +774,7 @@ def main(argv):
     cards = [card for card in spec["cards"] if card["id"] in shown]
     source = [Path(__file__).with_name(name) for name in
               ("build_bestiary.py", "bestiary_store.py", "bestiary_ui.py", "bestiary_photo.py")]
+    source += [Path(menu_dialog.__file__), Path(menu_look.__file__), ART / "art.json"]  # #3122: the binder's look and pictures
     digest = hashlib.sha256(json.dumps([spec, watch], sort_keys=True).encode())
     for file in source:
         digest.update(file.read_text(encoding="utf-8").encode())
@@ -775,7 +792,7 @@ def main(argv):
         save_class = create_save()
         create_camera()
         bp = build_component(save_class, spec, watch)
-        build_widget(save_class, spec["entry"], spec["photo"], cards, spec["album"])
+        build_widget(save_class, spec["entry"], cards, spec["album"])
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, stamp)
         save(bp)
     u.log(f"LUNDEN_BESTIARY_OK {spec['entry']['id']} {len(cards)} cards {len(watch)} watched tags {stamp[:16]}")

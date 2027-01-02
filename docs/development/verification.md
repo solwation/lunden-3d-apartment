@@ -162,7 +162,7 @@ the later green harness result. No player-visible change or result image applies
 
 ## Mallard calls and shore sleep (#2202)
 
-`node --test tools/ducklifetest.mjs tools/duckrangetest.mjs tools/duckkisstest.mjs tools/duckrewardtest.mjs`,
+`node --test tools/duckfiguretest.mjs tools/ducklifetest.mjs tools/duckrangetest.mjs tools/duckkisstest.mjs tools/duckrewardtest.mjs`,
 `node tools/ducktest.mjs` and `node tools/duckmotiontest.mjs` cover the night ramp, both sex-call recipes/voice cap,
 real-river supported pair rest, no sleeping quacks, bread/alert/day wake-up, distance freeze and retained feeding/pairs/motion.
 `BEFORE_DIR=/private/baseline PLAYWRIGHT_MODULE=… tools/browsertest.sh node tools/ducklife2202browser.cjs GAME OUT`
@@ -398,17 +398,10 @@ head views. [Seated results](../validation/issue-1504/README.md), [pitch results
 
 ## Butterfly realism (#1925)
 
-After a changed collection model, verify old persisted96/320keys as well as fresh rendering. `tools/browsertest.sh node tools/butterflycache1938.cjs OUT` covers all three butterfly IDs through real old/current/fixed sources and IndexedDB, preserving discoveries/photos while version2 renews only the thumbnails. [Cache boundary evidence](../verification/1938/README.md).
-
 `node --test tools/outdoorcatbraintest.mjs` retains time/season/chasing behaviour.
-Through `tools/browsertest.sh`, run `node tools/butterflyrealismtest.cjs BASE OUT`
-for frozen-source matched whole/front/side/normal/wing-phase images, actual
-OutdoorCats.step and Marks.Flutter costs/pixels, near/hidden gates, pool/fade and
-both collection recipes. `tools/butterflymagicboundstest.cjs BASE OUT` checks full
-shader-deformed magic vertex bounds through actual instance/model matrices at four
-phases; this catches an unused flat-plane Z scale enlarging a newly folded wing.
-Both full camera/projection matrices and intended pixels are checked. No broad World,
-cat-art or magic-network suite is required. [Source hashes, reviewed images and limits](../verification/1925/README.md).
+`node --test tools/butterflymodel.test.mjs` checks size, sharing, the beat, the wand's greys and Unreal's hinge against the
+web's wings. Through `tools/browsertest.sh`, `node tools/butterfly3559browser.cjs BASE OUT.jpg` takes eight close-ups (the
+cats' open and folded, the wand's, the collection's) and checks draws, size, the pool of 12 and that they leave.
 
 ## Sewn Pingping cushion (#1927)
 
@@ -995,10 +988,13 @@ Complete winter844×390and390×844perfcount bothALLPASS/CLI0, all19views/quality
 landscape361calls/764469tri/~95MiB, portrait284/703101/~98MiB. Limits370/950000/225unchanged.
 This resolves the historical winter failure recorded below under#1397; its original red logs remain.
 
-Winter rugs (#1397): `node --test tools/ponyblankettest.mjs` checks torso coverage/open neck and
-underside, finite normals,70triangles each, exact shared moving/scaled matrix buffer and season reuse.
+Glasses and bottles in the oak cabinets (#3578): `node --test tools/showcase.test.mjs` (places) and, through `tools/browsertest.sh`,
+`node tools/showcase3578browser.cjs GAME OUT` (BESTÅ put away above TONSTAD, doors, E on the shelves, a reload, BESTÅ back).
+
+Ponies and their winter rugs (#3558, #1397): `node --test tools/riggedponytest.mjs` checks both bodies, every clip, the coat's
+regions, the rugs over the back and the change of body near and far; `tools/pony3558browser.cjs` takes eight close-ups.
 `PLAYWRIGHT_MODULE=… CHROME_PATH=… node tools/ponyblankettest.cjs GAME OUT` uses the actual World:
-two occupied winter stalls, distinct rugs, one rug draw/140triangles, summer/winter and hidden/far
+two occupied winter stalls, distinct rugs, one draw/70 triangles per rug, summer/winter and hidden/far
 culling/reappearance, an actual winter walk with leg animation and main focus/use petting with head/ears.
 Inspect both sides as well as the occupied front and summer images. Pair with relevant full phone
 perfcount using unchanged budgets; preserve any failed/interrupted fixture attempts separately.
@@ -9276,7 +9272,7 @@ steps earn six points; stopped music earns none. [Evidence and limits](../verifi
 
 ## River duck pairs (#1839)
 
-`node --test tools/duckrangetest.mjs tools/duckrewardtest.mjs` covers seed-selected stable pairs, female leadership, group formation/dissolution, river bounds, distance gating, identical male/female topology and unchanged feeding limits/rewards. `node tools/ducktest.mjs` preserves the existing finite-food/autonomous behavior contracts. `tools/browsertest.sh node tools/duckrangebrowser.cjs GAME docs/verification/1839` checks actual rendered-terrain rays, two river locations, a naturally simulated group, native pantry-to-duck feeding and component draw/triangle deltas in one actual app route. [Evidence](../verification/1839/README.md).
+`node --test tools/duckrangetest.mjs tools/duckrewardtest.mjs` covers seed-selected stable pairs, female leadership, group formation/dissolution, river bounds, distance gating and unchanged feeding limits/rewards. `node tools/ducktest.mjs` preserves the existing finite-food/autonomous behavior contracts. `tools/browsertest.sh node tools/duckrangebrowser.cjs GAME docs/verification/1839` checks actual rendered-terrain rays, two river locations, a naturally simulated group, native pantry-to-duck feeding and component draw/triangle deltas in one actual app route. [Evidence](../verification/1839/README.md).
 
 ## Larger outdoor-cat patrols (#1840)
 

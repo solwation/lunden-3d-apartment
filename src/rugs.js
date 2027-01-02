@@ -12,6 +12,9 @@ export function registerRug(item, object) {
   rugs.push({ item, object, matrix: new THREE.Matrix4().makeScale(0, 0, 0), inverse: new THREE.Matrix4() });
 }
 
+/** A copy that is thrown away (#3545). */
+export function dropRug(object) { const i = rugs.findIndex((r) => r.object === object); if (i !== -1) rugs.splice(i, 1); }
+
 const shown = (o) => { for (; o; o = o.parent) if (!o.visible && !o.userData.rugPreviewSupport) return false; return true; };
 
 /** Is x, z on this rug item? */

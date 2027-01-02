@@ -14,6 +14,7 @@ export async function exportNerf() {
     const { Blaster, nerfBoard } = await import('../../src/toys.js');
     const camera = new THREE.PerspectiveCamera(), darts = { fire() {} };
     const blasters = [0, 1, 2].map((i) => new Blaster(new THREE.Group(), camera, i, darts));
+    blasters.forEach((b) => b.near(true)); // #3567: Unreal shows the near level on the wall too
     return { blasters, board: nerfBoard() };
   } finally {
     Math.random = sceneRandom;

@@ -1,11 +1,9 @@
 import { snowLies } from './snowcover.js';
-import { modelURL } from './modelurl.js';
 import { discoverCreature } from './bestiaryevents.js';
 import { creature } from './bestiarymetadata.js';
 import { playerLocalStorage as localStorage } from './playerprofiles.js';
 import * as THREE from 'three';
-import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { PADDOCK as P, PONY_SURFACE as PS, PONY_MOTION as PM, PONY_VOICE as PV, SEASON } from './config.js';
+import { PADDOCK as P, PONY_MOTION as PM, PONY_VOICE as PV, SEASON } from './config.js';
 import { outline, fenceLine, posts, gateSpan, stile, insideFence, insetRing, ringDist, centre } from './paddockgeo.js';
 import { stileBase } from './farwalk.js';
 import { riverAt } from './riverbridge.js';
@@ -18,14 +16,14 @@ import { registerSeasonal, seasonState } from './seasons.js';
 import { shelterWinter } from './shelterwinter.js';
 import { PaddockFeed } from './paddockfeed.js';
 import { cutAtTerrain } from './roads.js';
-import { ponyBlankets } from './ponyblanket.js';
+import { ponyFigure, patchPonyMotion } from './ponymodel.js';
 import { shelterSpots, snowCovered, RainWatch, footprintGround, shelterSite, relocateShelter } from './paddockshelter.js';
 import { siteWind } from './sitewind.js';
 import { newPonyMotion, stepPonyMotion, ponyWind, flySeason, grazeDrift } from './ponymotion.js';
 
 // #1280: the pony paddock on the kidney-shaped meadow south of the timber footbridge: a merged post-and-rail fence with a closed gate, a
-// water trough and a three-sided shelter (ONE mesh, vertex colours, no textures), two C ponies (Zoey, white; Princess, brown) as ONE
-// instanced fallback whose legs, neck, head and tail move in the original shader. The current GLB surface is2652 triangles/one draw per pony, and
+// water trough and a three-sided shelter (ONE mesh, vertex colours, no textures), two C ponies (Zoey, white; Princess, brown),
+// Realism Foundry 3D's (#3558, src/ponymodel.js: one draw each, and one for the rug in winter), and
 // the worn track along the fence (merged into the south backdrop's land mesh, `paddockLandParts`). The plan geometry (fence line, posts,
 // collision) lives in paddockgeo.js; sizes, speeds and colours in config.js PADDOCK (all *guess*).
 // Behaviour: each pony grazes, stands or walks between waypoints (a 5 m grid of flat places clear of trees, the river and the fence);
@@ -35,9 +33,9 @@ import { newPonyMotion, stepPonyMotion, ponyWind, flySeason, grazeDrift } from '
 const mulberry = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-/** A triangle soup with flat faces: positions, normals, a colour per face and (for the ponies) the part id and pivot. */
+/** A triangle soup with flat faces: positions, normals, and a colour per face. */
 class Soup {
-  constructor() { this.pos = []; this.nor = []; this.col = []; this.part = []; this.pivot = []; this.m = null; this.partId = 0; this.pv = [0, 0, 0]; this.rot = new THREE.Matrix3(); }
+  constructor() { this.pos = []; this.nor = []; this.col = []; this.m = null; this.rot = new THREE.Matrix3(); }
   /** Transform everything added next by `m` (a Matrix4 of rotation + translation), or none. */
   at(m) { this.m = m; if (m) this.rot.setFromMatrix4(m); return this; }
   tri(a, b, c, color) {
@@ -47,7 +45,6 @@ class Soup {
       this.pos.push(p.x, p.y, p.z);
       const nn = this.m ? n.clone().applyMatrix3(this.rot) : n;
       this.nor.push(nn.x, nn.y, nn.z); this.col.push(color[0], color[1], color[2]);
-      this.part.push(this.partId); this.pivot.push(...this.pv);
     }
   }
   quad(a, b, c, d, center, color) { // wound so its normal points away from `center`
@@ -71,12 +68,11 @@ class Soup {
     const up = d.clone().normalize().cross(side).normalize().multiplyScalar(h / 2), mid = a.clone().add(b).multiplyScalar(0.5), half = d.clone().multiplyScalar(0.5);
     this.box(mid, half, side, up, color, ends ? '' : '-z');
   }
-  geometry(extra = false) {
+  geometry() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    if (extra) { g.setAttribute('aPart', new THREE.Float32BufferAttribute(this.part, 1)); g.setAttribute('aPivot', new THREE.Float32BufferAttribute(this.pivot, 3)); }
     return g;
   }
 }
@@ -147,231 +143,6 @@ export function fenceGeometry(ground, spots = {}) {
     s.at(null);
   }
   return s.geometry();
-}
-
-/** A lofted tube through `secs` = [{p: [x, y, z], w: half-width (x), d: half-depth}] (rounded interpolated rings per section, capped ends): one colour per segment
- *  (`cols[i]` for secs i → i+1, else `cols[0]`). The ring's depth axis is perpendicular to the path and to x (necks, legs, tails, a barrel all use it). */
-Soup.prototype.tube = function (secs, cols, radial=PS.radialSegments, steps=(this.partId>=3&&this.partId<=6?PS.legSteps:PS.longitudinalSteps)) {
-  const RING=Array.from({length:radial},(_,i)=>[Math.sin(i*Math.PI*2/radial),Math.cos(i*Math.PI*2/radial)]),X=V(1,0,0);
-  // Interpolate in the original section frame; clamp dimensions to their neighbours
-  // so the standing body/rug envelope and ground-level hoof endpoints remain bounded.
-  const original=secs,tones=[];
-  const sample=(values,i,t)=>{
-    const p0=values[Math.max(0,i-1)],p1=values[i],p2=values[i+1],p3=values[Math.min(values.length-1,i+2)];
-    const m1=(p2-p0)*PS.splineTension,m2=(p3-p1)*PS.splineTension;
-    const v=(2*t*t*t-3*t*t+1)*p1+(t*t*t-2*t*t+t)*m1+(-2*t*t*t+3*t*t)*p2+(t*t*t-t*t)*m2;
-    return THREE.MathUtils.clamp(v,Math.min(p1,p2),Math.max(p1,p2));
-  };
-  const channels=[0,1,2].map(k=>original.map(s=>s.p[k])),widths=original.map(s=>s.w),depths=original.map(s=>s.d);
-  secs=[];
-  for(let i=0;i<original.length-1;i++)for(let j=0;j<steps;j++){
-    const t=j/steps;secs.push({p:channels.map(a=>sample(a,i,t)),w:sample(widths,i,t),d:sample(depths,i,t)});tones.push(cols[i]??cols[0]);
-  }
-  secs.push(original.at(-1));
-  const pts = (s, i) => {
-    const a = V(...secs[Math.max(0, i - 1)].p), b = V(...secs[Math.min(secs.length - 1, i + 1)].p), t = b.sub(a).normalize(), v = X.clone().cross(t).normalize().multiplyScalar(s.d), c = V(...s.p);
-    return RING.map(([k, l]) => c.clone().addScaledVector(X, k * s.w).addScaledVector(v, l));
-  };
-  const rings = secs.map(pts);
-  for (let i = 0; i + 1 < secs.length; i++) {
-    const mid = V(...secs[i].p).add(V(...secs[i + 1].p)).multiplyScalar(0.5), col = tones[i];
-    for (let k = 0; k < radial; k++) this.quad(rings[i][k], rings[i][(k + 1) % radial], rings[i + 1][(k + 1) % radial], rings[i + 1][k], mid, col);
-  }
-  for (const [ri, s, out] of [[0, secs[0], V(...secs[0].p).sub(V(...secs[1].p))], [secs.length - 1, secs[secs.length - 1], V(...secs[secs.length - 1].p).sub(V(...secs[secs.length - 2].p))]]) {
-    const c = V(...s.p);
-    for (let k = 0; k < radial; k++) {
-      const a = rings[ri][k], b = rings[ri][(k + 1) % radial], n = b.clone().sub(a).cross(c.clone().sub(a));
-      if (n.dot(out) >= 0) this.tri(a, b, c, cols[0]); else this.tri(b, a, c, cols[0]);
-    }
-  }
-};
-
-/** One C pony (unit: m, nose +z, ground y 0, withers 1.32; the C-pony proportions after the photo in #1293): a lofted barrel, a crested neck with a
- *  mane, a long head with muzzle, forelock, eyes, a blaze-star mark and two ears, four jointed legs (hock, cannon, fetlock) with black hooves and a tail.
- *  Colour codes: 1 = coat, 0 = the accent (mane, tail, lower legs), 0.45 muzzle, 2 = black, 3 = the white star (only where `aMark`). `aPart` says which part moves:
- *  0 body, 1 neck + mane, 2 head, 3–6 legs, 7 tail, 8 ears. */
-export function ponyGeometry() {
-  const s = new Soup(), COAT = [1, 0, 0], ACC = [0, 0, 0], BLACK = [2, 0, 0], MUZ = [0.45, 0, 0], STAR = [3, 0, 0], neck = P.pony.neck, base = V(...neck);
-  const lean = 0.66, dir = V(0, Math.cos(lean), Math.sin(lean)), back = V(0, Math.sin(lean), -Math.cos(lean)), at = (t, o = 0) => base.clone().addScaledVector(dir, t).addScaledVector(back, o);
-  s.partId = 0; // the barrel: croup, loin, belly, withers, shoulder, chest (z, belly y, back y, half-width)
-  s.tube([[-0.78, 0.78, 1.18, 0.14], [-0.64, 0.68, 1.30, 0.22], [-0.3, 0.62, 1.27, 0.26], [0.05, 0.6, 1.29, 0.26], [0.35, 0.66, 1.34, 0.24], [0.58, 0.76, 1.26, 0.2], [0.72, 0.9, 1.15, 0.12]]
-    .map(([z, y0, y1, w]) => ({ p: [0, (y0 + y1) / 2, z], w, d: (y1 - y0) / 2 })), [COAT]);
-  s.partId = 1; s.pv = neck; // the neck: thick at the shoulder, slim under the ears (about its base)
-  s.tube(PS.neck.map(([t,o,w,d])=>({p:at(t,o).toArray(),w,d})),[COAT]);
-  for(const x of PS.hair.offsets) s.tube(PS.hair.mane.map(([t,o],i)=>({p:at(t,o).add(V(x,0,0)).toArray(),w:i===PS.hair.mane.length-1?PS.hair.width/2:PS.hair.width,d:PS.hair.depth})),[ACC],PS.hair.radial,PS.hair.steps);
-  const tip = at(0.72), pitch = 0.91, hd = V(0, -Math.sin(pitch), Math.cos(pitch)), hu = V(0, Math.cos(pitch), Math.sin(pitch));
-  const hp = (k, o = 0, x = 0) => tip.clone().addScaledVector(hd, k).addScaledVector(hu, o).add(V(x, 0, 0)).toArray();
-  s.partId = 2; s.pv = tip.toArray(); // the head, hanging about 50° below level (about the neck's top)
-  s.tube(PS.head.map(([t,o,w,d])=>({p:hp(t,o),w,d})),[COAT,COAT,COAT,COAT,MUZ,MUZ]);
-  s.tube(PS.star.map(([t,o,w,d])=>({p:hp(t,o),w,d})),[STAR]);
-  for(const x of PS.hair.offsets) s.tube(PS.hair.forelock.map(([t,o],i)=>({p:hp(t,o,x),w:i===PS.hair.forelock.length-1?PS.hair.width/2:PS.hair.width,d:PS.hair.depth/2})),[ACC],PS.hair.radial,PS.hair.steps);
-  // Shallow lenses sit on the side of the head; eyes/nostrils share the same draw.
-  const lens=(spec,side)=>{
-    const c=V(...hp(spec.at[0],spec.at[1],side*spec.at[2])),g=new THREE.SphereGeometry(1,...PS.faceSegments),p=g.attributes.position,index=g.index;
-    const point=i=>c.clone().add(V(side*p.getX(i)*spec.scale[0],0,0)).addScaledVector(hu,p.getY(i)*spec.scale[1]).addScaledVector(hd,p.getZ(i)*spec.scale[2]);
-    for(let i=0;i<index.count;i+=3){const a=point(index.getX(i)),b=point(index.getX(i+1)),d=point(index.getX(i+2));if(side>0)s.tri(a,b,d,BLACK);else s.tri(a,d,b,BLACK)}g.dispose();
-  };
-  for(const side of [-1,1]){lens(PS.eyes,side);lens(PS.nostrils,side);}
-  s.partId = 8; // the ears (about their roots)
-  for (const k of [-1, 1]) {
-    const r=hp(-0.01,0.1,k*0.055),up=V(k*0.12,0.98,0.1).normalize();
-    s.pv=r;s.tube(PS.ears.map(([t,w,d])=>({p:V(...r).addScaledVector(up,t).toArray(),w,d})),[COAT]);
-  }
-  // legs, swinging about the hip (pivot y 0.68): y, z range, half-width; the lower leg takes the accent, the hoof black
-  const leg = (id, x, rows) => {
-    s.partId = id; s.pv = [x, 0.68, (rows[0][1] + rows[0][2]) / 2];
-    s.tube(rows.map(([y, z0, z1, w]) => ({ p: [x, y, (z0 + z1) / 2], w, d: (z1 - z0) / 2 })), [COAT, COAT, COAT, ACC, ACC, ACC, BLACK, BLACK]);
-  };
-  const fore = [[0.92, 0.34, 0.66, 0.1], [0.62, 0.42, 0.62, 0.075], [0.47, 0.43, 0.6, 0.07], [0.4, 0.46, 0.58, 0.05], [0.13, 0.47, 0.57, 0.045], [0.07, 0.45, 0.59, 0.058], [0.06, 0.45, 0.59, 0.065], [0, 0.42, 0.64, 0.08]];
-  const hind = [[1.0, -0.78, -0.36, 0.12], [0.72, -0.74, -0.42, 0.095], [0.5, -0.8, -0.58, 0.07], [0.42, -0.74, -0.6, 0.05], [0.13, -0.68, -0.56, 0.045], [0.07, -0.7, -0.54, 0.058], [0.06, -0.7, -0.54, 0.065], [0, -0.72, -0.52, 0.08]];
-  leg(3, -0.15, fore); leg(4, 0.15, fore); leg(5, -0.16, hind); leg(6, 0.16, hind);
-  s.partId = 7; s.pv = [0, 1.2, -0.72]; // the tail, a dock and a hanging switch, swishing about its root
-  for(const x of PS.hair.offsets) s.tube(PS.hair.tail.map(([y,z,w,d],i)=>({p:[x*(1+i/PS.hair.tail.length),y,z],w,d})),[ACC],PS.hair.radial,PS.hair.steps);
-  const geometry=s.geometry(true),position=geometry.attributes.position,normal=geometry.attributes.normal,part=geometry.attributes.aPart;
-  // Average coincident surface normals within each moving part, preserving colour
-  // boundaries without a hard lighting seam or extra material/draw.
-  const sums=new Map(),keys=[];
-  for(let i=0;i<position.count;i++){
-    const key=`${part.getX(i)}:${Math.round(position.getX(i)*1e5)},${Math.round(position.getY(i)*1e5)},${Math.round(position.getZ(i)*1e5)}`;
-    keys.push(key);let n=sums.get(key);if(!n){n=new THREE.Vector3();sums.set(key,n)}n.add(new THREE.Vector3().fromBufferAttribute(normal,i));
-  }
-  for(let i=0;i<normal.count;i++){const n=sums.get(keys[i]).normalize();normal.setXYZ(i,n.x,n.y,n.z)}
-  return geometry;
-}
-
-/** The ponies' material: lit, vertex tones mixed per instance between a coat and an accent colour; `aAnim` = (leg phase, leg swing, neck pitch, tail sway),
- *  `aAnim2` = (ear flick, head turn, 0, 0), `aMark` = the star on the forehead (0 / 1). */
-function ponyMaterial() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
-  m.onBeforeCompile = (sh) => {
-    const neck = V(...P.pony.neck), lean = 0.66;
-    sh.uniforms.uNeck = { value: neck };
-    sh.uniforms.uTip = { value: neck.clone().addScaledVector(V(0, Math.cos(lean), Math.sin(lean)), 0.72) };
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>
-        attribute float aPart; attribute vec3 aPivot; attribute vec3 aCoat; attribute vec3 aAccent; attribute vec4 aAnim; attribute vec4 aAnim2; attribute float aMark; uniform vec3 uNeck; uniform vec3 uTip;
-        vec3 rotX(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c); }
-        vec3 rotY(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c); }
-        vec3 rotZ(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(v.x * c - v.y * s, v.x * s + v.y * c, v.z); }
-        vec3 about(vec3 v, vec3 o, bool isPos, int axis, float a) { vec3 q = isPos ? v - o : v; q = axis == 0 ? rotX(q, a) : axis == 1 ? rotY(q, a) : rotZ(q, a); return isPos ? q + o : q; }
-        vec3 animate(vec3 v, bool isPos) {
-          float p = aPart;
-          if (p < 0.5) return v;
-          if (p < 1.5) return about(about(v, uNeck, isPos, 0, aAnim.z), uNeck, isPos, 1, aAnim2.y * 0.4);
-          if (p < 2.5 || p > 7.5) { // head and ears: counter-pitch and turn about the neck's top, then the neck's own movement
-            vec3 q = v;
-            if (p > 7.5) q = about(q, aPivot, isPos, 0, -aAnim2.x);
-            q = about(about(q, uTip, isPos, 0, -aAnim.z * 0.55), uTip, isPos, 1, aAnim2.y * 0.6);
-            return about(about(q, uNeck, isPos, 0, aAnim.z), uNeck, isPos, 1, aAnim2.y * 0.4);
-          }
-          if (p < 6.5) { float ph = (p > 3.5 && p < 5.5) ? 3.14159 : 0.0; if (p > 4.5 && p < 5.5) ph = 3.14159; return about(v, aPivot, isPos, 0, sin(aAnim.x + ph) * aAnim.y); }
-          return about(v, aPivot, isPos, 2, aAnim.w);
-        }`)
-      .replace('#include <color_vertex>', 'vColor = color.r > 2.5 ? mix(aCoat, vec3(0.9), aMark) : color.r > 1.5 ? vec3(0.03) : mix(aAccent, aCoat, clamp(color.r, 0.0, 1.0));')
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = animate(objectNormal, false);')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = animate(transformed, true);');
-  };
-  return m;
-}
-
-/** #2127: the rigged pony's own material gets two uniforms: `uPonyMane` (local wind offset x, z in m, ripple m, seconds) moves the mane and
- *  forelock (the mane/points palette region of the GLB UVs, above the withers and ahead of the shoulder: not the tail or the legs) in
- *  bind space before skinning, so it rides on the neck; `uPonyTwitch` (bind-space centre, m) shivers the coat along its normal round
- *  that spot (a fly). One program for both ponies (same cache key), no new pass; the shadow keeps the unpatched depth shader. */
-export function patchPonyMotion(material) {
-  const u = { uPonyMane: { value: new THREE.Vector4() }, uPonyTwitch: { value: new THREE.Vector4() } };
-  const prev = material.onBeforeCompile;
-  material.onBeforeCompile = (sh, r) => {
-    prev?.call(material, sh, r);
-    Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>
-        uniform vec4 uPonyMane; uniform vec4 uPonyTwitch;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        {
-          float hair = step(0.2, uv.x) * step(uv.x, 0.4) * step(1.15, position.y) * step(0.35, position.z);
-          float rip = sin(uPonyMane.w * 6.3 + position.z * 15.0) , rip2 = cos(uPonyMane.w * 4.7 + position.z * 11.0 + position.y * 7.0);
-          transformed.xz += hair * (uPonyMane.xy + uPonyMane.z * vec2(rip, rip2));
-          transformed.y += hair * 0.25 * length(uPonyMane.xy);
-          vec3 dv = position - uPonyTwitch.xyz;
-          float coat = 1.0 - step(0.2, uv.x);
-          transformed += objectNormal * (coat * uPonyTwitch.w * exp(-dot(dv, dv) / ${(PM.flies.radius ** 2).toFixed(4)}) * sin(uPonyMane.w * 55.0));
-        }`);
-  };
-  material.customProgramCacheKey = () => 'pony-motion-2127';
-  material.needsUpdate = true;
-  return u;
-}
-
-// --- Rigged GLB pony loader and dynamic canvas texture atlas -----------------------------------
-let riggedPonyData = null;
-let riggedPonyLoading = null;
-
-export function loadRiggedPonyModel() {
-  if (riggedPonyData) return Promise.resolve(riggedPonyData);
-  if (riggedPonyLoading) return riggedPonyLoading;
-
-  riggedPonyLoading = new Promise((resolve, reject) => {
-    try {
-      const isNode = typeof process !== 'undefined' && process?.versions?.node;
-      if (isNode) {
-        if (typeof self === 'undefined') globalThis.self = globalThis;
-        Promise.all([
-          import('node:fs'),
-          import('node:path'),
-          import('three/examples/jsm/loaders/GLTFLoader.js')
-        ]).then(([fs, path, { GLTFLoader }]) => {
-          const modelPath = path.resolve(process.cwd(), 'models/pony-rigged.glb');
-          if (!fs.existsSync(modelPath)) {
-            resolve(null);
-            return;
-          }
-          const buf = fs.readFileSync(modelPath);
-          const arrayBuffer = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-          new GLTFLoader().parse(arrayBuffer, '', (gltf) => {
-            riggedPonyData = gltf;
-            resolve(gltf);
-          }, reject);
-        }).catch((err) => {
-          console.warn('Node GLTF pony load fallback:', err);
-          resolve(null);
-        });
-      } else {
-        import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => {
-          const url = modelURL('../models/pony-rigged.glb', import.meta.url).href;
-          new GLTFLoader().load(url, (gltf) => {
-            riggedPonyData = gltf;
-            resolve(gltf);
-          }, undefined, (err) => {
-            console.warn('Could not load pony-rigged.glb:', err);
-            resolve(null);
-          });
-        }).catch(reject);
-      }
-    } catch {
-      resolve(null);
-    }
-  });
-
-  return riggedPonyLoading;
-}
-
-if (typeof window !== 'undefined') {
-  loadRiggedPonyModel().catch(() => {});
-}
-
-/** Five padded palette regions baked into the offline GLB UVs: coat, mane/points,
- * eyes/hooves, optional forehead star and muzzle. No overlapping UV painting. */
-export function createPonyTexture({ coat, accent, star }) {
-  if (typeof document === 'undefined') return null;
-  const canvas=document.createElement('canvas');canvas.width=160;canvas.height=16;
-  const ctx=canvas.getContext('2d');if(!ctx)return null;
-  const muzzle=new THREE.Color(coat).lerp(new THREE.Color(0x292421),0.65);
-  const palette=[coat,accent,0x151413,star?0xf3eee5:coat,muzzle];
-  palette.forEach((value,i)=>{ctx.fillStyle='#'+new THREE.Color(value).getHexString();ctx.fillRect(i*32,0,32,16);});
-  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-  texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;
-  return texture;
 }
 
 /** The worn track just inside the fence (soil colour) as land-mesh geometry for southbackdrop.js: `ground(x, z)` → y. Empty when too short. */
@@ -474,30 +245,18 @@ export function paddockLayout(ground, trees) {
 
 export class Paddock {
   /** `ground(x, z)` → the surface y; `trees`: [{x, z}] trunks to keep clear of (surroundings' treeFeet). */
-  constructor({ scene, camera, ground, trees = [] }) {
-    Object.assign(this, { camera, ground, time: 0 });
+  constructor({ scene, camera, ground, trees = [], lowMemory = false }) {
+    Object.assign(this, { camera, ground, lowMemory, time: 0 });
     const { trees: nearbyTrees, waypoints, gate, spots, start } = paddockLayout(ground, trees);
     Object.assign(this, { trees: nearbyTrees, waypoints, gate, spots });
     this.fence = new THREE.Mesh(fenceGeometry(ground, this.spots), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     this.fence.name = 'paddock-fence'; this.fence.raycast = () => {}; this.fence.userData.noDetail = true; // the fence is seen from afar; fence collision is farwalk.js's
     scene.add(this.fence);
-    // the ponies: one instanced mesh, two instances
-    const animals = P.pony.animals, n = animals.length, geo = ponyGeometry();
-    geo.setAttribute('aCoat', new THREE.InstancedBufferAttribute(new Float32Array(animals.flatMap((q) => lin(q.coat))), 3));
-    geo.setAttribute('aMark', new THREE.InstancedBufferAttribute(new Float32Array(animals.map((q) => q.star ? 1 : 0)), 1));
-    geo.setAttribute('aAccent', new THREE.InstancedBufferAttribute(new Float32Array(animals.flatMap((q) => lin(q.accent))), 3));
-    this.anim = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.anim.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('aAnim', this.anim);
-    this.anim2 = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.anim2.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('aAnim2', this.anim2);
-    this.mesh = new THREE.InstancedMesh(geo, ponyMaterial(), n);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.name = 'paddock-ponies'; this.mesh.raycast = () => {}; this.mesh.userData.noDetail = true; this.mesh.userData.warmDraw = true; // not a target; drawn once by the warm-up
-    this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(centre.x, 0, centre.z), centre.r + 10); // (the whole paddock: culled by the frustum as one)
-    this.mesh.boundingSphere.center.y = ground(centre.x, centre.z);
-    this.mesh.visible = false;
-    scene.add(this.mesh);
-    this.blankets = ponyBlankets(this.mesh); // #1397: shared actual torso matrices and parent culling.
+    // the ponies (#3558, src/ponymodel.js) in one group: shown, hidden and aimed at together
+    const animals = P.pony.animals;
+    this.mesh = new THREE.Group(); this.mesh.name = 'paddock-ponies'; this.mesh.visible = false; this.mesh.userData.warmDraw = true; scene.add(this.mesh);
+    this.riggedPonies = animals.map((a) => this.rig(a));
+    registerSeasonal((month) => { for (const rp of this.riggedPonies) rp.rug.visible = snowLies(month); }); // #1397: rugs while the snow lies
     this.ponies = animals.map((a, i) => {
       const w = start[i] ?? this.waypoints[i] ?? [centre.x, centre.z], rnd = mulberry(a.seed * 1000 + 1280);
       return { name: a.name, rnd, x: w[0], z: w[1], y: ground(w[0], w[1]), yaw: rnd() * 6.283, state: 'graze', left: 2 + rnd() * 8, target: null, goal: null, phase: rnd() * 6.283, amp: 0, neck: 1.2, tail: 0, tailT: rnd() * 6, chew: rnd() * 6, ear: 0, earP: -1, earT: 2 + rnd() * 6, headYaw: 0, petT: 0, scale: P.pony.withers / 1.32, motion: newPonyMotion(a.seed), windL: { x: 0, z: 0, power: 0 }, drift: null, legSpeed: P.pony.speed }; // motion: #2127
@@ -510,7 +269,7 @@ export class Paddock {
     });
     this.hearts = this.ponies.map(() => new Hearts(scene, P.pony.hearts, P.pony.heartScale)); // #1320: pink hearts rise from a petted pony's head
     this.onPet = null; // set by main.js: scores a pat (#1320)
-    this.matrix = new THREE.Matrix4(); this.quat = new THREE.Quaternion(); this.pos = new THREE.Vector3(); this.scl = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0);
+    this.up = new THREE.Vector3(0, 1, 0);
     this.fwd = new THREE.Vector3(0, 0, 1); this.axisX = new THREE.Vector3(1, 0, 0); this.rollQ = new THREE.Quaternion(); // #2127
     this.initGrass(scene, ground);
     this.initShelter();
@@ -518,86 +277,21 @@ export class Paddock {
     this.winterDecor = shelterWinter(ground, this.spots.shelter); scene.add(this.winterDecor);
     this.net = null; this.lead = false; this.followers = 0; this.followUntil = 0; this.netT = 0; this.grassT = 0; // #1644: set by main.js: { ready(), send(m) }
 
-    this.riggedPonies = null;
-    if (riggedPonyData) {
-      this.setupRiggedPonies(riggedPonyData, scene);
-    } else {
-      loadRiggedPonyModel().then((gltf) => {
-        if (gltf) this.setupRiggedPonies(gltf, scene);
-      }).catch(() => {});
-    }
-
     this.write();
   }
 
-  setupRiggedPonies(gltf, scene) {
-    if (!gltf || this.riggedPonies) return;
-    this.riggedPonies = [];
-    const animals = P.pony.animals;
-
-    for (let i = 0; i < animals.length; i++) {
-      const a = animals[i];
-      const clonedScene = SkeletonUtils.clone(gltf.scene);
-      let skinnedMesh = null;
-      clonedScene.traverse((obj) => {
-        if (obj.isSkinnedMesh) {
-          skinnedMesh = obj;
-          skinnedMesh.castShadow = true;
-          skinnedMesh.receiveShadow = false;
-        }
-      });
-
-      const tex = createPonyTexture(a);
-      if (tex && skinnedMesh) {
-        skinnedMesh.material = skinnedMesh.material.clone();
-        skinnedMesh.material.map = tex;
-        skinnedMesh.material.roughness = 0.85;
-        skinnedMesh.material.needsUpdate = true;
-      }
-      const motionUniforms = skinnedMesh ? patchPonyMotion(skinnedMesh.material) : null; // #2127: mane in the wind, skin twitches
-
-      let mixer = null;
-      const actions = {};
-      let activeAction = null;
-      if (gltf.animations && gltf.animations.length > 0) {
-        mixer = new THREE.AnimationMixer(clonedScene);
-        for (const clip of gltf.animations) {
-          actions[clip.name] = mixer.clipAction(clip);
-        }
-        if (actions['idle']) {
-          activeAction = actions['idle'];
-          activeAction.play();
-        }
-      }
-
-      const headBone = clonedScene.getObjectByName('Joint_Head');
-      const neckBone = clonedScene.getObjectByName('Joint_Neck');
-      // #2127: the bones that get procedural offsets, each with its clean (clip-only) pose
-      const J = (n) => clonedScene.getObjectByName('Joint_' + n), bones = { head: headBone, earL: J('Ear_L'), earR: J('Ear_R'), tail: ['Base', 'Mid', 'Tip'].map((n) => J('Tail_' + n)) };
-      for (const f of ['Front', 'Back']) for (const sd of ['L', 'R']) { bones['leg' + f + sd] = J(`Leg_${f}_${sd}`); bones['knee' + f + sd] = J(`Knee_${f}_${sd}`); bones['hoof' + f + sd] = J(`Hoof_${f}_${sd}`); }
-      const clean = new Map();
-      for (const b of [bones.earL, bones.earR, ...bones.tail, ...Object.keys(bones).filter((k) => /^(leg|knee|hoof)/.test(k)).map((k) => bones[k])]) if (b) clean.set(b, b.quaternion.clone());
-
-      clonedScene.name = 'paddock-pony-' + a.name;
-      scene.add(clonedScene);
-      this.riggedPonies.push({
-        object: clonedScene,
-        skinnedMesh,
-        headBone,
-        neckBone,
-        mixer,
-        actions,
-        activeAction,
-        currentClip: 'idle',
-        baseHeadQ: headBone?.quaternion.clone(),
-        baseNeckQ: neckBone?.quaternion.clone(),
-        bones, clean, motionUniforms
-      });
-    }
-
-    if (this.mesh && this.mesh.material) {
-      this.mesh.material.visible = false;
-    }
+  /** One pony's figure, its clips playing and its joints by role (#2127: `clean` = each joint's pose without the procedural offsets). */
+  rig(a) {
+    const figure = ponyFigure(a), { object, skinnedMesh, rug, animations, bones: J } = figure;
+    if (!this.lowMemory) figure.full; // made behind the loading screen: about 0.1 s, which would be felt on the way up to the pony
+    object.name = 'paddock-pony-' + a.name; skinnedMesh.castShadow = true; skinnedMesh.receiveShadow = false;
+    for (const m of [skinnedMesh, rug]) { m.raycast = () => {}; m.userData.noDetail = true; } // not a target; drawn once by the warm-up
+    this.mesh.add(object);
+    const mixer = new THREE.AnimationMixer(object), actions = Object.fromEntries(animations.map((clip) => [clip.name, mixer.clipAction(clip)])), activeAction = actions.idle.play();
+    const headBone = J.Joint_Head, neckBone = J.Joint_Neck, bones = { head: headBone, earL: J.Joint_Ear_L, earR: J.Joint_Ear_R, tail: ['Base', 'Mid', 'Tip'].map((n) => J['Joint_Tail_' + n]) };
+    for (const f of ['Front', 'Back']) for (const sd of ['L', 'R']) for (const [k, n] of [['leg', 'Leg'], ['knee', 'Knee'], ['hoof', 'Hoof']]) bones[k + f + sd] = J[`Joint_${n}_${f}_${sd}`];
+    const clean = new Map([headBone, neckBone, bones.earL, bones.earR, ...bones.tail, ...Object.keys(bones).filter((k) => /^(leg|knee|hoof)/.test(k)).map((k) => bones[k])].map((b) => [b, b.quaternion.clone()]));
+    return { figure, object, skinnedMesh, rug, headBone, neckBone, mixer, actions, activeAction, currentClip: 'idle', bones, clean, motionUniforms: patchPonyMotion(skinnedMesh.material) };
   }
 
   /** The grass-length mask (#1315) and its tufts: random grazed patches per session, the places the ponies stand most grazed short. */
@@ -624,7 +318,8 @@ export class Paddock {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     spots.forEach((t, i) => mesh.setMatrixAt(i, m.compose(v.set(t[0], ground(t[0], t[1]) + 0.02, t[1]), q.setFromAxisAngle(up, t[2]), sc.set(t[3], t[3], t[3]))));
     mesh.count = spots.length; mesh.name = 'paddock-grass'; mesh.raycast = () => {}; mesh.userData.noDetail = true; mesh.userData.warmDraw = true; mesh.visible = false;
-    mesh.boundingSphere = this.mesh.boundingSphere.clone(); mesh.castShadow = false; mesh.receiveShadow = false;
+    mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(centre.x, ground(centre.x, centre.z), centre.z), centre.r + 10); // (the whole paddock: culled by the frustum as one)
+    mesh.castShadow = false; mesh.receiveShadow = false;
     registerSeasonal((month) => { this.snowy = snowLies(month); });
     this.grass = mesh; scene.add(mesh);
   }
@@ -756,14 +451,9 @@ export class Paddock {
   /** #2188: the pony's muzzle (world) into `to` and the way the head points into `dir`, from the head bone (so a grazing pony's puff is down in the
    *  grass and a watching one's is level); without the rig a point in front of the body. */
   muzzle(p, i, to, dir = null) {
-    const hb = this.riggedPonies?.[i]?.headBone, B = PV.breath;
-    if (hb) {
-      to.set(...B.muzzle); hb.localToWorld(to);
-      if (dir) dir.set(...B.snout).transformDirection(hb.matrixWorld);
-    } else {
-      to.set(p.x + Math.sin(p.yaw) * B.front * p.scale, p.y + (P.pony.neck[1] - B.down) * p.scale, p.z + Math.cos(p.yaw) * B.front * p.scale);
-      dir?.set(Math.sin(p.yaw), 0, Math.cos(p.yaw));
-    }
+    const hb = this.riggedPonies[i].headBone, B = PV.breath;
+    to.set(...B.muzzle); hb.localToWorld(to);
+    if (dir) dir.set(...B.snout).transformDirection(hb.matrixWorld);
     return to;
   }
   /** #2188: per pony and frame: its ambient sound (snort, hoof beats, shuffles, tearing grass, a greeting nicker; audio.js caps the voices) and,
@@ -930,58 +620,24 @@ export class Paddock {
     stepPonyMotion(p.motion, dt, { state: p.state, walking, headDown: p.neck > 1.1, wind: ponyWind(siteWind, p.x, p.z, p.yaw, p.windL), flies: flySeason(this.month, this.rain) && !this.winter });
   }
   write(dt = 0) {
-    const a = this.anim.array, b = this.anim2.array, e = this.mesh.instanceMatrix;
+    const eye = this.camera.position;
     this.ponies.forEach((p, i) => {
-      const roll = -p.motion.lean * PM.shift.roll; // #2127: the weight shift rolls the body about its ground line; the rug shares this matrix
-      this.quat.setFromAxisAngle(this.up, p.yaw).multiply(this.rollQ.setFromAxisAngle(this.fwd, roll)); this.pos.set(p.x, p.y, p.z); this.scl.setScalar(p.gone ? 0 : p.scale); // Winter occupants retain their normal scale (#1352).
-      this.mesh.setMatrixAt(i, this.matrix.compose(this.pos, this.quat, this.scl));
-      a[i * 4] = p.phase; a[i * 4 + 1] = p.amp; a[i * 4 + 2] = p.neck; a[i * 4 + 3] = p.tail + p.motion.tail[0].z;
-      b[i * 4] = p.ear; b[i * 4 + 1] = p.headYaw;
+      const roll = -p.motion.lean * PM.shift.roll, rp = this.riggedPonies[i]; // #2127: the weight shift rolls the body about its ground line, rug and all
       const pk = this.picks[i], s = Math.sin(p.yaw), c = Math.cos(p.yaw);
       pk.position.set(p.x + s * 0.15, p.y + 0.8, p.z + c * 0.15); pk.rotation.y = p.yaw; pk.updateMatrixWorld(true);
-
-      if (this.riggedPonies && this.riggedPonies[i]) {
-        const rp = this.riggedPonies[i];
-        rp.object.position.set(p.x, p.y, p.z);
-        rp.object.rotation.set(0, p.yaw, roll);
-        const sc = p.gone ? 0 : p.scale;
-        rp.object.scale.set(sc, sc, sc);
-        rp.object.visible = !p.gone && this.mesh.visible;
-
-        let targetClip = 'idle';
-        if (p.state === 'walk') targetClip = 'walk';
-        else if (p.state === 'graze' || p.state === 'feed') targetClip = 'graze';
-        else if (p.state === 'watch') targetClip = 'watch';
-        else if (p.state === 'pet') targetClip = 'pet';
-
-        // Remove last frame's look offset before the mixer; idle clips need not
-        // key these bones, so adding Euler yaw repeatedly would spin the head.
-        if (rp.baseHeadQ) rp.headBone.quaternion.copy(rp.baseHeadQ);
-        if (rp.baseNeckQ) rp.neckBone.quaternion.copy(rp.baseNeckQ);
-        for (const [b, q] of rp.clean) b.quaternion.copy(q); // #2127: the same for the procedural offsets below
-        if (rp.mixer && rp.actions) {
-          if (rp.currentClip !== targetClip) {
-            const nextAction = rp.actions[targetClip] || rp.actions['idle'];
-            if (nextAction && nextAction !== rp.activeAction) {
-              if (rp.activeAction) rp.activeAction.fadeOut(0.2);
-              nextAction.reset().fadeIn(0.2).play();
-              rp.activeAction = nextAction;
-              rp.currentClip = targetClip;
-            }
-          }
-          if (dt > 0) rp.mixer.update(dt);
-        }
-        rp.baseHeadQ?.copy(rp.headBone.quaternion);
-        rp.baseNeckQ?.copy(rp.neckBone.quaternion);
-        for (const [b, q] of rp.clean) q.copy(b.quaternion);
-        this.ponyOffsets(p, rp);
-        if (p.headYaw) {
-          if (rp.neckBone) rp.neckBone.rotation.y += p.headYaw * 0.5;
-          if (rp.headBone) rp.headBone.rotation.y += p.headYaw * 0.5;
-        }
+      rp.object.position.set(p.x, p.y, p.z); rp.object.rotation.set(0, p.yaw, roll); rp.object.scale.setScalar(p.scale); rp.object.visible = !p.gone; // (#1352: full size in winter too)
+      const far = this.lowMemory || Math.hypot(eye.x - p.x, eye.y - p.y, eye.z - p.z) > P.pony.near * (rp.near ? 1.15 : 1);
+      if (far === !!rp.near || !rp.seen) { rp.seen = true; rp.near = !far; rp.skinnedMesh.geometry = far ? rp.figure.light : rp.figure.full; }
+      const targetClip = p.state === 'feed' ? 'graze' : rp.actions[p.state] ? p.state : 'idle';
+      for (const [b, q] of rp.clean) b.quaternion.copy(q); // last frame's look and offsets come off before the mixer: not every clip moves these joints
+      if (rp.currentClip !== targetClip) {
+        rp.activeAction.fadeOut(0.2); rp.activeAction = rp.actions[targetClip].reset().fadeIn(0.2).play(); rp.currentClip = targetClip;
       }
+      if (dt > 0) rp.mixer.update(dt);
+      for (const [b, q] of rp.clean) q.copy(b.quaternion);
+      this.ponyOffsets(p, rp);
+      if (p.headYaw) { rp.neckBone.rotation.y += p.headYaw * 0.5; rp.headBone.rotation.y += p.headYaw * 0.5; }
     });
-    e.needsUpdate = true; this.anim.needsUpdate = true; this.anim2.needsUpdate = true;
   }
   /** #2127: the procedural offsets on top of the clip pose (local post-rotations; undone before the next mixer update) and the
    *  mane / skin-twitch uniforms of the pony's own material. */
@@ -1005,7 +661,7 @@ export class Paddock {
       }
     }
     const u = rp.motionUniforms;
-    if (u) { u.uPonyMane.value.set(m.mane.x, m.mane.z, m.mane.ripple, m.t); u.uPonyTwitch.value.set(m.twitch.x, m.twitch.y, m.twitch.z, m.twitch.a * PM.flies.twitch); }
+    u.uPonyMane.value.set(m.mane.x, m.mane.z, m.mane.ripple, m.t); u.uPonyTwitch.value.set(m.twitch.x, m.twitch.y, m.twitch.z, m.twitch.a * PM.flies.twitch);
   }
   /** #1644: following a leader's snapshots (fresh within NET.stale ms) instead of simulating here. */
   following() { return !this.lead && performance.now() < this.followUntil; }
@@ -1070,14 +726,6 @@ export class Paddock {
     this.winterDecor.visible = show && this.winter; // #1345: same snow months and distance/underground culling as the occupants
     this.mesh.visible = show && this.ponies.some((q) => !q.gone);
     this.grass.visible = show && !this.snowy;
-    if (this.riggedPonies) {
-      if (this.mesh.material) this.mesh.material.visible = false;
-      this.riggedPonies.forEach((rp, i) => {
-        rp.object.visible = show && !this.ponies[i].gone;
-      });
-    } else if (this.mesh.material) {
-      this.mesh.material.visible = true;
-    }
     this.feed.update(Math.min(dt, 0.1), show); // #1396: same distance/underground gate as the ponies
     this.growGrass(Math.min(dt, 0.1)); // #1342: 72 h regrowth in real time, also while far away
     if (!show) return;
@@ -1094,6 +742,5 @@ export class Paddock {
 }
 
 const PONY_NUMBERS={Zoey:58,Princess:59};
-for(const p of P.pony.animals) creature({id:`pony:${p.name}`,no:PONY_NUMBERS[p.name],name:p.name,family:'ponies',modelVersion:2,variant:p.star?'Brun med stjärna':'Gråvit',model:{kind:'pony',name:p.name},info:{size:`${P.pony.withers??1.32} m mankhöjd (modell)`,weight:'250–400 kg (uppskattning)',where:'Hagen vid ån',when:'Betar och vilar under dagen',likes:'Morötter och klappar'},facts:['Kan bli klappad genom staketets öppningar. Höet finns under taket.','Päls och teckning hör till samma individuella ponny.']});
+for(const p of P.pony.animals) creature({id:`pony:${p.name}`,no:PONY_NUMBERS[p.name],name:p.name,family:'ponies',modelVersion:3,variant:p.star?'Brun med stjärna':'Gråvit',model:{kind:'pony',name:p.name},info:{size:`${P.pony.withers??1.32} m mankhöjd (modell)`,weight:'250–400 kg (uppskattning)',where:'Hagen vid ån',when:'Betar och vilar under dagen',likes:'Morötter och klappar'},facts:['Kan bli klappad genom staketets öppningar. Höet finns under taket.','Päls och teckning hör till samma individuella ponny.']});
 
-export { ponyMaterial };

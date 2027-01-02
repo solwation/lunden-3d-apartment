@@ -131,9 +131,12 @@ export function addReflector(parent, geometry, { level = 0, unit = null, offset 
   r.position.z = offset;
   r.visible = false;
   parent.add(r);
+  r.userData.made = { level, unit, offset, color, name, dim, mist };
   mirrors.push({ r, level, unit, name });
   return r;
 }
+/** A copy of a mirror that is thrown away (#3545). */
+export function dropReflector(r) { const i = mirrors.findIndex((m) => m.r === r); if (i !== -1) mirrors.splice(i, 1); }
 
 const shownParents = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
 const p = new THREE.Vector3(), n = new THREE.Vector3(), toCam = new THREE.Vector3(), fwd = new THREE.Vector3(), seen = new THREE.Vector4();

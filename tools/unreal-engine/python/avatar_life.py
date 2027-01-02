@@ -1517,7 +1517,9 @@ def _build_step_gaze(bp, life, helpers, avatar_cls):
     seq2 = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
     link(fn.cur, BP.find_execute_pin(seq2))
     fn.cur = out(seq2, "Then_0")
-    has_t, _ = fn.branch(fn.all(fn.get("HasGazeTarget"), fn.f(SYS + "IsValid", Object=fn.get("Figure"))))
+    # #3097: on a wall the eyes stay ahead (src/avatar.js updateEyes `still`: air === 3)
+    wall = fn.f(M + "EqualEqual_IntInt", A=other_get(fn, cast(fn, fn.f("ActorComponent:GetOwner"), avatar_cls), "AirMode", AVATAR_CLASS), B=3)
+    has_t, _ = fn.branch(fn.all(fn.get("HasGazeTarget"), fn.f(SYS + "IsValid", Object=fn.get("Figure")), fn.f(M + "Not_PreBool", A=wall)))
     fn.cur = has_t
     # Vector from head world position to GazeTarget, expressed in actor local frame (+X forward, +Y right, +Z up)
     head_t = fn.f("SceneComponent:GetSocketTransform", self_=fn.get("Figure"), InSocketName="head")

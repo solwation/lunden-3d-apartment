@@ -1,6 +1,7 @@
 import { Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three'
-import { bindTo, frontAt, neckOf, vertices } from './clothes.js'
+import { motifs, bindTo, frontAt, neckOf, vertices } from './clothes.js'
 import { hit, hull } from './hats.js'
+import { clear, reach } from './jackets.js'
 import { Form } from './patches.js'
 import { mapped } from './steps.js'
 
@@ -12,8 +13,8 @@ const tau = 2*PI, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, t
 const ease = (x, a, b) => { const t = clamp((x - a)/(b - a)); return t*t*(3 - 2*t) }
 const V = (x, y, z) => new Vector3(x, y, z)
 
-export const tieShapes = ['none', 'long', 'bow'], tiePatterns = ['plain', 'stripes', 'dots']
-export const scarfShapes = ['none', 'loop'], scarfPatterns = ['plain', 'stripes', 'checks']
+export const tieShapes = ['none', 'long', 'bow'], tiePatterns = ['plain', 'stripes', 'dots', ...Object.keys(motifs)]
+export const scarfShapes = ['none', 'loop'], scarfPatterns = ['plain', 'stripes', 'checks', ...Object.keys(motifs)]
 
 /** Patches with a map in millimetres and the place on the shirt that carries each vertex. */
 class Cloth extends Form {
@@ -129,7 +130,7 @@ function* bowTie({ throat, front, low, knot }, cloth, spent) {
 }
 
 /** Once round the neck, resting on the collar and the shoulders, with both ends down the front. */
-function* loopedScarf({ neck, front, wall, low }, cloth, spent) {
+function* loopedScarf({ neck, front, over, wall, low }, cloth, spent) {
   const axis = V(0, 0, neck.reduce((sum, p) => sum + p.z, 0)/neck.length), many = low ? 18 : 48, deep = 17, tall = 31
   const ringAt = a => neck.reduce((best, p) => { const d = abs(sin((atan2(p.x, p.z - axis.z) - a)/2)); return d < best[0] ? [d, p] : best }, [9])[1]
   const down = V(0, -1, 0)
@@ -174,15 +175,29 @@ function* loopedScarf({ neck, front, wall, low }, cloth, spent) {
       const px = middle(d) + x*w, edge = sqrt(max(0, 1 - x*x))**.5
       return [[px, y0 - d, lie(x, d) + spare*min(1, 4*v) + (face > 0 ? 4.2 + thick*edge + max(-3, fold)*edge : 2.6), (face > 0 ? .9 + .022*fold : .6)*(v < .12 ? mix(.6, 1, v/.12) : 1)], [x*62, d], V(px, y0 - d, front(px, y0 - d, lie(x, d)))]
     }
-    cloth.lay(cols, rows, sheet(1))
+    // Both faces: the outer one in front of all it lies on, the inner one behind that.
+    const lay = face => {
+      const start = cloth.position.length, from = cloth.index.length, rowsOf = []
+      cloth.lay(cols, rows, sheet(face))
+      for (let j = 0; j <= rows; j++) rowsOf.push(Array.from({ length: cols + 1 }, (_, i) => V().fromArray(cloth.position, start + 3*(j*(cols + 1) + i))))
+      return { lines: rowsOf, index: cloth.index.slice(from), keep: () => rowsOf.flat().forEach((p, i) => { cloth.position[start + 3*i + 2] = p.z }), start }
+    }
+    const outer = lay(1)
+    yield* clear(outer.lines.slice(1), over, .0015, .008, spent)
+    outer.keep()
     if (spent()) yield
-    cloth.lay(cols, rows, sheet(-1))
+    const inner = lay(-1), seen = reach(outer.index.map(i => i - outer.start/3), outer.lines.flat(), ['x', 'y', 'z'])
+    for (const [j, line] of inner.lines.entries()) for (const [i, p] of line.entries()) p.z = -(i % cols ? p.z : outer.lines[j][cols - i].z - .0016)
+    yield* clear(inner.lines, (x, y) => { const z = seen(x, y); return z > -Infinity ? -z : z }, .001, .008, spent)
+    for (const p of inner.lines.flat()) p.z *= -1
+    inner.keep()
     ends.push({ side, long, middle, half, lie, thick, y0 })
   }
   // A twisted fringe.
   for (const { long, middle, half, lie } of low ? [] : ends) for (let k = 0; k < 15; k++) {
     if (spent()) yield
-    const x = (k + .5)/7.5 - 1, px = middle(long) + x*half(long), z = lie(x, long) + 5, lean = 2.4*sin(k*2.7), length = 24 + 3*sin(k*4.1)
+    const x = (k + .5)/7.5 - 1, px = middle(long) + x*half(long), lean = 2.4*sin(k*2.7), length = 24 + 3*sin(k*4.1)
+    const z = max(lie(x, long) + 5, ...[0, .25, .5, .75, 1].flatMap(t => [-3, 0, 3].map(d => 1000*over((px + lean*t + d)/1000, (y0 - long - length*t)/1000) + 4)))
     cloth.lay(5, 3, (u, v) => {
       const a = -tau*u, w = [1.6, 2.7, 2.3, .5][round(v*3)]
       return [[px + lean*v + w*sin(a), y0 - long + 2 - length*v, z + w*cos(a), .8 + .15*cos(a)], [x*62 + w*sin(a), long + length*v], V(px, y0 - long, front(px, y0 - long, z))]
@@ -257,7 +272,7 @@ export function* dressNeck(root, mesh, o, dyes, follow, spent, tail, button) {
     if (button) seat.y -= 21
     yield* (o.tie === 'bow' ? bowTie : longTie)({ throat: seat, front, low, stopAt, tucked, knot }, cloth, spent)
     if (spent()) yield
-    yield* put('Tie', cloth, woven('silk ' + o.tiePattern, dyes.tie, 24, (u, v) => [silk[o.tiePattern](u, v), twill(u, v)], dyes.accent), { name: 'silk', roughness: .5 })
+    yield* put('Tie', cloth, woven('silk ' + o.tiePattern, dyes.tie, 24, (u, v) => [(silk[o.tiePattern] ?? motifs[o.tiePattern])(u, v), twill(u, v)], dyes.accent), { name: 'silk', roughness: .5 })
     if (knot) yield* put('Knot', knot, woven('silk knot', dyes.knot, 24, (u, v) => [0, twill(u, v)]), { name: 'silk', roughness: .5 })
     // A scarf lies over the tie.
     for (const piece of knot ? [cloth, knot] : [cloth]) {
@@ -267,16 +282,15 @@ export function* dressNeck(root, mesh, o, dyes, follow, spent, tail, button) {
   }
   if (o.scarf !== 'none') {
     // It lies over a jacket too.
-    const jacket = root.getObjectByName('Jacket')
-    if (jacket) { for (const i of jacket.geometry.index.array) drawn.push(i + worn.length); worn.push(...scaled(jacket)) }
+    for (const piece of ['Jacket', 'Lapels', 'Fastenings'].map(name => root.getObjectByName(name))) if (piece) { for (const i of piece.geometry.index.array) drawn.push(i + worn.length); worn.push(...scaled(piece)) }
     const cloth = new Cloth(), skin = root.getObjectByName('Skin'), body = scaled(skin), wall = [], near = p => abs(p.x) < 175 && p.y > throat.y - 160 && p.y < throat.y + 120
     for (const [list, faces] of [[worn, drawn], [body, skin.geometry.index.array]]) for (let i = 0; i < faces.length; i += 3) {
       if (!(i % 768) && spent()) yield
       const t = [0, 1, 2].map(k => list[faces[i+k]])
       if (t.some(near)) for (const p of t) wall.push(p.x, p.y, p.z)
     }
-    const loop = yield* loopedScarf({ neck, front: lying(frontAt(drawn, worn, 125)), wall, low }, cloth, spent), hair = root.getObjectByName('Hair')
-    yield* put('Scarf', cloth, woven('wool ' + o.scarfPattern, dyes.scarf, 72, (u, v) => [wool[o.scarfPattern](u, v), .84 + .16*abs(sin(PI*12*u)) - .05*cos(tau*18*v)]), { name: 'wool', roughness: .95 })
+    const loop = yield* loopedScarf({ neck, front: lying(frontAt(drawn, worn, 125)), over: reach(drawn, worn.map(p => p.clone().divideScalar(1000)), ['x', 'y', 'z'], 0), wall, low }, cloth, spent), hair = root.getObjectByName('Hair')
+    yield* put('Scarf', cloth, woven('wool ' + o.scarfPattern, dyes.scarf, 72, (u, v) => [(wool[o.scarfPattern] ?? motifs[o.scarfPattern])(u, v), .84 + .16*abs(sin(PI*12*u)) - .05*cos(tau*18*v)], dyes.scarfAccent), { name: 'wool', roughness: .95 })
     if (hair) yield* overScarf(hair, mm, loop, spent, tail)
   }
 }

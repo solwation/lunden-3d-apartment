@@ -6,7 +6,7 @@ export { rodGeometry } from './fishingmodel.js';
 import { FISHING as F, RIVER_FISH, SHARK, SHARED_FISH, HARPOON } from './config.js';
 import { Holdable, heldItem, setHeld, stowedItem, isStowed, restPose, handBusy } from './holdable.js';
 import { forgetBicycleHand } from './keep.js';
-import { caughtFishGeometry } from './caughtfish.js';
+import { caughtFishGeometry, fishSkin } from './riverfishmodel.js';
 import { riverProject, riverPoint, waterAt, catchCm } from './riverfishswim.js';
 import { ROD_PROXY_TIP } from './ghostprops.js';
 import { sfx } from './audio.js';
@@ -86,9 +86,9 @@ export class CaughtFish extends Holdable {
   /** host: the Fishing; info: { species, cm, raw, cook?, by?, bites? }; at: where it starts (a Vector3, the catcher's feet). */
   constructor(scene, camera, host, info, at) {
     const spec = RIVER_FISH.species.find((s) => s.name === info.species) ?? RIVER_FISH.species[0], L = info.cm / 100;
-    // #1765: the species' own model (src/caughtfish.js: shape, fins, eyes and skin pattern in vertex colours, one cached geometry per species)
+    // #1765, #3556: the species' own model from Foundry (src/riverfishmodel.js), one cached geometry per species and level
     const geo = caughtFishGeometry(spec.name);
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.1, side: THREE.DoubleSide }); // its own: cooking browns it (#1754); the fins are single polygons
+    const mat = fishSkin({}); // its own: cooking browns it (#1754)
     const mesh = new THREE.Mesh(geo, mat);
     mesh.scale.setScalar(L); // (the geometry is in units of the fish's length)
     mesh.castShadow = true; mesh.userData.noDetail = true;
@@ -133,9 +133,11 @@ export class CaughtFish extends Holdable {
     const { done, burn } = F.cook, c = this.cook, k = F.cook.skin / Math.max(0.15, this.mesh.geometry.userData.lum ?? F.cook.skin);
     if (c < done) TMP.setRGB(1, 1, 1).lerp(TMP2.copy(GOLDEN).multiplyScalar(k), c / done);
     else TMP.copy(GOLDEN).lerp(CHAR, Math.min(1, (c - done) / (burn - done))).multiplyScalar(k);
-    this.mat.color.copy(TMP); this.mat.roughness = c > 0 ? 0.7 : 0.45; this.mat.metalness = c > 0 ? 0 : 0.1;
+    this.mat.color.copy(TMP); this.mat.roughness = c > 0 ? 0.7 : 0.24; this.mat.metalness = c > 0 ? 0 : 0.06;
     this.rename();
   }
+  /** #3556: every scale in the hand and near the eye, the light body from FISHING.near m. */
+  detail(eye) { const g = caughtFishGeometry(this.species, !this.held && this.model.getWorldPosition(V).distanceTo(eye) > F.near); if (this.mesh.geometry !== g) this.mesh.geometry = g; }
   setBites(n) { this.bites = n; this.mesh.scale.z = this.L * (1 - n / (F.cook.bites + 0.6)); }
   /** No home to go back to: it is taken or lies where it was put down. */
   get target() { return this.broken || this.held ? NONE : this.takeTarget; }
@@ -469,7 +471,7 @@ export class Fishing {
   update(dt) {
     this.frame++;
     this.rodWatch();
-    for (const f of this.fish) f.cookTick(dt); // #1754
+    for (const f of this.fish) { f.cookTick(dt); f.detail(this.camera.position); } // #1754
     if (this.state !== 'idle' && (heldItem() !== this.rod || stowedItem() === this.rod)) this.reelIn();
     this.t += dt;
     const tip = this.state !== 'idle' ? this.rod.tip(W) : null;

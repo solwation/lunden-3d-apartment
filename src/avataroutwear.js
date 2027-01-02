@@ -2,6 +2,8 @@
 // numbers AVATAR_OUTERWEAR in config.js. The chosen look (`outer`, `outerMode`) travels in the look code; whether it is worn right now is derived
 // locally from the weather and whether the figure is outdoors (src/avatarweather.js `wetEnv`), so no network field exists for it.
 import { AVATAR_OUTERWEAR as O, outerValue } from './config.js';
+import { extraOf } from './avatarextras.js';
+import { clothColours } from './realism-foundry-3d/human-colours.js';
 
 /** The top model number the geometry uses for an outer layer: 3 jacket, 4 coat (0: none). */
 export const outerCut = (lk) => { const o = outerValue(lk?.outer); return o ? 2 + o : 0; };
@@ -38,8 +40,9 @@ export function wornLook(lk, worn) {
   return worn && c ? { ...lk, cut: c, sleeves: 1 } : lk;
 }
 
-/** The colour of a worn layer: one of the model's palette, picked by the top's colour so a figure keeps the same jacket. */
+/** The colour of a worn layer: one of the model's palette, picked by the top's colour so a figure keeps the same jacket, unless one is chosen. */
 export function outerColour(lk) {
+  const own = clothColours[extraOf(lk, 'outerColour')]; if (own !== undefined) return own; // #3574
   const set = (outerValue(lk?.outer) === 2 ? O.colours.coat : O.colours.jacket), t = Number(lk?.top) || 0;
   return set[Math.abs(Math.imul(t ^ (t >>> 11), 2654435761)) % set.length];
 }

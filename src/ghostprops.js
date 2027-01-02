@@ -1,16 +1,17 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { SABER, TOYS, FISH_SURFACE, SHARK } from './config.js';
+import { SABER, TOYS, RIVER_FISH, SHARK } from './config.js';
 import { newBikeRide } from './bikeride.js';
 import { bikeSolid, bikeSpokes, spokeMaterial, turnBike } from './bikemodel.js';
-import { sharkFinSurface } from './sharksurface.js';
-import { buildFishSurface } from './fishsurface.js';
+import { finGeometry } from './sharkfigure.js';
+import { caughtFishGeometry } from './riverfishmodel.js';
 import { rifleModel } from './rifle.js';
 import { buildSaber } from './saber.js';
 import { bowGeometry } from './bow.js';
 import { packGeometry, flameGeometry } from './jetpack.js';
 import { scooterModel } from './scooters.js'; // #2235
-import { blasterModel, wandModel } from './toys.js';
+import { wandModel } from './toys.js';
+import { blasterModel } from './nerfmodels.js';
 
 // What an armed player carries, seen by the others (#667, #1126): the same models the player holds in first person,
 // each baked once into one vertex-coloured geometry (one draw call per prop, one shared Lambert material; textures,
@@ -58,18 +59,18 @@ const UP_TO_FORWARD = [-Math.PI / 2, 0, 0]; // models built along +y (saber, wan
 
 const BUILD = {
   rifle: () => baked(rifleModel().g, { grip: [0, -0.062, 0.09] }), // the pistol grip (rifle.js)
-  nerf: () => baked(blasterModel(TOYS.nerf.models[0], TOYS.nerf.colors[0], TOYS.nerf.accents[0], true), { grip: TOYS.nerf.grip }),
+  nerf: () => baked(blasterModel(0, { light: true, merged: true }), { grip: TOYS.nerf.grip }),
   wand: () => baked(wandModel(TOYS.wands.colors[0]), { grip: TOYS.wands.grip, rot: UP_TO_FORWARD }),
   bow: () => baked(new THREE.Mesh(bowGeometry(), vmat)), // upright, the grip at its origin (bow.js)
   saber: () => {
     const { g, blade } = buildSaber();
     blade.visible = false; // the hilt here; the lit blade is drawn separately below (unshaded)
-    return baked(g, { grip: [0, SABER.hilt * 0.4, 0], rot: UP_TO_FORWARD });
+    return baked(g, { grip: SABER.grip, rot: UP_TO_FORWARD });
   },
 };
 
 // the saber's lit blade (#667's glowing stick, now on the hilt): unshaded so it reads as light
-const bladeGeo = () => new THREE.CylinderGeometry(0.016, 0.016, SABER.blade, 8).rotateX(-Math.PI / 2).translate(0, 0, -(SABER.hilt * 0.6 + SABER.blade / 2));
+const bladeGeo = () => new THREE.CylinderGeometry(0.016, 0.016, SABER.blade, 8).rotateX(-Math.PI / 2).translate(0, 0, -(SABER.hilt - SABER.grip[1] + SABER.blade / 2));
 const bladeMat = new THREE.MeshBasicMaterial({ color: 0x7fe3ff });
 
 const SIMPLE = { // no first-person model to borrow (the ball is a sphere anyway; the jetpack is worn, ghostJetpack)
@@ -194,7 +195,7 @@ const ITEM_PARTS = {
 // #1922: one generic fish because hi=fish carries no species. Preserve the old
 // hanging envelope and hand frame; retain indices/colours in the shared cache.
 function ghostFishGeometry() {
-  const c=FISH_SURFACE.ghost,g=buildFishSurface(c.species,false,c.density);
+  const c=RIVER_FISH.ghost,g=caughtFishGeometry(c.species,true).clone();
   g.rotateX(Math.PI/2); // recipe +z nose points down (-y) in the hanging proxy
   g.computeBoundingBox();const size=g.boundingBox.getSize(new THREE.Vector3()),min=g.boundingBox.min;
   const scale=c.max.map((v,i)=>(v-c.min[i])/size.getComponent(i)),p=g.attributes.position;
@@ -204,7 +205,7 @@ function ghostFishGeometry() {
 }
 // #1926: same cheap fin profile for the remote category, in its unchanged hand envelope.
 function ghostSharkFinGeometry() {
-  const c=SHARK.surface.ghost,g=sharkFinSurface(SHARK.fin,true),min=g.boundingBox.min,size=g.boundingBox.getSize(new THREE.Vector3());
+  const c=SHARK.ghost,g=finGeometry(SHARK.fin,true,true),min=g.boundingBox.min,size=g.boundingBox.getSize(new THREE.Vector3());
   const scale=c.max.map((v,i)=>(v-c.min[i])/size.getComponent(i)),p=g.attributes.position;
   for(let i=0;i<p.count;i++)for(let axis=0;axis<3;axis++)p.array[i*3+axis]=c.min[axis]+(p.array[i*3+axis]-min.getComponent(axis))*scale[axis];
   g.attributes.normal.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(new THREE.Matrix4().makeScale(...scale)));

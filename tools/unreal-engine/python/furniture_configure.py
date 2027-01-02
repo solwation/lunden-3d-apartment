@@ -404,7 +404,7 @@ def build(bp):
     g.run("SceneComponent:K2_SetWorldLocationAndRotation", g.get("ConfigLens"), NewLocation=at, NewRotation=look, bSweep=False, bTeleport=True)
     paint = g.pure(UMG + "Image:GetDynamicMaterial", g.get("Picture", V, g.get("ConfigView")))
     level = g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.op("BreakRotator", result="Yaw", InRot=look))
-    for name, way in (("Side", g.op("GetRightVector", InRot=level)), ("Toward", g.op("Multiply_VectorFloat", A=g.op("GetForwardVector", InRot=level), B=-1))):
+    for name, way in (("Side", g.op("GetRightVector", InRot=level)), ("Toward", g.op("Multiply_VectorFloat", A=g.op("GetForwardVector", InRot=level), B=g.pure("KismetSystemLibrary:MakeLiteralDouble", Value=-1.0)))):
         g.run("MaterialInstanceDynamic:SetVectorParameterValue", paint, ParameterName=name, Value=g.op("Conv_VectorToLinearColor", InVec=way))
     g.set("ShowOnlyActors", g.get("ConfigActors"), CAPTURE, g.get("ConfigLens"))
     for name, source, _ in view.LAYERS:

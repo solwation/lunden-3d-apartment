@@ -51,6 +51,9 @@ class Turn:
     def __mul__(self, other):
         return Turn(tuple(other.apply(row) for row in self.axes))
 
+    def inverse(self):
+        return Turn(tuple(zip(*self.axes)))
+
     def apply(self, v):
         return tuple(sum(v[i] * self.axes[i][k] for i in range(3)) for k in range(3))
 
@@ -83,6 +86,13 @@ def _look(Start, Target):
     return Turn.make(0, math.degrees(math.atan2(d[2], math.hypot(d[0], d[1]))), math.degrees(math.atan2(d[1], d[0])))
 
 
+def _zx(Z, X):
+    """MakeRotFromZX: the third axis along Z, the first as near X as it can be."""
+    unit = lambda v: tuple(a / math.hypot(*v) for a in v)  # noqa: E731
+    cross = lambda a, b: (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])  # noqa: E731
+    z = unit(Z)
+    y = unit(cross(z, X))
+    return Turn((cross(y, z), y, z))
 def _rlerp(A, B, Alpha, bShortestPath=False):
     way = lambda a, b: a + (_norm(b - a) if bShortestPath else b - a) * Alpha  # noqa: E731
     return Turn.make(way(A.roll, B.roll), way(A.pitch, B.pitch), way(A.yaw, B.yaw))
@@ -97,12 +107,20 @@ OPS = {
     "Percent_FloatFloat": lambda A, B: math.fmod(A, B) if B else 0.0, "DegAtan2": lambda Y, X: math.degrees(math.atan2(Y, X)), "VSizeXY": lambda A: math.hypot(A[0], A[1]),
     "Fraction": lambda A: A - math.trunc(A), "EqualEqual_DoubleDouble": lambda A, B: A == B, "RandomFloatInRange": lambda Min, Max: (Min + Max) / 2,
     "InverseTransformLocation": lambda T, Location: tuple(sum((b - a) * axis[i] for i, (a, b) in enumerate(zip(T["Location"], Location))) for axis in T["Rotation"].axes),
+    "TransformLocation": lambda T, Location: tuple(a + b for a, b in zip(T["Location"], T["Rotation"].apply(tuple(v * k for v, k in zip(_xyz(Location), T["Scale"]))))),
+    "TransformRotation": lambda T, Rotation: (Turn.make(*(_xyz(Rotation)[i] for i in (2, 0, 1))) if isinstance(Rotation, str) else Rotation) * T["Rotation"],
+    "MakeRelativeTransform": lambda A, RelativeTo: Place(OPS["InverseTransformLocation"](RelativeTo, A["Location"]), A["Rotation"] * RelativeTo["Rotation"].inverse()),
+    "BreakTransform": lambda InTransform: dict(InTransform), "RotateAngleAxis": lambda InVect, AngleDeg, Axis: Turn(_about(_xyz(Axis), AngleDeg)).apply(InVect),
+    "FFloor": lambda A: math.floor(A), "NegateVector": lambda A: tuple(-a for a in A), "Divide_VectorFloat": lambda A, B: tuple(a / B for a in A),
+    "Normal": lambda A, Tolerance=1e-4: tuple(a / math.hypot(*A) for a in A) if math.hypot(*A) ** 2 > Tolerance else (0.0, 0.0, 0.0),
+    "FixedTurn": lambda InCurrent, InDesired, InDeltaRate: InCurrent + max(-InDeltaRate, min(InDeltaRate, _norm(InDesired - InCurrent))),
+    "VSize": lambda A: math.hypot(*A), "DegCos": lambda A: math.cos(math.radians(A)), "DegSin": lambda A: math.sin(math.radians(A)), "Atan": lambda A: math.atan(A), "EqualEqual_NameName": lambda A, B: A == B,
     "SelectFloat": lambda A, B, bPickA: A if bPickA else B, "SelectInt": lambda A, B, bPickA: A if bPickA else B,
     "SelectString": lambda A, B, bPickA: A if bPickA else B, "SelectVector": lambda A, B, bPickA: A if bPickA else B,
     "SelectRotator": lambda A, B, bPickA: A if bPickA else B,
     "BooleanAND": lambda A, B: A and B, "BooleanOR": lambda A, B: A or B, "Not_PreBool": lambda A: not A, "NotEqual_BoolBool": lambda A, B: A != B,
     "Add_IntInt": lambda A, B: A + B, "Subtract_IntInt": lambda A, B: A - B, "Greater_IntInt": lambda A, B: A > B, "Less_IntInt": lambda A, B: A < B,
-    "LessEqual_IntInt": lambda A, B: A <= B, "GreaterEqual_IntInt": lambda A, B: A >= B, "EqualEqual_IntInt": lambda A, B: A == B, "Max": max, "Min": min,
+    "LessEqual_IntInt": lambda A, B: A <= B, "GreaterEqual_IntInt": lambda A, B: A >= B, "EqualEqual_BoolBool": lambda A, B: A == B, "EqualEqual_IntInt": lambda A, B: A == B, "Max": max, "Min": min,
     "NotEqual_IntInt": lambda A, B: A != B, "Percent_IntInt": lambda A, B: int(math.fmod(A, B)) if B else 0, "NotEqual_DoubleDouble": lambda A, B: A != B,
     "EqualEqual_ObjectObject": lambda A, B: A is B, "NotEqual_ObjectObject": lambda A, B: A is not B,
     "Greater_Int64Int64": lambda A, B: A > B,
@@ -112,28 +130,32 @@ OPS = {
                                             A["Rotation"] * B["Rotation"], tuple(a * b for a, b in zip(A["Scale"], B["Scale"]))),
     "InRange_FloatFloat": lambda Value, Min, Max, InclusiveMin=True, InclusiveMax=True: (Min <= Value if InclusiveMin else Min < Value) and (Value <= Max if InclusiveMax else Value < Max),
     "GreaterGreater_VectorRotator": lambda A, B: B.apply(A), "Conv_IntToDouble": lambda InInt: float(InInt),
-    "Round": lambda A: math.floor(A + 0.5), "Divide_IntInt": lambda A, B: int(A / B) if B else 0, "Multiply_IntInt": lambda A, B: A * B, "Add_VectorVector": _vec(lambda a, b: a + b), "Subtract_VectorVector": _vec(lambda a, b: a - b),
-    "Multiply_VectorVector": _vec(lambda a, b: a * b), "Dot_VectorVector": lambda A, B: sum(a * b for a, b in zip(A, B)),
+    "Round": lambda A: math.floor(A + 0.5), "FFloor": lambda A: math.floor(A), "Divide_IntInt": lambda A, B: int(A / B) if B else 0, "Multiply_IntInt": lambda A, B: A * B, "Add_VectorVector": _vec(lambda a, b: a + b), "Subtract_VectorVector": _vec(lambda a, b: a - b),
+    "Multiply_VectorVector": _vec(lambda a, b: a * b), "Multiply_VectorFloat": lambda A, B: tuple(a * B for a in _xyz(A)), "Dot_VectorVector": lambda A, B: sum(a * b for a, b in zip(A, B)),
     "Vector_Distance": lambda V1, V2: _dist(V1, V2), "GetForwardVector": lambda InRot: InRot.axes[0], "GetRightVector": lambda InRot: InRot.axes[1],
     "VLerp": lambda A, B, Alpha: tuple(a + (b - a) * Alpha for a, b in zip(A, B)), "RLerp": _rlerp, "FindLookAtRotation": _look, "Sqrt": lambda A: math.sqrt(max(0.0, A)),
-    "MakeRotFromX": lambda X: _look((0.0, 0.0, 0.0), X),
+    "MakeRotFromZX": _zx, "MakeRotFromX": lambda X: _look((0.0, 0.0, 0.0), X),
     "ComposeRotators": lambda A, B: A * B, "RotatorFromAxisAndAngle": lambda Axis, Angle: Turn(_about(Axis, Angle)),
     "BreakVector": lambda InVec: {"X": InVec[0], "Y": InVec[1], "Z": InVec[2]},
     "BreakRotator": lambda InRot: {"Roll": InRot.roll, "Pitch": InRot.pitch, "Yaw": InRot.yaw},
 }
 # the engine's own answers that need no world
 ENGINE = {
+    "KismetStringLibrary:Conv_NameToString": lambda InName: InName, "KismetStringLibrary:Conv_StringToName": lambda InString: InString,
     "KismetStringLibrary:Concat_StrStr": lambda A, B: A + B, "KismetStringLibrary:Conv_DoubleToString": lambda InDouble: repr(float(InDouble)),
     "KismetStringLibrary:Conv_IntToString": lambda InInt: str(InInt), "KismetStringLibrary:Conv_StringToInt": lambda InString: int(InString),
     "KismetStringLibrary:EqualEqual_StrStr": lambda A, B: A == B, "KismetStringLibrary:Contains": lambda SearchIn, Substring, **_: Substring in SearchIn,
     "KismetArrayLibrary:Array_Length": lambda TargetArray: len(TargetArray), "KismetSystemLibrary:IsValid": lambda Object: Object is not None,
     "KismetArrayLibrary:Array_Clear": lambda TargetArray: TargetArray.clear(), "KismetArrayLibrary:Array_Add": lambda TargetArray, NewItem: TargetArray.append(NewItem),
+    "KismetArrayLibrary:Array_Find": lambda TargetArray, ItemToFind: TargetArray.index(ItemToFind) if ItemToFind in TargetArray else -1,
+    "KismetArrayLibrary:Array_AddUnique": lambda TargetArray, NewItem: TargetArray.append(NewItem) if NewItem not in TargetArray else None,
     "KismetArrayLibrary:Array_Contains": lambda TargetArray, ItemToFind: ItemToFind in TargetArray,
     "KismetArrayLibrary:Array_RemoveItem": lambda TargetArray, Item: TargetArray.remove(Item) if Item in TargetArray else None,
     "KismetArrayLibrary:Array_Set": lambda TargetArray, Index, Item, bSizeToFit=False: TargetArray.__setitem__(Index, Item) if Index < len(TargetArray) else None,
     "KismetStringLibrary:Conv_StringToDouble": lambda InString: float(InString), "KismetStringLibrary:IsEmpty": lambda InString: not InString,
     "KismetStringLibrary:NotEqual_StrStr": lambda A, B: A != B, "KismetStringLibrary:Left": lambda SourceString, Count: SourceString[:Count],
     "KismetStringLibrary:RightChop": lambda SourceString, Count: SourceString[Count:], "KismetStringLibrary:ToUpper": lambda SourceString: SourceString.upper(),
+    "KismetSystemLibrary:MakeLiteralDouble": lambda Value: Value,
     "KismetStringLibrary:StartsWith": lambda SourceString, InPrefix, **_: SourceString.startswith(InPrefix), "KismetStringLibrary:IsNumeric": lambda SourceString: SourceString.lstrip("-").isdigit(),
     "KismetStringLibrary:Conv_Int64ToString": lambda InInt: str(InInt), "KismetStringLibrary:JoinStringArray": lambda SourceArray, Separator: Separator.join(SourceArray),
     "KismetStringLibrary:ParseIntoArray": lambda SourceString, Delimiter, CullEmptyStrings: [w for w in SourceString.split(Delimiter) if w or not CullEmptyStrings] if SourceString else [],
@@ -161,7 +183,7 @@ class Node:
 
 class Blueprint:
     def __init__(self, path):
-        self.path, self.functions, self.kinds, self.locals = path, {}, {}, {}
+        self.path, self.functions, self.kinds, self.locals, self.starts = path, {}, {}, {}, {}
 
     def generated_class(self): return types.SimpleNamespace(get_path_name=lambda: class_path(self.path), path=self.path)
     def get_name(self): return self.path.rsplit("/", 1)[1]
@@ -197,10 +219,24 @@ class Graph:
 
     def __init__(self, bp, exec_pin):
         self.bp, self.exec, self.x, self.y = bp, exec_pin, 0, 0
-        self.g = types.SimpleNamespace(add_branch_node=lambda: Node("branch"), add_local_variable=lambda name, kind=None, *_: bp.locals.__setitem__(name, kind) is None,
+        self.g = types.SimpleNamespace(list_available_nodes=lambda _: ["SpawnActorFromClass"], add_branch_node=lambda: Node("branch"), add_local_variable=self._local,
                                        add_set_local_variable_node=lambda name: Node("local", name),
                                        add_set_member_variable_node=lambda name: Node("set", name, {name: None}),  # (its value pin left empty)
-                                       add_get_local_variable_node=lambda name: Node("local value", name, pure=True, owner=bp.locals.get(name)))
+                                       add_get_local_variable_node=self._local_value)
+
+    def _local(self, name, kind=None, text=None, *_):
+        self.bp.locals[name] = kind
+        if text or text == "" and kind == "string":  # (the default value a local variable was given, as text)
+            self.bp.starts[name] = {"int": int, "real": float}.get(kind, str)(text) if kind in ("int", "real", "string") else default(kind)
+        else:
+            self.bp.starts.pop(name, None)
+        return True
+
+    def _local_value(self, name):
+        node = Node("local value", name, pure=True, owner=self.bp.locals.get(name))
+        if name in self.bp.starts:
+            node.start = self.bp.starts[name]
+        return node
 
     def step(self, node, exec_in="execute", exec_out="then"):
         if self.exec is not None:
@@ -279,6 +315,7 @@ def function(bp, name, inputs=(), outputs=(), pure=False):
 def parts():
     """The stand-in player_parts module."""
     m = types.ModuleType("player_parts")
+    m.__file__ = str(PYTHON / "player_parts.py")  # (some builders hash it)
     m.REAL, m.INT, m.BOOL, m.STRING, m.VEC, m.ROT, m.NAME = "real", "int", "bool", "string", "vector", "rotator", "name"
     m.HAND = "/Game/Lunden/Player/BPC_LundenHand"
     m.array = lambda kind: ("array", kind)
@@ -306,6 +343,7 @@ def load(name):
     for stale in [n for n, m in sys.modules.items() if str(getattr(m, "__file__", None) or "").startswith(str(PYTHON))]:
         del sys.modules[stale]
     sys.modules["unreal"], sys.modules["player_parts"] = mock.MagicMock(name="unreal"), parts()
+    sys.modules["player_parts"].u = sys.modules["unreal"]
     if str(PYTHON) not in sys.path:
         sys.path.insert(0, str(PYTHON))
     return importlib.import_module(name)
@@ -363,12 +401,14 @@ class World:
         if node.kind == "local value":
             if isinstance(node.owner, tuple) and node.owner[0] == "array":
                 frame.locals.setdefault(node.name, [])  # (a list starts empty; anything else is set before it is read)
+            if node.name not in frame.locals and hasattr(node, "start"):
+                return {node.name: node.start}
             return {node.name: frame.locals[node.name]}
         args = self._args(node, frame)
         if node.kind == "op":
-            if node.name not in OPS:
+            f = self.answers.get(node.name) or OPS.get(node.name)  # (the world's own first: a clock, a die)
+            if not f:
                 raise KeyError(f"graph_sim.OPS lacks {node.name}")
-            f = OPS[node.name]
             made = f(*args.values()) if f in (min, max, abs, math.sin, math.cos, math.exp, math.radians, math.degrees, _norm) else f(**args)
         else:
             made = self._engine(node, args, frame)
@@ -381,9 +421,10 @@ class World:
             raise RuntimeError(f"{frame.me}: {node} on nothing")
         if "/Game/" in node.name and isinstance(target, Obj) and target.bp and name in target.bp.functions:
             return self.call(target, name, **args)
-        if node.name not in self.answers and name not in self.answers:
+        known = node.name.removeprefix("/Script/Engine.")
+        if known not in self.answers and name not in self.answers:
             raise KeyError(f"no answer for {node.name}")
-        f = self.answers.get(node.name) or self.answers[name]
+        f = self.answers.get(known) or self.answers[name]
         if not node.pure:
             self.calls.append((name, target, args))
         code = getattr(f, "__code__", None)

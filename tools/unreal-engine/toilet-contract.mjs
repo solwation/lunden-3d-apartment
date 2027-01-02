@@ -37,6 +37,14 @@ const LINES = {
     "const r = 8 + k * 2, th = arm * (Math.PI * 2 / 5) + k * 0.075;",
     'const x = rnd() * w, len = h * (0.4 + rnd() * 0.6), y = rnd() * h, lw = 2 + rnd() * 4;'],
   'src/toiletpaper.js': [
+    // #3096: the strip's emboss and perforation (paperTexture)
+    'const n = 64, c = document.createElement(\'canvas\'); c.width = c.height = n;',
+    'for (let j = 4; j < n; j += 8) for (let i = 4 + ((j >> 3) & 1) * 4; i < n; i += 8) { // a quilted emboss',
+    "g.fillStyle = 'rgba(0,0,0,0.05)'; g.beginPath(); g.arc(i, j, 2, 0, Math.PI * 2); g.fill();",
+    "g.fillStyle = 'rgba(0,0,0,0.14)';",
+    "for (let i = 0; i < n; i += 4) g.fillRect(i, 0, 2, 1); // the perforation at the sheet's edge",
+    'this.stripMap.repeat.set(1, this.len / C.sheet);',
+    'this.stripMap.offset.y = -this.len / C.sheet; // the perforations stay put on the paper as it grows',
     "get blocked() { return !!heldItem() || self.left <= 0 || self.hang >= C.hang; },",
     "get blockedText() { return heldItem() ? pack.busyText() : self.left <= 0 ? 'Rullen är slut' : 'Riv av pappret först'; },",
     "busyText() { return heldItem() === this.wad ? 'Släng pappret i toaletten först' : undefined; }",
@@ -149,6 +157,8 @@ const contract = {
     holder,
     // the strip from the roll's front down `len` (shape()): width, and its gap off the paper
     strip: { width: r6(R.w - 0.002), gap: 0.0015 },
+    // #3096: paperTexture(), one canvas a sheet: dots in every other square, a row of holes along the sheet's upper edge
+    emboss: { canvas: 64, dot: { step: 8, radius: 2, shade: 0.05 }, perforation: { step: 4, width: 2, height: 1, shade: 0.14 } },
     rollBox: { centre: v3(ax, C.y, az + 0.01), size: v3(R.w + 0.03, 2 * R.r + 0.03, 2 * R.r + 0.04) },
     stripBox: { width: r6(R.w + 0.01), depth: 0.04 },
     // the wad: radius by the sheets crumpled (Wad.take), held at `held` in the camera's frame (x right, y up, -z ahead),

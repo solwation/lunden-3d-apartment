@@ -17,8 +17,14 @@ def rebuild(project, missing):
     """Reuse the asset generators without loading or rebuilding their Blueprint owners."""
     measurements = project / "Import/measurements.json"
     if "taskArt" in missing:
-        import build_tasks
-        build_tasks.mark_textures()  # checks the six individual texture stamps
+        import tasks_window
+        tasks_window.mark_textures()  # checks the six individual texture stamps
+    if "statsArt" in missing:
+        import stats_window
+        stats_window.pictures()  # (the same: each picture's own stamp)
+    if "bestiaryArt" in missing:
+        import bestiary_ui
+        bestiary_ui.pictures()
     if "taskAudio" in missing:
         import tasks_audio
         for package in missing["taskAudio"]:

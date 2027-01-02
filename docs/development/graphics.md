@@ -407,15 +407,13 @@ combed-back locks. Cost: short hair +660, bun +816 triangles (≤ +10 % of the h
 hair (the lifted tips included). Checks: `node --test tools/avatarshorthairtest.mjs` and
 `PLAYWRIGHT_MODULE=… tools/browsertest.sh node tools/avatarshorthairtest.cjs SITE OUT` ([views, sway and cost](../verification/2055/README.md)).
 
-### Butterfly wing hinges (#1925)
+### Butterflies (#1925, Foundry's since #3559)
 
-`butterflymodel.js` supplies shared authored contours and a bounded vertex hinge.
-Ambient body vertices retain their width while the wings rotate, with matching
-normal rotation and no geometry rebuild. Magic keeps the two transparent passes
-of its one 12-slot instanced mesh, one extra 12-float wing attribute and the existing
-64px atlas size. Its body strip stays fixed; each wing strip folds in three dimensions
-at the existing small effect scale on every axis. The same contours paint ordinary
-butterfly marks and collection previews. [Reviewed actual views and costs](../verification/1925/README.md).
+`butterflymodel.js` draws Realism Foundry 3D's butterflies (`src/realism-foundry-3d/butterfly.js`; improve them there, #3516):
+a brimstone and a small tortoiseshell for the cats, and the lighter tortoiseshell in greys for the wand, tinted per instance.
+Foundry's two relative wing shapes fold them (`foldButterfly`), so there is no shader of our own. The wand's 12 are one
+instanced draw with `morphTexture` and a fade. Cost: 368 / 760 triangles for a cat's, 370 for each of the wand's. The
+painted mark the wand leaves on a wall (`paintButterfly`) is our own 64 px picture.
 
 ### Sewn Pingping cushion (#1927)
 
@@ -822,14 +820,14 @@ src/balloon.js         hot-air balloon above the cloud deck (#1646, `BALLOON`, a
                        deck, a ~10 px hazy dot from the ground) and was up only 75 %. Now `radius` 100 (circles over the houses, ≤ ~150 m from the start spot) and
                        `window` 2160 of 2400 s (90 %), both *guess*; `tools/balloontest.cjs` checks it drawn and ≥ 0.2 % of the picture from a hover at 260 m.
 src/birds.js           gulls (#1252, refined #1924; BIRDS/GULL_SURFACE, artistic guesses): exclusive near/far instanced batches, at most two draws, no lights/textures/sound/shadows/raycast.
-                       src/gullmodel.js shares the240-triangle near body/head/bill/eye/wing recipe with the collection; far is12tri/bird. Ten birds (five low-memory), immutable seeded circles and
-                       GPU glide/flap/bank. A bounded allocation-free CPU pass packs each source seed into exactly one LOD at45m, and skips work while fully hidden. Retained raw buffers31,040B
-                       for ten/30,640B for five include both recipes, source/packed seeds and IDs; these are not total heap/GPU memory. Model span1.6m near, smoothly2x visibility scaling at75m,
+                       The bodies are Foundry's (#3555, src/birdmodel.js; animals-audio.md "The birds' model"): 2,711 triangles near, 227 far. Ten birds (five low-memory), immutable seeded circles and
+                       GPU glide/flap/bank. A bounded allocation-free CPU pass packs each source seed into exactly one LOD at `lodNear` m, and skips work while fully hidden.
+                       Model span1.6m near, smoothly2x visibility scaling at75m,
                        no extra high-flock enlargement. Existing day/rain-snow/whiteout/underground/far/cloud-deck gates remain, as do warmDraw/noDetail flags. BestiaryObserver reads original
                        seeds once across both LODs. The gull-only modelVersion2 refreshes derived thumbnails. Whole/motion/normal views, real draws, timing and limits: docs/verification/1924/README.md.
                        #2129: small birds and landing gulls (src/birdflock.js, BIRD_LIFE): an instance with aMode.x = 1 takes an explicit CPU pose (aPose/aMode/aTurn:
                        position, yaw, flap, folded wings, size, bank, pitch). Low gulls land now and then on roof tops (≥ 8 m) or river-bank spots (GullRoost: a pure
-                       function of time plus a flush). The sparrow flocks (`smallMesh`, sparrowGeometry ≈120 tri, kept out of `meshes`) share THIS material: +1 draw,
+                       function of time plus a flush). The sparrow flocks (`smallMesh`, kept out of `meshes`) share THIS material: +1 draw,
                        no new program. Details: animals-audio.md "Small birds and landing gulls"; evidence docs/verification/2129/README.md.
 src/blinds.js          pleated blinds, bottom-up (BLINDS, #273): one per window in the reveal on the room side of the frame
                        (the living room's split window: two), `blind: 'dark' | 'light'` per WINDOWS entry; the fabric (a
@@ -1430,23 +1428,13 @@ occlusion, edge clearance and observer state; see [result images](../verificatio
 
 ## Cosmetic upper arms (#1837)
 
+Since #3542 players are drawn with Foundry's `humanArms` instead ([details](interactions.md#foundrys-gemensamma-figur-3440)); the below is the local figure's (`?figur=lokal`, the suit).
+
 `Avatar` shares immutable per-variant bind-pose geometry, including one `armPump` attribute. Shoulder skin and sleeve vertices receive a smooth radial X/Z bulge; the material's own `uPump` controls it before skinning with matching normal correction. Other bone regions stay unchanged. No bone scaling, shared-buffer edits, new draws or per-frame rebuild. New self/remote looks reapply their current pump. [Checks, before/after and remote comparison](../verification/1837/README.md).
 
 ## Restored northern bus-stop boards (#1843)
 
 `street.js` procedurally paints the two ordinary yellow/blue bus-stop boards into one shared canvas (no operator logo, photo or new font). `SITE.street.busStopName` is split into two fitted lines: “Lund S:t Lars” / “Karpvägen”. Both front/back faces keep existing pole x/z sites. Only these boards use the40 mm face offset, clearing their30 mm-radius post so the name/icon remains visible; all other street signs retain12 mm. No added lights/draws; the removed signal/warning geometry reduces the same-input street component by4 meshes/236 triangles. [Final near view and diagnostic for the corrected post intersection](../verification/1843/README.md).
-
-## Cat continuous surfaces (#1918)
-
-`catmodel.js` recipe 2 supplies shared immutable tapered torso/skull, shallow
-muzzle, curved ears and recessed eye buffers. `CAT_SURFACE` holds authored
-proportion estimates. `cat.js` paints chest/blaze on shared surface geometry,
-with coat-specific colour views and private materials; late GLB installation
-preserves those colours and existing part/contact references. OutdoorCats
-multiplies vertex colour into its existing merged LOD bake. No pose/brain or
-tail-allocation rewrite is included. Cat thumbnail modelVersion 3 invalidates
-older generated images. The neutral GLB and attribution describe the same
-recipe. [Whole-cat, actual consumer and bounded cost evidence](../verification/1918/README.md).
 
 ## Contact shadow under other players (#2010)
 
@@ -1796,6 +1784,8 @@ attribute, image map, light, pass, storage or wire field. First use can upload t
 existing bone texture if warm-up/mirrors have not done so. The skeleton updates while
 the body is drawn. [Scoped native views, costs and limits](../verification/2080/README.md).
 
+
+Since #3542 the body shown is Foundry's person, the same as in the mirror, once it is built ([details](interactions.md#foundrys-gemensamma-figur-3440)). The masks, the near planes and the root are unchanged.
 
 #### Standing, walking and crouching (#2145)
 

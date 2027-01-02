@@ -207,7 +207,7 @@ def install(world, actors, spec, cls, door):
     normal = panel.static_mesh_component.get_material(0)
     if not isinstance(normal, u.MaterialInstanceConstant):
         raise RuntimeError("The BILJARD diffuser must use an emissive clubhouse material instance")
-    boost = MEL.get_material_instance_scalar_parameter_value(normal, "Boost") or 2.0  # the emissive master's default
+    boost = MEL.get_material_instance_scalar_parameter_value(normal, "Boost") or 1.0  # the emissive master's default
     dim = instance("MI_ClubhouseUse_BiljardPanelDim", normal, scalars={"Boost": boost * disco["panelScale"]["on"]})
     lit_ball = ball.static_mesh_component.get_material(0)
     tint = MEL.get_material_instance_vector_parameter_value(lit_ball, "Tint")

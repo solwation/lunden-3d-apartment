@@ -65,6 +65,7 @@ ME_DANCE = "DanceButton"  # #3026 (dj_dance.py)
 REACH = 220.0         # cm: HOLD.reach, how far E and the arrows reach a control (main.js raycaster.far)
 DRIFT = 1.0           # s off the room's position before a playing deck starts again at it (*guess*: the web never re-seeks)
 USE_INTERVAL = .18    # one action per press when the controller repeats a dispatch (as the billiards)
+TEXT = 1.15           # a TextRender's world size over its em (the sign font's line height; #3027)
 LIFT = .15            # cm: the labels over the panel, the button labels over their button (C.labelLift)
 FIELDS = 14
 VINYL_TOP, LABEL_TOP = 1.6, 2.0  # cm over the panel: the clubhouse export's djVinyl and djLabel tops (export-clubhouse.js)
@@ -88,7 +89,7 @@ def variables():
         "NextUseAt": pp.REAL, "LeftHeld": pp.BOOL, "RightHeld": pp.BOOL,
         "CtlId": STRINGS, "CtlKind": STRINGS, "CtlS": pp.array(pp.INT), "CtlDir": pp.array(pp.INT), "CtlAt": pp.array(pp.VEC),
         "TitleText": pp.array(text), "ArtistText": pp.array(text), "PlayText": pp.array(text), "GainText": pp.array(text),
-        "MasterText": text, "ShuffleText": text, "CrossHandle": actor, "GainHandles": pp.array(actor),
+        "MasterText": text, "MasterPointer": actor, "ShuffleText": text, "CrossHandle": actor, "GainHandles": pp.array(actor),
         "PlayButtons": pp.array(actor), "ShuffleButton": actor, "ButtonZ": pp.REAL,
         # the buttons' faces: their own colour, or lit (C.activeColor, emissive) while active (updateButtons)
         "PlayFaces": pp.array(objects(u.StaticMeshComponent)), "ShuffleFace": objects(u.StaticMeshComponent),
@@ -426,6 +427,10 @@ def draw_graph(bp, c):
         h.run("Actor:K2_SetActorLocation", button, NewLocation=h.op("MakeVector", X=bx, Y=by, Z=z), bSweep=False, bTeleport=True)
         face(h, h.item(h.get("PlayFaces"), s), on, h.item(h.get("OffMaterials"), s))
     put(g, g.get("MasterText"), net.join(g, ["− ", T["master"], " ", i2s(g, g.get("Volume")), " +"], ""))
+    k = c["knob"]
+    turned = g.op("Divide_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("Volume")), B=float(k["turn"])), B=float(c["steps"]))
+    g.run("Actor:K2_SetActorRotation", g.get("MasterPointer"), NewRotation=g.op("MakeRotator", Roll=0.0, Pitch=0.0, Yaw=g.op("Subtract_DoubleDouble", A=float(k["from"]), B=turned)),
+          bTeleportPhysics=True)
     put(g, g.get("ShuffleText"), g.op("SelectString", A=T["shuffleOn"], B=T["shuffleOff"], bPickA=g.get("Shuffle")))
     x = g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=0.5, B=g.get("Cross")), B=c["crossSpan"])
     g.run("Actor:K2_SetActorLocation", g.get("CrossHandle"), NewLocation=g.op("Add_VectorVector", A=origin, B=g.op("MakeVector", X=x, Y=c["crossZ"], Z=1.25)),
@@ -677,6 +682,7 @@ def flat():
 
 
 def label(actors, at, size, words, colour, name):
+    """`size`: world size in cm."""
     actor = actors.spawn_actor_from_class(u.TextRenderActor, u.Vector(*at), flat())
     actor.set_actor_label("DJ " + name)
     actor.tags = [u.Name(TAG)]
@@ -724,6 +730,8 @@ def install(actors, c, cls, door, wave_list):
     for ctl in c["controls"]:
         if ctl["size"] == [10, 6.5]:
             x, y = ctl["at"]
+            edge = 2 * c["bezel"]
+            block(actors, cube, at(x, y, c["bezel"] / 2), (10 + edge, 6.5 + edge, c["bezel"]), 0x22262b, ctl["id"] + " bezel")
             buttons[ctl["id"]] = block(actors, cube, at(x, y, h / 2), (10, 6.5, h), colours.get(ctl["id"], 0x777777), ctl["id"] + " button")
     for s in (0, 1):
         x = c["deckX"][s]
@@ -735,6 +743,10 @@ def install(actors, c, cls, door, wave_list):
     # #3026: the tonearms (src/playroom.js: base and arm in the steel colour, static as on the web) and each deck's turning
     # record: the web's white cue stripe, the label's white dot and the spindle on a pivot over the export's plain vinyl
     cylinder = ASSETS.load_asset("/Engine/BasicShapes/Cylinder")
+    # #3027: the master knob and its marker, which Draw turns with the volume
+    k = c["knob"]
+    block(actors, cylinder, at(*k["at"], (k["low"] + k["high"]) / 2), (k["diameter"], k["diameter"], k["high"] - k["low"]), 0x30343a, "master knob")
+    pointer = block(actors, cube, at(*k["at"], k["pointerZ"]), k["pointer"], 0xe6e7e9, "master pointer")
     platters = []
     for s in (0, 1):
         x = c["deckX"][s]
@@ -751,23 +763,27 @@ def install(actors, c, cls, door, wave_list):
         for part in parts:
             part.attach_to_actor(pivot, "", keep, keep, keep, False)
         platters.append(pivot)
-    # the labels (PlayroomDJ.update's atlas)
+    # the labels (PlayroomDJ.update's atlas, sizes in its pixels; #3027)
     titles, artists, plays, gains = [], [], [], []
+    px = c["pixel"] * TEXT
     for s in (0, 1):
         x, name = c["deckX"][s], T["deckNames"][s]
-        titles.append(label(actors, at(x, c["displayZ"] - 1.0, 0.1 + lift), 1.8, "", 0x91ebd4, f"title {s}"))
-        artists.append(label(actors, at(x, c["displayZ"] + 1.5, 0.1 + lift), 1.2, "", 0xa7c7c3, f"artist {s}"))
-        plays.append(label(actors, at(x, c["playZ"], h + lift), 1.5, T["play"], 0xedf0f5, f"play {s} label"))
-        label(actors, at(x + 13, c["playZ"], h + lift), 1.8, "◀", 0xedf0f5, f"previous {s} label")
-        label(actors, at(x - 13, c["playZ"], h + lift), 1.8, "▶", 0xedf0f5, f"next {s} label")
-        label(actors, at(x + (-22 if s else 22), 0, lift), 2.3, name, 0x81b9ff if s else 0xff9d9d, f"deck {name}")
-        label(actors, at(c["faderX"][s], -13, lift), 1.3, name + T["volume"], 0xedf0f5, f"{name} volume label")
-        gains.append(label(actors, at(c["faderX"][s], 10.5, lift), 1.2, "100%", 0xedf0f5, f"gain {s} label"))
-    label(actors, at(0, c["crossLabelZ"], lift), 1.2, T["cross"], 0xedf0f5, "crossfader label")
-    master = label(actors, at(*c["master"], h + lift), 1.0, "", 0xedf0f5, "master label")
-    label(actors, at(*c["stop"], h + lift), 1.3, T["stop"], 0xedf0f5, "stop label")
-    shuffle = label(actors, at(*c["shuffle"], h + lift), 1.2, T["shuffleOff"], 0xedf0f5, "shuffle label")
-    label(actors, at(*next(x["at"] for x in c["controls"] if x["id"] == "dance"), h + lift), 1.2, T["dance"], 0xedf0f5, "dance label")
+        titles.append(label(actors, at(x, c["displayZ"] - 1.0, 0.1 + lift), px * 18, "", 0x91ebd4, f"title {s}"))
+        artists.append(label(actors, at(x, c["displayZ"] + 1.5, 0.1 + lift), px * 12, "", 0xa7c7c3, f"artist {s}"))
+        plays.append(label(actors, at(x, c["playZ"], h + lift), px * 15, T["play"], 0xedf0f5, f"play {s} label"))
+        # the web's ◀ and ▶: the sign font has no triangles, so each is a flattened cone pointing along the panel (the DJ reads towards -x)
+        for name_, side_ in (("previous", 1), ("next", -1)):
+            size = .77 * 18 * c["pixel"]
+            arrow = block(actors, ASSETS.load_asset("/Engine/BasicShapes/Cone"), at(x + 13 * side_, c["playZ"], h + .05), (.1, size, size), 0xedf0f5, f"{name_} {s} arrow")
+            arrow.set_actor_rotation(u.Rotator(roll=0, pitch=-90 * side_, yaw=0), False)
+        label(actors, at(x + (-22 if s else 22), 0, lift), px * 23, name, 0x81b9ff if s else 0xff9d9d, f"deck {name}")
+        label(actors, at(c["faderX"][s], -13, lift), px * 13, name + T["volume"], 0xedf0f5, f"{name} volume label")
+        gains.append(label(actors, at(c["faderX"][s], 10.5, lift), px * 12, "100%", 0xedf0f5, f"gain {s} label"))
+    label(actors, at(0, c["crossLabelZ"], lift), px * 12, T["cross"], 0xedf0f5, "crossfader label")
+    master = label(actors, at(*c["master"], h + lift), px * 10, "", 0xedf0f5, "master label")
+    label(actors, at(*c["stop"], h + lift), px * 13, T["stop"], 0xedf0f5, "stop label")
+    shuffle = label(actors, at(*c["shuffle"], h + lift), px * 12, T["shuffleOff"], 0xedf0f5, "shuffle label")
+    label(actors, at(*next(x["at"] for x in c["controls"] if x["id"] == "dance"), h + lift), px * 12, T["dance"], 0xedf0f5, "dance label")
     # the E targets and their picks (C.pickHeight 2.5 cm over the panel)
     for ctl in c["controls"]:
         x, y = ctl["at"]
@@ -790,7 +806,7 @@ def install(actors, c, cls, door, wave_list):
         "CtlId": [x["id"] for x in c["controls"]], "CtlKind": [x["kind"] for x in c["controls"]],
         "CtlS": [x["s"] for x in c["controls"]], "CtlDir": [x.get("dir", 1) for x in c["controls"]],
         "CtlAt": [u.Vector(*at(*x["at"], 1.25)) for x in c["controls"]],
-        "TitleText": titles, "ArtistText": artists, "PlayText": plays, "GainText": gains, "MasterText": master, "ShuffleText": shuffle,
+        "TitleText": titles, "ArtistText": artists, "PlayText": plays, "GainText": gains, "MasterText": master, "MasterPointer": pointer, "ShuffleText": shuffle,
         "CrossHandle": cross, "GainHandles": handles, "PlayButtons": [buttons["play0"], buttons["play1"]],
         "ShuffleButton": buttons["shuffle"], "ButtonZ": oz + h / 2,
         "PlayFaces": [buttons[k].static_mesh_component for k in ("play0", "play1")], "ShuffleFace": buttons["shuffle"].static_mesh_component,

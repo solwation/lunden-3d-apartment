@@ -408,7 +408,7 @@ $build = {
             @('basketball-check', 'build_basketball.py'), @('nerf-check', 'build_nerf.py'), @('saber-check', 'build_saber.py'), @('harpoon-check', 'build_harpoon.py'), @('rifle-check', 'build_rifle.py'), @('spray-check', 'build_spray.py'), @('world-clock-check', 'build_world_clock.py'),
             @('real-weather-check', 'build_real_weather.py'), @('room-notices-check', 'build_room_notices.py'), @('graffiti-check', 'build_graffiti.py'), @('wall-writing-check', 'build_wall_writing.py'),
             @('lounge-tv-check', 'build_lounge_tv.py'), @('home-computers-check', 'build_home_computers.py'), @('new-year-check', 'build_new_year.py'), @('santa-check', 'build_santa.py'),
-            @('silvia-check', 'build_silvia.py'), @('flashlight-check', 'build_flashlight.py'), @('river-fishing-check', 'build_river_fishing.py'),
+            @('silvia-check', 'build_silvia.py'), @('flashlight-check', 'build_flashlight.py'), @('river-fishing-check', 'build_river_fishing.py'), @('digging-check', 'build_digging.py'),
             @('outdoor-gym-check', 'build_outdoor_gym.py'), @('nest-check', 'build_nest.py'), @('sonos-check', 'build_sonos.py'), @('dj-check', 'build_dj.py'),
             @('yard-bicycle-check', 'build_yard_bicycle.py'), @('scooters-check', 'build_scooters.py'), @('spider-suit-check', 'build_spider_suit.py'), @('car-check', 'build_car.py'), @('jetpack-check', 'build_jetpack.py'), @('balloon-check', 'build_balloon.py'), @('peer-rides-check', 'build_peer_rides.py'),
             @('picnic-check', 'build_picnic.py'), @('changelog-note-check', 'build_changelog_note.py'), @('todo-notes-check', 'build_todo_notes.py'),

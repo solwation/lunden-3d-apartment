@@ -488,8 +488,10 @@ Val av porträtt eller återställning tar bort undantaget och ger säsongens Ol
 På nätet markerar `s9` i `encodeAvatarWireLook` ett valt porträtt. Mottagaren kontrollerar namnet.
 
 `src/olofportrait.js` (#3324) läser porträttet från Untappdbolagets bar första gången figuren ritas. Modellen sitter på
-Foundrys kropp: `behead` i `src/avatarhuman.js` tar bort personens eget ansikte och skjuter in hakan under skägget, och `wearHead`
-sätter porträttets ögon där personens satt. Figuren byggs då i delar (13–16 ritanrop). Blinkning, blick och mun styrs per figur. Mobilen använder en mindre modell. Se
+Foundrys kropp: `wearHead` i `src/avatarhuman.js` sätter porträttets ögon där personens satt och låter Foundrys `host-head.js` ta bort
+personens huvud och föra ihop halsarna (#3563). `MEET` säger var de möts och hur hudfärgerna går över i varandra, `TINT` färgar all bar hud.
+Huvudets data delas av alla Olof på grafikkortet, så `dispose` får inte släppa den. Provet är `tools/olofneck3563browser.cjs`. En hatt provas ut på hans eget huvud med Foundrys `hat` (#3565): håret trycks in under den, och partyhatten sitter bakom luggen. `sew` syr ihop skarven
+i bakhuvudet under provningen, annars ser den ut som ett hål. Provet är `tools/olofhat3565browser.cjs`. Figuren byggs då i delar (13–16 ritanrop). Blinkning, blick och mun styrs per figur. Mobilen använder en mindre modell. Se
 [modellens ursprung](../../models/ATTRIBUTION.md#olofs-porträtt) och [bilderna](../verification/3324/).
 Testerna finns i `tools/olofnametest.mjs`, `tools/olofportrait3324browser.cjs`, `tools/oloface3401browser.cjs` och `tools/olofname2218browser.cjs`.
 Personligt innehåll, förs inte till den publika versionen.
@@ -508,23 +510,35 @@ extra. Provsidorna i `tools/` och Node-proven använder den lokala figuren om de
   och vilar platt på låret, och 0 för en hand som håller i något och därför stannar exakt där spelet satte den.
   Sätt `avatar.handsOn` för en pose som håller i något utan `hands`, som cykelstyret, gymmet och ratten. Räkna inte ut leder här:
   ändra i Foundry. `poseOlof` anropar `avatar.human.sync()` sist.
-- Den lokala figuren ligger kvar osynlig för träffar och ritas i förstapersonskroppen, Spindelmannendräkten, med pumpade armar och för
-  telefonen i handen (`AvatarHuman.worn` och `drawn`).
+- Den lokala figuren ligger kvar osynlig för träffar. Den ritas bara här (`AvatarHuman.worn` och `drawn`, #3542):
+  - Spindelmannendräkten: dräktens bild är ritad för den lokala kroppens form, och Foundry har ingen heltäckande dräkt med huva.
+  - Ungdomar över 185 cm: Foundrys `child` slutar där. Redigeraren släpper inte fram dem (ett barn blir högst 159 cm), så de finns bara i äldre koder.
+  - Vår egen kropp i sängen: personens lår är tjockare och kommer upp genom täcket (`inBed`).
+  - Telefonen i handen, och allt medan personen byggs i förstaperson eller om bygget misslyckas.
+- Vår egen kropp i förstaperson är samma person som i spegeln (#3542), så kläderna stämmer. `markSelf` märker varje punkt med hur mycket den hör till huvudet,
+  armarna och bålen. `SELF_CLIP` i `src/avatarselfview.js` klipper bort huvud och armar, och på en sits även bålen, som annars täcker knäna. Hår, ögon
+  och glasögon ritas inte alls (`userData.ownBody`).
+- Tränade armar (`setPump`) är Foundrys `humanArms` på den färdiga figuren, med ärmarna (#3542).
 - Redigeraren och den egna spegelbilden får full detalj på dator (`closeUp`). Andra spelare får där mellannivån i ett nät (24 000 trianglar),
   och alla på telefon får låg detalj i ett nät (7 000).
 - Smink är bara för vuxna: fälten göms för barn (`data-adult-only`), och `child()` har inga sådana val.
-- Resten av Foundrys val (#3470) ligger i `look.extras`, 51 stycken i tabellen `EXTRAS` i `src/avatarextras.js`: figur, muskler, hud, skjorta, slips,
+- Resten av Foundrys val (#3470) ligger i `look.extras`, 78 stycken i tabellen `EXTRAS` i `src/avatarextras.js`: figur, muskler, hud, skjorta, slips,
   kavaj, halsduk, strumpbyxor, skor, fler hattar, naglar med mera. Värdena är Foundrys egna, så `humanRecipe` lägger dem bara sist. I koden är de
   en svans `_` med två tecken per val, i rummet fältet `ay`. Äldre klienter läser resten av utseendet. Ett val som saknar sitt villkor
   (slips utan skjorta) sparas men bärs inte. Lägg nya val sist i tabellen och ändra aldrig en bokstav eller ordningen på värden.
+  **Färger och mönster (#3574):** varje plagg har Foundrys 32 färger, de tygmönster Foundry har för plagget och en egen andra färg. Val efter de
+  51 första skrivs med fyra tecken, `z` + eget tecken + `I` + värde, och hoppas över av äldre klienter. `chooseExtra` i `src/avatarwear.js` lägger
+  närmaste av utseendets egna färger och mönster under det nya, så en äldre klient visar något likt. `topColour`, `bottomColour` och
+  `shoeColour` där ger färgen som syns; läs aldrig `look.top` direkt för att rita. `src/avatarclothpicker.js` visar färgerna som rutor och
+  mönstren som små bilder av Foundrys eget tyg (`clothPicture` i `src/avatarhuman.js`) i plaggets färger.
   `src/avatarextrascontrols.js` ritar fälten intill det de hör till. Att ta av tröja eller byxor erbjuds inte.
   Launchern tar bort svansen innan Unreal får koden och sätter tillbaka den när utseendet sparas (#3530).
 - Ljus, gatlampor, egenskugga, väta och avståndstoning läggs på Foundrys material av `light` och `patchDitherLod`.
 - `bash tools/build-people.sh` bygger `src/foundry-people.js` ur de låsta filerna. Kontrollera med `--check`.
 
-Prov: `tools/avatarhuman3440.test.mjs` (val, luckor, händer, fötter, ansikte), `tools/avatarhuman3440browser.cjs` (poser och kostnad) och
+Prov: `tools/avatarhuman3542browser.cjs` (egen kropp, sittande och tränade armar, före och efter), `tools/avatarhuman3440.test.mjs` (val, luckor, händer, fötter, ansikte), `tools/avatarhuman3440browser.cjs` (poser och kostnad) och
 `tools/avatarhuman3440game.cjs` (medspelare, spegel, redigerare). De extra valen: `tools/avatarextras3470.test.mjs` och
-`tools/avatarextras3470browser.cjs` ([bilder](../verification/3470/README.md)). Bilder och mått: [verifiering](../verification/3440/figur.md).
+`tools/avatarextras3470browser.cjs` ([bilder](../verification/3470/README.md), [färger och mönster](../verification/3574/README.md)). Bilder och mått: [verifiering](../verification/3440/figur.md).
 
 ## Spelarnas ansikten (#3396–3398)
 
@@ -653,7 +667,7 @@ src/flightcamera.js    (#3475: the flight in the third person, `JETPACK.view`) `
                        (ghosts.showSelf, with the pack and flames the others see) shows meanwhile, without the first-person flames and glow
                        (`jetpack.seen`). Test: `node --test src/flightcamera.test.mjs`
 src/spidersuit.js      the Spider-Man suit (#597, SPIDER, all values *guess*): our own drawing (red top with web lines + a small spider,
-                       blue under it, no licensed artwork) folded in the second drawer of Walter & Kian's MALM (furniture.js names
+                       blue under it, no licensed artwork) folded in the second drawer of Kian & Tuva's MALM (furniture.js names
                        that drawer box 'spidersuit-drawer'; its pick box only answers with the drawer open). E puts it on anywhere
                        (the jetpack's flow: `dropTarget` "Ta av dig dräkten" lays it folded in front of you, keep.js part
                        `spidersuit`, F home to the drawer); hand.js `suitHands` = red gloves, blue sleeve. `player.suit` = it:
@@ -758,7 +772,7 @@ src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focu
                        `confirm` are unchanged, so a red piece cannot be placed. The brightness highlight is no longer put on the preview.
                        #3531: the floor or a top behind a wall or an opaque door leaf (`wallAhead`) is no valid place, so nothing lands out of sight. Tests: `node --test tools/ghostlines.test.mjs`,
                        `tools/ghostlines3521browser.cjs GAME OUT [pictures|draws|numbers]`.
-                       #1563: the laptop uses a separate rearrangement target on Tilly's vanity. After the 5 cm grid
+                       #1563: the laptop uses a separate rearrangement target on Sovrum 4's vanity. After the 5 cm grid
                        and rotation, its base and open lid must fit the free top ahead of the mirror. The ordinary
                        narrow cup surface stays unchanged; the laptop also follows the vanity when it is moved.
                        Confirmed world poses update footprints, seat targets, surface heights, light anchors/washes, rug data
@@ -839,6 +853,7 @@ src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focu
                        Whole-layout reset also asks for confirmation, writes every registered home pose atomically, and rejects a changed global revision (#481).
                        tools/rearrangeresettest.html covers both confirmations, cancellation, followers and all-room reset.
                        Physical bounds ignore Ambilight; the TV targets support surfaces and follows the TV bench in the same saved batch, repairing legacy sunk TV poses on load (#478, tools/rearrangetvtest.html). Browser tests: tools/rearrangetest.html, tools/rearrangefollowtest.html;
+                       #3548: what hangs on a wall is listed in `placePiece` (`picture`, furniture.js; the Unreal layout reads the same list): wall lamps and the Nest Mini too. Its origin lies on the wall, or `userData.wallOrigin` m below where it is held (#3550: hook rails and towel hooks, whose origin is on the floor since saved places count on it; they also hang level and with all their clothes above the floor). Check: `tools/hooks3550browser.cjs`.
                        #3529: every TV has both forms, `userData.mount` in furniture.js (`set(hung)` builds the other body the first time): aimed at a
                        wall it hangs there, level and without a foot; aimed at a top or the floor it stands on its foot. The pose says which, so the
                        shared layout has no field for it: `hangs()` = the origin within `REARRANGE.wallGap` of the parallel wall behind it (a foot needs
@@ -854,7 +869,7 @@ src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focu
                        #1569, #3508: Olof's desk has the two shapes Rakt and Hörn; they are chosen in Konfigurera (#3484) and saved as
                        the surface `variant`. #1582: each
                        `#rearrange-help` button has `data-key` shown as a CSS `::after` label, hidden under `body.touch`.
-                       #1568: Tilly's basketball holder (`ball.holder`, src/basket.js `basketHolderFrame`) is a wall piece (`picture: true`, id
+                       #1568: Sovrum 4's basketball holder (`ball.holder`, src/basket.js `basketHolderFrame`) is a wall piece (`picture: true`, id
                        `f-basketholder-1-0.2-0-0`, pushed to `world.furniture.movable` in src/main.js before `new Rearrange`, type `basketholder`) placed
                        like a poster: origin on the wall, local +z out. The ball's home is local to the holder (`homeParent`/`local`, `Basketball.goHome`
                        adds the model to the holder), so a ball at rest moves with it and "lägga tillbaka" lands at the new place. A ball out of the
@@ -952,7 +967,7 @@ src/things.js          bottles and glasses (#152): furniture builders list `user
 src/secret.js           the secret drawer (SECRET, #183): all surprises (SECRETS in furniture.js) are Trinkets in it, one shown;
                        each open draws a new one by weight (never the same twice, rare ones pling, stats.secrets/secretKinds),
                        at most `keep` left lying around (older ones go home hidden); `&secret=i` picks the first one
-src/saber.js           the lightsaber in Sovrum 2 (SABER), a Holdable; the blade burns marks where it cuts in (#96), explicit SABER.grip along ridged hilt (#913)
+src/saber.js           the lightsaber in Sovrum 2 (SABER), a Holdable; the blade burns marks where it cuts in (#96), the hilt is Foundry's (#3567), SABER.grip the middle of its ribs (#913)
 src/rifle.js           the AK-47 (#196, RIFLE): a folding-stock AKMS lying in NORDLI's wide bottom drawer (a Trinket, KINDS.rifle,
                        rides with the drawer), explicit RIFLE.grip at wooden pistol grip (#913); click = a shot, held (`trigger`: mouse button / the touch button) = automatic;
                        hitscan from the eye → a 'hole' mark (marks.js), the lawn target scores, the cat meows; after RIFLE.mag
@@ -1038,7 +1053,7 @@ src/combat.js          fights between players (#667, on the ghosts of #666): onl
                        streaks in one LineSegments (COMBAT.lines: rifle tracer, wand + toys.sparkles burst, the web from the
                        avatar's hand, the jetpack's flames down), the saber as a swing of the avatar's prop (ghosts.js `swing`).
                        The prop is the held weapon's own model (#1126, src/ghostprops.js `ghostProp`: rifleModel, the first
-                       blaster in `blasterModel(…, lite)`, buildSaber's hilt + an unshaded blade, the first wand, bowGeometry; baked
+                       blaster in `blasterModel(0, { light, merged })` (nerfmodels.js), buildSaber's hilt + an unshaded blade, the first wand, bowGeometry; baked
                        lazily, grip at the hand, −z forward); the state's `h` carries no variant, so one blaster / wand stands for all.
                        Check: `node tools/ghostpropstest.cjs BASE OUT` (tools/ghostprops.html, one Ghost per weapon).
                        Bicycle bell (#1302): B while riding / the touch 🔔 button (hudicons `bell`, touchlayout 'Ringklocka', slot of the turn button) rings it; see animals-audio.md.
@@ -1148,7 +1163,7 @@ Skirt and dress (#2157): the trouser models gain `legs` 3 (Kjol: an A-line skirt
                        Component screenshots: `tools/avatarmouthtest.cjs BASE OUT` on `tools/avatarmouth.html` (four facial-hair variants
                        shut / open, a talked line's rhythm and caps); in the app: `tools/avatarmouthgametest.cjs GAME WORKER` (a module
                        peer's line, "skriver…", the hall mirror).
-src/basket.js          Tilly's basketball (BASKET): a Holdable in a wall holder over her daybed; click shoots it on an arc
+src/basket.js          Sovrum 4's basketball (BASKET): a Holdable in a wall holder over the daybed; click shoots it on an arc
                        through the point you look at (near the rim: at the rim, coming down at `entry`), right click / the
                        🏀 button (#power-btn, its icon = the held thing's `altIcon`) dribbles; out of the hand it bounces off
                        every raycast surface (`marks.segment`, glass and doors too), rolls out, lies still (placed), and is
@@ -1160,7 +1175,7 @@ src/marks.js           marks on surfaces (MARKS, #96): `hit(from, to)` = first s
                        kind (burn, glow, star, butterfly, splash) with a per-instance fade, a Points puff of smoke;
                        `magic(hit, eye)` = the wands' stars + fluttering butterflies (#97); darts splash paint (#98)
                        #1925: Flutter uses a stable body strip and two wing hinges in the same finite instanced mesh;
-                       BUTTERFLY_SURFACE / butterflymodel.js supplies the shared 64px silhouette and collection recipe.
+                       butterflymodel.js has Foundry's butterflies (#3559) and the 64px painted mark (BUTTERFLY).
                        Pool/fade/orbit/colours remain unchanged; the folded depth uses the same small scale as X/Y.
                        Before a cold TriGrid is built, private conservative position bounds reject distant static meshes (#715);
                        furniture invalidation clears both that bound and the triangle grid. Authored geometry boxes stay intact.
@@ -1183,7 +1198,11 @@ src/trigrid.js         world-space triangle grid per big static mesh, so short s
                        Cell membership/order and hit visit order are unchanged (tools/trigridcopytest.cjs: exact hit parity with a336e30).
 src/remote.js          the TV remote on the coffee table (REMOTE), a Holdable: click opens shared film choice;
                        right click / ⏻ = ordinary power or shared-film controls, with the existing wall/reach ray
-src/toys.js            Nerf blasters (#236: pistol, drum, long — rounded profiles merged per material) + darts (Sovrum 2), magic wands + sparkles (Sovrum 3), the flashlight
+src/nerfmodels.js      #3567: Foundry's blasters, dart, bandolier, goggles and sabre hilt (realism-foundry-3d/toys.js) in our colours and frame: barrel
+                       along −z, the grip at TOYS.nerf.grip. On the wall each is one light mesh (2.2–4.2 k triangles); in the hand the near level in
+                       parts (17–36 k, a phone keeps the light one), whose trigger, slide and drum follow the shot. Hooks measured on Foundry's outlines.
+                       Checks: `node --test tools/nerfmodels.test.mjs`, `tools/nerfboard3562browser.cjs` (the board, and with `game` in the hand)
+src/toys.js            Nerf blasters (#236: pistol, drum, long; the models: nerfmodels.js) + darts (Sovrum 2), magic wands + sparkles (Sovrum 3), the flashlight
                        (#604: on top of the fuse box in the hall's EL/C cabinet; one always-present SpotLight), all Holdables (TOYS)
 src/power.js           the power cut (#604, POWER): the fuse box in the open EL/C cabinet (an invisible pick box, kind 'fusebox')
                        buzzes, flickers the lamps, bangs; Kv. Lunden dark until the action button is held on it POWER.repair s
@@ -1347,7 +1366,7 @@ tools/calendartest.html headless test: today's date at the start, pick a date on
 
 ## Recent implementation notes
 
-Tilly posters (#493): separate unmerged planes with stable per-art ids (suffix poster-nova/moon/bloom/lumi/starlyt). src/layoutmigrations.js retires only the former group id from cached and shared layouts, restoring default posters without overwriting later individual moves. Worker persists migration once and rejects writes by old group clients.
+Sovrum 4's posters (#493): separate unmerged planes with stable per-art ids (suffix poster-nova/moon/bloom/lumi/starlyt). src/layoutmigrations.js retires only the former group id from cached and shared layouts, restoring default posters without overwriting later individual moves. Worker persists migration once and rejects writes by old group clients.
 
 Artwork across storeys (#494): pictures/painting/individual kposters validate the entire preview against the destination floor and ceiling. Their current movable level is inferred from saved world Y in the disjoint LEVELS intervals on every apply, while homeLevel/home retain their original storey and matrix. Stable ids and layout schema remain unchanged; shared config item.level is never mutated. tools/artleveltest.html verifies both directions, destination selection, boundaries, reach, cancel, shared sync/reload and original restore.
 
@@ -1393,7 +1412,7 @@ Top-right segmented badge (#582, unified by #707): `#hud-top` holds only the pau
   path, so a walk just fails and a sprint clears it (3.2 m/s in the original #696 proof, now4.8 m/s outdoors); the suit's jump walks over it. The path is the
   body's radius on both sides + its 0.44 m depth). Space is always `preventDefault`ed in play (it never scrolls
   or presses a focused button) and the Space that stands you up from a seat is no jump.
-  #693, #699: landing on low things (`STAND_ON` in config.js: sofa, armchair and ottoman at 0.45 m, the TV bench 0.74 m, the IDANÄS bed 0.64 m (+ a rug's few cm), Tilly's daybed 0.59 m; the courtyard's benches 0.46 m; #701 the patio lounge's seat cushions 0.42 m and its slatted table 0.40 m, the courtyard's four raised beds 0.5 m; #702 the living room's coffee table 0.47 m): the plain
+  #693, #699: landing on low things (`STAND_ON` in config.js: sofa, armchair and ottoman at 0.45 m, the TV bench 0.74 m, the IDANÄS bed 0.64 m (+ a rug's few cm), Sovrum 4's daybed 0.59 m; the courtyard's benches 0.46 m; #701 the patio lounge's seat cushions 0.42 m and its slatted table 0.40 m, the courtyard's four raised beds 0.5 m; #702 the living room's coffee table 0.47 m): the plain
   jump reaches them, the suit's jump goes far above; tables (0.75 m), shelves, walls and fences are no platforms (a wall keeps its
   plain collision). Only a footprint rectangle without `solid: true` is standable (#699): the builders mark the sofa's / armchair's
   backrest strip and arms (`seatRects`), the bed's headboard and the daybed's back and ends `solid` (walls as before; the daybed is
@@ -2288,7 +2307,7 @@ cushion maps. [Loaded/missing/late consumers and cache evidence](../verification
 ## Representative palm and two-hand grip audit (#914)
 
 `tools/palmhuggriptest.cjs GAME OUT` exercises actual Hand with three production representatives:
-Tilly's basketball (`Basketball`, `handPose: 'palm'`), Pingping penguin cushion (`Pingping`, `handPose: 'hug'`),
+Sovrum 4's basketball (`Basketball`, `handPose: 'palm'`), Pingping penguin cushion (`Pingping`, `handPose: 'hug'`),
 and Miele the family cat (`MieleHeld`, `handPose: 'hug'`). It verifies rest, throw/hug actions,
 and camera translation/rotation without the full apartment.
 
@@ -2338,6 +2357,14 @@ only for the six `RUG_MATERIAL_IDS`, so the Worker validates it from the shared 
 (curtains: Sandbeige, as Linnebeige already exists), Gråbeige, Taupe, Ljusgrå, Mellangrå, Antracit and Svart. The hex
 values are chosen design tones, not measured products. Existing IDs and order are unchanged, so saved choices still
 resolve; the Worker validates the new IDs through the same shared catalogue (`cloudflare/materialcatalog.test.mjs`).
+
+### More colours and patterns (#3561)
+
+`MORE_NEUTRALS`, `COLOURS` and `PATTERNS` in `src/materialcatalog.js` add 6 neutrals, 19 colours and 7 patterns to each family, our own
+picks, appended like the shades above. `src/fabricpattern.js` `drawFabric` draws every pattern (stripe, check, dots, gingham, zigzag, rainbow)
+for rugs, curtains, upholstery, Långlampan's shade and the swatches. Konfigurera lists them under Neutrala, Färger and Mönster
+(`choiceGroup`). Lace curtains are only dyed, so they list no patterns; a saved one still shows as its colour.
+Check: `node tools/colours3561browser.cjs http://localhost:8137 OUT`.
 
 ### Curtain material library (#997)
 
@@ -2513,7 +2540,7 @@ E/touch on each of the seven registered computers, within `COMPUTER_MEDIA.reach`
 Olof's desk corner in Sovrum 4 (#1566) is the seventh: its landscape monitor is the
 app screen, and the Batman chair is the ordinary seat in front of it; its screens, case
 RGB and LED strip follow the same power snapshot (#1576, `src/tillydesk.js` `deskPower`).
-E/touch anywhere on the desk reaches the computer ([furniture](furniture.md#tillys-personal-desk-corner-1557)).
+E/touch anywhere on the desk reaches the computer ([furniture](furniture.md#personal-desk-corner-in-sovrum-4-1557)).
 All start off: the first interaction requests shared power-on without opening a modal;
 the next opens app selection. Walking near or sitting in a gaming/bunk chair never
 powers a registered station on. The laptop keyboard toggles shared power, and every
@@ -2957,22 +2984,63 @@ Browser test: `tools/turn3494browser.cjs` (wheel, saved odd angle, pendant, butt
   of in the merged plants (`SillPot.homeMoved`). It goes with the furniture its place is on, and can be put in Förrådet.
 - Check: `node --test tools/plantpieces3492.test.mjs src/thingshare.test.mjs`, `node tools/rugsupporttest.cjs`.
 
+## Curtains and blinds under a finger (#3549)
+
+While `#blind-panel` is open on a touch screen a finger on the cloth draws it: `BlindPanel.drawByHand` (`src/blinds.js`) listens before
+`touch.js`, puts the finger on the cloth's plane and asks `pull(p)` of the `Curtain` (the nearest leading edge follows) or `Blind` (the top
+rail follows). Beside the cloth (`reach`) a finger looks around as usual. The arrows work as before; a long press brings up no menu.
+On phones (`lowMemory`) the shadow map waits until the cloth has stopped (`Blinds.onRest`). On a computer it follows all the time. The map's
+usual redraw (`QUALITY.shadowInterval`) goes on, and taking hold of a curtain no longer starts the 1.5 s of redraws that other things do.
+Check: `node tools/curtaindrag3549browser.cjs http://localhost:8137 OUT`.
+
 ## Förrådet (#3481)
 
 In Möblera om any piece can be put away: **Till Förrådet** (L) for the piece aimed at or held, **Förrådet (n)** (B) for the full-screen
 view of what is there. A press on a thing takes it in hand as an ordinary move; cancelled, it is still in Förrådet.
 
 - State: a piece's saved pose may carry `stored: true` (`cloudflare/layout.js`); the next move without it takes the piece out, and
-  "Återställ allt" empties it. The pose is where it stood, so an older client simply shows it there.
+  "Återställ allt" empties it, except for what lies there from the start. The pose is where it stood, so an older client simply shows it there.
 - `rearrange.js`: `store`, `take`, `storedPieces`, `setAway`. A group (the TV on its bench) goes together; small loose things fall to
   what is under them. A stored piece has `userData.seasonHidden`: no collision, target, seat, surface or light anchor. A pendant's
   lamps get `away` (lights.js); `quietStored` in main.js turns off TVs, computers, laptops and speakers. The Christmas tree stays
   away in December too. A floor piece can only be placed on its own floor, like any move; the message says which.
+- There from the start (#3543, #3544): a `FURNITURE` item with `stored: true` (`src/config.js`): the bookcase `laiva`, the desk `plaindesk` and
+  the chair `deskchair`, and the cabinets `tonstad`, `alsted`, `anjavitrin`, `anjaskank` and `paula` (#3564–#3571, `oakCabinet`). Without an entry of its own in the layout such a piece is in Förrådet, in a first visit and in a saved home alike, so no
+  migration is needed. It has no floor of its own: alone in hand it can be placed on the floor you are on (`roams`), and the saved height tells which.
+- Glasses and bottles (#3578): when a piece is put away and one of the glasses or bottles that belong on it would land on a cabinet with
+  glass doors, all of them stand on the shelves behind the glass, bottles lowest (`Rearrange.showcase`, `src/showcase.js`). Their own place
+  moves there too. It is worked out from the layout at every load, so a home from before gets it as well; what somebody has put down
+  by hand stays. `p.dropped` holds each thing's place on the piece, and the piece has them back when it comes out.
+- Every shelf of the oak cabinets is a place to put things down. A shut door is the nearer target, so it must be open first.
 - `storageview.js`: the view; `pieceproxy.js` draws each picture from the piece's own meshes, one a frame, kept until the piece changes.
 - `storagepile.js`: the heap in our cage in the basement (`STORAGE_PILE`). Built when somebody is near, one piece a frame, into one
   vertex-coloured mesh in the cage's material (plus a mesh for each picture), simplified to a triangle budget. Poses follow from the
   piece ids and the order they were put away, so everyone sees the same heap. No targets; it blocks the way one metre inside the door.
-- Check: `node tools/storage3481browser.cjs http://localhost:8137 OUT [function|phone|heap]` and `cloudflare/layout.test.mjs`.
+- Check: `node tools/storage3481browser.cjs http://localhost:8137 OUT [function|phone|heap|new]` and `cloudflare/layout.test.mjs`.
+
+### Copies and the view over everything (#3545)
+
+- **A copy is an entry in the shared layout.** Its id says what it is: `f-copy-<number>-<the original's id without "f-">`
+  (`src/piececopy.js`, read by the browser and the Worker). An older page ignores it. A copy of a copy is a copy of the original,
+  with the shape and materials of the piece it was made from. A pose and a choice are saved the way an original's are, so moving,
+  Konfigurera and Förrådet need nothing of their own.
+- **Making one.** "Skapa kopia" (`N`, the button in the help panel, or a card in the view) puts a copy in hand under the rules of a
+  piece taken out of Förrådet. It exists once it is put down; cancelled or refused it is gone. Two players who get the same number
+  both keep theirs: the second takes the next one.
+- **`src/copies.js`** builds it while the page runs, with the original's builder (`placePiece`), and connects what it does: seats,
+  beds, lamps, speakers, drawers, screens, watering. Pictures, posters and mirrors share the original's meshes. What can be taken
+  from a piece stays with the original, and a copied screen shows its own programme. Only the basketball holder and the Christmas
+  tree cannot be copied. `drop` takes everything back out of the same lists; add a new list there as well as in `build`.
+- A copy belongs to no floor: one taken from Förrådet is built again for the floor (a ceiling lamp: the room) one stands in.
+- **Lamps.** The lamps' light has room for `PIECE_COPIES.lamps` more (`lampwash.js` `add` / `drop`, a count in the shader). The
+  floor pools and halos are built again when a lamp comes or goes (`Lights.layers`).
+- **Limits.** At most `PIECE_COPIES.max` copies. Only a copy that lies in Förrådet can be thrown away (`remove: true`), after a second
+  press. "Återställ allt" puts the copies in Förrådet.
+- **The view** (`storageview.js`) has a card for every kind of piece in the home: put away first, then by name, with "Utplacerad" and
+  how many there are. Pieces share a card when they are built alike and have the same choices (`kindOf`). "Dölj utplacerade" is
+  remembered per player. A picture is made when its card comes into view. The heap in the basement still shows only what is put away.
+- Check: `node tools/copies3545browser.cjs http://localhost:8137 OUT [function|kinds|phone]` (`kinds` copies every kind of piece and
+  fails if anything of it is left behind) and `cloudflare/layout.test.mjs`.
 
 ## Konfigurera (#3484)
 

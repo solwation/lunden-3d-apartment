@@ -24,6 +24,7 @@ const body = (text, start, end = '\n  }\n') => { const i = text.indexOf(start); 
 const TRANSCRIBED = {
   djstate: hash(read('src/djstate.js')),
   setAt: hash(body(dj, '  setAt(c,s,p) {')),
+  labels: hash(body(dj, '  update() {')), // #3027: the atlas's words and sizes, the handles and the master pointer (build_dj.py install, Draw)
   step: hash(body(dj, '  step(c,s,dir) {', '\n')),
   controls: hash(body(dj, '    for(let s=0;s<2;s++) {', "    // MASTER has")),
   djAction: hash(body(music, '  djAction(action) {')),
@@ -98,7 +99,9 @@ const contract = {
   masterGain: JSON.parse(read('tools/unreal-engine/audio-params.json')).masterGain, step: C.step,
   crossSpan: cm(C.crossSpan), faderSpan: cm(C.faderSpan), faderZ: cm(C.faderZ), faderX: C.faderX.map(cm), deckX: C.deckX.map(cm),
   displayZ: cm(C.displayZ), playZ: cm(C.playZ), crossZ: cm(C.crossZ), crossLabelZ: cm(C.crossLabelZ), master: C.master.map(cm),
-  stop: C.stop.map(cm), shuffle: C.shuffle.map(cm), buttonHeight: cm(C.buttonHeight), pressDepth: cm(C.pressDepth), activeColor: C.activeColor,
+  pixel: cm(D.w / 1536), // #3027: one pixel of the label atlas (PlayroomDJ.update's 1536 across the panel)
+  knob: { at: [0, cm(C.master[1] + .035)], low: 1.1, high: 3.9, diameter: 5.3, pointerZ: 3.4, pointer: [.7, 3.1, 1.4], from: 135, turn: 270 }, // (the master knob, its marker's yaw at volume 0 and its turn)
+  bezel: cm(C.bezel), stop: C.stop.map(cm), shuffle: C.shuffle.map(cm), buttonHeight: cm(C.buttonHeight), pressDepth: cm(C.pressDepth), activeColor: C.activeColor,
   origin, controls, texts, titleLength: 29,
   speakers: { ref: R.speakers.ref, rolloff: R.speakers.rolloff, share: 0.5, bounds: R.speakers.bounds, rooms: R.speakers.rooms,
     front: R.clubhouse.front, room: [R.x, R.z] },

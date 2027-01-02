@@ -1,11 +1,18 @@
 import * as THREE from 'three';
 import { boundsOf, solidMeshes, studioCopies } from './pieceproxy.js';
-import { materialChoices } from './materialcatalog.js';
+import { materialChoices, choiceGroup } from './materialcatalog.js';
+import { drawFabric } from './fabricpattern.js';
 import { shownFields } from './piececonfig.js';
 
 // Konfigurera (#3484): the whole screen for one piece of furniture. The piece itself large and turnable, its options beside it.
 // The options come from the piece: the form Foundry describes (piececonfig.js) and the materials of its surfaces.
 const V = THREE.Vector3, FOV = 26, make = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+
+const swatches = new Map();
+function swatch(choice) {
+  if (!swatches.has(choice.id)) { const c = document.createElement('canvas'), n = c.width = c.height = 52; drawFabric(c.getContext('2d'), choice, n); swatches.set(choice.id, c.toDataURL()); }
+  return swatches.get(choice.id);
+}
 
 export class ConfigureView {
   /** el: #configure-view; rearrange: the saved layout; close(byKey): done or cancelled; move(): put it somewhere else with its new shape. */
@@ -92,12 +99,13 @@ export class ConfigureView {
       select.addEventListener('change', () => { this.surface = select.value; this.syncMaterials(); });
       this.swatches = list.map((c) => {
         const patch = make('span'); patch.setAttribute('aria-hidden', 'true');
-        patch.style.background = c.image ? `url(${c.image}) center / cover` : c.pattern === 'stripe' ? `repeating-linear-gradient(90deg,${c.color} 0 4px,${c.ink} 4px 8px)` : c.pattern === 'check' ? `repeating-conic-gradient(${c.color} 0 25%,${c.ink} 0 50%) 0/8px 8px` : c.color ?? 'linear-gradient(135deg,#fff 45%,#b9b1a2 45% 55%,#fff 55%)';
+        patch.style.background = c.image ? `url(${c.image}) center / cover` : c.pattern ? `url(${swatch(c)}) 0 0/${c.pattern === 'rainbow' ? 26 : 13}px` : c.color ?? 'linear-gradient(135deg,#fff 45%,#b9b1a2 45% 55%,#fff 55%)';
         const b = make('button', { type: 'button' }, patch, c.name); b.dataset.material = c.id;
         b.addEventListener('click', () => { this.flush(); if (this.rearrange.configure(this.surface, c.id)) { this.said = ''; this.touched(); } });
         return b;
       });
-      this.materials.replaceChildren(make('legend', { textContent: 'Material' }), ...(surfaces.length > 1 ? [make('label', { className: 'configure-row' }, make('span', { textContent: 'Del' }), select)] : []), make('div', { className: 'configure-swatches' }, ...this.swatches));
+      this.materials.replaceChildren(make('legend', { textContent: 'Material' }), ...(surfaces.length > 1 ? [make('label', { className: 'configure-row' }, make('span', { textContent: 'Del' }), select)] : []), ...[...new Set(list.map(choiceGroup))].flatMap((group) => [ // (#3561: some fifty of them, under three headings)
+        ...(group ? [make('h3', { textContent: group })] : []), make('div', { className: 'configure-swatches' }, ...this.swatches.filter((b, i) => choiceGroup(list[i]) === group))]));
     }
     for (const b of this.swatches) b.setAttribute('aria-pressed', String(b.dataset.material === chosen));
   }

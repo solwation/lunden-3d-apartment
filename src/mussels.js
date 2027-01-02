@@ -3,6 +3,7 @@ import { MUSSELS as C, SITE, WALK } from './config.js';
 import { Holdable, heldItem, setHeld, handBusy } from './holdable.js';
 import { riverPath, riverAt, pierBoxes, waterYAt } from './riverbridge.js';
 import { swimWater, swimBedY, farWalls } from './farwalk.js';
+import { musselGeometry, crackedGeometry, musselMaterial } from './musselmodel.js'; // #3559: Foundry's
 import { musselSpots, MusselField, bedSpot, closeShell, strike, shellTick } from './musselfield.js';
 import { sfx } from './audio.js';
 
@@ -22,51 +23,6 @@ import { sfx } from './audio.js';
 
 const V = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), D = new THREE.Vector3();
 const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-
-/** One shell (both valves closed), 1 long along x with the hinge end at -x, lying on its side (thickness along y); vertex colours. */
-export function musselGeometry() {
-  const F = C.shape, g = new THREE.SphereGeometry(0.5, ...F.segments).rotateZ(Math.PI / 2), p = g.attributes.position, col = new Float32Array(p.count * 3);
-  const shell = new THREE.Color(C.colors.shell), band = new THREE.Color(C.colors.band), edge = new THREE.Color(C.colors.edge), umbo = new THREE.Color(C.colors.umbo), c = new THREE.Color();
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), u = x + 0.5, f = F.taper + (1 - F.taper) * smooth(u * 1.5), y = p.getY(i) * 2, z = p.getZ(i) * 2; // (u: 0 at the hinge, 1 at the broad end)
-    p.setXYZ(i, x, y * 0.5 * F.thick * f, z * 0.5 * F.width * f + 0.07 * Math.sin(u * Math.PI)); // a teardrop with one straighter and one rounder side
-    c.copy(shell).lerp(band, 0.55 * smooth(Math.sin(u * 21) * 1.5 - 0.3) * smooth(u * 3)); // growth bands across the shell
-    c.lerp(edge, smooth(1 - Math.abs(y) * 2.2)); // the seam between the valves
-    c.lerp(umbo, 0.7 * smooth(1 - u * 5)); // the worn hinge end
-    col.set([c.r, c.g, c.b], i * 3);
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('uv'); g.computeVertexNormals(); g.computeBoundingSphere();
-  return g;
-}
-
-/** The cracked shell (#1950), in the closed shell's frame: the lower valve as it lay, the upper one standing open `crack.gape` rad about the
- * hinge, both with a pearly inside, and the pale meat lying in the lower valve. One non-indexed vertex-coloured geometry (~500 triangles). */
-export function crackedGeometry(closed = musselGeometry()) {
-  const K = C.crack, g = closed.toNonIndexed(), p = g.attributes.position, nr = g.attributes.normal, cl = g.attributes.color, n = p.count;
-  const blob = new THREE.SphereGeometry(0.5, ...K.meat.segments).toNonIndexed(), bp = blob.attributes.position, bn = blob.attributes.normal;
-  const total = n * 2 + bp.count, P = new Float32Array(total * 3), N = new Float32Array(total * 3), K3 = new Float32Array(total * 3);
-  const inside = new THREE.Color(K.colors.inside), rim = new THREE.Color(K.colors.rim), meat = new THREE.Color(K.colors.meat), c = new THREE.Color();
-  const cos = Math.cos(K.gape), sin = Math.sin(K.gape); let w = 0;
-  const put = (x, y, z, nx, ny, nz, up) => { // (the upper valve turns about the hinge line: z through x = -0.5)
-    if (up) { const dx = x + 0.5; x = -0.5 + dx * cos - y * sin; y = dx * sin + y * cos; const mx = nx * cos - ny * sin; ny = nx * sin + ny * cos; nx = mx; }
-    P.set([x, y, z], w * 3); N.set([nx, ny, nz], w * 3); K3.set([c.r, c.g, c.b], w * 3); w++;
-  };
-  for (let t = 0; t < n; t += 3) {
-    const up = p.getY(t) + p.getY(t + 1) + p.getY(t + 2) >= 0, half = (i) => (up ? Math.max(0, p.getY(i)) : Math.min(0, p.getY(i))); // each valve ends at the seam
-    for (const k of [0, 1, 2]) { const i = t + k; c.fromBufferAttribute(cl, i); put(p.getX(i), half(i), p.getZ(i), nr.getX(i), nr.getY(i), nr.getZ(i), up); } // the outside, as it was
-    for (const k of [0, 2, 1]) { const i = t + k, y = half(i); c.copy(inside).lerp(rim, smooth(1 - Math.abs(y) / 0.035)); put(p.getX(i), y, p.getZ(i), -nr.getX(i), -nr.getY(i), -nr.getZ(i), up); } // the inside
-  }
-  const [sx, sy, sz] = K.meat.size, [ax, ay, az] = K.meat.at;
-  for (let i = 0; i < bp.count; i++) {
-    const l = Math.hypot(bn.getX(i) / sx, bn.getY(i) / sy, bn.getZ(i) / sz) || 1;
-    c.copy(meat).lerp(rim, 0.25 * smooth(Math.abs(bp.getZ(i)) * 4 - 1)); // a darker mantle edge
-    put(ax + bp.getX(i) * sx, ay + bp.getY(i) * sy, az + bp.getZ(i) * sz, bn.getX(i) / sx / l, bn.getY(i) / sy / l, bn.getZ(i) / sz / l, false);
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('color', new THREE.BufferAttribute(K3, 3));
-  out.computeBoundingSphere(); g.dispose(); blob.dispose();
-  return out;
-}
 
 /** A mussel out of the bed: in the hand, or put down somewhere. Pooled by `Mussels` (`broken` = not in use, as a nut that is gone). */
 export class Mussel extends Holdable {
@@ -136,9 +92,9 @@ export class Mussels {
   /** `player`: the Player (`swimming`); `onTake(spot)`: a mussel was picked off the bed. Nothing is placed until somebody swims. */
   constructor({ scene, camera, player, onTake = null, say = null, rnd = Math.random }) {
     Object.assign(this, { scene, camera, player, onTake, say, rnd, hinted: false, time: 0, field: null, spots: [], drawn: [], lastTake: null });
-    this.geometry = musselGeometry(); this.open = crackedGeometry(this.geometry); // (#1950: the cracked look, only ever on a loose mussel's own mesh)
-    this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: C.rough, metalness: C.metal });
-    this.mesh = new THREE.InstancedMesh(this.geometry, this.material, C.max);
+    this.geometry = musselGeometry(); this.open = crackedGeometry(); // a loose one's (#1950: the cracked look, only ever on its own mesh)
+    this.material = musselMaterial();
+    this.mesh = new THREE.InstancedMesh(musselGeometry(true), this.material, C.max);
     Object.assign(this.mesh, { frustumCulled: false, visible: false, count: 0, name: 'river-mussels' });
     this.mesh.userData.noDetail = true; this.mesh.userData.warmDraw = true; // (compiled by the warm-up, drawn only for a swimmer)
     const self = this, sphere = new THREE.Sphere(), hit = new THREE.Vector3();

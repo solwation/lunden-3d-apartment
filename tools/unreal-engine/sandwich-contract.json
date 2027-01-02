@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "sources": {
-    "src/cooking.js": "d341d6c597313306e22223cce5a81491f80e7cb1be61be4b15df8e04fcaa456d",
-    "src/lifemodels.js": "180996837bc3f0c19a5dcd943238ac36864a58b9a40dbac29702be6cfffbc513",
-    "tools/unreal-engine/sandwich-contract.mjs": "96eedee20e75bc923fa7ee1022cb3cf42b762ec2f164697c9f7db042c5807ccc"
+    "src/cooking.js": "cfbd5e56f1784a0410cd96e624beebaf844bb972ac1ddadf2970733bd0423f4f",
+    "src/lifemodels.js": "8df23d2ab3c2ec26e17415e19454eb43e2a70e18607ac4f8c689e95048a5c9c4",
+    "tools/unreal-engine/sandwich-contract.mjs": "02aea601f21402b743c756479ff907eca75599c7ad3ead702eda57e09651bbff"
   },
   "types": {
     "bag": "breadBag",
@@ -119,13 +119,6 @@
         0.8
       ]
     ]
-  },
-  "egg": {
-    "whiteCm": 5.1,
-    "yolkCm": 1.7000000000000002,
-    "white": "fff6d7",
-    "yolk": "e9a827",
-    "yolkFlat": 0.44
   },
   "texts": {
     "bagEmpty": "Brödpåsen är tom",

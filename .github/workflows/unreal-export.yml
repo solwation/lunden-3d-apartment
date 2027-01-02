@@ -21,14 +21,31 @@ permissions:
 
 concurrency:
   group: unreal-export
-  queue: max # keep the export baseline and tracking issue serial; a later push must not replace the stale one
+  queue: max # keep the export baseline and tracking issue serial; a later push must not replace the stale one; job `later` lets passed ones finish at once
 
 env:
   PLAYWRIGHT_VERSION: '1.58.2'
   THREE_VERSION: '0.170.0' # tools/unreal-engine/export-world.mjs serves three from node_modules when it matches
 
 jobs:
+  later: # every push waits its turn (see concurrency), so one that main has already passed gives way: the newest in the queue covers it
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      passed: ${{ steps.tip.outputs.passed }}
+    steps:
+      - id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha || true)
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$tip" ] && [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+            echo "### Unreal export: left to the run for $tip" >> "$GITHUB_STEP_SUMMARY"
+          fi
   export:
+    needs: later
+    if: needs.later.outputs.passed != 'true'
     # pinned: Playwright 1.58.2 has no Chromium build for ubuntu-latest's Ubuntu 26.04 (first run, #2316)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -103,13 +120,19 @@ jobs:
           node tools/unreal-engine/check-export.mjs --dir "$RUNNER_TEMP/export"
           node tools/unreal-engine/export-world.mjs --furniture-only --out "$RUNNER_TEMP"
           diff -u tools/unreal-engine/furniture-visibility.json "$RUNNER_TEMP/furniture-visibility.json"
-          node --test tools/unreal-engine/tests/loft-bed.test.mjs tools/unreal-engine/tests/furniture-shapes.test.mjs
+          node --test tools/unreal-engine/tests/loft-bed.test.mjs tools/unreal-engine/tests/furniture-shapes.test.mjs tools/unreal-engine/tests/spel-furniture.test.mjs
           python3 tools/unreal-engine/tests/spot_beams_test.py "$RUNNER_TEMP/export/measurements.json"
           python3 tools/unreal-engine/tests/furniture_shape_test.py
           python3 tools/unreal-engine/tests/furniture_rug_test.py
+          python3 tools/unreal-engine/tests/furniture_showcase_test.py
           python3 tools/unreal-engine/tests/furniture_configure_test.py
           python3 tools/unreal-engine/tests/scooter_tuning_test.py
           python3 tools/unreal-engine/tests/flight_view_test.py
+          python3 tools/unreal-engine/tests/air_legs_test.py
+          python3 tools/unreal-engine/tests/hedgehog_brain_test.py
+          python3 tools/unreal-engine/tests/digging_test.py
+          python3 tools/unreal-engine/tests/gift_stack_test.py
+          python3 tools/unreal-engine/tests/dj_panel_test.py
           python3 tools/unreal-engine/tests/new_year_table_test.py
           python3 tools/unreal-engine/tests/death_scene_test.py
           python3 tools/unreal-engine/tests/ride_crash_test.py
@@ -168,7 +191,15 @@ jobs:
         run: |
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' lfs pull \
             --include='unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset' --exclude='' origin
-          python3 tools/unreal-engine/check-lighting.py "$RUNNER_TEMP/export/measurements.json"
+          # #3513: exit 3 = the asset waits for its rebuild on Windows (#3466, #3467). That is expected after a push
+          # without the editor: a warning, not a failure. Every other problem still fails the step.
+          code=0; python3 tools/unreal-engine/check-lighting.py "$RUNNER_TEMP/export/measurements.json" || code=$?
+          if [ "$code" = 3 ]; then
+            echo "::warning title=Waits for Windows (#3466)::BP_LundenSky is older than its sources: run build_lighting.py"
+            echo "- **Waits for Windows (#3466):** \`BP_LundenSky\` is older than its sources (\`build_lighting.py\`)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [ "$code" = 0 ] || exit "$code"
           python3 tools/unreal-engine/tests/lighting-freshness.py "$RUNNER_TEMP/export/measurements.json"
       - name: Check the versioned remote player assets against the export
         id: peers
@@ -177,11 +208,17 @@ jobs:
         run: |
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' lfs pull \
             --include='unreal/Lunden/Content/Lunden/Network/BP_LundenPeer.uasset,unreal/Lunden/Content/Lunden/Network/BPC_LundenNetworkPeers.uasset,unreal/Lunden/Content/Lunden/Network/M_LundenPeerBadge.uasset' --exclude='' origin
-          python3 tools/unreal-engine/check-peers.py "$RUNNER_TEMP/export/measurements.json"
+          code=0; python3 tools/unreal-engine/check-peers.py "$RUNNER_TEMP/export/measurements.json" || code=$?
+          if [ "$code" = 3 ]; then
+            echo "::warning title=Waits for Windows (#3466)::the remote players are older than their sources: run build_network_peers.py"
+            echo "- **Waits for Windows (#3466):** the remote players are older than their sources (\`build_network_peers.py\`)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          exit "$code"
       - name: Report a failure or deviation in the tracking issue
         if: ${{ !cancelled() }}
         env:
-          FAILED: ${{ steps.tests.outcome == 'failure' && 'tool tests' || steps.key.outcome == 'failure' && 'export key' || steps.existing.outcome == 'failure' && 'look for an existing export' || steps.prev.outcome == 'failure' && 'previous export manifest' || steps.install.outcome == 'failure' && 'install Playwright' || steps.export.outcome == 'failure' && 'export' || steps.check.outcome == 'failure' && 'check-export' || steps.compare.outcome == 'failure' && 'compare' || steps.upload.outcome == 'failure' && 'upload' || steps.recover.outcome == 'failure' && 'recover lighting measurements' || steps.lighting.outcome == 'failure' && 'versioned Lighting (rebuild build_lighting.py on Windows)' || steps.peers.outcome == 'failure' && 'versioned remote players (rebuild build_network_peers.py on Windows)' || '' }}
+          FAILED: ${{ steps.tests.outcome == 'failure' && 'tool tests' || steps.key.outcome == 'failure' && 'export key' || steps.existing.outcome == 'failure' && 'look for an existing export' || steps.prev.outcome == 'failure' && 'previous export manifest' || steps.install.outcome == 'failure' && 'install Playwright' || steps.export.outcome == 'failure' && 'export' || steps.check.outcome == 'failure' && 'check-export' || steps.compare.outcome == 'failure' && 'compare' || steps.upload.outcome == 'failure' && 'upload' || steps.recover.outcome == 'failure' && 'recover lighting measurements' || steps.lighting.outcome == 'failure' && 'versioned Lighting check' || steps.peers.outcome == 'failure' && 'versioned remote players check' || '' }}
         run: |
           outcome=success
           [ -n "$FAILED" ] && outcome=failure

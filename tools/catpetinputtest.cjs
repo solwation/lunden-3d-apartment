@@ -97,7 +97,7 @@ const check=(ok,text)=>{checks.push({ok:!!ok,label:text});console.log(`${ok?'PAS
    const f=await focus();console.log(JSON.stringify(f));check(f.kind==='cat'&&f.rows.join(',')==='pet,take',kind+' actual raycast offers pet first and pickup second');
    await page.keyboard.press('e');check(await page.evaluate(()=>cat.petting&&!cat.held&&!H.heldItem()),kind+' real E pets with empty hands');
    await page.evaluate(()=>{cat.ownHand=false;cat.update(.8);hand.update(.02,null,cat.petHand(new THREE.Vector3()));scene.updateMatrixWorld(true);});
-   check(await page.evaluate(()=>cat.eyes.every(e=>e.shut.visible&&!e.eye.visible)&&hand.visible&&petCounts.photos===countsBefore.photos+1&&petCounts.pets===countsBefore.pets+1),kind+' pet eyes, own hand and photo callback');
+   check(await page.evaluate(()=>cat.shut&&hand.visible&&petCounts.photos===countsBefore.photos+1&&petCounts.pets===countsBefore.pets+1),kind+' pet eyes, own hand and photo callback');
    await page.screenshot({path:path.join(out,kind+'-desktop-actions.png')});
    await page.keyboard.press('2');check(await page.evaluate(()=>cat.held&&H.heldItem()===miele),kind+' real digit 2 picks up same cat');
    await page.evaluate(kind=>spawnCat(kind),kind);await focus();await page.mouse.click(420,240);

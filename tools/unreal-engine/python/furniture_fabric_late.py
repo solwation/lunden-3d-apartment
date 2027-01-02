@@ -41,7 +41,7 @@ def bind(receiver, upholstery, late):
         for _, material in pairs:
             path = material.get_path_name()
             if path not in cooked:
-                cooked[path] = fabric_assets.upholstery_variations(material, upholstery)
+                cooked[path] = fabric_assets.upholstery_variations(material, upholstery, smooth=spec.get("smooth", False))
         if any(cooked[m.get_path_name()] is None for _, m in pairs):
             unbound.append(spec["id"] + "/" + spec["surface"])
             continue

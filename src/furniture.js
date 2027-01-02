@@ -4,6 +4,7 @@ import { tillydesk, batmanchair } from './tillydesk.js';
 import { COMPUTER_MEDIA } from './config.js';
 import { upholsterySurface } from './upholstery.js';
 import { materialChoice } from './materialcatalog.js';
+import { drawFabric } from './fabricpattern.js';
 import { MATERIAL_LIBRARY, LONG_PILE, SHADE_CANOPY_TEXTILES, RUG_ROUGHNESS } from './config.js';
 import { windPlant, windMaterial } from './plantwind.js';
 import { MusicLoop } from './music.js';
@@ -19,6 +20,10 @@ import { sfx } from './audio.js';
 import { mergeStatic } from './merge.js';
 import { configOf } from './piececonfig.js';
 import { chest as foundryChest } from './foundry-chest.js';
+import { bookcase as foundryBookcase } from './foundry-bookcase.js';
+import { desk as foundryDesk } from './foundry-desk.js';
+import { cabinet as foundryCabinet } from './foundry-cabinet.js';
+import { deskChair as foundryDeskChair } from './foundry-desk-chair.js';
 import { sofa as foundrySofa, sofaLegs } from './foundry-sofa.js';
 import { mergeGeometries as mergeFigureGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildBinderProp } from './catbinderprop.js';
@@ -29,7 +34,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { leafShape, ROUND } from './sillplants.js';
 import { addCushions, addFoldedThrow, addDrapedThrow } from './cushions.js';
 import { beddingFabric } from './foundry-bedding.js';
-import { TV_BENCH, CUSHIONS, DOUBLE_BED_LINEN, FURNITURE, LANDSKRONA as L, LEVELS, SKANSNAS, IDANAS, PILLOWS, BEDDING, PINGPING, MYDAL, BUNK_LINEN, OTTOMAN, SYMFONISK, SECRET, NYMANE_WALL, MALM_DECO, YUCCA, LANGLAMPA, VANITY, HEMNES_DAYBED, DAYBED_LINEN, KPOP_POSTERS, TILLY_CHEST, PHOTO_FRAME, COFFEE_TABLE, DANI } from './config.js';
+import { TV_BENCH, CUSHIONS, DOUBLE_BED_LINEN, FURNITURE, LANDSKRONA as L, LEVELS, SKANSNAS, IDANAS, PILLOWS, BEDDING, PINGPING, MYDAL, BUNK_LINEN, OTTOMAN, SYMFONISK, SECRET, NYMANE_WALL, MALM_DECO, YUCCA, LANGLAMPA, VANITY, HEMNES_DAYBED, DAYBED_LINEN, KPOP_POSTERS, WALTER_CHEST, PHOTO_FRAME, COFFEE_TABLE, DANI } from './config.js';
 import { litMirrorMaterial, litEmissive, litReflect } from './mirror.js';
 import { addReflector } from './reflections.js';
 import { veronasofa, linkPatioTextiles, slattable, parasol, planter, dynbox } from './patio.js';
@@ -53,7 +58,8 @@ import { buildWhiskyBottle, buildWineBottle } from './bottles.js';
 import { pineappleMirror } from './pineapple.js';
 import { pillow, duvet as duvetShape, tagBedding } from './bedding.js';
 import { drawerFill, personFor, rng } from './stuff.js';
-import { Pack, mediaDrawer, mediaConsole, mediaRouter, gameBoxes, throws, bestaContents, attachContents } from './contents.js';
+import { Pack, mediaDrawer, mediaConsole, mediaRouter, bestaContents, attachContents } from './contents.js';
+import { CPU_CANVAS } from './config.js';
 
 // Loose furniture, built from rounded boxes. Every piece is modelled in a local frame
 // where the sitter faces +z, x is across, y up; config gives position + facing.
@@ -254,11 +260,9 @@ function linenTextures(S, choice) {
   // #1026: colour/pattern only below the unchanged weave, wire and bulb detail passes.
   if (choice?.pattern) {
     const tw = MATERIAL_LIBRARY.upholsteryTile / (2 * Math.PI * S.r) * W, th = MATERIAL_LIBRARY.upholsteryTile / S.h * H;
-    a.fillStyle = choice.ink;
-    for (let x = 0; x < W; x += tw) {
-      if (choice.pattern === 'stripe') a.fillRect(x, 0, tw / 4, H);
-      else for (let y = 0; y < H; y += th) { a.fillRect(x, y, tw / 2, th / 2); a.fillRect(x + tw / 2, y + th / 2, tw / 2, th / 2); }
-    }
+    const tile = document.createElement('canvas'), n = tile.width = tile.height = MATERIAL_LIBRARY.pixels;
+    drawFabric(tile.getContext('2d'), choice, n, 1 / 4);
+    for (let x = 0; x < W; x += tw) for (let y = 0; y < H; y += th) a.drawImage(tile, x, y, tw, th);
   }
   b.fillStyle = '#4c4c4c'; b.fillRect(0, 0, W, H);
   let seed = 7;
@@ -689,7 +693,7 @@ function ginghamTexture(b) {
 function chintzTexture(b) {
   const N = 512, c = document.createElement('canvas');
   c.width = c.height = N;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', CPU_CANVAS);
   g.fillStyle = b.ground; g.fillRect(0, 0, N, N);
   let seed = 21;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -737,7 +741,7 @@ function chintzTexture(b) {
 function melangeTexture(hex) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
-  const g = c.getContext('2d'), base = new THREE.Color(hex);
+  const g = c.getContext('2d', CPU_CANVAS), base = new THREE.Color(hex);
   g.fillStyle = base.getStyle(); g.fillRect(0, 0, 128, 128);
   let seed = 5;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -1182,7 +1186,7 @@ function beadTexture() {
   return repeatTex(c);
 }
 
-/** Tilly's bedspread (#280): charcoal checks, lilac lightning bolts and white sparkles; one tile = 0.6 m. */
+/** Sovrum 4's bedspread (#280): charcoal checks, lilac lightning bolts and white sparkles; one tile = 0.6 m. */
 const HANGUL = "'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'WenQuanYi Zen Hei', sans-serif";
 
 /** A small canvas for a cushion face: 'holo' (a holographic lilac–aqua–pink sheen) or 'graphic' (white, a black
@@ -1280,7 +1284,7 @@ function daybed() {
   g.add(rbox(bw, 0.02, D - 0.06, 0, dy + dh + 0.012, -0.01, whiteWood, 0.003));
   g.add(rbox(bw, 0.035, 0.02, 0, 0.025, z1 - 0.04, whiteWood, 0.003));
   for (let i = 1; i < 3; i++) g.add(rbox(0.02, dh, D - 0.08, -bw / 2 + (bw * i) / 3, dy + dh / 2, -0.01, whiteWood, 0.003));
-  ['basketshoes', 'hair', 'basketshoes'].forEach((fill, i) => {
+  ['basketshoes', 'crafts', 'basketshoes'].forEach((fill, i) => {
     const x = -bw / 2 + bw * (i + 0.5) / 3;
     addDrawer(g, 'lådan', { x, y: dy, zf: z1 - 0.005, w: fw, h: dh, depth, front: whiteWood, out: 0.55, fill, who: 'Sovrum 4', seed: 120 + i * 7,
       grip: (o) => { const k = new THREE.Mesh(new THREE.SphereGeometry(HD.knob / 2, 16, 10), M.knob); k.scale.z = 0.7; k.position.set(0, dh / 2, 0.01); o.add(k); } });
@@ -1372,7 +1376,7 @@ function daybed() {
   return g;
 }
 
-/** Tilly's K-pop posters (#280, KPOP_POSTERS): invented groups drawn on one canvas atlas (3 × 2 cells of 512 × 724,
+/** Sovrum 4's K-pop posters (#280, KPOP_POSTERS): invented groups drawn on one canvas atlas (3 × 2 cells of 512 × 724,
  * the A-paper ratio), each with tape in its corners. */
 const POSTER_ART = ['nova', 'moon', 'bloom', 'lumi', 'starlyt'];
 function kposterTexture() {
@@ -1532,23 +1536,12 @@ function kposters() {
   return g;
 }
 
-/** Tilly's chest: IKEA NORDLI with 7 drawers, anthracite (#3504, TILLY_CHEST): five equal rows on a plinth, the small drawers side by
- * side. The type is still called `smastad`, the wardrobe it replaced: saved layouts (and the Unreal version) know the piece by
- * that name. Faces +z. */
+/** Walter's chest (Sovrum 4): IKEA NORDLI with 7 drawers, anthracite (#3504, WALTER_CHEST), from Foundry (#3517): five equal rows on a plinth, the small
+ * drawers side by side. The type is still called `smastad`, the wardrobe it replaced: saved layouts (and the Unreal version) know the piece
+ * by that name. Faces +z. */
 function smastad(item) {
-  const g = new THREE.Group(), C = TILLY_CHEST, { w, d, h } = item, gap = 0.004, rows = C.rows.length, rowH = (h - C.plinth - C.top) / rows;
-  const body = new THREE.MeshStandardMaterial({ color: C.color, roughness: 0.55 }), dark = new THREE.MeshStandardMaterial({ color: C.groove, roughness: 0.8 });
-  g.add(rbox(w, h - C.plinth, d - 0.02, 0, C.plinth + (h - C.plinth) / 2, -0.01, body, 0.004));
-  g.add(rbox(w - 0.04, C.plinth, d - 0.06, 0, C.plinth / 2, -0.02, dark, 0.003));
-  C.rows.forEach((fills, r) => fills.forEach((fill, i) => {
-    const dw = w / fills.length - 2 * gap, fh = rowH - 2 * gap, gw = Math.min(0.16, dw * 0.5);
-    addDrawer(g, 'lådan', { x: -w / 2 + (i + 0.5) * w / fills.length, y: C.plinth + (rows - 1 - r) * rowH + gap, zf: d / 2, w: dw, h: fh, depth: C.depth, front: body, inner: body,
-      out: 0.3, grip: (o) => o.add(rbox(gw, 0.016, 0.004, 0, fh - 0.024, 0.001, dark, 0.002)), fill, who: 'Sovrum 4', seed: 305 + r * 2 + i }); // Tilly's clothes (#230)
-  }));
-  g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
-  g.userData.surfaces = [{ x0: -w / 2 + 0.03, x1: w / 2 - 0.03, z0: -d / 2 + 0.03, z1: d / 2 - 0.03, y: h }];
-  g.userData.footprint = [{ x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2 }];
-  return g;
+  const { rows, colour, seed } = WALTER_CHEST, fills = rows.flat();
+  return drawerChest(item, { rows: rows.map((r) => r.length).join(), step: 1, colour, grip: 'slot' }, 0.03, (i, size) => drawerFill(fills[i], size, personFor('Sovrum 4'), seed + i)); // the room's clothes (#230)
 }
 
 const bamboo = new THREE.MeshStandardMaterial({ color: 0xd9b98a, roughness: 0.6 });
@@ -1749,62 +1742,19 @@ function shoerack(item) {
   return g;
 }
 
-/** Oak veneer for the TV bench's fronts (#3493): one small canvas of fine lines along the front, a few wider bands. */
-function veneer(color, seed = 7) {
-  const c = document.createElement('canvas'), R = rng(seed);
-  c.width = 256; c.height = 128;
-  const x = c.getContext('2d');
-  x.fillStyle = '#' + new THREE.Color(color).getHexString(); x.fillRect(0, 0, 256, 128);
-  for (let i = 0; i < 90; i++) { // the grain runs along the front, swaying a little
-    const y = R() * 128, wide = i % 9 === 0, sway = (R() - 0.5) * 5;
-    x.strokeStyle = R() < 0.6 ? `rgba(92,62,32,${wide ? 0.03 : 0.12})` : 'rgba(255,240,214,.12)';
-    x.lineWidth = wide ? 4 + R() * 5 : 0.6 + R() * 0.7;
-    x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(85, y + sway, 170, y - sway, 256, y); x.stroke();
-  }
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-  return new THREE.MeshStandardMaterial({ map, roughness: 0.6 });
-}
-
-/** The living room's TV bench: IKEA BESTÅ (#3493, TV_BENCH): three white frames side by side on oak legs, each with a
- * low and a high drawer behind oak fronts without handles. The type is still called `byas`, the bench it replaced: saved layouts
- * (and the Unreal version) know the piece by that name. Faces local +z, back at −z. */
+/** The living room's TV bench: IKEA BESTÅ (#3493, TV_BENCH), from Foundry (#3517): three low drawers over three high ones, white with oak
+ * fronts without handles, on oak legs. Board games and folded throws come with the model, the home's own things from contents.js (#231).
+ * The type is still called `byas`, the bench it replaced: saved layouts (and the Unreal version) know the piece by that name.
+ * Faces local +z, back at −z. */
 function byas(item) {
-  const g = new THREE.Group(), B = TV_BENCH;
-  const { w, d, h } = item, t = B.board, fw = w / B.frames, y0 = B.leg.h, fd = d - B.front, zc = -B.front / 2;
-  const white = new THREE.MeshStandardMaterial({ color: B.white, roughness: 0.5 }), wood = veneer(B.oak), legWood = new THREE.MeshStandardMaterial({ color: B.oak, roughness: 0.6 });
-  g.add(rbox(w, t, fd, 0, h - t / 2, zc, white, 0.002), rbox(w, t, fd, 0, y0 + t / 2, zc, white, 0.002)); // top, bottom
-  g.add(rbox(w, h - y0, 0.006, 0, (h + y0) / 2, -d / 2 + 0.003, white, 0.001));                                 // back
-  for (let i = 0; i <= B.frames; i++) { // the outer sides; between two frames both their sides
-    const edge = i === 0 ? t / 2 : i === B.frames ? -t / 2 : 0;
-    g.add(rbox(edge ? t : 2 * t, h - y0, fd, -w / 2 + i * fw + edge, (h + y0) / 2, zc, white, 0.002));
-  }
-  const post = (x, z, r, mat) => { // a round leg, slimmer towards the floor
-    const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.7, y0, 14), mat);
-    o.position.set(x, y0 / 2, z); g.add(o);
-  };
-  for (const s of [-1, 1]) for (const z of [-1, 1]) post(s * (w / 2 - B.leg.inset), z * (d / 2 - B.leg.inset), B.leg.r, legWood);
-  for (let i = 1; i < B.frames; i++) post(-w / 2 + i * fw, 0, B.leg.r * 0.7, white); // a support under each joint
-  const depth = d - 0.07, dw = fw - B.gap, hw = (dw - 0.03) / 2 - 0.008, floor = 0.028, back = -0.018 - depth + 0.008;
-  const fill = [ // [low drawer, high drawer] per frame, from the left (#231: contents.js)
-    [(P) => mediaDrawer(P, -1, { y: floor, depth, hw }), (P) => gameBoxes(P, { hw, y: floor, zb: back })],
-    [(P) => mediaRouter(P, { hw, y: floor, zb: back }), (P) => mediaConsole(P, { hw, y: floor, zb: back })],
-    [(P) => mediaDrawer(P, 1, { y: floor, depth, hw }), (P) => throws(P, { hw, y: floor, zb: back, depth })],
-  ];
-  const [low, high] = B.fronts; // the low front above the high one
-  for (let i = 0; i < B.frames; i++) for (const k of [0, 1]) {
-    const fh = (k ? high : low) - B.gap, y = k ? y0 : y0 + high;
-    const dr = addDrawer(g, 'lådan', { x: -w / 2 + (i + 0.5) * fw, y: y + B.gap / 2, zf: d / 2, w: dw, h: fh, depth, front: wood, inner: white });
-    const P = new Pack(); // only drawn while the drawer is open (Openable.contents)
-    fill[i][k](P);
-    dr.contents = P.group(new THREE.Matrix4());
-    dr.contents.visible = false;
-    dr.object.add(dr.contents);
-  }
-  g.traverse((m) => { if (m.isMesh) { m.receiveShadow = true; m.castShadow = !m.material.vertexColors; } }); // contents cast none
-  g.userData.surfaces = [{ x0: -w / 2 + 0.03, x1: w / 2 - 0.03, z0: -d / 2 + 0.03, z1: d / 2 - 0.03, y: h }];
-  g.userData.footprint = [{ x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2 }];
-  return g;
+  const { rows, heights } = TV_BENCH;
+  const own = [(P, s) => mediaDrawer(P, -1, s), mediaRouter, (P, s) => mediaDrawer(P, 1, s), null, mediaConsole];
+  return drawerChest(item, { rows: rows.join(), heights: heights.join(), base: 'legs', grip: 'none', front: 'oak', contents: 'both' }, 0.03, (i, { w, depth, y }) => {
+    if (!own[i]) return null;
+    const P = new Pack();
+    own[i](P, { hw: w / 2, y, depth, zb: -0.018 - depth });
+    return P.group();
+  });
 }
 
 /** A TV (#68, #100): Philips 55" on a central stand, or wall-mounted (`mount: 'wall'`, Philips 32" PFS6906
@@ -2501,18 +2451,72 @@ function malm(item, lights) {
   return g;
 }
 
-/** IKEA KULLEN (#3524): Foundry's chest of drawers in the product's size. Each drawer slides out with E; `fill` = what is in them from the top. */
-function kullen(item) {
-  const { root: g, drawers, top, footprint } = foundryChest({ width: item.w, depth: item.d, height: item.h, drawers: item.fill.length });
-  g.userData = { targets: [], keep: [], surfaces: [{ x0: top.x[0] + 0.02, x1: top.x[1] - 0.02, z0: top.z[0] + 0.02, z1: top.z[1] - 0.02, y: top.y }], footprint: [footprint] };
-  drawers.forEach(({ node, travel, space: { x, y, z } }, i) => {
-    const d = new Openable({ name: 'lådan', object: node, mode: 'drawer', out: [0, 0, travel], speed: 3 });
-    d.contents = drawerFill(item.fill[i], { w: x[1] - x[0], depth: z[1] - z[0], h: y[1] - y[0], y: y[0] }, personFor(item.room), item.seed + i);
-    d.contents.position.z = z[1] + 0.018; d.contents.visible = false;
-    node.add(d.contents); g.userData.targets.push(d); g.userData.keep.push(node);
+/** Foundry's chest of drawers in the product's size. Each drawer slides out with E. `fill(i, { w, depth, h, y })` = what is in drawer i, from
+ * the top left: its floor at y, the front's face at z 0 and the space from z −0.018 back. Without it the drawer shows what the model has in it.
+ * `inset` = how far in from the top's edges things stand. */
+function drawerChest(item, options, inset, fill) {
+  const { root: g, drawers, top, footprint } = foundryChest({ width: item.w, depth: item.d, height: item.h, ...options });
+  g.userData = { targets: [], keep: [], surfaces: [{ x0: top.x[0] + inset, x1: top.x[1] - inset, z0: top.z[0] + inset, z1: top.z[1] - inset, y: top.y }], footprint: [footprint] };
+  drawers.forEach(({ node, travel, front, space: { x, y, z } }, i) => {
+    const o = new THREE.Group(); o.position.set((x[0] + x[1]) / 2, front.y[0], front.z); // its origin is at the front's foot, as every drawer's (addDrawer)
+    node.position.copy(o.position).negate(); o.add(node); g.add(o);
+    const d = new Openable({ name: 'lådan', object: o, mode: 'drawer', out: [0, 0, travel], speed: 3 });
+    const own = fill(i, { w: x[1] - x[0], depth: z[1] - z[0], h: y[1] - y[0], y: y[0] });
+    if (own) { own.position.set((x[0] + x[1]) / 2, 0, z[1] + 0.018); node.add(own); }
+    d.contents = own ?? node.children.find((o) => o.isGroup) ?? null;
+    if (d.contents) d.contents.visible = false; // only drawn while the drawer is open
+    g.userData.targets.push(d); g.userData.keep.push(o);
   });
+  g.traverse((m) => { if (m.isMesh) { m.receiveShadow = true; m.castShadow = !m.material.vertexColors; } }); // contents cast none
+  return g;
+}
+
+/** An open bookcase like IKEA LAIVA (#3543), with things on every shelf and on top. */
+function laiva(item) {
+  const { root: g, shelves, footprint } = foundryBookcase({ width: item.w, depth: item.d, height: item.h, shelves: item.shelves });
+  return plain(g, footprint, shelves);
+}
+
+/** A white desk with nothing on it (#3544). */
+function plaindesk(item) {
+  const { root: g, top, footprint } = foundryDesk({ width: item.w, depth: item.d, height: item.h });
+  return plain(g, footprint, [top]);
+}
+
+/** An oak cabinet or sideboard (#3564, #3566, #3569–#3571): its doors and drawers open with E, and things stand on top and on every shelf (#3578: a shut
+ * door is in the way, as it is the nearer target). `glass`: behind a glass door, where glasses and bottles are put (src/rearrange.js showcase). */
+function oakCabinet(item) {
+  const { root: g, doors, drawers, shelves, footprint } = foundryCabinet({ width: item.w, depth: item.d, height: item.h, ...item.cabinet });
+  const glazed = new Set(doors.filter((d) => d.userData.kind === 'glass').map((d) => d.userData.section));
+  plain(g, footprint, [{ x: [-item.w / 2, item.w / 2], y: item.h, z: [-item.d / 2, item.d / 2] }, ...shelves.map((s) => ({ ...s, glass: glazed.has(s.section) }))]);
+  const targets = [
+    ...doors.map((node) => { const { swing, travel } = node.userData; return new Openable(swing
+      ? { name: 'luckan', object: node, sign: Math.sign(swing), max: THREE.MathUtils.radToDeg(Math.abs(swing)) }
+      : { name: 'skjutdörren', object: node, mode: 'drawer', out: [travel, 0, 0] }); }),
+    ...drawers.map(({ node, travel }) => new Openable({ name: 'lådan', object: node, mode: 'drawer', out: [0, 0, travel], speed: 3 })),
+  ];
+  Object.assign(g.userData, { targets, keep: targets.map((t) => t.object) });
+  return g;
+}
+
+/** The desk chair LOBERGET / MALSKÄR with its seat pad (#3544). */
+function deskchair(item) {
+  const { root: g, seats, footprint } = foundryDeskChair({ cushion: item.cushion });
+  plain(g, footprint);
+  g.userData.rest = { kind: 'sit', name: 'skrivbordsstolen', verb: 'sätta dig i', spots: seats.map(({ seat: [x, y, z] }) => ({ x, y, z })) };
+  return g;
+}
+
+/** A Foundry piece without moving parts: its shadow, its footprint and the tops things can stand on. */
+function plain(g, footprint, tops = []) {
+  g.userData = { footprint: [footprint], surfaces: tops.map(({ x, y, z, room, glass }) => ({ x0: x[0] + 0.02, x1: x[1] - 0.02, z0: z[0] + 0.02, z1: z[1] - 0.02, y, room, glass })) };
   g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
   return g;
+}
+
+/** IKEA KULLEN (#3524): `item.fill` = what is in the drawers from the top. */
+function kullen(item) {
+  return drawerChest(item, { drawers: item.fill.length }, 0.02, (i, size) => drawerFill(item.fill[i], size, personFor(item.room), item.seed + i));
 }
 
 /** A themed lamp and a pot plant on a MALM's top (MALM_DECO). The lamp stays its own group (its E target, a lamp of
@@ -2680,7 +2684,7 @@ export function kidchair() {
 }
 
 /**
- * Tilly's vanity (#282, VANITY): an IKEA ALEX desk (white top, a column of drawers at local −x with make-up, hair things
+ * Sovrum 4's vanity (#282, VANITY): an IKEA ALEX desk (white top, a column of drawers at local −x with make-up, hair things
  * and clothes inside, two legs at +x) with make-up on the top, and a Hollywood mirror on the wall behind it: a thin
  * white frame round the glass, globe bulbs all round. The bulbs are a lamp of their own (lights.js FloorLamp: E on the
  * mirror, and they come on at dusk like the other small lamps, #234); the glass gets a mirror image (#50). Faces local
@@ -2830,7 +2834,7 @@ export function vanitystool() {
 function archRugTexture(item) {
   const ppm = 2048 / item.w, c = document.createElement('canvas');
   c.width = 2048; c.height = Math.round(item.d * ppm);
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', CPU_CANVAS);
   g.fillStyle = item.color;
   g.fillRect(0, 0, c.width, c.height);
   const rows = item.fields, cell = c.height / rows.length, pitch = item.pitch * ppm, h = cell / 2;
@@ -3055,10 +3059,7 @@ function rugLibraryMap(item, choice) {
   const repeat = metreUV ? [1, 1] : [width, item.d], key = `${choice.id}/${repeat}`;
   if (rugMaps.has(key)) return rugMaps.get(key);
   const n = MATERIAL_LIBRARY.pixels, c = document.createElement('canvas'); c.width = c.height = n;
-  const ctx = c.getContext('2d'); ctx.fillStyle = choice.color; ctx.fillRect(0, 0, n, n);
-  ctx.fillStyle = choice.ink ?? choice.color;
-  if (choice.pattern === 'stripe') ctx.fillRect(0, 0, n / 2, n);
-  if (choice.pattern === 'check') { ctx.fillRect(0, 0, n / 2, n / 2); ctx.fillRect(n / 2, n / 2, n / 2, n / 2); }
+  const ctx = c.getContext('2d'); drawFabric(ctx, choice, n);
   // Fine deterministic weave, shared by every rug with this preset/UV scale.
   ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 0; i < n; i += 2) ctx.fillRect(i, 0, 1, n);
   const map = freeCanvasAfterUpload(new THREE.CanvasTexture(c)); map.colorSpace = THREE.SRGBColorSpace;
@@ -4095,7 +4096,7 @@ function aborgtable(item, lights) {
   return aborgTableModel(item, lights, () => { const f = flower(); mergeStatic(f); return f; });
 }
 
-const BUILDERS = { kullen, tillydesk, batmanchair, pineapple: pineappleMirror, aborgtable, aborgchair, randerstable, tubelamp, dani, secretary, winerack, besta, painting, pictures, palm, zzplant, sofa, armchair, ottoman, floorlamp, sidetable, coffeetable, veronasofa, slattable, parasol, planter, dynbox, weberkettle, bed, skansnasTable, skansnasChair, bunk, daybed, kposters, smastad, rug, ragrund, coatrack, shoerack, byas, tv, nordkisa, worklamp, walllamp, symfonisk, gamingdesk, gamingchair, nordli, malm, alex, kidchair, vanity, vanitystool, laptop, photoframe, huego, nesthub, nestmini, hookrail, towelhooks, stringshelf, klk, cleaning, xmastree };
+const BUILDERS = { tonstad: oakCabinet, alsted: oakCabinet, anjavitrin: oakCabinet, anjaskank: oakCabinet, paula: oakCabinet, laiva, plaindesk, deskchair, kullen, tillydesk, batmanchair, pineapple: pineappleMirror, aborgtable, aborgchair, randerstable, tubelamp, dani, secretary, winerack, besta, painting, pictures, palm, zzplant, sofa, armchair, ottoman, floorlamp, sidetable, coffeetable, veronasofa, slattable, parasol, planter, dynbox, weberkettle, bed, skansnasTable, skansnasChair, bunk, daybed, kposters, smastad, rug, ragrund, coatrack, shoerack, byas, tv, nordkisa, worklamp, walllamp, symfonisk, gamingdesk, gamingchair, nordli, malm, alex, kidchair, vanity, vanitystool, laptop, photoframe, huego, nesthub, nestmini, hookrail, towelhooks, stringshelf, klk, cleaning, xmastree };
 
 /** An invisible thin box over a table top (raycast target for putting a cup down, #90). Local rect. */
 export function surfaceBox(r, list) {
@@ -4139,6 +4140,11 @@ export function standingOn(m, skip) {
 export function buildPiece(item, lights = []) {
   const obj = BUILDERS[item.type](item, lights);
   if(obj.userData.bedCareCount)obj.traverse(m=>{if(m.isMesh&&!m.geometry.attributes.bedCare)m.geometry.setAttribute('bedCare',new THREE.BufferAttribute(new Uint8Array(m.geometry.attributes.position.count),1));});
+  if (item.copy) { // #3545: what you can take from a piece (bottles, a pot plant) is not copied with it, unless it is the piece (a photo in its frame)
+    const loose = (obj.userData.things ?? []).map((t) => t.model), within = (o) => { for (; o && o !== obj; o = o.parent) if (loose.includes(o)) return true; return false; };
+    let own = false; obj.traverse((o) => { own ||= o.isMesh && !within(o); });
+    if (own) for (const o of loose) o.removeFromParent();
+  }
   if (item.type !== 'parasol') mergeStatic(obj, obj.userData.keep ?? []);
   return obj;
 }
@@ -4159,6 +4165,79 @@ function rugLiftFor(item, obj, toWorld) {
   return h;
 }
 
+/** The lists that buildFurniture gives the flat, empty. */
+export const furnitureLists = () => ({ group: new THREE.Group(), segments: [[], []], footprints: [[], []], lights: [], interactives: [], surfaces: [], rearrangeSurfaces: [], things: [], movable: [], shadowed: [] });
+
+/** Build one piece and put it in its place in the flat, and what belongs to it in `lists` (also a copy made later, #3545). */
+export function placePiece(item, lists, ids = new Map()) {
+  const { group, segments, footprints, lights, interactives, surfaces, rearrangeSurfaces, things, movable, shadowed } = lists;
+  const obj = buildPiece(item, lights);
+  // #1383: only whole simple models opt into phone LOD. Keep detachable contents and independently movable frames on their existing policy.
+  obj.userData.phoneDetailUnit = item.type !== 'parasol' && !['things','frames','wallMirrors'].some(k=>obj.userData[k]?.length);
+  const yaw = THREE.MathUtils.degToRad(item.rot ?? 0) + Math.PI; // local +z = facing
+  if (obj.userData.footprint?.length && !CONTACT_SHADOW.skip.includes(item.type)) { // a contact shadow if it stands on the floor (#1075)
+    obj.updateMatrixWorld(true);
+    const base = obj.position.y, low = new THREE.Box3().setFromObject(obj).min.y; // (the floor is at 0 here, the piece's origin at `base`)
+    // #1569: a piece with switchable shapes gives each shape's own rectangles, drawn only while that shape is shown
+    if (low < CONTACT_SHADOW.maxBase) for (const s of obj.userData.shadowParts ?? [{ object: obj, rects: obj.userData.footprint }]) shadowed.push({ object: s.object, rects: s.rects, base: -base });
+  }
+  if (item.walls) keepInside(obj, item, yaw); // plants by a wall: no leaves through it (#137)
+  obj.rotation.y = yaw;
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const toWorld = (lx, lz) => [item.x + c * lx + s * lz, item.z - s * lx + c * lz];
+  const lift = rugLiftFor(item, obj, toWorld); // standing on a rug: on top of it, not in the pile (#317)
+  obj.userData.floorRugLift = lift; // #1008: retain the original floor anchor when a rug later moves
+  const floor = LEVELS[item.level].floor + lift;
+  obj.position.set(item.x, floor + obj.position.y, item.z);
+  for (const r of obj.userData.surfaces ?? []) { // tables a cup can stand on (#90)
+    const m = surfaceBox(r, surfaces);
+    m.userData.surface += obj.position.y; // its height in the world (upstairs too, #269)
+    if (r.glass) m.userData.showcase = r; // (#3578)
+    (r.gate ?? obj).add(m); // `gate`: a group the piece shows only while the surface is there (the secretary's open flap, #447)
+    if (r.gate) { m.userData.gate = true; r.mesh = m; m.userData.occupied = () => standingOn(m, obj); m.userData.door = r.door; } // (E on it = on the flap / lid it lies on)
+  }
+  for (const r of obj.userData.rearrangeSurfaces ?? []) {
+    const m = surfaceBox(r, rearrangeSurfaces);
+    m.userData.surface += obj.position.y;
+    m.userData.rearrangeType = r.type;
+    m.userData.supportArea = r.supportArea;
+    obj.add(m);
+  }
+  if (obj.userData.rest) obj.userData.interact = restTarget(obj, item, obj.position.y); // local seats follow the placed piece, including outdoor offsets
+  if (obj.userData.interact) { // E targets among the furniture (the TV, seats, beds)
+    obj.traverse((m) => { m.userData.door ??= obj.userData.interact; }); // drawers in a bed keep their own (#103)
+    interactives.push(obj.userData.interact);
+  }
+  for (const t of obj.userData.targets ?? []) { t.level = item.level; interactives.push(t); } // several E targets of their own (cabinet doors, #104)
+  if (item.stored) { obj.visible = false; obj.userData.seasonHidden = true; } // in Förrådet until somebody takes it out (src/rearrange.js setAway)
+  group.add(obj);
+  const baseId = `f-${item.type}-${item.level}-${item.x}-${item.z}`;
+  const serial = ids.get(baseId) ?? 0; ids.set(baseId, serial + 1);
+  for (const [i, object] of (obj.userData.frames ?? [obj]).entries()) {
+    const suffix = item.type === 'kposters' ? 'poster-' + object.userData.posterId : i;
+    movable.push({ id: `${baseId}-${serial}-${suffix}`, item, object, level: item.level, part: !!obj.userData.frames, // (part: one of several pictures)
+      picture: ['pictures', 'painting', 'kposters', 'pineapple', 'winerack', 'besta', 'stringshelf', 'walllamp', 'nestmini', 'hookrail', 'towelhooks'].includes(item.type), name: item.type === 'pictures' ? 'tavlan' : obj.userData.interact?.name ?? item.type });
+  }
+  // Decorative wall mirrors are independent of the furniture below them (#479).
+  for (const [i, m] of (obj.userData.wallMirrors ?? []).entries()) {
+    group.attach(m.object);
+    movable.push({ id: `${baseId}-${serial}-mirror-${i}`, item: { type: 'mirror', level: item.level },
+      object: m.object, level: item.level, picture: true, name: m.name });
+  }
+  things.push(...(obj.userData.things ?? [])); // small things you can take (bottles, glasses, #152)
+  // footprint rectangles → world-space collision segments
+  const stand = STAND_ON[item.type]; // low enough to jump up on (#693): its top y rides on the segments (5th number) and the footprint
+  obj.userData.standTop = stand;
+  for (const r of item.stored ? [] : obj.userData.footprint ?? []) {
+    const pts = [toWorld(r.x0, r.z0), toWorld(r.x1, r.z0), toWorld(r.x1, r.z1), toWorld(r.x0, r.z1)];
+    const top = stand !== undefined && !r.solid ? stand : undefined; // (a `solid` rectangle: a backrest, an arm, a headboard stays a wall, #699)
+    if (top !== undefined) pts.top = floor + top;
+    for (let i = 0; i < 4; i++) segments[item.level].push(top !== undefined ? [...pts[i], ...pts[(i + 1) % 4], pts.top] : [...pts[i], ...pts[(i + 1) % 4]]);
+    footprints[item.level].push(pts);
+  }
+  return obj;
+}
+
 /** The loose furniture in one synchronous call (tests, tools). */
 export function buildFurniture() {
   const parts = furnitureParts();
@@ -4167,78 +4246,13 @@ export function buildFurniture() {
 
 /** buildFurniture in parts (#1133, #1161): yields progress between batches of pieces. */
 export function* furnitureParts() {
-  const group = new THREE.Group();
-  const segments = [[], []], footprints = [[], []];
-  const lights = [], interactives = [], surfaces = [], rearrangeSurfaces = [], things = [], movable = [];
-  const ids = new Map(), shadowed = [];
-  const n = FURNITURE.length;
+  const lists = furnitureLists(), ids = new Map(), n = FURNITURE.length;
   for (let i = 0; i < n; i++) {
-    const item = FURNITURE[i];
-    const obj = buildPiece(item, lights);
-    // #1383: only whole simple models opt into phone LOD. Keep detachable contents and independently movable frames on their existing policy.
-    obj.userData.phoneDetailUnit = item.type !== 'parasol' && !['things','frames','wallMirrors'].some(k=>obj.userData[k]?.length);
-    const yaw = THREE.MathUtils.degToRad(item.rot ?? 0) + Math.PI; // local +z = facing
-    if (obj.userData.footprint?.length && !CONTACT_SHADOW.skip.includes(item.type)) { // a contact shadow if it stands on the floor (#1075)
-      obj.updateMatrixWorld(true);
-      const base = obj.position.y, low = new THREE.Box3().setFromObject(obj).min.y; // (the floor is at 0 here, the piece's origin at `base`)
-      // #1569: a piece with switchable shapes gives each shape's own rectangles, drawn only while that shape is shown
-      if (low < CONTACT_SHADOW.maxBase) for (const s of obj.userData.shadowParts ?? [{ object: obj, rects: obj.userData.footprint }]) shadowed.push({ object: s.object, rects: s.rects, base: -base });
-    }
-    if (item.walls) keepInside(obj, item, yaw); // plants by a wall: no leaves through it (#137)
-    obj.rotation.y = yaw;
-    const c = Math.cos(yaw), s = Math.sin(yaw);
-    const toWorld = (lx, lz) => [item.x + c * lx + s * lz, item.z - s * lx + c * lz];
-    const lift = rugLiftFor(item, obj, toWorld); // standing on a rug: on top of it, not in the pile (#317)
-    obj.userData.floorRugLift = lift; // #1008: retain the original floor anchor when a rug later moves
-    const floor = LEVELS[item.level].floor + lift;
-    obj.position.set(item.x, floor + obj.position.y, item.z);
-    for (const r of obj.userData.surfaces ?? []) { // tables a cup can stand on (#90)
-      const m = surfaceBox(r, surfaces);
-      m.userData.surface += obj.position.y; // its height in the world (upstairs too, #269)
-      (r.gate ?? obj).add(m); // `gate`: a group the piece shows only while the surface is there (the secretary's open flap, #447)
-      if (r.gate) { m.userData.gate = true; r.mesh = m; m.userData.occupied = () => standingOn(m, obj); m.userData.door = r.door; } // (E on it = on the flap / lid it lies on)
-    }
-    for (const r of obj.userData.rearrangeSurfaces ?? []) {
-      const m = surfaceBox(r, rearrangeSurfaces);
-      m.userData.surface += obj.position.y;
-      m.userData.rearrangeType = r.type;
-      m.userData.supportArea = r.supportArea;
-      obj.add(m);
-    }
-    if (obj.userData.rest) obj.userData.interact = restTarget(obj, item, obj.position.y); // local seats follow the placed piece, including outdoor offsets
-    if (obj.userData.interact) { // E targets among the furniture (the TV, seats, beds)
-      obj.traverse((m) => { m.userData.door ??= obj.userData.interact; }); // drawers in a bed keep their own (#103)
-      interactives.push(obj.userData.interact);
-    }
-    for (const t of obj.userData.targets ?? []) { t.level = item.level; interactives.push(t); } // several E targets of their own (cabinet doors, #104)
-    group.add(obj);
-    const baseId = `f-${item.type}-${item.level}-${item.x}-${item.z}`;
-    const serial = ids.get(baseId) ?? 0; ids.set(baseId, serial + 1);
-    for (const [i, object] of (obj.userData.frames ?? [obj]).entries()) {
-      const suffix = item.type === 'kposters' ? 'poster-' + object.userData.posterId : i;
-      movable.push({ id: `${baseId}-${serial}-${suffix}`, item, object, level: item.level,
-        picture: ['pictures', 'painting', 'kposters', 'pineapple', 'winerack', 'besta', 'stringshelf'].includes(item.type), name: item.type === 'pictures' ? 'tavlan' : obj.userData.interact?.name ?? item.type });
-    }
-    // Decorative wall mirrors are independent of the furniture below them (#479).
-    for (const [i, m] of (obj.userData.wallMirrors ?? []).entries()) {
-      group.attach(m.object);
-      movable.push({ id: `${baseId}-${serial}-mirror-${i}`, item: { type: 'mirror', level: item.level },
-        object: m.object, level: item.level, picture: true, name: m.name });
-    }
-    things.push(...(obj.userData.things ?? [])); // small things you can take (bottles, glasses, #152)
-    // footprint rectangles → world-space collision segments
-    const stand = STAND_ON[item.type]; // low enough to jump up on (#693): its top y rides on the segments (5th number) and the footprint
-    obj.userData.standTop = stand;
-    for (const r of obj.userData.footprint ?? []) {
-      const pts = [toWorld(r.x0, r.z0), toWorld(r.x1, r.z0), toWorld(r.x1, r.z1), toWorld(r.x0, r.z1)];
-      const top = stand !== undefined && !r.solid ? stand : undefined; // (a `solid` rectangle: a backrest, an arm, a headboard stays a wall, #699)
-      if (top !== undefined) pts.top = floor + top;
-      for (let i = 0; i < 4; i++) segments[item.level].push(top !== undefined ? [...pts[i], ...pts[(i + 1) % 4], pts.top] : [...pts[i], ...pts[(i + 1) % 4]]);
-      footprints[item.level].push(pts);
-    }
+    placePiece(FURNITURE[i], lists, ids);
     if ((i + 1) % 10 === 0 && i + 1 < n) yield (i + 1) / n;
   }
-  group.add(buildContactShadows(shadowed)); // last child: the pieces' matrices are current when it follows them (#1075)
-  linkPatioTextiles(movable); // #1015: canonical outdoor cushion choices also drive stored copies.
-  return { object: group, segments, footprints, lights, interactives, surfaces, rearrangeSurfaces, things, movable };
+  const { group: object, shadowed, ...rest } = lists;
+  object.add(buildContactShadows(shadowed)); // last child: the pieces' matrices are current when it follows them (#1075)
+  linkPatioTextiles(rest.movable); // #1015: canonical outdoor cushion choices also drive stored copies.
+  return { object, ...rest };
 }

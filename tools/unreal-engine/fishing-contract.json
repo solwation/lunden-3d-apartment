@@ -1,14 +1,14 @@
 {
  "version": 1,
  "sources": {
-  "src/config.js": "c851db169644d83b7faf02e87af1685721ea346ecec79f899124e64de0254e2b",
-  "src/fishing.js": "3072143bea7d45cf82348fb1212e4544bbc8467cbb07685b079a282b9c874ab4",
+  "src/config.js": "398dbce27c10b040799c674999fdd9a34720413b52cf1a1e5eda4ea6669ae6fd",
+  "src/fishing.js": "1e105172f321c8953e9d7a7a880678e3c115e6a34b7b6542efcca5b1213c3ac1",
   "src/riverfishswim.js": "0cdbb3d409585d966b424d09f77cfc8ca11889c7c2749776a7de40280d788c8e",
   "src/cookrules.js": "5920e56fc509aac7b90afea012f20252f93bbaa707f1ce47bc9b54c15cba4aee",
-  "src/caughtfish.js": "f3230c42d0494cb1cb11dba15d38e216b8596f545f408e7656a7ad6e74a0491c",
+  "src/riverfishmodel.js": "0c473bdb09b10f5ed5ab7d50076564e6b58f313dc7e4958b7a8de18a6c673641",
   "src/keep.js": "b34912eb232efdf85257fd37c8a9fc8f3bc2e7e06a90a582e2beba2fb344274d",
   "tools/unreal-engine/coordinates.mjs": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0",
-  "tools/unreal-engine/fishing-contract.mjs": "7bf9e733d290fd68072d032ca232a372aaa2b5945ec73c25612f2382b30426cb"
+  "tools/unreal-engine/fishing-contract.mjs": "9b92c2e32b2a3f4e26a6235084781adfbd7f588d89a79aafe9baa47387a144d2"
  },
  "wait": {
   "minSeconds": 3,
@@ -393,7 +393,7 @@
   "species": [
    {
     "name": "mört",
-    "lum": 0.4953,
+    "lum": 0.4971,
     "looks": [
      {
       "cook": 0,
@@ -402,17 +402,17 @@
        1,
        1
       ],
-      "roughness": 0.45,
-      "metalness": 0.1,
+      "roughness": 0.24,
+      "metalness": 0.06,
       "name": "en mört, 12 cm",
       "state": "raw"
      },
      {
       "cook": 8,
       "colour": [
-       0.8455,
-       0.6422,
-       0.5342
+       0.8443,
+       0.6417,
+       0.5341
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -422,9 +422,9 @@
      {
       "cook": 16,
       "colour": [
-       0.6911,
-       0.2844,
-       0.0684
+       0.6886,
+       0.2834,
+       0.0682
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -434,9 +434,9 @@
      {
       "cook": 29,
       "colour": [
-       0.3602,
-       0.151,
-       0.0395
+       0.3589,
+       0.1504,
+       0.0394
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -446,8 +446,8 @@
      {
       "cook": 42,
       "colour": [
-       0.0293,
-       0.0176,
+       0.0292,
+       0.0175,
        0.0106
       ],
       "roughness": 0.7,
@@ -459,7 +459,7 @@
    },
    {
     "name": "abborre",
-    "lum": 0.3493,
+    "lum": 0.3542,
     "looks": [
      {
       "cook": 0,
@@ -468,17 +468,17 @@
        1,
        1
       ],
-      "roughness": 0.45,
-      "metalness": 0.1,
+      "roughness": 0.24,
+      "metalness": 0.06,
       "name": "en abborre, 14 cm",
       "state": "raw"
      },
      {
       "cook": 8,
       "colour": [
-       0.99,
-       0.7016,
-       0.5485
+       0.9832,
+       0.6989,
+       0.5478
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -488,9 +488,9 @@
      {
       "cook": 16,
       "colour": [
-       0.9799,
-       0.4033,
-       0.097
+       0.9664,
+       0.3977,
+       0.0957
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -500,9 +500,9 @@
      {
       "cook": 29,
       "colour": [
-       0.5108,
-       0.2141,
-       0.056
+       0.5037,
+       0.2111,
+       0.0552
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -512,9 +512,9 @@
      {
       "cook": 42,
       "colour": [
-       0.0416,
-       0.0249,
-       0.015
+       0.041,
+       0.0246,
+       0.0148
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -525,7 +525,7 @@
    },
    {
     "name": "braxen",
-    "lum": 0.288,
+    "lum": 0.287,
     "looks": [
      {
       "cook": 0,
@@ -534,17 +534,17 @@
        1,
        1
       ],
-      "roughness": 0.45,
-      "metalness": 0.1,
+      "roughness": 0.24,
+      "metalness": 0.06,
       "name": "en braxen, 28 cm",
       "state": "raw"
      },
      {
       "cook": 8,
       "colour": [
-       1.0943,
-       0.7445,
-       0.5588
+       1.0963,
+       0.7454,
+       0.559
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -554,9 +554,9 @@
      {
       "cook": 16,
       "colour": [
-       1.1885,
-       0.4891,
-       0.1177
+       1.1926,
+       0.4908,
+       0.1181
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -566,9 +566,9 @@
      {
       "cook": 29,
       "colour": [
-       0.6195,
-       0.2597,
-       0.0679
+       0.6216,
+       0.2606,
+       0.0682
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -578,9 +578,9 @@
      {
       "cook": 42,
       "colour": [
-       0.0505,
-       0.0302,
-       0.0182
+       0.0506,
+       0.0303,
+       0.0183
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -591,7 +591,7 @@
    },
    {
     "name": "gädda",
-    "lum": 0.2984,
+    "lum": 0.2978,
     "looks": [
      {
       "cook": 0,
@@ -600,17 +600,17 @@
        1,
        1
       ],
-      "roughness": 0.45,
-      "metalness": 0.1,
+      "roughness": 0.24,
+      "metalness": 0.06,
       "name": "en gädda, 45 cm",
       "state": "raw"
      },
      {
       "cook": 8,
       "colour": [
-       1.0736,
-       0.736,
-       0.5568
+       1.0746,
+       0.7365,
+       0.5569
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -620,9 +620,9 @@
      {
       "cook": 16,
       "colour": [
-       1.1471,
-       0.4721,
-       0.1136
+       1.1493,
+       0.4729,
+       0.1138
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -632,9 +632,9 @@
      {
       "cook": 29,
       "colour": [
-       0.5979,
-       0.2506,
-       0.0656
+       0.599,
+       0.2511,
+       0.0657
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -644,7 +644,7 @@
      {
       "cook": 42,
       "colour": [
-       0.0487,
+       0.0488,
        0.0292,
        0.0176
       ],
@@ -657,7 +657,7 @@
    },
    {
     "name": "öring",
-    "lum": 0.4249,
+    "lum": 0.4256,
     "looks": [
      {
       "cook": 0,
@@ -666,17 +666,17 @@
        1,
        1
       ],
-      "roughness": 0.45,
-      "metalness": 0.1,
+      "roughness": 0.24,
+      "metalness": 0.06,
       "name": "en öring, 28 cm",
       "state": "raw"
      },
      {
       "cook": 8,
       "colour": [
-       0.9028,
-       0.6658,
-       0.5399
+       0.9021,
+       0.6655,
+       0.5398
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -686,9 +686,9 @@
      {
       "cook": 16,
       "colour": [
-       0.8056,
-       0.3315,
-       0.0798
+       0.8042,
+       0.331,
+       0.0796
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -698,9 +698,9 @@
      {
       "cook": 29,
       "colour": [
-       0.4199,
-       0.176,
-       0.0461
+       0.4192,
+       0.1757,
+       0.046
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -723,7 +723,7 @@
    },
    {
     "name": "ål",
-    "lum": 0.2279,
+    "lum": 0.2272,
     "looks": [
      {
       "cook": 0,
@@ -732,17 +732,17 @@
        1,
        1
       ],
-      "roughness": 0.45,
-      "metalness": 0.1,
+      "roughness": 0.24,
+      "metalness": 0.06,
       "name": "en ål, 45 cm",
       "state": "raw"
      },
      {
       "cook": 8,
       "colour": [
-       1.2511,
-       0.8091,
-       0.5744
+       1.2533,
+       0.81,
+       0.5746
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -752,9 +752,9 @@
      {
       "cook": 16,
       "colour": [
-       1.5022,
-       0.6182,
-       0.1487
+       1.5066,
+       0.62,
+       0.1492
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -764,9 +764,9 @@
      {
       "cook": 29,
       "colour": [
-       0.783,
-       0.3282,
-       0.0859
+       0.7853,
+       0.3292,
+       0.0861
       ],
       "roughness": 0.7,
       "metalness": 0,
@@ -776,9 +776,9 @@
      {
       "cook": 42,
       "colour": [
-       0.0638,
-       0.0382,
-       0.023
+       0.064,
+       0.0383,
+       0.0231
       ],
       "roughness": 0.7,
       "metalness": 0,

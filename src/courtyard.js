@@ -20,6 +20,7 @@ import { bikeNose, bikePartMatrices, bikeRail, bikeSolid, bikeSpokes as spokeSha
 import { benchSlat, benchWood, padBenchSlats } from './benchwood.js';
 import { snowCap } from './snowcap.js'; // #2123
 import { frost } from './frost.js'; // #2195: hoar frost
+import { sandbox } from './sandbox.js';
 import { wetSurface } from './wetsurface.js'; // #2175: rain wets facades, roofs, cars, benches
 
 // The courtyard on the garage box (#80): stone walks, gravel round the playground (lawn elsewhere, #259), the Borggården's pergola
@@ -188,7 +189,8 @@ function herringbone() {
   return t;
 }
 
-export function buildCourtyard() {
+/** `stillToys`: the sandboxes' toys as part of the scenery, for the export to Unreal; in the game they are things to take (#3572). */
+export function buildCourtyard({ stillToys = false } = {}) {
   slatSeed = 0; // #2098: the same grain on every build
   const group = new THREE.Group();
   const geos = { paving: [], gravel: [], sand: [], wood: [], metal: [], soil: [], pergola: [], brick: [] };
@@ -268,14 +270,9 @@ export function buildCourtyard() {
   }
   // sandboxes (#681): a board frame with a broad top board to sit on and a seat across each corner, gently heaped sand
   // (a hill, a dug pit, piled against the boards; vertex colours in the merge), a sand pie, a bucket, a spade and a mould
-  const toys = [];
+  const toys = [], sandToys = [];
   C.sandboxes.forEach((s, si) => {
-    const W = s.x1 - s.x0, Dz = s.z1 - s.z0, hill = [s.x0 + W * (si ? 0.65 : 0.3), s.z0 + Dz * 0.35], pit = [s.x0 + W * (si ? 0.3 : 0.68), s.z0 + Dz * 0.66];
-    const bump = (x, z, c, r) => Math.exp(-((x - c[0]) ** 2 + (z - c[1]) ** 2) / (r * r));
-    const sandY = (x, z) => {
-      const e = Math.max(0, Math.min(x - s.x0 - 0.1, s.x1 - 0.1 - x, z - s.z0 - 0.1, s.z1 - 0.1 - z)); // from the boards
-      return 0.13 + 0.01 * Math.sin(x * 9.1 + z * 3.3) * Math.sin(z * 7.7 - x * 2.1) + 0.07 * bump(x, z, hill, 0.35) - 0.04 * bump(x, z, pit, 0.25) + 0.025 * Math.max(0, 1 - e / 0.15);
-    };
+    const W = s.x1 - s.x0, Dz = s.z1 - s.z0, { y: sandY, spots } = sandbox(si);
     const sand = new THREE.PlaneGeometry(W - 0.2, Dz - 0.2, Math.ceil(W / 0.1), Math.ceil(Dz / 0.1)).rotateX(-Math.PI / 2).translate((s.x0 + s.x1) / 2, 0, (s.z0 + s.z1) / 2);
     const p = sand.attributes.position, uv = sand.attributes.uv;
     for (let i = 0; i < p.count; i++) { p.setY(i, sandY(p.getX(i), p.getZ(i))); uv.setXY(i, p.getX(i), p.getZ(i)); }
@@ -290,11 +287,12 @@ export function buildCourtyard() {
       const t = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(dx * 0.42, 0), new THREE.Vector2(0, dz * 0.42)]);
       geos.wood.push(new THREE.ExtrudeGeometry(t, { depth: 0.03, bevelEnabled: false }).rotateX(Math.PI / 2).translate(X, 0.26, Z));
     }
-    // a sand pie by the hill, a bucket with its handle, a spade lying on the sand, a mould
-    const at = (u, v) => [s.x0 + W * u, s.z0 + Dz * v], [px, pz] = at(0.45, 0.25), [bx, bz] = at(si ? 0.25 : 0.62, 0.3), [kx, kz] = at(0.5, 0.55), [mx, mz] = at(si ? 0.7 : 0.25, 0.7);
+    // a sand pie by the hill, a bucket with its handle, a spade lying on the sand, a mould. The three toys are only
+    // for `stillToys`: in the game they are things one can pick up (#3572, src/digging.js)
+    const [px, pz] = spots.pie, [bx, bz] = spots.bucket, [kx, kz] = spots.spade, [mx, mz] = spots.mould;
     const toy = si ? [0x2f7fd1, 0xf2c230] : [0xe03a2c, 0x2f7fd1];
     geos.sand.push(new THREE.CylinderGeometry(0.07, 0.085, 0.1, 14).translate(px, sandY(px, pz) + 0.045, pz));
-    toys.push(tint(new THREE.LatheGeometry([[0.001, 0], [0.075, 0], [0.095, 0.15], [0.088, 0.15], [0.07, 0.006], [0.001, 0.006]].map(([r, y]) => new THREE.Vector2(r, y)), 16).translate(bx, sandY(bx, bz) - 0.01, bz), toy[0]),
+    sandToys.push(tint(new THREE.LatheGeometry([[0.001, 0], [0.075, 0], [0.095, 0.15], [0.088, 0.15], [0.07, 0.006], [0.001, 0.006]].map(([r, y]) => new THREE.Vector2(r, y)), 16).translate(bx, sandY(bx, bz) - 0.01, bz), toy[0]),
       tint(new THREE.TorusGeometry(0.092, 0.004, 4, 12, Math.PI).translate(bx, sandY(bx, bz) + 0.14, bz), 0x222222),
       tint(new THREE.BoxGeometry(0.26, 0.018, 0.022).rotateY(0.6).translate(kx, sandY(kx, kz) + 0.012, kz), toy[1]), // spade: shaft …
       tint(new THREE.BoxGeometry(0.1, 0.01, 0.12).rotateY(0.6).translate(kx + Math.cos(0.6) * 0.17, sandY(kx, kz) + 0.01, kz - Math.sin(0.6) * 0.17), toy[1]), // … and blade
@@ -496,6 +494,7 @@ export function buildCourtyard() {
   // contiguous vertex ranges; the toy tail, colours, UVs and all other bikes stay untouched.
   const solidBikes = add([...bikes, ...toys], new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3, side: THREE.DoubleSide }));
   solidBikes.userData.unrealRestFamily = 'courtyard-swing';
+  if (stillToys) add(sandToys, solidBikes.material);
   // Capture only the two seats and four chains; the rest of either merged batch never changes for swings.
   const capture = (mesh, start, count) => {
     const a = mesh.geometry.attributes;

@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.23.1 — 2027-01-01
+
+- `scripts/checkpoint-hook.py` leaves out files whose names look like secrets everywhere, not
+  only among new files. In 0.23.0 an automatic save included changes to such files when Git
+  already tracked them, and commits not yet pushed that contained them. Other changes are
+  still saved, the local work is untouched, and the agent is told what was left out. The
+  filter looks at names, never at contents. `scripts/checkpoint.sh` works as before when an
+  agent runs it. **Consumer hosts:** do not switch the hook on with 0.23.0; if you have, check
+  the `orkester/*` branches for such files and replace any real secret in them (#134).
+
+## 0.23.0 — 2027-01-01
+
+- `scripts/checkpoint-hook.py`, a Claude Code hook, saves unfinished work without the agent
+  having to remember it: about every 10 minutes while it works, and when a turn or the
+  session ends, also because of a usage limit. It leaves alone other sessions' checkouts,
+  deliveries, and files that are ignored or look like secrets, and tells the agent when
+  somebody else has continued on the branch. `scripts/checkpoint.sh` reads another branch
+  from a `branch=` line in the claim marker, and `-m` without changes describes an automatic
+  save afterwards. **Consumer hosts:** optional; add the settings in INSTALL.md *Save
+  unfinished work automatically*, and name delivery branches `deliver-<N>` (#133).
+
 ## 0.22.1 — 2027-01-01
 
 - `scripts/checkpoint.sh` pushes to the issue's branch also when another remote branch, such

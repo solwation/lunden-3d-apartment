@@ -1,5 +1,5 @@
 import { Matrix4, DataTexture, LinearFilter, SRGBColorSpace, Vector3 } from 'three'
-import { along, curve, cycleGeometries, cycleLayers, cycleMaterials, cycleModel, cycleOptions, cyclePieces, lathe, onGround, rubber, shift } from './cycle-parts.js'
+import { along, curve, cycleGeometries, cycleLayers, cycleMaterials, cycleModel, cycleOptions, cyclePieces, lathe, rubber, shift } from './cycle-parts.js'
 
 // A rental e-scooter of no particular make. Metres, forward +X, up +Y and the rider's right on +Z.
 // The origin is on the ground halfway between the wheels, as for the bicycle.
@@ -232,8 +232,6 @@ export function escooter(options = {}) {
   const { o, parts, pivots, places } = plan(options), { root, nodes, turn } = cycleModel('Escooter', parts, pivots, materialsOf(o)), hatch = open => openHatch(root, open)
   turn({ steer: o.steer*scooterLock })
   hatch(o.hatch)
-  root.rotation.x = -places.lean
-  onGround(root)
   root.userData = { places, pivots }
   return { root, nodes, turn, hatch, places, pivots }
 }

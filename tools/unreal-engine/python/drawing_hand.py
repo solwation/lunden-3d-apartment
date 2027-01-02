@@ -1285,7 +1285,7 @@ def desk_sheet(g, drawing_path):
           bSweep=False, bTeleport=True)
     # #3503: from here on it is part of its desk, which still stands in the exported place (furniture_layout.py applies the
     # first layout seconds later), so a move, a turn and Förrådet take it along
-    g.run(A + "AddUnique", TargetArray=g.get("Tags", "/Script/Engine.Actor", figure), NewItem=SHEET_TAG)
+    g.run(A + "Array_AddUnique", TargetArray=g.get("Tags", "/Script/Engine.Actor", figure), NewItem=SHEET_TAG)
     desks = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=DESK_TAG)
     alone = g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=desks), B=0))
     g.run("Actor:K2_AttachToActor", target=figure, ParentActor=g.item(desks, 0), LocationRule="KeepWorld",

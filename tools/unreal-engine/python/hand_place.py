@@ -214,8 +214,9 @@ def desk_spot(bp, me):
     g.set("PlaceValid", True)
 
 
-def build(bp, me, camera, veto=None):
-    """`veto`: the name of a hand function returning Veto (bool) that hides the ghost while true (#3220: tv_hand.py)."""
+def build(bp, me, camera, veto=None, stack=None):
+    """`veto`: the name of a hand function returning Veto (bool) that hides the ghost while true (#3220: tv_hand.py). `stack`: gift_stack.py
+    when Santa's parcels are in the game (#3097)."""
     # IsWet(Point) -> Wet: main.js `dry` negated: within half the river's width of a sample and not WaterClearance above
     # its water (the water surface has no collision, so a trace meets the river bed under it)
     g, p = pp.function(bp, "IsWet", [("Point", pp.VEC)], [("Wet", pp.BOOL)])
@@ -317,6 +318,8 @@ def build(bp, me, camera, veto=None):
     g, _ = pp.function(bp, "PlaceSpot")
     g.set("PlaceValid", False)
     g.branch(g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0))
+    if stack:
+        g = stack.place(g, me)
     g.run(me + ":FindSpot")
     g.set("PlaceValid", both(g, g.op("GreaterEqual_DoubleDouble", A=g.get("SpotDistance"), B=0),
                              g.op("LessEqual_DoubleDouble", A=g.get("SpotDistance"),
@@ -348,6 +351,8 @@ def build(bp, me, camera, veto=None):
     join(g, same)
     g.branch(both(g, g.get("HomeReady"), g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0)))
     g.run(me + ":Look")
+    if stack:
+        g.run(me + ":GiftHome")
     g.run(me + ":PlaceSpot")
     pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))

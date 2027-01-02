@@ -195,8 +195,8 @@ export function drawerFill(what, { w, depth, h, y }, who, seed = 1) {
     stack(p, 6, 0.21, 0.004, 0.297 > depth - 0.04 ? depth - 0.04 : 0.297, -w / 4, y, zc, [0xffffff, 0xffc8dd, 0xbde0fe, 0xfff3b0], R);
     p.box(0.2, 0.04, 0.06, w / 4, y, zc - 0.06, 0x9b5de5);
     for (let i = 0; i < 8; i++) p.cyl(0.005, 0.09, w / 4 - 0.08 + i * 0.022, y, zc + 0.06, pick(R, [0xe63946, 0xf77f00, 0xfcbf49, 0x2a9d8f, 0x3a86ff, 0x8338ec]), 'z', 6);
-  } else if (what === 'basketshoes') { // high-top basketball shoes side by side, a pair of balled-up sports socks (Tilly)
-    const len = 0.25, cols = pick(R, [[0xffffff, 0xff4fa3], [0x1d1d1f, 0x9b5de5], [0xf2f2f2, 0x2a6fdb]]);
+  } else if (what === 'basketshoes') { // high-top basketball shoes side by side, a pair of balled-up sports socks
+    const len = 0.25, cols = pick(R, [[0xffffff, 0xd62839], [0x1d1d1f, 0xf4a261], [0xf2f2f2, 0x2a6fdb]]);
     const n = Math.max(1, Math.min(2, Math.floor((w - 0.04) / (len * 0.9 + 0.04))));
     for (let i = 0; i < n; i++) {
       const x = -w / 2 + 0.02 + (i + 0.5) * (w - 0.04) / n, col = i ? cols[1] : cols[0], trim = i ? cols[0] : cols[1];
@@ -210,7 +210,7 @@ export function drawerFill(what, { w, depth, h, y }, who, seed = 1) {
       });
     }
     if (w > 0.5) for (let i = 0; i < 2; i++) p.add(new THREE.SphereGeometry(0.035, 8, 6).translate(w / 2 - 0.06, y + 0.035, zc - 0.1 + i * 0.09), 0xffffff);
-  } else if (what === 'hair') { // hair things (Tilly): scrunchies, hair ties, clips, a brush, a comb, headbands, a box of pins
+  } else if (what === 'hair') { // hair things: scrunchies, hair ties, clips, a brush, a comb, headbands, a box of pins
     const pastel = [0xff6fb5, 0x9b5de5, 0xfee440, 0x00bbf9, 0xffffff, 0xf15bb5, 0x111111];
     for (let i = 0; i < 5; i++) p.add(new THREE.TorusGeometry(0.03, 0.012, 6, 14).rotateX(Math.PI / 2).translate(-w / 2 + 0.06 + i * 0.07, y + 0.012, z0 + 0.06 + (i % 2) * 0.05), pick(R, pastel)); // scrunchies
     for (let i = 0; i < 10; i++) p.add(new THREE.TorusGeometry(0.016, 0.0025, 4, 12).rotateX(Math.PI / 2).translate(-w / 2 + 0.05 + (i % 5) * 0.035, y + 0.003, zc + 0.02 + Math.floor(i / 5) * 0.04), pick(R, pastel)); // hair ties
@@ -221,7 +221,7 @@ export function drawerFill(what, { w, depth, h, y }, who, seed = 1) {
     p.box(0.16, 0.004, 0.035, w / 2 - 0.12, y, zc + 0.08, 0x2b2b2b, 0.2);                          // a comb
     for (let i = 0; i < 2; i++) p.add(new THREE.TorusGeometry(0.07, 0.006, 5, 18, Math.PI).rotateX(Math.PI / 2).translate(0.03 + i * 0.02, y + 0.006 + i * 0.012, z0 + 0.12), i ? 0xff6fb5 : 0x9b5de5); // headbands
     p.box(0.08, 0.03, 0.05, 0.02, y, z1 - 0.04, 0xffe0ef);                                          // a little box of bobby pins
-  } else if (what === 'makeup') { // Tilly's vanity (#282): cotton pads, palettes, lipsticks, nail polish, a mascara or two
+  } else if (what === 'makeup') { // Sovrum 4's vanity (#282): cotton pads, palettes, lipsticks, nail polish, a mascara or two
     const bright = [0xff6fb5, 0xd6336c, 0x9b5de5, 0xff8fab, 0xc9184a, 0xf4a3c0, 0x7b2cbf];
     p.cyl(0.03, 0.05, -w / 2 + 0.045, y, z0 + 0.045, 0xffffff, 'y', 12);                    // a tub of cotton pads
     p.cyl(0.031, 0.01, -w / 2 + 0.045, y + 0.05, z0 + 0.045, 0xf7c6dc, 'y', 12);           // its lid
@@ -238,8 +238,8 @@ export function drawerFill(what, { w, depth, h, y }, who, seed = 1) {
       p.box(0.025, 0.035, 0.025, x, y, z, pick(R, bright));
       p.cyl(0.006, 0.025, x, y + 0.035, z, 0x111111, 'y', 6);
     }
-  } else if (what === 'bedside') { // a narrow one (#3524): two books, a torch
-    stack(p, 2, 0.14, 0.022, 0.2, -w / 2 + 0.085, y, zc - 0.03, [0xc084fc, 0xf9a8d4], R);
+  } else if (what === 'bedside') { // a narrow one (#3524): two books in the person's colours, a torch
+    stack(p, 2, 0.14, 0.022, 0.2, -w / 2 + 0.085, y, zc - 0.03, cols, R);
     p.cyl(0.013, 0.11, w / 2 - 0.06, y + 0.013, zc, 0x7dd3fc, 'z', 10); p.cyl(0.019, 0.035, w / 2 - 0.06, y + 0.019, zc + 0.07, 0xf2f2f2, 'z', 10);
   } else if (what === 'nightstand') { // books, a charger, a glasses case
     stack(p, 3, 0.15, 0.025, 0.21, -w / 2 + 0.1, y, zc, [0x6d597a, 0xb56576, 0x355070], R);

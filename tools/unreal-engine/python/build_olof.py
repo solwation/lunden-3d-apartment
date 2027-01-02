@@ -299,11 +299,14 @@ def drive(bp, data, car_class):
     dt = g.op("FMin", A=p["DeltaSeconds"], B=0.1)
     car = g.get("Car")
 
+    def fixed(*terms):  # (an operator node types its pins from its links, so two plain numbers cannot feed one: the upright pose's cell)
+        return all(isinstance(term, (int, float)) for term in terms)
+
     def mul(a, b):
-        return g.op("Multiply_DoubleDouble", A=a, B=b)
+        return a * b if fixed(a, b) else g.op("Multiply_DoubleDouble", A=a, B=b)
 
     def add(a, b):
-        return g.op("Add_DoubleDouble", A=a, B=b)
+        return a + b if fixed(a, b) else g.op("Add_DoubleDouble", A=a, B=b)
 
     def ease(name, want, rate):
         g.set(name, add(g.get(name), mul(g.op("Subtract_DoubleDouble", A=want, B=g.get(name)), g.op("FMin", A=mul(dt, rate), B=1.0))))

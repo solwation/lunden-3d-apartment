@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { CORVIDS as K, BIRD_SONG as S } from '../src/config.js';
 import { CorvidFlock, CORVID_KINDS, corvidCount, corvidCapacity, corvidGait, corvidLife } from '../src/corvids.js';
 import { corvidCall, corvidRate } from '../src/birdsong.js';
-import { corvidGeometry } from '../src/gullmodel.js';
+import { birdBody as corvidGeometry } from '../src/birdmodel.js';
 
 const patch = (x, z) => ({ kind: 'ground', x, z, y: 0, surface: 'grass', ok: (px, pz) => Math.hypot(px - x, pz - z) < 6, yAt: () => 0, spots: [0, 1, 2, 3, 4, 5].map((i) => ({ x: x + Math.sin(i) * 1.2, y: 0, z: z + Math.cos(i) * 1.2, yaw: i })) });
 const roofGroup = { kind: 'roof', x: 30, z: 0, y: 10, spots: [0, 1, 2, 3, 4, 5].map((i) => ({ x: 30 + i * 0.4, y: 10, z: 0, yaw: 0 })) };
@@ -83,8 +83,8 @@ test('calls: three species, shaped like the other bird calls, the rate is daytim
 test('corvid geometry matches the shared shader layout, one geometry per species', () => {
   for (const k of CORVID_KINDS) {
     const g = corvidGeometry(k), n = g.attributes.position.count;
-    for (const a of ['normal', 'color', 'aWing']) assert.equal(g.attributes[a].count, n, `${k} ${a}`);
-    assert.ok(n / 3 < 300, `${k} ${n / 3} triangles`); assert.equal(corvidGeometry(k), g, 'cached');
+    for (const a of ['normal', 'color', 'aPart', 'aSit']) assert.equal(g.attributes[a].count, n, `${k} ${a}`);
+    assert.ok(g.index.count / 3 < 300, `${k} ${g.index.count / 3} triangles`); assert.equal(corvidGeometry(k), g, 'cached');
   }
   const col = (k) => { const c = corvidGeometry(k).attributes.color; let r = 0; for (let i = 0; i < c.count; i++) r += c.getX(i); return r / c.count; };
   assert.ok(col('crow') > col('jackdaw'), 'the hooded crow is paler than the jackdaw');

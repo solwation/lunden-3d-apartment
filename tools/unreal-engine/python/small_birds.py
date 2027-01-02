@@ -1,6 +1,6 @@
 """The web's small birds and corvids in the derived site level (#2945, part of #2663).
 
-export-small-birds.js writes one static mesh per kind (src/gullmodel.js sparrowGeometry and corvidGeometry: jackdaw, hooded crow,
+export-small-birds.js writes one static mesh per kind (#3555: Foundry's birds through src/birdmodel.js: sparrow, jackdaw, hooded crow,
 magpie) into the zone `small-birds`, and loops of the web's own flocks (src/birdflock.js SmallFlock, src/corvids.js CorvidFlock on
 the perches collectPerches finds on the export's site: tree crowns, roof edges, the pergola beams and the park bridge's handrails,
 the courtyard's gravel and lawns and the park's glades) into `measurements.json` site.smallBirds (small-birds-day.mjs). A loop

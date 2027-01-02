@@ -1,8 +1,7 @@
-import { modelURL } from './modelurl.js';
 import { creature } from './bestiarymetadata.js';
 import * as THREE from 'three';
-import {riverFishGeometry,fishSpeciesMaterial,fishVisualPhase} from './riverfishmodel.js';
-import { RIVER_FISH as C, RIVER_FISH_SCHOOL as SCHOOL, COLORS } from './config.js';
+import { RiverFishBodies } from './riverfishmodel.js';
+import { RIVER_FISH as C, RIVER_FISH_SCHOOL as SCHOOL } from './config.js';
 import { fishSpec, fishAt, ringsAt, riverProject } from './riverfishswim.js';
 import { RiverFishSync } from './riverfishsync.js';
 import { FishFeed } from './riverfishfeed.js';
@@ -14,8 +13,8 @@ import { Shark } from './shark.js';
 // cloudflare/riverfish.js). This file only draws them.
 // The water (riverbridge.js) is opaque, so a fish under it is drawn as a flattened, wider (blurred by the water), darkened, half-transparent
 // shape just over the surface that fades towards a dark water tone the deeper it swims (seen from the bank: a dark fish gliding under the surface); when it rises it gets its full
-// height and colour and its back breaks the surface, the rest hidden by the water. Cost: TWO instanced meshes (the fish, the rings: no texture,
-// no light, no shadow), both hidden (no draw call) unless the eye is within RIVER_FISH.drawDist m of the river, and then only the fish within
+// height and colour and its back breaks the surface, the rest hidden by the water. Cost: one instanced mesh per species in sight (#3556, src/riverfishmodel.js) and one for
+// the rings (no light, no shadow), all hidden (no draw call) unless the eye is within RIVER_FISH.drawDist m of the river, and then only the fish within
 // that distance are filled in. Not targets: raycast is off (#1753 will catch them through `near` / `catchFish`).
 // #1946: a LOCAL layer on top (src/riverfishfeed.js, `this.feed`): a fish lured to a still swimmer's cracked mussel, or scared by a stroke, is
 // drawn offset from its shared place for a while (only in this client; `near`, `shown`, the rings and the room keep the shared places). An
@@ -27,69 +26,7 @@ import { Shark } from './shark.js';
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), H = new THREE.Vector3();
 const W = { swim: false, moving: false, x: 0, y: 0, z: 0, hand: null, busy: null };
-const tint = new THREE.Color(), white = new THREE.Color(1, 1, 1), deepTone = new THREE.Color(COLORS.water).multiplyScalar(C.look.deepTone);
-
-let fishModelData = null;
-let fishModelLoading = null;
-
-export function loadFishModel() {
-  if (fishModelData) return Promise.resolve(fishModelData);
-  if (fishModelLoading) return fishModelLoading;
-
-  fishModelLoading = new Promise((resolve, reject) => {
-    try {
-      const isNode = typeof process !== 'undefined' && process?.versions?.node;
-      if (isNode) {
-        if (typeof self === 'undefined') globalThis.self = globalThis;
-        Promise.all([
-          import('node:fs'),
-          import('node:path'),
-          import('three/examples/jsm/loaders/GLTFLoader.js')
-        ]).then(([fs, path, { GLTFLoader }]) => {
-          const modelPath = path.resolve(process.cwd(), 'models/fish-generic.glb');
-          if (!fs.existsSync(modelPath)) {
-            resolve(null);
-            return;
-          }
-          const buf = fs.readFileSync(modelPath);
-          const arrayBuffer = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-          new GLTFLoader().parse(arrayBuffer, '', (gltf) => {
-            fishModelData = gltf;
-            resolve(gltf);
-          }, reject);
-        }).catch((err) => {
-          console.warn('Node GLTF fish load fallback:', err);
-          resolve(null);
-        });
-      } else {
-        import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => {
-          const url = modelURL('../models/fish-generic.glb', import.meta.url).href;
-          new GLTFLoader().load(url, (gltf) => {
-            fishModelData = gltf;
-            resolve(gltf);
-          }, undefined, (err) => {
-            console.warn('Could not load fish-generic.glb:', err);
-            resolve(null);
-          });
-        }).catch(reject);
-      }
-    } catch {
-      resolve(null);
-    }
-  });
-
-  return fishModelLoading;
-}
-
-if (typeof window !== 'undefined') {
-  loadFishModel().catch(() => {});
-}
-
-/** A fish 1 m long, 1 m wide and 1 m high along +z (scaled per species): body, tail and a dorsal fin, darker back over a lighter belly. */
-export function fishGeometry() {
-  let neutral=null;fishModelData?.scene.traverse(o=>{if(o.name==='Fish_Static')neutral=o.geometry});
-  return riverFishGeometry(neutral);
-}
+const tint = new THREE.Color(), white = new THREE.Color(1, 1, 1);
 
 export class RiverFish {
   /** scene, camera; `net` is set by main.js: { ready(), send(m) }. */
@@ -101,15 +38,13 @@ export class RiverFish {
     const store = { get: () => JSON.parse(localStorage.getItem('lunden.shark') ?? 'null'), set: (r) => localStorage.setItem('lunden.shark', JSON.stringify(r)) };
     this.sync = new RiverFishSync({ send: (m) => this.net?.send(m) ?? false, sharkTest, store, hooks: { caught: (id, ok) => this.onCaught?.(id, ok), sharkCaught: (ok) => this.onCaught?.(-1, ok) } });
     this.shark = new Shark({ scene, camera, sync: this.sync }); // #1769: the rare shark (src/shark.js; Fishing bites it through `shark.near`)
-    const fishMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: C.opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    this.fish = new THREE.InstancedMesh(fishGeometry(), fishSpeciesMaterial(fishMat), C.count);
-    this.fish.geometry.setAttribute('aFish',new THREE.InstancedBufferAttribute(new Float32Array(C.count * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    this.fish = new RiverFishBodies(); this.fish.name = 'river-fish'; scene.add(this.fish); // (src/riverfishmodel.js)
     const ringGeo = new THREE.RingGeometry(0.88, 1, 32, 1).rotateX(-Math.PI / 2);
     ringGeo.deleteAttribute('uv');
     const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
     this.rings = new THREE.InstancedMesh(ringGeo, ringMat, C.count * 5); // (#2130: room for the takes' rings too)
-    for (const [m, name] of [[this.fish, 'river-fish'], [this.rings, 'river-fish-rings']]) {
-      m.name = name; m.count = 0; m.visible = false; m.frustumCulled = false; m.raycast = () => {}; m.castShadow = m.receiveShadow = false;
+    { const m = this.rings;
+      m.name = 'river-fish-rings'; m.count = 0; m.visible = false; m.frustumCulled = false; m.raycast = () => {}; m.castShadow = m.receiveShadow = false;
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, white); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
       m.userData.noDetail = true; m.userData.warmDraw = true; m.renderOrder = 2; // (drawn once by the warm-up, after the opaque water)
       scene.add(m);
@@ -140,7 +75,7 @@ export class RiverFish {
   }
   /** #1753: take fish `id` out of the river (for everybody through the room). */
   catchFish(id) { return this.sync.catch(id); }
-  hide() { this.fish.visible = this.rings.visible = false; this.fish.count = this.rings.count = 0; this.shown.length = 0; this.sOff.clear(); }
+  hide() { this.fish.clear(); this.rings.visible = false; this.rings.count = 0; this.shown.length = 0; this.sOff.clear(); }
   /** Per frame. hidden: underground / indoors far below; daylight 0..1 (DayCycle.daylight) dims the rings at night. */
   update(dt, hidden = false, daylight = 1) {
     const cam = this.camera.position, q = riverProject(cam.x, cam.z, this.q ??= {});
@@ -148,9 +83,9 @@ export class RiverFish {
     const near = !!this.net?.ready?.() && q.abs < (this.sync.near ? C.sync.leave : C.sync.enter);
     if (!this.net?.ready?.()) { if (this.sync.near) this.sync.reset(); } else this.sync.setNear(near);
     this.shark.update(dt, hidden, daylight); // #1769: its own distance checks (the fin within SHARK.drawDist m, the carcass on the bank)
-    if (!close) { if (this.fish.visible || this.rings.visible) this.hide(); this.feed.reset(); return; }
+    if (!close) { if (this.fish.count || this.rings.visible) this.hide(); this.feed.reset(); return; }
     const t = this.sync.t, seed = this.sync.seed, rings = this.ringList, list = this.cand;
-    this.fish.material.userData.fishTime.value=fishVisualPhase(t);
+    this.fish.clear();
     let n = 0; this.shown.length = 0; rings.length = 0; list.length = 0;
     for (let id = 0; id < C.count; id++) {
       if (this.sync.isGone(id)) continue;
@@ -177,16 +112,15 @@ export class RiverFish {
       Q.setFromAxisAngle(UP, (e ? e.yaw : p ? p.yaw : o.yaw) + wag);
       let fade = 0;
       if (sub) { // seen from under the water: the whole fish where it is
-        P.set(vx + (e?.x ?? 0), vy + (e?.y ?? 0), vz + (e?.z ?? 0)); S.set(sp.w, sp.h, sp.len);
-        tint.setHex(sp.color);
+        P.set(vx + (e?.x ?? 0), vy + (e?.y ?? 0), vz + (e?.z ?? 0)); S.set(1, 1, 1);
+        tint.setScalar(1);
       } else {
-        P.set(vx + (e?.x ?? 0), Math.max(y, water - sp.h * 0.4), vz + (e?.z ?? 0)); S.set(sp.w * wide, sp.h * ys, sp.len);
+        P.set(vx + (e?.x ?? 0), Math.max(y, water - sp.h * 0.4), vz + (e?.z ?? 0)); S.set(wide, ys, 1);
         fade = THREE.MathUtils.smoothstep(deep, C.look.clearDepth, 1) * (1 - up);
-        tint.setHex(sp.color).multiplyScalar(C.look.shade + (1 - C.look.shade) * up).lerp(deepTone, C.look.deepTint * fade);
+        tint.setScalar(C.look.shade + (1 - C.look.shade) * up);
       }
-      this.fish.setMatrixAt(n, M.compose(P, Q, S));
-      this.fish.setColorAt(n, tint);
-      this.fish.geometry.attributes.aFish.setXYZ(n, f.species, f.wag, (1 - C.look.deepOpacity) * fade);
+      const pace = Math.min(1, (e ? 1 : p ? p.speed : o.speed) / C.bend.at);
+      this.fish.put(f.species, M.compose(P, Q, S), tint, fade, t * C.bend.rate + f.wag, C.bend.amount[0] + (C.bend.amount[1] - C.bend.amount[0]) * pace);
       this.shown.push({ id, born: f.born, species: sp.name, x: o.x, y: o.y, z: o.z, rise: o.rise, drawnY: P.y, ...(e && { off: [e.x, e.y, e.z], mode: e.mode }),
         ...((so.x || so.y || so.z) && { school: [so.x, so.y, so.z] }), ...(p?.hold > 0 && { hold: p.hold }), ...(p?.take > 0 && { take: p.take }) });
       n++;
@@ -194,9 +128,7 @@ export class RiverFish {
       for (let i = r0; i < rings.length; i++) moveRing(rings[i], t, ctx); // #2130: where the fish was drawn when it rose
     }
     takeRings(t, ctx, rings); // #2130: the takes at the surface (filtered by distance below)
-    this.fish.count = n; this.fish.visible = n > 0;
-    this.fish.instanceMatrix.needsUpdate = true; this.fish.instanceColor.needsUpdate = true;
-    this.fish.geometry.attributes.aFish.needsUpdate=true;
+    this.fish.flush();
     const glow = C.ring.glow * (C.ring.night + (1 - C.ring.night) * Math.max(0, Math.min(1, daylight)));
     let k = 0;
     for (const r of rings) {
@@ -223,4 +155,4 @@ export class RiverFish {
 }
 
 const FISH_NUMBERS={mört:51,abborre:52,braxen:53,gädda:54,öring:55,ål:56};
-for (const f of C.species) creature({id:`fish:${f.name}`,no:FISH_NUMBERS[f.name],modelVersion:2,name:f.name[0].toUpperCase()+f.name.slice(1),family:'fish',level:f.weight<1?2:f.weight<2?1:0,model:{kind:'fish',name:f.name},info:{size:`${Math.round(f.len*100)} cm grundmodell`,weight:'Varierar med fångstens storlek',where:'Höje å',when:'Under ytan; ibland vid vattenytan',likes:'Eget revir i åfåran'},facts:['Levande och fångad fisk räknas som samma art.','Din största uppmätta fångst sparas på kortet.']});
+for (const f of C.species) creature({id:`fish:${f.name}`,no:FISH_NUMBERS[f.name],modelVersion:3,name:f.name[0].toUpperCase()+f.name.slice(1),family:'fish',level:f.weight<1?2:f.weight<2?1:0,model:{kind:'fish',name:f.name},info:{size:`${Math.round(f.len*100)} cm grundmodell`,weight:'Varierar med fångstens storlek',where:'Höje å',when:'Under ytan; ibland vid vattenytan',likes:'Eget revir i åfåran'},facts:['Levande och fångad fisk räknas som samma art.','Din största uppmätta fångst sparas på kortet.']});

@@ -1,6 +1,6 @@
-"""#3050: the report's screenshot against the picture on the screen, in daylight (WBP_LundenReport's Capture).
+"""#3050: the report's screenshot against the picture on the screen, in daylight (WBP_LundenReport's DrawShot).
 
-In L_Lunden PIE at 14:00 on 15 June, from START in two directions, the panel takes its own picture (Capture, the JPEG the
+In L_Lunden PIE at 14:00 on 15 June, from START in two directions, the panel takes its own picture (DrawShot and WriteShot, the JPEG the
 launcher sends) while the menu is open, and the game view is redrawn at the same size without the menu (HighResShot). Both are drawn into one small target and compared: the mean of each channel, and of every block of a grid, so a capture without the post-process
 light (black shadows) or with another exposure fails. No launcher, sign-in or network is used.
 
@@ -113,7 +113,8 @@ def run():
             for _ in range(5):
                 yield
             file = bridge / f"report-image-{name}.jpg"
-            assert panel.call_method("Capture", (name,)), "Capture wrote no picture"
+            assert panel.call_method("DrawShot"), "DrawShot drew no picture"
+            panel.call_method("WriteShot", (name,))
             yield from wait_for(lambda: file.exists() and file.stat().st_size, 10, "the report's picture")
             taken = OUT / f"{name}-screen.png"
             u.SystemLibrary.execute_console_command(world, f'HighResShot 1280x720 filename="{taken.as_posix()}"', pc)

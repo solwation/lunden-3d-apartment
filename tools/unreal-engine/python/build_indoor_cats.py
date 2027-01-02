@@ -146,7 +146,7 @@ DATA = {
     "SoftMin": pp.array(V), "SoftMax": pp.array(V), "WebBreed": pp.array(I), "WebCoat": pp.array(I),  # #2656
     "KittenOf": pp.array(I), "FigureKitten": pp.array(B), "KittenNames": pp.array(S),  # #2937
     "Meows": pp.array(SOUND), "FigurePitch": pp.array(R), "FigureVoice": pp.array(I), "FigureSize": pp.array(R),  # #2938
-    "Purrs": pp.array(SOUND), "Hiss": SOUND, "Pling": SOUND, "NerfActors": pp.array(ACTOR), "NerfWas": pp.array(V),
+    "Purrs": pp.array(SOUND), "Hiss": SOUND, "Pling": SOUND, "NerfActors": pp.array(ACTOR), "NerfWas": pp.array(V), "NerfSpent": pp.array(B), "DartIndex": I, "DartOff": V,
 }
 STATE = {
     "Sky": ACTOR, "Visible": B, "Figure": I, "CatName": S, "CatDoor": S, "ClosedSince": B, "Rest": I, "Waking": B,
@@ -1408,11 +1408,18 @@ def hurt(bp):
 def hurt_step(bp):
     """HurtStep: src/toys.js Darts.impact's `h.cat`: a Nerf dart (build_nerf.py's actors, tag NERF_TAG) whose step this frame
     (DART_STEP: flying, not lying or refired) passes within HurtRadiusCm x its size of the cat's middle hurts it. Every frame,
-    the cat out or not, so a dart's last place is always the last frame's."""
+    the cat out or not, so a dart's last place is always the last frame's. #3097: only this player's unspent dart (the web's
+    `d.remote` and `d.spent`), and it stops there (cat_weapons.py StopDart). Spent is the last frame's: a dart that met the
+    wall behind the cat in the same step met the cat first."""
     g, _ = pp.function(bp, "HurtStep")
+    path = pp.class_path(cat_weapons.NERF)
+    nerf = g.cast(g.get("NerfControl"), ["CastToActor"], u.Actor.static_class(), u.load_class(None, path))
     count = g.pure(ARRAY + "Array_Length", TargetArray=g.get("NerfActors"))
     g.run(ARRAY + "Array_Resize", TargetArray=g.get("NerfWas"), Size=count)
+    g.run(ARRAY + "Array_Resize", TargetArray=g.get("NerfSpent"), Size=count)
     actor, i, _ = g.loop(g.get("NerfActors"))
+    g.set("DartIndex", g.pure(ARRAY + "Array_Find", TargetArray=g.get("Darts", path, nerf), ItemToFind=actor))
+    g.branch(op(g, "GreaterEqual_IntInt", A=g.get("DartIndex"), B=0))  # (the target's parts carry the tag too)
     size = g.item(g.get("FigureSize"), op(g, "Max", A=g.get("Figure"), B=0))
     shown = g.pure("Actor:K2_GetActorLocation", g.item(g.get("FigureActors"), op(g, "Max", A=g.get("Figure"), B=0)))  # (no -1 index)
     middle = op(g, "Add_VectorVector", A=shown, B=op(g, "MakeVector", X=0.0, Y=0.0, Z=op(g, "Multiply_DoubleDouble", A=AIM_LIFT, B=size)))
@@ -1421,10 +1428,16 @@ def hurt_step(bp):
     step = op(g, "Vector_Distance", V1=now, V2=was)
     near = op(g, "Vector_Distance", V1=op(g, "FindClosestPointOnSegment", Point=middle, SegmentStart=was, SegmentEnd=now), V2=middle)
     g.set("DartHit", both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried")), op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0),
-                          op(g, "Not_PreBool", A=both(g, g.get("Leaving"), g.get("HurtFlight"))), inside(g, step, DART_STEP[0], DART_STEP[1]),
+                          op(g, "Not_PreBool", A=g.item(g.get("NerfSpent"), i)), op(g, "Not_PreBool", A=g.item(g.get("DRemote", path, nerf), g.get("DartIndex"))),
+                          inside(g, step, DART_STEP[0], DART_STEP[1]),
                           op(g, "Less_DoubleDouble", A=near, B=op(g, "Multiply_DoubleDouble", A=g.get("HurtRadiusCm"), B=size))))
+    g.set("DartOff", op(g, "Normal", A=op(g, "Subtract_VectorVector", A=was, B=middle), Tolerance=1e-8))
     g.run(ARRAY + "Array_Set", TargetArray=g.get("NerfWas"), Index=i, Item=g.pure("Actor:K2_GetActorLocation", target=actor), bSizeToFit=False)
+    g.run(ARRAY + "Array_Set", TargetArray=g.get("NerfSpent"), Index=i, bSizeToFit=False,
+          Item=op(g, "BooleanOR", A=g.get("DartHit"), B=g.item(g.get("DSpent", path, nerf), g.get("DartIndex"))))
     g.branch(g.get("DartHit"))
+    g.run(ME + "StopDart", Index=g.get("DartIndex"), Away=g.get("DartOff"),
+          At=op(g, "Add_VectorVector", A=middle, B=op(g, "Multiply_VectorFloat", A=g.get("DartOff"), B=op(g, "Multiply_DoubleDouble", A=g.get("HurtRadiusCm"), B=size))))
     g.run(ME + "Hurt", Weapon="dart")
 
 

@@ -534,6 +534,10 @@ ordinary one; paid receipts and points stay. hallcaretest covers the reset, also
 
 `PUT /furniture` accepts the original `{code, moves, ...}` or `{credential: {version: 1, digest: <accepted lowercase hex>}, moves, ...}`. Either valid path is sufficient. Credential version/type/digest and the two-field shape are checked before the existing reset/revision/pose/conflict/retired-id/atomic batch rules. `layoutWriteCredential()` returns a fresh default credential for the existing fixed layout writer's later migration. Public tokens are replayable; this is the existing game mechanism and **no authentication guarantee**. GET, storage schema, migrations and old-client writes are unchanged.
 
+Copies (#3545): an id `f-copy-<n>-<original id>` is a piece like the others and has the choices its original may have
+(`sourceId` in `validMaterialChoice` / `validConfig`). A move `{id, base, remove: true}` deletes a copy's pose and choices, only for a copy with
+`stored: true` and the right `base` (else 409; 400 for an original). A new copy past `PIECE_COPIES.max` gives 409 `{error: 'copies'}`.
+
 Deploy the compatible Worker before the credential-sending client (#856). `cloud.yml` watches the shared verifier as well as `cloudflare/**`; Pages and Worker jobs can finish independently. Keep legacy input support while older clients remain. This slice does not change the public command catalogue or any client unlock/console/save path.
 
 Tests require an **external, untracked** UTF-8 JSON file `{ "codes": [<first canonical input>, <second canonical input>] }`, passed as `LUNDEN_SECRET_TEST_INPUTS=/absolute/path/inputs.json`; the first is the existing fixed writer's input. There is no committed default, production-source fallback or skip. Missing/unreadable/malformed input fails, and noncanonical input fails verifier checks. The shared test-only loader is `tools/secret-test-inputs.cjs` (#854). Run `LUNDEN_SECRET_TEST_INPUTS=/path/inputs.json node --test cloudflare/privatecodes.test.mjs cloudflare/layout.test.mjs` for known SHA/UTF-8 answers (including astral and lone-surrogate replacement), both real inputs and all existing serialization/reset/revision/conflict/migration/pose rules.
@@ -636,7 +640,8 @@ chosen, so old saved `lunden.avatar` values and codes stay byte-identical and de
 out-of-range or malformed height rejects the whole code (client and Worker alike). Older cached clients that receive a
 12-digit code fall back to that player's seed look; deploy the Worker before the client.
 
-#3470 may end the code with `_` and two characters per further choice (`src/avatarextras.js`, at most `EXTRAS_MAX` = 100).
+#3470 may end the code with `_` and two characters per further choice (`src/avatarextras.js`, at most `EXTRAS_MAX` = 220).
+#3574's later choices take four, `z` + sign + `I` + value (`zaI3`), because only those two letters were left; an older reader skips both pairs.
 The room carries them in `ay`, beside a valid `av`; the top lists and accounts keep the whole code. Codes without them are unchanged.
 
 #1173 keeps that local/save encoding unchanged. `encodeAvatarWireLook` adds only

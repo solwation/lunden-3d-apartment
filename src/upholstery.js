@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { MATERIAL_LIBRARY } from './config.js';
 import { materialChoices } from './materialcatalog.js';
+import { drawFabric } from './fabricpattern.js';
 
 const maps = new Map();
 function patternMap(choice) {
@@ -10,10 +11,7 @@ function patternMap(choice) {
   if (maps.has(choice.id)) return maps.get(choice.id);
   const canvas = document.createElement('canvas'), n = MATERIAL_LIBRARY.pixels;
   canvas.width = canvas.height = n;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = choice.color; ctx.fillRect(0, 0, n, n); ctx.fillStyle = choice.ink;
-  if (choice.pattern === 'stripe') ctx.fillRect(0, 0, n / 4, n);
-  else { ctx.fillRect(0, 0, n / 2, n / 2); ctx.fillRect(n / 2, n / 2, n / 2, n / 2); }
+  drawFabric(canvas.getContext('2d'), choice, n, 1 / 4);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.repeat.setScalar(1 / MATERIAL_LIBRARY.upholsteryTile); map.channel = 1;

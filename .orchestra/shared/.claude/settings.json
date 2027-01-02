@@ -3,5 +3,52 @@
     "allow": [
       "Bash(gh release create:*)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/checkpoint-hook.py\" || python \"$CLAUDE_PROJECT_DIR/scripts/checkpoint-hook.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/checkpoint-hook.py\" || python \"$CLAUDE_PROJECT_DIR/scripts/checkpoint-hook.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/checkpoint-hook.py\" || python \"$CLAUDE_PROJECT_DIR/scripts/checkpoint-hook.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/checkpoint-hook.py\" || python \"$CLAUDE_PROJECT_DIR/scripts/checkpoint-hook.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   }
 }

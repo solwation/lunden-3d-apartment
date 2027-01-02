@@ -30,7 +30,7 @@ and nods), and the greeting in a white speech bubble over his head (greet.js say
 #3239: the gifts are BPC_LundenHand's carry items (santa_hand.py: given straight into the hand, put down, taken up, in one
 of its five places, kept in its save) and E reaches him only through the hand's shared use (the `lunden:use-claim-e`
 marker, counted in the hand's ClaimUses).
-Not ported: the clip's moving picture and sound on the screen itself, parcels stacked on each other.
+Not ported: the clip's moving picture and sound on the screen itself. #3097: parcels on each other are gift_stack.py's, in the hand.
     run-python.ps1 tools/unreal-engine/python/build_santa.py [--check]   (after import_world.py --zones santa and build_lounge_tv.py)
 Logs LUNDEN_SANTA_OK.
 """
@@ -633,6 +633,7 @@ def hand_tick(bp, parts_per_slot):
     t.set("Held", t.get("Free"))
     _, i2, shown = t.loop(t.get("SlotUsed"))
     set_item(t, "SlotPlaced", i2, both(t, t.item(t.get("SlotUsed"), i2), t.op("NotEqual_IntInt", A=i2, B=t.get("Held"))))
+    t.run("KismetArrayLibrary:Array_Set", TargetArray=t.get("GiftOpened", inputs.HAND, h), Index=i2, Item=t.item(t.get("SlotOpened"), i2), bSizeToFit=False)  # #3097: gift_stack.py
     used = t.branch(t.item(t.get("SlotUsed"), i2))
     t.run(ME + "ShowSlot", Slot=i2)
     e = t.fork(shown, t.y + 400)

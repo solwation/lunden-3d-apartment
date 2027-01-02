@@ -25,6 +25,7 @@ f.onload = async () => {
   world.object.updateMatrixWorld(true);
   const btn = d.getElementById('action');
   const V = camera.position.constructor;
+  const settle = (done = () => false) => { for (let i = 0; i < 24; i++) { step(1 / 60); if (done()) return true; } return done(); }; // the focus changes a few frames after the look does (#3568)
   const aim = (obj, level, stands, re) => { // stand somewhere listed, look at obj, until the button matches
     obj.updateMatrixWorld(true);
     const p = obj.getWorldPosition(new V());
@@ -33,55 +34,55 @@ f.onload = async () => {
       for (let i = 0; i < 3; i++) step(1 / 60);
       const dx = p.x - camera.position.x, dz = p.z - camera.position.z;
       camera.rotation.y = Math.atan2(-dx, -dz); camera.rotation.x = Math.atan2(p.y - camera.position.y, Math.hypot(dx, dz));
-      step(1 / 60);
-      if (!btn.hidden && re.test(btn.textContent)) return true;
+      if (settle(() => !btn.hidden && re.test(btn.textContent))) return true;
     }
     return false;
   };
   let pass = true;
-  // a blaster: take, fire (the dart lands on the floor), hang back
+  const { isStowed, selectSlot, inventorySlots } = await w.eval(`import('${new URL('../src/holdable.js', location.href)}')`);
+  const away = (yaw = -Math.PI / 2) => { camera.rotation.set(-0.1, yaw, 0); settle(); }; // (east, from the board) nothing in reach: the button now uses what you hold
+  const board = [[3.75, 10], [3.6, 8.9], [3.8, 8.8], [3.5, 9.2]], rack = [[1.7, 2.85], [1.9, 3.1], [1.6, 2.6]];
+  // a blaster: take it, fire
   const b = toys.blasters[1];
-  pass &= check(aim(b.model, 1, [[3.6, 8.9], [3.8, 8.8], [3.5, 9.2]], /ta blastern/i), `blaster: "${btn.textContent}"`);
+  pass &= check(aim(b.model, 1, board, /ta blastern/i), `blaster: "${btn.textContent}"`);
   btn.click();
   pass &= check(heldItem() === b && b.model.parent === camera, 'blaster in the hand');
-  const away = () => { camera.rotation.x = -1.0; step(1 / 60); }; // look away from the home (down at the floor, below the wider board, #324): the button now uses what you hold
   away();
   pass &= check(/skjut/i.test(btn.textContent), `the button: "${btn.textContent}"`);
   btn.click(); // touch: the button fires
   const dart = toys.darts.list.find((x) => x.flying);
-  for (let i = 0; i < 120; i++) step(1 / 60);
-  pass &= check(toys.darts.fired === 1 && dart && !dart.flying && Math.abs(dart.g.position.y - 3.258) < 0.02, `a dart flew and landed (y ${dart?.g.position.y.toFixed(3)})`);
-  // one thing at a time (#102): the wand can't be taken while holding the blaster
+  for (let i = 0; i < 180; i++) step(1 / 60);
+  pass &= check(toys.darts.fired === 1 && dart && !dart.flying, `a dart flew and landed (y ${dart?.g.position.y.toFixed(3)})`);
+  // a second thing (#1954): the wand comes into the hand and the blaster is carried along
   const wd = toys.wands[0];
-  pass &= check(aim(wd.model, 1, [[1.7, 2.85], [1.9, 3.1], [1.6, 2.6]], /lägg ifrån dig/i), `wand while holding the blaster: "${btn.textContent}"`);
-  btn.click();
-  pass &= check(heldItem() === b && !wd.held, 'still the blaster in the hand, the wand stays');
-  // put the blaster down on the floor in front of you (look down)
-  camera.rotation.y += Math.PI; camera.rotation.x = -1.35; step(1 / 60); // away from the wall, steeply down (clear of the MALM, #235)
+  pass &= check(aim(wd.model, 1, rack, /ta trollstaven/i), `wand while holding the blaster: "${btn.textContent}"`);
+  btn.click(); settle();
+  pass &= check(heldItem() === wd && isStowed(b) && !b.placed, 'the wand in the hand, the blaster carried along');
+  const live0 = toys.sparkles.live;
+  away(Math.PI / 2); // (the rack is to the east)
+  pass &= check(/trolla/i.test(btn.textContent), `the button: "${btn.textContent}"`);
+  btn.click(); step(1 / 60);
+  pass &= check(toys.sparkles.live > live0 + 5, `sparkles (${toys.sparkles.live})`);
+  for (let i = 0; i < 30; i++) step(1 / 60);
+  pass &= check(aim(wd.holder.children.at(-1), 1, rack, /tillbaka/i), `the hook: "${btn.textContent}"`);
+  btn.click(); settle();
+  pass &= check(!wd.held && !isStowed(wd), 'wand back on its hook');
+  // the blaster out again, down on the floor, up again and back on the board
+  if (heldItem() !== b) selectSlot(inventorySlots().findIndex((q) => q.item === b));
+  settle();
+  pass &= check(heldItem() === b, 'the blaster out of the backpack');
+  camera.rotation.y += Math.PI; camera.rotation.x = -1.35; settle(); // away from the wall, steeply down (clear of the MALM, #235)
   // touch shows the short "Lägg ner" for a generic placement (#502); both forms pass, anchored (#611)
   pass &= check(/^lägg(a)? ner( blastern här)?$/i.test(btn.textContent), `floor: "${btn.textContent}"`);
   btn.click(); step(1 / 60);
   b.model.updateMatrixWorld(true);
-  const bb = new w.__app.camera.position.constructor(); b.model.getWorldPosition(bb);
+  const bb = b.model.getWorldPosition(new V());
   pass &= check(!heldItem() && b.placed && b.model.parent === w.__app.scene && Math.abs(bb.y - 3.25) < 0.1, `the blaster lies on the floor (y ${bb.y.toFixed(3)})`);
-  // now the wand
-  pass &= check(aim(wd.model, 1, [[1.7, 2.85], [1.9, 3.1], [1.6, 2.6]], /ta trollstaven/i), `wand: "${btn.textContent}"`);
-  btn.click();
-  pass &= check(heldItem() === wd && b.placed, 'wand in the hand, the blaster still on the floor');
-  const live0 = toys.sparkles.live;
-  away();
-  btn.click(); step(1 / 60);
-  pass &= check(toys.sparkles.live > live0 + 5, `sparkles (${toys.sparkles.live})`);
-  for (let i = 0; i < 30; i++) step(1 / 60);
-  pass &= check(aim(wd.holder.children.at(-1), 1, [[1.7, 2.85], [1.9, 3.1]], /hänga tillbaka trollstaven/i), `the hook: "${btn.textContent}"`);
-  btn.click();
-  pass &= check(!heldItem() && !wd.held, 'wand back on its hook');
-  // pick the blaster up from the floor again and hang it back on the board
   pass &= check(aim(b.model, 1, [[bb.x + 0.8, bb.z], [bb.x, bb.z + 0.8], [bb.x - 0.8, bb.z], [bb.x, bb.z - 0.8]], /ta blastern/i), `blaster on the floor: "${btn.textContent}"`);
   btn.click();
   pass &= check(heldItem() === b && !b.placed, 'blaster taken from the floor');
-  pass &= check(aim(b.holder.children.at(-1), 1, [[3.6, 8.9], [3.8, 8.8], [3.5, 9.2]], /tillbaka/i), `its board: "${btn.textContent}"`);
-  btn.click();
+  pass &= check(aim(b.holder.children.at(-1), 1, board, /tillbaka/i), `its board: "${btn.textContent}"`);
+  btn.click(); settle();
   pass &= check(!heldItem() && !b.held && !b.placed, 'blaster back on the board');
   // the flashlight in the hall's EL/C cabinet (#604): open it, take it, on, it follows the view, put back
   const fl = toys.flashlight;

@@ -35,7 +35,17 @@
       "desc": "Se de bästa resultaten och topplistan",
       "widget": "/Game/Lunden/UI/Boards/WBP_LundenBoards.WBP_LundenBoards_C",
       "owner": "#2343",
-      "what": "the shared rankings for completed everyday tasks and total medals (build_boards.py)"
+      "what": "every shared ranking of the web in one picker, Totalpoäng first (build_boards.py)"
+    },
+    {
+      "name": "Medals",
+      "label": "Medaljer",
+      "place": "more",
+      "icon": "medals",
+      "desc": "Achievements med nivåer och bonuspoäng",
+      "widget": "/Game/Lunden/Stats/WBP_LundenMedals.WBP_LundenMedals_C",
+      "owner": "#1711",
+      "what": "the active player's medals: levels, days and the way to the next level (stats_window.py)"
     },
     {
       "name": "Stats",
@@ -43,10 +53,10 @@
       "place": "settings",
       "section": "play",
       "icon": "stats",
-      "desc": "Din statistik och medaljer med nivåer",
+      "desc": "Visa poäng, besökta rum och allt du har gjort.",
       "widget": "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C",
       "owner": "#2644",
-      "what": "the active player's own statistics and medal levels from the web's counters and tiers (build_stats.py)"
+      "what": "the active player's own statistics from the web's counters (build_stats.py, stats_window.py)"
     },
     {
       "name": "Tasks",

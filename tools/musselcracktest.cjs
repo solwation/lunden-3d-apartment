@@ -88,10 +88,12 @@ const check = (ok, name, data) => { results.push({ ok: !!ok, name, data }); pass
       o.before = T.shell(); return o; });
     await page.keyboard.press('KeyE');
     const crack = await page.evaluate(() => { const T = window.__crack, { A, M, K } = T, o = { atE: { ...T.shell(), flag: M.held?.cracked } };
-      T.hold(T.spotB, 30, K.gap / 20); o.after = T.shell(); o.focus = T.focus(); o.hud = T.hud(); o.calls = T.calls(); o.spot = M.held.spot; o.deepGone = T.deep.gone; return o; });
+      T.hold(T.spotB, 30, K.gap / 20); o.after = T.shell(); o.focus = T.focus(); o.hud = T.hud(); o.calls = T.calls();
+      const m = M.held.model, open = m.geometry; m.geometry = M.held.shells[0]; o.closedCalls = T.calls(); m.geometry = open; // (the same frame with the closed shell: the river's life comes and goes between knocks)
+      o.spot = M.held.spot; o.deepGone = T.deep.gone; return o; });
     check(rest.before.hits === setup.hits - 1 && !rest.before.cracked && rest.before.closed, `after ${setup.hits - 1} knocks (the action button too) it is still closed`, rest);
     check(crack.atE.flag === true && crack.after.cracked && crack.after.open && !crack.after.closed && crack.after.tris > took.shell.tris, `knock ${setup.hits} cracks it: \`mussels.held.cracked\` true, the open shell with the meat`, crack);
-    check(crack.focus?.kind === 'place' && !crack.focus.strike && crack.calls === soon.rest.calls && crack.calls > 0, 'cracked: E on the bed puts it down as before; no draw call more than with the closed one', { focus: crack.focus, hud: crack.hud, calls: [soon.rest.calls, crack.calls] });
+    check(crack.focus?.kind === 'place' && !crack.focus.strike && crack.calls === crack.closedCalls && crack.calls > 0, 'cracked: E on the bed puts it down as before; no draw call more than with the closed one', { focus: crack.focus, hud: crack.hud, calls: [crack.closedCalls, crack.calls] });
     await kit.shot(page, path.join(out, 'knackt-mussla-i-handen.png'));
     await page.evaluate(() => { const T = window.__crack; T.hold(T.spotB, 3); });
 

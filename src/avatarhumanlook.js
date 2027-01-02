@@ -5,6 +5,7 @@ import { SKIN_TONES, HAIR, EYES, AVATAR_SHAPE, AVATAR_BUILD, AVATAR_AGE, avatarB
   faceOf, greyStepOf, haircutName, isChildLook, makeupOf, noseFormOf, outerValue, patternOf, shoeModelOf, skinVarOf, socksOf, wristValue } from './config.js';
 import { outerColour } from './avataroutwear.js';
 import { extrasOptions } from './avatarextras.js';
+import { topColour } from './avatarwear.js';
 
 // The index in our palettes → Foundry's name. Skin and hair are the same colours; three of our eight irises take the nearest of its five.
 const SKINS = ['fair', 'light', 'tan', 'bronze', 'umber', 'porcelain', 'olive', 'golden', 'brown', 'deep'];
@@ -33,7 +34,13 @@ export function humanRecipe(look) {
   const facial = Number(look.facial ?? look.facialHair) || 0, beardCut = beardCutOf(look), pattern = patternOf(look), v = skinVarOf(look);
   gap('palette', !skin || !hair || !brows);
   const extras = extrasOptions(look, child); // #3470
-  if (jacket !== 'none') for (const key of ['jacket', 'jacketColour', 'jacketPattern', 'lapelColour', 'waistcoat', 'waistcoatBack', 'waistcoatLapels']) delete extras[key]; // the outer layer goes over a blazer
+  const { bottomColour, outerPattern, outerAccent } = extras; // #3574: ours, not Foundry's own names
+  for (const key of ['bottomColour', 'outerColour', 'outerPattern', 'outerAccent']) delete extras[key];
+  if (bottomColour) extras.trousers = extras.skirt = bottomColour;
+  if (jacket !== 'none') { // the outer layer goes over a blazer
+    for (const key of ['jacket', 'jacketColour', 'jacketPattern', 'jacketAccent', 'lapelColour', 'waistcoat', 'waistcoatBack', 'waistcoatLapels', 'waistcoatPattern', 'waistcoatAccent']) delete extras[key];
+    Object.assign(extras, outerPattern && { jacketPattern: outerPattern }, outerAccent && { jacketAccent: outerAccent });
+  }
   const hat = extras.hat ?? (look.style === 3 && !(look.hat > 0) ? 'knit' : WEAR.hats[look.hat | 0] ?? 'none'), phones = WEAR.phones[look.phones | 0] ?? 'none';
   const covered = jacket !== 'none' || extras.jacket; // a long sleeve hides the wrists
   const options = {
@@ -43,7 +50,7 @@ export function humanRecipe(look) {
     bottom: WEAR.bottoms[legs] ?? 'trousers', skirt: hex(look.pants), glasses: WEAR.glasses[look.glasses | 0] ?? 'none', lenses: look.glasses >= 3 ? 'dark' : 'clear',
     jacket, jacketColour: jacket === 'none' ? 'navy' : hex(outerColour(look)),
     top: cut === 1 ? 'tank-top' : cut === 2 ? 'hoodie' : look.sleeves && cut === 0 ? 'long-sleeve' : 't-shirt',
-    hat, hatColour: hex(look.top), headphones: hat !== 'none' && phones !== 'none' ? 'neck' : phones, // (in the top's colour; the band does not fit over it)
+    hat, hatColour: hex(topColour(look)), headphones: hat !== 'none' && phones !== 'none' ? 'neck' : phones, // (in the top's colour; the band does not fit over it)
     shoeStyle: WEAR.shoes[shoeModelOf(look)], socks: legs === 0 || legs === 2 || extras.tights ? 'none' : WEAR.socks[socksOf(look)], // (hidden under trousers and tights)
     earrings: WEAR.earrings[look.earrings | 0] ?? 'none', necklace: WEAR.necklace[look.necklace | 0] ?? 'none',
     ring: look.ring > 0 && look.ring <= 10 ? `${look.ring > 5 ? 'right' : 'left'}-${FINGERS[(look.ring - 1) % 5]}` : 'none',
@@ -66,7 +73,7 @@ export function humanRecipe(look) {
     grey: greyStepOf(look) / (AVATAR_AGE.steps - 1),
     beard: beardCut === 3 ? 'goatee' : !facial ? 'none' : facial === 2 ? 'moustache' : beardCut === 1 ? 'stubble' : beardCut === 2 ? 'short' : facial === 1 ? 'full-no-moustache' : 'full',
   });
-  if (portrait) { const roomy = Math.min(1.15, (extras.hatSize ?? 1) + .12); return { kind: 'human', options: { ...options, ...extras, hair: 'none', beard: 'none', hatSize: roomy }, gaps, portrait }; } // (the hat goes over his own hair)
+  if (portrait) { const { hat, hatColour: colour, hatSize, partyPattern } = { ...options, ...extras }; return { kind: 'human', options: { ...options, ...extras, hair: 'none', beard: 'none', hat: 'none' }, gaps, portrait, ...hat !== 'none' && { hat: { hat, colour, hatSize, partyPattern } } }; } // (the hat is fitted on his own head and hair, #3565)
   const beard = look.beard == null ? 'followHair' : HAIRS[HAIR.indexOf(look.beard)];
   if (options.beard !== 'none') { gap('palette', !beard); options.beardColour = options.moustacheColour = beard; }
   return { kind: 'human', options: Object.assign(options, extras), gaps };

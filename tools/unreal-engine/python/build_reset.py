@@ -1,6 +1,6 @@
 """#2625: "Återställ hemmet" in the menu, /Game/Lunden/Save/WBP_LundenReset (ui-extensions.json menuButtons row ResetHome).
 
-    run-python.ps1 tools/unreal-engine/python/build_reset.py [--check | --force]
+    run-python.ps1 tools/unreal-engine/python/build_reset.py [--check | --force | --fresh]
 
 After the web's #reset-confirm dialog (index.html, src/main.js resetHome, src/reset.js): it asks first; Återställ empties
 only the active player's home (BFL_LundenSave.ResetHome keeps the name, the id and the look, as RESET_KEEP; the settings,
@@ -8,15 +8,16 @@ the bestiary and the other players' saves are not touched) and restarts the map,
 Before the reset, what the shared room has as ours (held, or put down by us) is sent home, as the web's reload makes the
 room send home what a leaving player held (cloudflare/things.js leave): the restarted map starts with everything at home.
 The place is not saved on the way out (BPC_LundenSave's EndPlay and timer), so the new map starts at START.
-Build after build_save.py and build_shared_things.py and before build_ui.py. Logs LUNDEN_RESET_OK.
+Build after build_save.py and build_shared_things.py and before build_ui.py. Logs LUNDEN_RESET_OK. The card is the web's
+(#3122, menu_dialog.py); --fresh removes the package when the layout has changed, then run again without it.
 """
-import hashlib
 from pathlib import Path
 import sys
 
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
+import menu_dialog  # noqa: E402
 import player_parts as pp  # noqa: E402
 
 PATH = "/Game/Lunden/Save/WBP_LundenReset"
@@ -24,71 +25,36 @@ LIB = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 SAVER = "/Game/Lunden/Save/BPC_LundenSave"
 SHARED = "/Game/Lunden/Network/Shared/BPC_LundenSharedThings"
 SPEC_TAG = "Lunden.SpecHash"
-FUNCTIONS = ("ReleaseShared", "StopPlaceSave", "Confirm", "Cancel")
-SPEC = hashlib.sha256((Path(__file__).read_bytes() + Path(pp.__file__).read_bytes()).replace(b"\r\n", b"\n")).hexdigest()
+FUNCTIONS = ("ReleaseShared", "StopPlaceSave", "Confirm", "Cancel", "FitStage")
+LAYOUT = "3122"  # a new value makes the widget tree anew
+SPEC = menu_dialog.spec(__file__)
+# index.html #reset-confirm
 TITLE = "Återställa hemmet?"
-# index.html #reset-confirm, without the shared drawings the Windows game does not have yet
-BODY = ("Dörrar, lampor, saker och gardiner går tillbaka till hur det var från början. Bara den här spelarens hem "
-        "återställs: namnet, figurens utseende, djurboken och de andra spelarna påverkas inte.")
-W = u.EditorUtilityLibrary
+BODY = ("Dörrar, lampor, saker och gardiner går tillbaka till hur det var från början. Teckningar som är uppsatta (delade), "
+        "poängen och figurens utseende påverkas inte.")
 
 
 def tree(wbp):
-    def add(cls, n, parent):
-        return W.add_source_widget(wbp, cls, n, parent)
-    add(u.CanvasPanel, "Root", "")
-    shade = add(u.Image, "Shade", "Root")
-    slot = shade.get_editor_property("slot")
-    slot.set_anchors(u.Anchors(minimum=u.Vector2D(0, 0), maximum=u.Vector2D(1, 1)))
-    slot.set_offsets(u.Margin(0, 0, 0, 0))
-    shade.set_editor_property("color_and_opacity", u.LinearColor(0, 0, 0, 0.55))
-    border = add(u.Border, "Card", "Root")
-    border.set_editor_property("brush_color", u.LinearColor(1, 1, 1, 0.97))
-    border.set_editor_property("padding", u.Margin(24, 20, 24, 20))
-    slot = border.get_editor_property("slot")
-    slot.set_anchors(u.Anchors(minimum=u.Vector2D(0.5, 0.5), maximum=u.Vector2D(0.5, 0.5)))
-    slot.set_alignment(u.Vector2D(0.5, 0.5))
-    slot.set_auto_size(True)
-    add(u.VerticalBox, "Panel", "Card")
-
-    def text(name, parent, words, size=15, bold=False):
-        t = add(u.TextBlock, name, parent)
-        t.set_text(u.Text(words))
-        font = t.get_editor_property("font")
-        font.set_editor_property("size", size)
-        font.set_editor_property("typeface_font_name", "Bold" if bold else "Regular")
-        t.set_editor_property("font", font)
-        t.set_editor_property("color_and_opacity", u.SlateColor(u.LinearColor(0.08, 0.09, 0.11, 1)))
-        return t
-
-    text("Title", "Panel", TITLE, 22, True).get_editor_property("slot").set_padding(u.Margin(0, 0, 0, 10))
-    size = add(u.SizeBox, "BodySize", "Panel")
-    size.set_width_override(440)
-    body = text("Body", "BodySize", BODY)
-    body.set_editor_property("auto_wrap_text", True)
-    row = add(u.HorizontalBox, "Buttons", "Panel")
-    row.get_editor_property("slot").set_padding(u.Margin(0, 16, 0, 0))
-    for name, words in (("BtnYes", "Återställ"), ("BtnNo", "Avbryt")):
-        b = add(u.Button, name, "Buttons")
-        b.get_editor_property("slot").set_padding(u.Margin(0, 0, 10, 0))
-        text(name + "Label", name, words)
+    dialog = menu_dialog.Dialog(wbp)
+    body = dialog.card(None, TITLE, veil=0.85, title_px=22)
+    dialog.paragraph(body, BODY, 12)
+    row = dialog.row(body)
+    dialog.go("BtnYes", row, "Återställ", pad=(0, 0, 5, 0))
+    dialog.go("BtnNo", row, "Avbryt", alt=True, pad=(5, 0, 0, 0))
 
 
 def build():
-    fresh = not pp.ASSETS.does_asset_exist(PATH)
-    folder, name = PATH.rsplit("/", 1)
-    wbp = (u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.WidgetBlueprint, u.WidgetBlueprintFactory())
-           if fresh else pp.ASSETS.load_asset(PATH))
-    if fresh:
-        tree(wbp)
-    else:  # Python cannot clear a widget tree: an existing one is kept, its graphs rebuilt
-        events = pp.GRAPH.get_graph_editor_by_name(wbp, "EventGraph")
-        events.remove_nodes(list(events.list_all_nodes()))
-        for f in FUNCTIONS:
-            if pp.BP.find_graph(wbp, f):
-                pp.BP.remove_function_graph(wbp, f)
+    wbp = menu_dialog.opened(PATH, tree, FUNCTIONS, LAYOUT, "build_reset.py")
     pp.variables(wbp, {"Going": pp.BOOL})
     pp.BP.compile_blueprint(wbp)
+    functions(wbp)
+    g = menu_dialog.construct(wbp, [("BtnYes", "Confirm", {}), ("BtnNo", "Cancel", {}), ("BtnCross", "Cancel", {})])
+    g.run(wbp.generated_class().get_path_name() + ":FitStage")
+    pp.compiled(wbp)
+    return wbp
+
+
+def functions(wbp):
     me = wbp.generated_class().get_path_name() + ":"
     sc, sv = pp.class_path(SHARED), pp.class_path(SAVER)
 
@@ -135,36 +101,14 @@ def build():
     g.run("/Script/UMG.Widget:RemoveFromParent")
     pp.BP.compile_blueprint(wbp)
 
-    # Construct: the two buttons
-    ed = pp.GRAPH.get_graph_editor_by_name(wbp, "EventGraph")
-    construct = pp.BP.add_event_override(wbp, "Construct", u.IntPoint(0, 0))
-    if not construct:
-        raise RuntimeError("WBP_LundenReset: no Construct event")
-    cur, y = pp.BP.find_then_pin(construct), 400
-    for button, call in (("BtnYes", "Confirm"), ("BtnNo", "Cancel")):
-        widget = pp.out(ed.add_get_member_variable_node(button, ""), button)
-        choices = [str(c) for c in ed.list_available_nodes([widget]) if str(c).endswith("|AssignOnClicked")]
-        before = {nd.get_name() for nd in ed.list_all_nodes()}
-        assign = ed.create_node_from_name(choices[0], u.Vector2D(0, 0), [widget]) if choices else None
-        if not assign:
-            raise RuntimeError("No AssignOnClicked for " + button)
-        pp.link(cur, pp.BP.find_execute_pin(assign))
-        cur = pp.BP.find_then_pin(assign)
-        widget.try_create_connection(pp.inp(assign, "self"))
-        handler = [nd for nd in ed.list_all_nodes() if nd.get_name() not in before and nd.get_class().get_name() == "K2Node_CustomEvent"]
-        if len(handler) != 1:
-            raise RuntimeError(f"AssignOnClicked for {button} made {len(handler)} events")
-        pp.BP.set_node_pos(handler[0], u.IntPoint(0, y))
-        c = ed.add_call_function_node(me + call)
-        pp.BP.set_node_pos(c, u.IntPoint(300, y))
-        pp.link(pp.BP.find_then_pin(handler[0]), pp.BP.find_execute_pin(c))
-        y += 200
-        pp.BP.compile_blueprint(wbp)  # gives the new handler a unique name before the next one (as build_players.py)
-    pp.compiled(wbp)
-    return wbp
+    menu_dialog.fit_stage(wbp)
 
 
 def main(argv):
+    if "--fresh" in argv:
+        menu_dialog.remove(PATH)
+        u.log("LUNDEN_RESET_OK fresh: run build_reset.py again")
+        return
     exists = pp.ASSETS.does_asset_exist(PATH)
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), SPEC_TAG) if exists else ""
     if "--check" in argv:
@@ -183,4 +127,5 @@ def main(argv):
     u.log("LUNDEN_RESET_OK")
 
 
-main(sys.argv[1:])
+if __name__ == "__main__":
+    main(sys.argv[1:])

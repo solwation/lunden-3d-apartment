@@ -158,18 +158,21 @@ def surface_mesh(by_id, spec):
 
 
 GLTF_SWITCH = "bHasBaseColorTexture"  # Interchange's glTF master: the base colour texture branch
+GLTF_RELIEF = "bHasNormalTexture"
 
 
-def upholstery_variations(original, catalogue, channel=1):
+def upholstery_variations(original, catalogue, channel=1, smooth=False):
     """One instance per catalogue choice under the surface's own imported glTF material: a plain choice turns the base
     colour texture off and sets the factor (src/upholstery.js apply: map null, colour); a pattern samples the web's
-    canvas on TEXCOORD_1 (the uv1 the export keeps; `channel` 0: #3496's own meshes) at its repeat per metre, with a white factor."""
+    canvas on TEXCOORD_1 (the uv1 the export keeps; `channel` 0: #3496's own meshes) at its repeat per metre, with a white factor.
+    The original's relief (its glTF normal map) stays under every choice, as on the web; `smooth` (#3096: the surface replaces
+    its details, src/upholstery.js) leaves it on the original alone."""
     names = {str(n) for n in MEL.get_vector_parameter_names(original)}
     switches = {str(n) for n in MEL.get_static_switch_parameter_names(original)}
     if "BaseColorFactor" not in names or GLTF_SWITCH not in switches:
         return None
     signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + original.get_path_name().encode()
-                               + json.dumps([catalogue["choices"], channel], sort_keys=True).encode()).hexdigest()
+                               + json.dumps([catalogue["choices"], channel, smooth], sort_keys=True).encode()).hexdigest()
     folder = DIR + "/Upholstery/" + original.get_name()[:40] + "_" + signature[:10]
     tools = u.AssetToolsHelpers.get_asset_tools()
     mats = {"original": original}
@@ -187,6 +190,8 @@ def upholstery_variations(original, catalogue, channel=1):
             MEL.set_material_instance_vector_parameter_value(item, "BaseColorFactor", u.LinearColor(*choice["color"], 1.0))
             pattern = bool(choice.get("png"))
             MEL.set_material_instance_static_switch_parameter_value(item, GLTF_SWITCH, pattern)
+            if smooth and GLTF_RELIEF in switches:
+                MEL.set_material_instance_static_switch_parameter_value(item, GLTF_RELIEF, False)
             if pattern:
                 MEL.set_material_instance_texture_parameter_value(item, "BaseColorTexture", texture(choice))
                 MEL.set_material_instance_scalar_parameter_value(item, "BaseColorTexture_TexCoord", float(channel))
@@ -442,7 +447,7 @@ def bind(receiver, by_id, measured, piles=None):
             for comp, index, material in slots:
                 path = material.get_path_name()
                 if path not in cooked:
-                    cooked[path] = upholstery_variations(material, upholstery)
+                    cooked[path] = upholstery_variations(material, upholstery, smooth=spec.get("smooth", False))
                 keys.append(None if cooked[path] is None else "u:" + path)
             if None in keys:
                 unbound.append(spec["id"] + "/" + spec["surface"])

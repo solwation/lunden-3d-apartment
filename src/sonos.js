@@ -78,8 +78,7 @@ export class Sonos extends Composer {
   constructor(speakers, panel) {
     super();
     Object.assign(this, { speakers, panel, playing: false, channel: 0, rev: 0, volume: S.start, bus: null, ch: null, barNo: 0 });
-    const self = this;
-    for (const t of speakers) Object.defineProperty(t, 'verb', { get: () => (self.playing ? 'styra musiken på' : 'spela musik på') });
+    for (const t of speakers) this.label(t);
     this.nameEl = panel.querySelector('.name');
     this.trackEl = panel.querySelector('.track');
     this.volEl = panel.querySelector('.vol');
@@ -99,21 +98,30 @@ export class Sonos extends Composer {
     if (!A || this.bus) return A;
     const { ctx, master } = A;
     const mix = ctx.createGain(); mix.gain.value = this.gain; // (0 unless it already plays: resumed after a reload)
-    const outs = this.speakers.map((t) => {
+    this.bus = { mix, outs: [] };
+    this.output = (t) => {
       const p = t.object.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.15, 0));
       const g = ctx.createGain(), pan = ctx.createPanner(); if (t.away) g.gain.value = 0;
       pan.panningModel = 'equalpower'; pan.distanceModel = 'inverse'; pan.refDistance = 1.0; pan.rolloffFactor = 1.1;
       pan.positionX.value = p.x; pan.positionY.value = p.y; pan.positionZ.value = p.z;
       mix.connect(g).connect(pan).connect(master);
-      return { g, pan, pos: p, level: t.level ?? 0 };
-    });
-    this.bus = { mix, outs };
+      this.bus.outs.push({ g, pan, pos: p, level: t.level ?? 0 });
+    };
+    this.speakers.forEach(this.output);
     return A;
   }
 
   /** The level the mix should be at (volume steps). */
   get gain() { return this.playing ? S.gain * (this.volume / S.steps) ** 1.5 * (this.duck ?? 1) : 0; }
 
+  label(t) { const self = this; Object.defineProperty(t, 'verb', { configurable: true, get: () => (self.playing ? 'styra musiken på' : 'spela musik på') }); }
+  /** #3545: a copy of a speaker plays along; one that is thrown away does not. */
+  add(t) { this.label(t); this.speakers.push(t); if (this.bus) this.output(t); }
+  drop(t) {
+    const i = this.speakers.indexOf(t); if (i === -1) return;
+    this.speakers.splice(i, 1); const [out] = this.bus?.outs.splice(i, 1) ?? [];
+    out?.g.disconnect(); out?.pan.disconnect();
+  }
   /** #3481: a speaker in Förrådet is silent. */
   setAway(target, away) {
     target.away = away; const out = this.bus?.outs[this.speakers.indexOf(target)];

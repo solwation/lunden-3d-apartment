@@ -222,6 +222,19 @@ TILED_HSL = r"""if (HueJitter + SaturationJitter + LightnessJitter > 0.0) {
     face = lerp(lerp(lerp(rise, hi, step(1.0 / 6.0, t)), fall, step(0.5, t)), lo, step(2.0 / 3.0, t));
 }
 """
+# #3096: the roofs' seam (src/roofsurface.js roofMapPixels). The web's roof has no bump map: what reads as a raised seam between
+# the strips is three texels of the colour map, a shadow (-56 of 206), a light lip (+32) and a faint back (-14), that the graphics card
+# blends into each other. SeamTexels is the map's texels per UV unit (ROOF_SURFACE.size); 0 leaves the seam out. A pixel wider than
+# a texel spreads each of the three over itself, so a far roof keeps the seam's mean and does not flicker.
+TILED_SEAM = r"""if (SeamTexels > 0.0) {
+    float strip = S.x * SeamTexels;
+    float3 off = frac(UV.x / S.x) * strip - float3(0.5, 1.5, -0.5);
+    off = abs(off - strip * round(off / strip));
+    float reach = max(1.0, fwidth(UV.x) * SeamTexels);
+    float grey = 1.0 + dot(saturate(1.0 - off / reach) / reach, float3(-56.0, 32.0, -14.0)) / 206.0;
+    face *= pow(max(grey, 0.0), 2.2);
+}
+"""
 TILED_FINISH = r"""float h = frac(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453);
 float3 face = Color.rgb * saturate(1.0 + Variation * (h * 2.0 - 1.0));
 float g = sin(UV.x * 210.0 + sin(UV.y * 6.0 + h * 40.0) * 2.0 + h * 17.0);
@@ -316,7 +329,7 @@ GRASS_VECTORS = {"Color": "#609548", "Ground": (0.957, 0.094, 0.0), "BladeRange"
                  "Lush": (0.19, 0.09, 0.22), "TuftRadius": (0.044, 0.0875, 0.0), "BedColor": "#74664b"}
 TILED_SCALARS = {"Joint": 0.003, "Bond": 0.0, "Stagger": 0.0, "Variation": 0.0, "Grain": 0.0, "Roughness": 0.8,
                  "JointRoughness": 0.95, "FilterBrick": 0.0, "FilterJoint": 0.0, "BedJoint": 0.0, "TexelBlur": 0.0, "HueJitter": 0.0,
-                 "SaturationJitter": 0.0, "LightnessJitter": 0.0}
+                 "SaturationJitter": 0.0, "LightnessJitter": 0.0, "SeamTexels": 0.0}
 TILED_VECTORS = {"Size": (0.2, 0.2, 0.0), "Color": "#ffffff", "JointColor": "#b9bbbb"}
 
 
@@ -412,7 +425,7 @@ def spec_hash(path, spec):
         parts.append(Path(river_material.__file__).read_text(encoding="utf-8"))
         parts.append(river_material.display_gain())  # #2410: follows build_lighting.EXPOSURE_BIAS
     if spec.get("graph") == "tiled":
-        parts.extend((BRICK_FILTER, BRICK_DAY_AO if baked_surface(spec) else BRICK_AO, TILED_HSL))
+        parts.extend((BRICK_FILTER, BRICK_DAY_AO if baked_surface(spec) else BRICK_AO, TILED_HSL, TILED_SEAM))
     if spec.get("graph") in snow_cover.MASTER_HOLD:  # #2609: the snow step after the ground code
         parts.append({"snow": snow_cover.hlsl(), "hold": snow_cover.MASTER_HOLD[spec["graph"]]})
     if spec.get("graph") in frost_cover.MASTERS:  # #2610: the frost step after the snow step
@@ -494,7 +507,7 @@ def surface_graph(m, spec):
 def tiled_code(spec):
     if TILED_FACE not in TILED_FINISH:
         raise RuntimeError("TILED_FINISH lost its face line")
-    code = (TILED_GRID + BRICK_FILTER + TILED_FINISH.replace(TILED_FACE, TILED_FACE + TILED_HSL)).strip()
+    code = (TILED_GRID + BRICK_FILTER + TILED_FINISH.replace(TILED_FACE, TILED_FACE + TILED_HSL + TILED_SEAM)).strip()
     if baked_surface(spec):
         code = baked_surface(spec).base_code()
     body, result = code.rsplit("return ", 1)

@@ -476,7 +476,7 @@ export function contacts(root, skeleton) {
     }
   }
   const settle = (p, seat, size, held, plan) => drain(settleSteps(p, seat, size, held, plan))
-  function* settleSteps(p, seat, size, held, plan, spent = never) {
+  function* settleSteps(p, seat, size, held, plan, spent = never, rests) {
     // Either trousers or the briefs and exposed thighs support the hands.
     const surfaces = (!figurePart(root, 'Trousers') ? ['Briefs', 'Legs'] : figurePart(root, 'Legs') ? ['Trousers', 'Legs'] : ['Trousers']).map(name => figurePart(root, name))
     const shins = new Set(all.flatMap((b, i) => /LowerLeg|Foot|Toes/.test(b.name) ? [i] : []))
@@ -555,7 +555,7 @@ export function contacts(root, skeleton) {
       }
       return found
     }
-    yield* sitSteps(p, seat, size, { knees: skirt ? together() : undefined, hands, rested, under: lowest, gaps,
+    yield* sitSteps(p, seat, size, { knees: skirt ? together() : undefined, hands, rested, lap: rests, under: lowest, gaps,
       over: (x, z) => Math.max(...top.filter(q => Math.hypot(q[0] - x, q[2] - z) < .035*size).map(q => q[1])),
       plan: plan && { ...plan, front: SEAT.z + SEAT.radius, ...crossed(p, crossing ?? ['left'], surfaces, seat, !!ring, spent),
         // The next hand may come to lie on this one.

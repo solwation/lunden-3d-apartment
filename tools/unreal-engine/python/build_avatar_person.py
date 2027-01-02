@@ -3,7 +3,7 @@
 
 Assets (one owner, #3530): SKM_LundenPerson_{man,woman,child}_{body,clothes} on the looks' skeleton (SK_LundenLook), their pictures T_LundenPerson*,
 M_LundenPersonSkin with one instance per figure (MI_LundenPersonSkin_*), M_LundenPersonEyes and M_LundenPersonPlain. The pieces
-SKM_LundenPerson_*_{hair,brows,beard,top,bottom,shoes,glasses,hat}* wear M_LundenHair, M_LundenLook, M_LundenLookLens and the figure's skin.
+SKM_LundenPerson_*_{hair,brows,beard,top,bottom,shoes,socks,glasses,hat}* wear M_LundenHair, M_LundenLook, M_LundenLookLens and the figure's skin.
 Nothing in the game refers to them yet: players keep the earlier figure. tests/capture_avatar_person.py shows the two side by side.
 
 Run after build_avatar_looks.py (it makes the skeleton and M_LundenLook):
@@ -24,11 +24,12 @@ FOLDER = "/Game/Lunden/Avatar/Person"
 GLB_DIR = looks.PROJECT / "Saved/avatar-person"
 SKIN, EYES, PLAIN = (FOLDER + "/" + name for name in ("M_LundenPersonSkin", "M_LundenPersonEyes", "M_LundenPersonPlain"))
 TAG = "Lunden.Person"
-MASKS = ("T_LundenPersonBeard", "T_LundenPersonMarks")
+MASKS = ("T_LundenPersonBeard", "T_LundenPersonMarks", "T_LundenPersonMakeup")
 ASSETS, MATS, TOOLS = u.EditorAssetLibrary, u.MaterialEditingLibrary, u.AssetToolsHelpers.get_asset_tools()
 AGAIN = f"run node tools/unreal-engine/avatar-person.mjs --out {GLB_DIR} and avatar-person-pieces.mjs with the same --out"
-VECTOR_PINS = {"BeardPaint": "RGBA", "Marks": "RGBA"}  # (the node's first output has no alpha)
-SKIN_VECTORS = {"Beard": (0.02, 0.015, 0.01, 1.0), "BeardPaint": (0.0, 0.0, 0.0, 0.0), "Marks": (0.0, 0.0, 0.0, 0.0)}  # no beard, freckles or moles
+VECTOR_PINS = {"BeardPaint": "RGBA", "Marks": "RGBA", "Makeup": "RGBA"}  # (the node's first output has no alpha)
+SKIN_VECTORS = {"Beard": (0.02, 0.015, 0.01, 1.0), "BeardPaint": (0.0, 0.0, 0.0, 0.0), "Marks": (0.0, 0.0, 0.0, 0.0),
+                "Lips": (0.0, 0.0, 0.0, 1.0), "Makeup": (0.0, 0.0, 0.0, 0.0)}  # no beard, freckles, moles or make-up
 
 
 def instance(figure):
@@ -122,7 +123,7 @@ def skin_pictures(data, pieces, name, pictures):
     old, relief = f"T_LundenPersonSkin_{name}_old", "T_LundenPersonRelief_old"
     grown = old in pieces["textures"]
     return {"Picture": (pictures[figure["skin"]], kinds.SAMPLERTYPE_COLOR), "OldPicture": (pictures[old if grown else figure["skin"]], kinds.SAMPLERTYPE_COLOR),
-            "BeardMask": (pictures[MASKS[0]], kinds.SAMPLERTYPE_MASKS), "MarksMask": (pictures[MASKS[1]], kinds.SAMPLERTYPE_MASKS),
+            "BeardMask": (pictures[MASKS[0]], kinds.SAMPLERTYPE_MASKS), "MarksMask": (pictures[MASKS[1]], kinds.SAMPLERTYPE_MASKS), "MakeupMask": (pictures[MASKS[2]], kinds.SAMPLERTYPE_MASKS),
             "Relief": (pictures[figure["relief"]], kinds.SAMPLERTYPE_NORMAL), "OldRelief": (pictures[relief if grown else figure["relief"]], kinds.SAMPLERTYPE_NORMAL)}
 
 

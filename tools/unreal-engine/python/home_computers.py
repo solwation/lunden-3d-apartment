@@ -50,7 +50,7 @@ def web_sizes():
     stations = dict(re.findall(r"\{ id:'(pc-home|laptop-home|pc-olof)', name:'([^']+)'", config))
     colours = dict(re.findall(r"\{ id:'(pc-home|laptop-home|pc-olof)'.*?color:'#([0-9a-f]{6})'", config))
     desk = re.search(r"monitors: \[ \{ at: \[([-\d.]+),([-\d.]+),([-\d.]+)\], size: \[([\d.]+),([\d.]+),([\d.]+)\] \}", config)
-    bezel = re.search(r"export const TILLY_DESK = \{.*?\n  bezel: ([\d.]+),", config, re.S)
+    bezel = re.search(r"export const TILLY_DESK = \{.*?\bbezel: ([\d.]+),", config, re.S)
     lights = re.findall(r"\b(blue|pink): 0x([0-9a-f]{6})", config[config.index("export const TILLY_DESK"):])[:2]
     if len(lights) != 2:
         raise RuntimeError("Could not read TILLY_DESK's light colours from src/config.js")

@@ -18,10 +18,12 @@ body :is([role="dialog"], dialog, #stats) .dialog-close {
 }
 body :is([role="dialog"], dialog, #stats) .dialog-close:hover { background: #42525b; }
 body :is([role="dialog"], dialog, #stats) .dialog-close:focus-visible { outline: 3px solid #ffcd66; outline-offset: 2px; }
-body :is(#cal-panel,#clock-panel,#blind-panel,#sonos-panel,#draw-panel) { padding-top: 64px; }
+body :is(#cal-panel,#clock-panel,#sonos-panel,#draw-panel) { padding-top: 64px; }
 body #terminal.chat form { padding-right: 64px; padding-top: 8px; }
 body #terminal.chat .dialog-close { top: 8px; }
 body #terminal.chat #terminal-unlock { flex: 1 1 100%; }
 body #book-panel .spread { height: min(540px, calc(100dvh - 180px)); }
 body #stats .stats-header { padding-right: 48px; min-height: 48px; }
 body #stats .dialog-close { top: calc(8px + var(--st)); right: calc(8px + var(--sr)); }
+/* #3549: in the row, so the strip covers less of the cloth one is drawing */
+body #blind-panel .dialog-close { position: static; }

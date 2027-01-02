@@ -34,7 +34,7 @@ Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation)
    lower one changes nothing, and the window shows it. Removing B (not active) deletes B's LundenStats slot.
 Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_stats [-WithRhi for pictures] [-ExtraArgs "-LundenBoardsBridge=<empty dir>"]
-Writes Saved/Stats2644/result.json (+ stats-a.png, stats-b.png with a GPU); logs LUNDEN_STATS_TEST_OK.
+Writes Saved/Stats2644/result.json (+ stats-a.png, stats-b.png, medals-a.png, medals-b.png with a GPU); logs LUNDEN_STATS_TEST_OK.
 """
 import codecs
 import csv
@@ -63,6 +63,7 @@ FOLDER = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())
 LIBRARY = u.get_default_object(u.load_class(None, "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"))
 PLAYERS = u.load_class(None, "/Game/Lunden/Save/WBP_LundenPlayers.WBP_LundenPlayers_C")
 STATS = u.load_class(None, "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C")
+MEDALS = u.load_class(None, "/Game/Lunden/Stats/WBP_LundenMedals.WBP_LundenMedals_C")
 HALL = (2.4, 9.6)  # m (web x, z): open floor in the living room, Entréplan (assumption: no furniture in 1.5 m east)
 UPPER = (1.4, 2.2)  # m: open floor on Övre plan (assumption)
 STRIDE_WALK = 0.62  # src/config.js PLAYER.strideWalk
@@ -205,6 +206,26 @@ def run():
 
         def text(w, key):
             return str(w.get_editor_property(key).get_content().get_text())
+
+        def grid(w, holder):
+            """The cells of a window's list, past the hidden plain text `holder` (stats_window.py)."""
+            return w.get_editor_property(holder).get_parent().get_child_at(0).get_all_children()
+
+        def shown_rows(w):
+            """(label, value + small line) of each row on the Statistik page, as Describe's text has them."""
+            out = []
+            for cell in grid(w, "Rows"):
+                if cell.get_visibility() == u.SlateVisibility.COLLAPSED:
+                    continue
+                line, small = cell.get_child_at(0).get_child_at(0).get_all_children()
+                _, label, value = (c for c in line.get_all_children())
+                under = str(small.get_text())
+                out.append((str(label.get_text()), str(value.get_text()) + (f"  ·  {under}" if under else "")))
+            return out
+
+        def top_medal(w):
+            _, name, state, _, progress = grid(w, "Medals")[0].get_child_at(0).get_child_at(0).get_all_children()
+            return [str(block.get_text()) for block in (name, state, progress)]
 
         def picture(game, name, settle=30, each=None):
             if "-nullrhi" in u.SystemLibrary.get_command_line().lower():
@@ -399,7 +420,12 @@ def run():
         c = yield from flush()
 
         w = yield from window(game, pc, STATS, "Stats")
-        rows, count, medals = text(w, "Rows"), text(w, "Count"), text(w, "Medals")
+        rows = text(w, "Rows")
+        check("A's rows are in the page's own columns (#3122)", shown_rows(w) == [line.partition("   ")[0::2] for line in rows.splitlines()], shown=shown_rows(w)[:5])
+        yield from picture(game, "stats-a.png")
+        w.remove_from_parent()
+        w = yield from window(game, pc, MEDALS, "Medals")
+        count, medals = text(w, "Count"), text(w, "Medals")
         result["A"] = {"rows": rows, "count": count, "medals": medals.splitlines()[:6]}
         check("A's window rows", "Dörrar öppnade   2" in rows and "Lampor tända   1" in rows and "Kranar påslagna   0" in rows, rows=rows)
         seconds = c.get("seconds", 0)
@@ -416,7 +442,7 @@ def run():
               rows=rows, want=visit_rows)
         check("A's window medals", count == "0 av 40 medaljer" and "Dörrvakt  ·  Låst" in medals
               and "2 / 500 dörrar öppnade" in medals and medals.rstrip().endswith("Hemlig medalj"), count=count)
-        yield from picture(game, "stats-a.png")
+        yield from picture(game, "medals-a.png")
         w.remove_from_parent()
 
         # 2. player B
@@ -469,7 +495,13 @@ def run():
             yield
         check("and is gone after its 2.6 s", not stats.get_editor_property("Pop") and stats.get_editor_property("Pops") == 1)
         w = yield from window(game, pc, STATS, "Stats")
-        rows, count, medals = text(w, "Rows"), text(w, "Count"), text(w, "Medals")
+        rows = text(w, "Rows")
+        w.remove_from_parent()
+        w = yield from window(game, pc, MEDALS, "Medals")
+        count, medals = text(w, "Count"), text(w, "Medals")
+        card = top_medal(w)
+        check("B's first medal card (#3122)", card == ["Dörrvakt", f"Nivå 1 · {today}", "500 / 1 250 dörrar öppnade"], card=card)
+        yield from picture(game, "medals-b.png")
         result["B"] = {"rows": rows, "count": count, "medals": medals.splitlines()[:6]}
         check("B's window", count == "1 av 40 medaljer" and medals.startswith(f"Dörrvakt  ·  Nivå 1  ·  {today}")
               and "500 / 1 250 dörrar öppnade" in medals and "Kranar påslagna   1" in rows, medals=medals[:200], rows=rows)
@@ -865,7 +897,7 @@ def run():
             _, m, d = counters(stats)
             check("a lower server level changes nothing", added == 0 and m.get("doors") == 3 and d.get("doors") == "1 jan. 2026",
                   added=added, levels=m)
-            w = yield from window(game, pc, STATS, "Stats")
+            w = yield from window(game, pc, MEDALS, "Medals")
             medals = text(w, "Medals")
             check("the window shows the restored level", medals.startswith("Dörrvakt  ·  Nivå 3  ·  1 jan. 2026"), medals=medals[:120])
             w.remove_from_parent()

@@ -153,7 +153,7 @@ export const WINDOWS = [
   { level: 0, facade: 'south', x: 3.85, sill: 0.6, head: 2.6, transom: 0.45, split: 0.35, opens: 'a', max: 4, blind: 'light' }, // Vardagsrum
   { level: 1, facade: 'north', x: 1.80, sill: 0.9, head: 2.25, transom: 0, blind: 'dark' },   // Sovrum 3
   { level: 1, facade: 'north', x: 3.85, sill: 0.7, head: 2.25, transom: 0, blind: 'dark' },   // Sovrum 1
-  { level: 1, facade: 'south', x: 1.45, sill: 0.7, head: 2.4, transom: 0.4, blind: 'dark' },  // Allrum = Sovrum 4 (Tilly)
+  { level: 1, facade: 'south', x: 1.45, sill: 0.7, head: 2.4, transom: 0.4, blind: 'dark' },  // Allrum = Sovrum 4 (Walter)
   // Sovrum 2 (#353, architecture review Issue 10): the user's word (#107) is that it is SMALLER than Sovrum 4's; the
   // original L1007 sheet already draws it so — its opening ~1.41 m (x 3.142…4.552, data/plan.json) against Sovrum 4's
   // ~1.61 m — so the drawing governs (the user, #353): the PDF opening and the sheet's BH 0.7. The width is read off the
@@ -228,7 +228,7 @@ export const CURTAINS = [
   { level: 1, room: 'Sovrum 1', materialId: 'f-curtain-bedroom1', facade: 'north', theme: 'jungle', rail: [2.7017, 5.5514], west: 2.71, stop: 2.72, meet: 3.855, east: 5.32, z: 0.6, glass: [3.15, 4.56], stack: 0.22,
     top: 2.36, drop: 0.015, fullness: 1.4, amp: 0.028, tile: 0.7, speed: 0.38,
     colors: { ground: '#2f7c86', track: 0xf3f2ee, glow: 0x3fa3ad, warm: 0xffc27a }, glow: { day: 0.18, lamp: 0.08 } },
-  // Sovrum 2 (Walter & Kian, L1 South): Star Wars / gaming sci-fi motif on dark navy
+  // Sovrum 2 (Kian & Tuva, L1 South): Star Wars / gaming sci-fi motif on dark navy
   { level: 1, room: 'Sovrum 2', materialId: 'f-curtain-bedroom2', facade: 'south', theme: 'starwars', rail: [2.7517, 5.5514], west: 2.77, stop: 2.78, meet: 3.85, east: 5.53, z: 12.12, glass: [3.22, 4.47], stack: 0.22,
     top: 2.76, drop: 0.02, fullness: 1.4, amp: 0.028, tile: 0.65, speed: 0.38,
     colors: { ground: '#141a29', track: 0xf3f2ee, glow: 0x223254, warm: 0xffc27a }, glow: { day: 0.15, lamp: 0.07 } },
@@ -241,7 +241,7 @@ export const CURTAINS = [
     lace: { cloth: 1.4, colour: 'grey', rod: 'black', sweep: 0.45, shadow: 0.6 }, dim: 0.25,
     top: 2.37, drop: 0.015, fullness: 1.4, amp: 0.028, tile: 1.4, speed: 0.38,
     colors: { track: 0x1d1d20, glow: 0x8d8792, warm: 0xffc27a }, glow: { day: 0.3, lamp: 0.08 } },
-  // Sovrum 4 (Tilly, L1 South): K-pop & dark violet/lilac theme
+  // Sovrum 4 (Walter, L1 South): K-pop & dark violet/lilac theme
   { level: 1, room: 'Sovrum 4', materialId: 'f-curtain-bedroom4', facade: 'south', theme: 'kpop', rail: [0.202, 2.6317], west: 0.22, stop: 0.23, meet: 1.45, east: 2.61, z: 12.12, glass: [0.72, 2.19], stack: 0.22,
     top: 2.76, drop: 0.02, fullness: 1.4, amp: 0.028, tile: 0.6, speed: 0.38,
     colors: { ground: '#201826', track: 0xf3f2ee, glow: 0x3d2b4c, warm: 0xffc27a }, glow: { day: 0.15, lamp: 0.07 } },
@@ -2394,13 +2394,14 @@ export const WIND = {
 // of the wind power), `band` = rustle in summer leaves near trees (high band) or bare whistling in winter branches (narrow, resonant);
 // `near` = metres within which a tree counts (rustle/whistle fade out linearly), `gust` = the two slow sweeps (Hz) that make gusts
 // pass by (deeper the stronger the wind), `indoor` = how much of it gets through the walls (gain × and the low-pass ceiling),
-// `window` = the open window's wind (#2177: its gain and low-pass follow the power; the old fixed 0.16 / 520 Hz is power ≈ 0.35).
+// `window` = the open window's wind (#2177: its gain and low-pass follow the power; `gust` ± gain and `lfoHz` ± Hz swing slowly).
+// #3560 (user: the wind hurt the ears): far lower levels, and no filter resonant enough to whine; loudness measured in docs/verification/3560.
 export const WIND_SOUND = {
   every: 0.25, ease: 0.6, near: 14, gust: { f1: 0.07, f2: 0.19, depth: 0.6 },
-  body: { gain: [0.02, 0.22], gamma: 1.3, hz: [180, 1100], q: [0.7, 7], howl: [0.45, 0.8] },
-  band: { rustle: { hz: [3200, 4000], q: 0.8, gain: 0.05 }, whistle: { hz: [1000, 2400], q: [2, 8], gain: 0.06 }, from: [0.2, 0.7] },
+  body: { gain: [0.012, 0.085], gamma: 1.3, hz: [180, 620], q: [0.7, 1.4], howl: [0.45, 0.8] },
+  band: { rustle: { hz: [2400, 3000], q: 0.6, gain: 0.025 }, whistle: { hz: [500, 950], q: [1, 1.8], gain: 0.025 }, from: [0.2, 0.7] },
   indoor: { gain: 0.18, hz: 420, band: 0.1 },
-  window: { gain: [0.08, 0.3], hz: [300, 930], gust: 0.07, lfoHz: 520 / 4 },
+  window: { gain: [0.035, 0.11], hz: [280, 620], gust: 0.02, lfoHz: 130 },
 };
 
 // #2190: the outdoor ambient bed (src/ambientbed.js, sfx.ambientBed): Höje å babbling (`river`: band-pass Hz near [0] → far [1], Q, peak gain;
@@ -3228,37 +3229,42 @@ export const CORE_C = {
   lights: [[-59.0, 24.2], [-55.5, 23.2]],
 };
 
-// The lightsaber in Sovrum 2 (#78, src/saber.js): since #324 on two pegboard hooks on the Nerf board's top row (the
+// The lightsaber in Sovrum 2 (#78, src/saber.js): since #324 on two pegboard hooks on the Nerf board's top row (#3562: to the left, its place painted on the board) (the
 // board's front face x 2.772, see TOYS.nerf: an armoury), the switched-off saber (its hilt) lying across them along z.
 // Hilt 30 cm, blade 90 cm; the blade colour is picked from `colors` each time it is taken down. `held` = where it sits
 // in the view (camera space).
 export const SABER = {
-  level: 1, x: 2.772, y: 1.72, z: 9.4, hilt: 0.3, blade: 0.9,
+  level: 1, x: 2.772, y: 1.64, z: 9.59, hilt: 0.3, blade: 0.9, lift: 0.012, // lift: the hilt's middle above y
   colors: [0x3aa0ff, 0x44ff66, 0xff3030],
   held: { x: 0.26, y: -0.3, z: -0.5 },
   swingSpeed: 4, // rad/s of looking that counts as a swing
   touchEvery: 0.25, // s between contact checks while not swinging (burn marks, #96)
-  grip: [0, 0.11, 0], // model-local hilt grip center along ridged segment; hand fit is a visual guess (#913)
+  grip: [0, 0.095, 0], // the middle of the hilt's ribbed handle (Foundry's, #3567)
 };
 
 // Toys you can take and use (src/toys.js, Holdables like the saber; sizes and spots are our picks).
 // Nerf (#86): a pegboard on Sovrum 2's west wall north of the gaming desk (z ≥ 10.83) and clear of the door leaf
-// (open, it lies along the wall up to z 8.61; on the east wall the MALM chest hid it); #324: 1.3 × 0.95 m (*guess*), the
-// lightsaber (SABER) on its top row, the blasters `spread` m apart below it (an armoury), with three foam blasters
-// (click = fire a dart that flies and lands), a dart bandolier and goggles. Wands (#87): three star wands
+// (open, it lies along the wall up to z 8.61; on the east wall the MALM chest hid it); #3562: a tool board of 0.84 × 0.78 m (*guess*;
+// it was 1.3 × 0.95), where each toy hangs before its own painted shadow with an outline and a name: the lightsaber (SABER) and the goggles at the top, three foam blasters below
+// (click = fire a dart that flies and lands), and the darts. Wands (#87): three star wands
 // and a unicorn headband on hooks on Sovrum 3's east wall, clear of the door's swing (click / waving =
 // sparkles + a pling). Flashlight (#89): on the hat shelf of the hall wardrobe by the front door (open
 // its sliding front first); click toggles one SpotLight that always exists (0 when off: no recompile).
 export const TOYS = {
   // face: +1 = the board faces east (on a west wall), −1 west
   // #236: three different models (`models`: a pistol, a drum blaster, a long one with a clip and a stock), each in its
-  // colour with side panels in `accents`, grey details and an orange muzzle; `shift` = m along the board per blaster
-  // (the long one sits further from the bandolier). Shapes after Nerf Elite 2.0 / N-Strike, sizes ours.
-  nerf: { level: 1, x: 2.752, face: 1, y: 1.35, z: 9.38, board: [1.3, 0.95], spread: 0.32, colors: [0xff7a1a, 0x1f8bff, 0xffd21a],
-    models: ['pistol', 'drum', 'long'], accents: [0xf2f2f2, 0xf2f2f2, 0x2f3338], shift: [0, 0, -0.08],
+  // colour with side panels in `accents`, black details and an orange muzzle. `places`: where each one's origin hangs, m left of and above
+  // the board's middle; `hooks`: the two under it, along its barrel and up (through the trigger guard, under the barrel; measured on Foundry's outlines, #3567); `signs`: [name, left, up]. The models are Foundry's (src/nerfmodels.js).
+  nerf: { level: 1, x: 2.752, face: 1, y: 1.35, z: 9.39, board: [0.84, 0.78], colors: [0xff7a1a, 0x1f8bff, 0xffd21a],
+    models: ['pistol', 'drum', 'long'], accents: [0xf2f2f2, 0xf2f2f2, 0x2f3338],
+    places: [[-0.22, 0.13], [0.167, 0.13], [0.105, -0.15]], hooks: [[[-0.034, -0.052], [0.05, -0.053]], [[-0.033, -0.05], [0.165, -0.02]], [[-0.033, -0.052], [0.2, -0.047]]],
+    // #3567: what hangs beside them, Foundry's: [m left of, above the middle] and its options; `mark` its painted outline, `peg` the hook's height under it
+    goggles: [-0.21, 0.29], bandolier: [-0.34, -0.045], drumStep: 45, // drumStep: ° the drum turns per shot (eight darts)
+    gear: { goggles: { colour: 'yellow', strap: 'flat', lens: 'smoke', peg: 0, mark: 0xffd21a }, bandolier: { colour: 'orange', drop: 0.3, darts: 10, peg: -0.012, mark: 0xff8a1a } },
+    signs: [['LJUSSABELN', 0.2, 0.228], ['GLASÖGONEN', -0.21, 0.228], ['TRUMMAN', 0.2, -0.045], ['PISTOLEN', -0.2, -0.045], ['LÅNGSKJUTAREN', -0.07, -0.315], ['PILARNA', -0.33, -0.368]],
     // #714 play tuning guess: useful 25 m arc, 30 m/s launch and gentler foam-dart drop; server shares range.
     dart: { range: 25, speed: 30, gravity: 4, max: 8 }, held: { x: 0.18, y: -0.15, z: -0.45 },
-    grip: [0, -0.088, 0.092] }, // model-local pistol grip center across blaster models; visual guess (#913)
+    grip: [0, -0.088, 0.092] }, // the middle of every blaster's pistol grip (src/nerfmodels.js places Foundry's there; #913)
   wands: { level: 1, x: 2.61, y: 1.45, z: [2.85, 3.2, 3.55], colors: [0xff7ad0, 0x9b7bff, 0x5fd7ff],
     held: { x: 0.2, y: -0.22, z: -0.42 }, headband: { z: 3.9 }, reach: 8, // reach: m to the surface the magic lands on (#97)
     grip: [0, 0.08, 0] }, // model-local handle along lower shaft; visual guess (#913)
@@ -3351,11 +3357,11 @@ export const CAR = {
   cabin: { shut: { db: -18, cutoff: 800 }, open: { db: -3, cutoff: 5500 }, thunderDb: -12 },
 };
 
-// Where Tilly's daybed stands along Sovrum 4's west wall (#312, #459): its centre's z, clear of the south window's
+// Where Sovrum 4's daybed stands along Sovrum 4's west wall (#312, #459): its centre's z, clear of the south window's
 // curtains (rail z 12.12, folds and wave depth). The basketball holder and the posters follow it.
 export const DAYBED_Z = 12.2337 - 0.12 - 2.07 / 2;
 
-// Tilly's basketball (src/basket.js, the user): a size 6 ball (Ø 23 cm) in a wall holder over her daybed (Sovrum 4's
+// Sovrum 4's basketball (src/basket.js, the user): a size 6 ball (Ø 23 cm) in a wall holder over the daybed (Sovrum 4's
 // west wall, x 0.202, centred on the bed, ball centre `y` over the floor). Click shoots it on an arc through the point
 // you look at, coming down onto it at `entry` rad (the rim) or `flat` (anything else); speed up to maxSpeed m/s,
 // ± jitter of it; right click / the
@@ -3636,6 +3642,12 @@ export const ITEMS = {
   hallJacket: {name:'jackan',tags:['hallJacket'],unit:'count',amount:1,size:'m',model:'hallJacket',held:{pos:[.12,-.34,-.48],rot:[.35,0,0]}},
   hallShoes: {name:'skorna',tags:['hallShoes'],unit:'count',amount:1,size:'m',model:'hallShoes',held:{pos:[.14,-.28,-.44],rot:[.2,0,0]}},
   wateringCan: { name: 'vattenkannan', noun: 'vattenkanna', tags: ['wateringCan','fillable'], unit: 'ml', amount: 0, capacity: WATERING.capacity, fullText: 'Vattenkannan är full', size: 'm', model: 'wateringCan', held: {pos:[.16,-.30,-.48],rot:[.1,-.25,0]} },
+  // #3572: the sandbox's toys (Foundry's `sandToys`; the lengths are its own defaults) and a worm dug up with the spade (src/digging.js)
+  sandSpade: { name: 'spaden', noun: 'spade', tags: ['sandToy', 'spade'], unit: 'count', amount: 1, size: 'm', model: 'sandToy', toy: { item: 'spade', colour: 'red' }, held: { pos: [0.186, -0.154, -0.519], rot: [0.55, 3.0, 0] } },
+  sandRake: { name: 'krattan', noun: 'kratta', tags: ['sandToy'], unit: 'count', amount: 1, size: 'm', model: 'sandToy', toy: { item: 'rake', colour: 'green' }, held: { pos: [0.193, -0.135, -0.567], rot: [0.55, 3.0, 0] } },
+  sandBucket: { name: 'sandhinken', noun: 'sandhink', tags: ['sandToy'], unit: 'count', amount: 1, size: 'm', model: 'sandToy', toy: { item: 'bucket', colour: 'blue', handle: 'yellow' }, held: { pos: [0.16, -0.5, -0.46], rot: [0, 0.3, 0] } },
+  sandMould: { name: 'sandformen', noun: 'sandform', tags: ['sandToy'], unit: 'count', amount: 1, size: 's', model: 'sandToy', toy: { item: 'mould', shape: 'star', colour: 'yellow' }, held: { pos: [0.13, -0.204, -0.428], rot: [0.5, 0.4, 0] } },
+  earthworm: { name: 'masken', noun: 'mask', tags: ['worm'], unit: 'count', amount: 1, size: 'xs', model: 'earthworm', stack: true, held: { pos: [0.11, -0.13, -0.36], rot: [0, 0.6, 0] } },
   laundryClothes: { name: 'plagget', noun: 'plagg', tags: ['laundry'], unit: 'count', amount: 1, size: 's', clean: 'dirty', moisture: 'dry', model: 'laundryClothes' },
   eggCarton: { name: 'äggkartongen', tags: ['food', 'package'], unit: 'count', amount: EGG.count, size: 'm', pkg: 'closed', model: 'eggCarton', dispense: 'rawEgg', dispenseLabel: 'ta ett ägg' },
   rawEgg: { name: 'ägget', tags: ['food'], cook: 'egg', unit: 'count', amount: 1, size: 'xs', model: 'rawEgg' },
@@ -3724,6 +3736,10 @@ export const RESET_KEEP = [
   'lunden.changelogSeen', 'lunden.changelogSeenT', 'lunden.installSkipped', 'lunden.mapShown', // conveniences
 ];
 
+/** #3547: for a texture painted once with thousands of small strokes: paint on the processor as it goes. Otherwise Chrome queues the
+ *  strokes for the graphics card, where they hold up the first shader programs (the rugs #3169 and the leaves #1133 do the same). */
+export const CPU_CANVAS = { willReadFrequently: true };
+
 // Performance (#189): small meshes (radius < maxR m) are not drawn once they would look smaller than `k`
 // (radius / distance, ~0.6° across), never nearer than `minDist`; meshes up to `maxOcclude` inside the flat are
 // not drawn from outside unless seen through a façade opening; re-checked after the camera moved `move` m.
@@ -3787,8 +3803,9 @@ export const MIRROR_VIEW = { maxDist: 6 };
 // `timeout` ms at most for any compile wait (a wait that never ends kept the warm-up in `compiling` for ever). Not measured on a device.
 // `desktop` (#3314): desktops slice their compile stages too, with this larger per-frame budget (a weak laptop's whole-scene
 // compile was one 31 s frame before Chrome killed the tab). *guess*: a good GPU finishes ~400 programs in a few dozen frames.
-export const WARM = { frames: 3, sliceMs: 8, programs: 4, compileMs: 20, batch: 8, drawObjects: 120, drawVertices: 200000, ready: 1500, timeout: 8000,
+export const WARM = { behind: { programs: 4, compileMs: 12 }, frames: 3, sliceMs: 8, programs: 4, compileMs: 20, batch: 8, drawObjects: 120, drawVertices: 200000, ready: 1500, timeout: 8000,
   desktop: { programs: 16, compileMs: 60, timeout: 60000, stall: 6000 } }; // (#3386) `timeout`: ms at most for all of a desktop's programs, before the first draw; `stall`: go on after this long without another ready program (*guess*)
+// `behind` (#3547): new programs / ms per frame while somebody plays and the rest of the site's programs are prepared (*guess*: under a frame at 60 Hz).
 // `budget` (#592, tools/perfcount.html fails past it): per view at the highest quality level, `calls` draw calls and
 // `tris` triangles at any perfcount spot, `texMB` the estimated GPU memory of every material's textures (w × h × 4 bytes
 // + mips, capped at the device's texture size); `lowMemory` the same on phones (`?lowmem`). About 20 % over what the
@@ -4006,7 +4023,7 @@ export const FRUIT = { x: 3.33, y: 0.47, z: 10.52, r: 0.14, bottom: 0.06, h: 0.1
 // The cat and a fish finger on the floor (#163, cat.js): one within `reach` m in the open (a straight walk with no
 // wall or door in between, i.e. the same room) catches its eye; it looks for `notice` s, walks there at `speed` m/s,
 // stops `stop` m short (its head over it) and eats it in `eat` s. Taken away first: it looks after it for `look` s.
-export const CAT_FISH = { reach: 4, notice: 1.2, speed: 0.55, stop: 0.17, eat: 3, look: 2.5 };
+export const CAT_FISH = { reach: 4, notice: 1.2, speed: 0.55, stop: 0.29, eat: 3, look: 2.5 };
 // After a pat the cat walks off (#206, cat.js `leave`): up to `dist` m away from the visitor along the clearest straight line,
 // at `speed` m/s, fading out over the last `fade` s, then it is gone.
 export const CAT_LEAVE = { dist: 3, speed: 0.6, fade: 1.2 };
@@ -4017,26 +4034,19 @@ export const CAT_IGNORED = { after: 60 };
 // A cat put down outdoors / on a roof (#1287) stays where it is (sitting) until picked up; left alone this long (s) it fades away
 // there (it cannot walk home: nothing there to navigate, and it must not fall off an edge). *guess*
 export const CAT_OUTDOOR = { stay: 600 };
-// The cat walks on all four (#224, cat.js `pose`): it rises from sitting to standing in `rise` s before it walks and sits
-// down again in the same time when it stops; a diagonal-pair gait, one leg cycle per `stride` m (× breed size), legs
-// swinging ±`swing` rad, the hind knee flexing up to `knee` rad as the paw comes forward, the body bobbing `bob` m. Our picks.
-// #1918: authored anatomy estimates (guess), relative to the established cat pivots.
-// Immutable surfaces; pose/contact/gameplay anchors stay in cat.js.
-export const CAT_SURFACE = {
-  segments: { small: [8, 6], main: [12, 8], muzzle: [12, 8], eye: [8, 6], limb: 8, ear: [4, 3] },
-  bodyWidth: .9, bodyTaper: .12, bodyDepth: .94, neckForward: .5, headScale: .92,
-  headWidth: [.9, .12, .28, .5], headFrontDepth: .91,
-  eye: [.0105, .0072, .003], pupil: [.0026, .0062, .0012],
-  eyePosition: [.031, .012, .054], pupilDepth: .0025, eyeYaw: .3, eyeProfile: [.22, .8],
-  shut: { scale: [.0105, .0014, .0015], y: .01, z: .056 },
-  muzzleHeight: [.63, .16], muzzleDepth: [.76, .24],
-  nose: { scale: [.0075, .005, .006], y: -.012, muzzleDepth: .67, offset: .004 },
-  ear: { width: .029, taper: .75, base: -.012, height: .052, back: -.012, rim: .005, recess: .008,
-    position: [.045, .056, -.005], rotation: [-.12, 0, -.18] },
-  limbBulge: [1.04, 1.08],
-  patch: { bodyZ: [.35, .75], bodyX: [.42, .68], headZ: [.55, .78], headX: [.10, .10, .26, .1] },
-};
-export const CAT_WALK = { rise: 0.3, stride: 0.3, swing: 0.4, knee: 0.6, bob: 0.006 };
+// The cat walks on all four (#224, cat.js `pose`): it rises from sitting to standing in `rise` s before it walks and sits down again in the
+// same time when it stops. `stride`: m in one leg cycle until the model is there and knows its own (#3552).
+export const CAT_WALK = { rise: 0.3, stride: 0.285 };
+// #3552: Realism Foundry 3D's cats (src/catfigure.js). `buildMs` of each frame go to making a model, on a computer and a phone; `spare`
+// models are kept for the next cat of the same kind. `run`: from and to what speed (m/s) a walk becomes a gallop. `curl`: s to curl up
+// and to get out of it. `ease`/`quick`: how fast a pose takes over (1/s), the quick ones for lids, jaw and paws. `appear`: s to fade in once
+// the model is there. `arm`: how high the chest lies over the cat's own place in somebody's arms (m, a grown cat), `pick`: the balls a
+// ray hits (m). `breath`: how far the ribs lift (m) and how fast (rad/s). `flatEars`: when cross (rad). `near`: outdoors, metres beyond
+// OUTDOOR_CATS.near where the near model is made, and where it is let go again. Guesses, all of them.
+export const CAT_MODEL = Object.freeze({
+  buildMs: [6, 4], spare: 4, run: [0.9, 2.4], curl: [1.6, 0.6], ease: 11, quick: 26, appear: 0.25, arm: 0.2, pick: 0.075,
+  breath: [0.0025, 1.7], flatEars: 0.9, near: [3, 9],
+});
 // #542: assumed clearance for a resting cat on Entréplan below the high stair soffit.
 export const CAT_FLOOR_HEADROOM = 0.8;
 
@@ -4047,30 +4057,27 @@ export const CAT_FURNITURE = { chance: 0.4, reach: 5 };
 // round on the spot over `turn` s (sitting it washes; the tail never goes up while it sits); walking off after a pat it does
 // so `leave` of the time. Then a small dark X (`x` m across) shows under the tail root. Seen from behind —
 // the eye within `cone`° of straight behind it, within `dist` m, the X on screen, no wall between — it counts once per
-// tail-up (stats catButts, SCORE). Our picks.
-export const CAT_TAIL_UP = { every: [10, 25], seconds: [4, 8], standing: 3, blend: 0.4, turn: 1.5, leave: 0.6, x: 0.022, cone: 55, dist: 3.5 };
-// #2125: living cats (src/catlife.js pure helpers, src/catfur.js shader). All numbers *guess*, tuned by eye on the component views.
-// fur: strand clumps per metre across/along the lie of the coat (`freq`, `along`), their ±`streak` brightness, faded out once a clump is
-// smaller than `fade` px-ish (fwidth), the lie of the fur in each part's local frame (`dir`: back and down), a strand highlight
-// (Kajiya-Kay, exponent `shine`, strength `sheen`, `white` of it untinted so dark coats still shine); `naked` scales both for a sphynx.
+// tail-up (stats catButts, SCORE). Our picks. `rump`: [up, back] m where that is on the standing huskatt (measured, tools/catfiguretest.mjs),
+// for Unreal's contract; the web reads the model itself.
+export const CAT_TAIL_UP = { every: [10, 25], seconds: [4, 8], standing: 3, blend: 0.4, turn: 1.5, leave: 0.6, x: 0.022, cone: 55, dist: 3.5, rump: [0.2, 0.175] };
+// #2125: living cats (src/catlife.js pure helpers). All numbers *guess*, tuned by eye on the component views.
 // tail: a spring (`stiff`, `damp`) trails the body's turn rate (`follow` rad per rad/s), mood flicks (per mood: flicks per second `rate`,
 // size `amp` rad, length `len` s, a constant `sway` rad at `hz`), `lift` rad up for an alert tail; every output bounded by `max`/`maxLift`.
 // ears: turned towards a sound or movement (up to `max` rad, at `speed` rad/s), a stimulus heard is followed `hold` s, the visitor
-// moving faster than `moving` m/s counts within `reach` m; a twitch now and then (`twitch` per s, `twitchAmp` rad); flattened `flat` rad
-// when cross. sit: blocks of `block` s (a multiple of the 6 s washing cycle) while it sits idle, the first always grooming (as before), then grooming / tail round the paws /
+// moving faster than `moving` m/s counts within `reach` m; a twitch now and then (`twitch` per s, `twitchAmp` rad); flattened
+// when cross (CAT_MODEL.flatEars). sit: blocks of `block` s (a multiple of the 6 s washing cycle) while it sits idle, the first always grooming (as before), then grooming / tail round the paws /
 // looking about with `weights`; `flank` of grooming cycles lick the flank. stretch: after `after` s at rest it stretches for `secs` s
-// as it gets up (front legs out, chest down, `bow` rad, `chest` m). crouch: a stalking cat's legs fold to (1 − `legs`), head `head` m low.
+// as it gets up (front legs out, chest down, `bow` rad, `chest` m). crouch: how fast a stalking cat goes down and up (1/s).
 export const CAT_LIFE = {
-  fur: { freq: 330, along: 0.16, streak: 0.11, fade: [0.35, 1], dir: [0, -0.55, -1], shine: 36, sheen: 0.3, white: 0.35, naked: 0.25 },
   tail: { stiff: 26, damp: 7, follow: 0.22, max: 0.75, maxLift: 0.35, lift: 0.18,
     moods: { calm: { rate: 0.07, amp: 0.22, len: 0.9, sway: 0.05, hz: 0.35 }, sleep: { rate: 0.02, amp: 0.1, len: 1.2, sway: 0, hz: 0 },
       alert: { rate: 0.35, amp: 0.3, len: 0.45, sway: 0.04, hz: 1.4 }, stalk: { rate: 0.9, amp: 0.22, len: 0.3, sway: 0.03, hz: 2.6 },
       play: { rate: 0.6, amp: 0.4, len: 0.4, sway: 0.12, hz: 1.8 }, cross: { rate: 1.3, amp: 0.6, len: 0.35, sway: 0.1, hz: 2.2 },
       happy: { rate: 0.12, amp: 0.15, len: 1.1, sway: 0.08, hz: 0.6 } } },
-  ears: { max: 0.6, speed: 5, hold: 3, moving: 0.35, reach: 6, twitch: 0.12, twitchAmp: 0.22, flat: 0.55 },
+  ears: { max: 0.6, speed: 5, hold: 3, moving: 0.35, reach: 6, twitch: 0.12, twitchAmp: 0.22 },
   sit: { block: 18, weights: { groom: 0.35, wrap: 0.4, look: 0.25 }, flank: 0.4, wrap: 0.8 },
   stretch: { after: 20, secs: 2.4, bow: 0.32, chest: 0.055, reach: 0.95 },
-  crouch: { legs: 0.38, head: 0.03, speed: 3 },
+  crouch: { speed: 3 },
 };
 
 // Where the indoor cat likes to sleep (#2192, src/catrest.js; every value a *guess*, tuned on screenshots). A cat that turns up behind
@@ -4199,7 +4206,7 @@ export const HAND_SURFACE = {
 
 // What is in the wardrobes and drawers (#228, src/stuff.js): shared colours, and per person (by room) the clothes:
 // `size` (1 adult, ~0.65 a child), garment colours, what hangs on the rod, folded colours, shoes, socks, underwear.
-// Who sleeps where: CLAUDE.md. Our picks.
+// Who sleeps where: docs/development/plan-material.md (#3546). Our picks.
 export const STUFF = {
   sole: 0x2a2a2a,
   boxes: [0xd9cbb5, 0xf2f2f2, 0xb7c9d6],
@@ -4209,19 +4216,18 @@ export const STUFF = {
     { who: 'Sarah & Olof', rooms: ['Sovrum 1'], size: 1, hang: ['shirt', 'dress', 'trousers', 'jacket'],
       colors: [0xf5f5f0, 0x9fb7d0, 0x2e3a4f, 0x6b8f71, 0xd8b4a0, 0x8c2f39, 0x1f1f1f],
       folded: [0xf2f2f2, 0x2e3a4f, 0x9fb7d0, 0x6b8f71, 0x1f1f1f, 0xd8b4a0], shoes: [0x3b2a1e, 0x1f1f1f, 0xe8e2d6] },
-    { who: 'Walter & Kian', rooms: ['Sovrum 2'], size: 0.68, hang: ['tee', 'shirt', 'trousers', 'jacket'],
-      colors: [0x1d3557, 0x2a9d8f, 0xe63946, 0x6c757d, 0x111111, 0xf4a261, 0x3a86ff],
-      folded: [0x1d3557, 0xe63946, 0x6c757d, 0x2a9d8f, 0x111111, 0xf1faee], shoes: [0x1d3557, 0x111111, 0xe63946],
-      socks: [0x111111, 0x1d3557, 0xe63946, 0x6c757d, 0xf1faee], under: [0x1d3557, 0x6c757d, 0x2a9d8f, 0x111111] },
-    { who: 'Livia & Tuva', rooms: ['Sovrum 3'], size: 0.64, hang: ['dress', 'tee', 'shirt', 'trousers'],
+    { who: 'Kian & Tuva', rooms: ['Sovrum 2'], size: 0.66, hang: ['tee', 'dress', 'trousers', 'jacket'],
+      colors: [0x2a9d8f, 0xe63946, 0xffe66d, 0x6c757d, 0x111111, 0xa2d2ff, 0x3a86ff],
+      folded: [0x2a9d8f, 0xe63946, 0x95e1d3, 0x6c757d, 0xffe66d, 0xf1faee], shoes: [0x111111, 0xff70a6, 0xe63946],
+      socks: [0x111111, 0x95e1d3, 0xe63946, 0x6c757d, 0xffe66d], under: [0xffffff, 0x6c757d, 0x2a9d8f, 0xa2d2ff] },
+    { who: 'Livia', rooms: ['Sovrum 3'], size: 0.64, hang: ['dress', 'tee', 'shirt', 'trousers'],
       colors: [0xffafcc, 0xcdb4db, 0xffe66d, 0x95e1d3, 0xffffff, 0xa2d2ff, 0xff70a6],
       folded: [0xffafcc, 0xcdb4db, 0xffe66d, 0x95e1d3, 0xa2d2ff, 0xffffff], shoes: [0xff70a6, 0xcdb4db, 0xffffff],
       socks: [0xffafcc, 0xffe66d, 0xcdb4db, 0xffffff, 0x95e1d3], under: [0xffffff, 0xffafcc, 0xcdb4db, 0xa2d2ff] },
-    // Tilly (15, #281): black, lilac, denim, neon green, white, charcoal, a muted pink accent
-    { who: 'Tilly', rooms: ['Sovrum 4'], size: 0.76, hang: ['jacket', 'tee', 'shirt', 'trousers'],
-      colors: [0x18181b, 0xb79cff, 0x4a6fa5, 0xa3e635, 0xf2f0ec, 0x3a3a40, 0xd8a1b0],
-      folded: [0x18181b, 0xb79cff, 0x4a6fa5, 0xa3e635, 0xf2f0ec, 0x3a3a40], shoes: [0x18181b, 0xf2f0ec, 0xb79cff],
-      socks: [0x18181b, 0xf2f0ec, 0xb79cff, 0xa3e635], under: [0xf2f0ec, 0x18181b, 0xb79cff] },
+    { who: 'Walter', rooms: ['Sovrum 4'], size: 0.68, hang: ['tee', 'shirt', 'trousers', 'jacket'],
+      colors: [0x1d3557, 0x2a9d8f, 0xe63946, 0x6c757d, 0x111111, 0xf4a261, 0x3a86ff],
+      folded: [0x1d3557, 0xe63946, 0x6c757d, 0x2a9d8f, 0x111111, 0xf1faee], shoes: [0x1d3557, 0x111111, 0xe63946],
+      socks: [0x111111, 0x1d3557, 0xe63946, 0x6c757d, 0xf1faee], under: [0x1d3557, 0x6c757d, 0x2a9d8f, 0x111111] },
   ],
 };
 
@@ -4286,6 +4292,8 @@ export const SCORE = {
     medalPoints: 1,                                       // medal bonus points (#1711, src/medalcatalog.js bonusFor), added via bump('medalPoints', n)
     ponyPets: 1,                                          // a pat of a paddock pony (#1320)
     duckFeeds: 6,                                         // #1827 (*guess*): capped via DUCKS.scorePerDay, every feed still counts
+    hedgehogFeeds: 8,                                     // #3572 (*guess*): a hedgehog ate the worm one put down: more work than a nut (dig, find, sit still)
+    wormsDug: 1,                                          // #3572 (*guess*): a worm found with the spade
     squirrelFeeds: 6,                                     // a squirrel took a nut from the hand (#1672, *guess*)
     fishFeeds: 6,                                         // a river fish took a cracked mussel from a swimmer's hand (#1946, *guess*: as a squirrel)
     kittenPets: 12,                                       // a kitten's pat on top of `petted` (#363)
@@ -4327,7 +4335,7 @@ export const SCORE = {
     airfried: 6, // a batch of fish fingers done in the air fryer (#287): the first time, then `again` per batch
     friesCooked: 8, // a basket of Aviko fries cooked golden (#301): the first time, then `again` per batch
     toaster: 5, // the toaster's lever pushed down, plugged in (#401): the first time, then `again` per toast
-    clips: 2, // per kind of clip seen on Tilly's laptop (#283); no points for repeats (they come by themselves)
+    clips: 2, // per kind of clip seen on Sovrum 4's laptop (#283); no points for repeats (they come by themselves)
     fruit: 3, // a piece of fruit from the bowl eaten up (#326): per kind (apple, pear, orange, clementine, banana), then `again`
     nest: 4, // per smart speaker asked something (#325), then `again`
     flights: 25, // the first take-off with the jetpack (#359); no `again` (landing on each roof scores as `roofs`)
@@ -4400,7 +4408,7 @@ export const KITTEN = { chance: 1 / 30, furniture: 0.65, every: [3, 7], play: 1.
 // hands round her sides at `grips` (her frame); a hug (click / "Krama") pulls her in `pull` m, squeezed by `squash`,
 // over `hugTime` s. Put down she looks at you for `linger` s, then walks off. Coat colours read off docs/miele-foto-ram.jpg.
 export const MIELE = { weight: 1.5, daily: { grace: 2, by: 8 }, see: 7, fireworks: 7, sparks: 12, life: 3,
-  held: { x: 0.0, y: -0.43, z: -0.5, tilt: -0.3 }, grips: [[0.108, 0.16, -0.005], [-0.108, 0.16, -0.005]], // *guess* #914: sides of ribcage
+  held: { x: 0.0, y: -0.43, z: -0.5, tilt: -0.3 }, grips: [[0.078, 0.16, -0.005], [-0.078, 0.16, -0.005]], // *guess* #914: sides of ribcage
   pull: 0.08, squash: 0.12, hugTime: 0.8, linger: 2,
   carryPurr: 3.2, // #1061 *guess*: two breathing cycles per renewable, cancellable carry sound (s).
   colors: { base: '#857461', light: '#a8977f', stripe: '#2a231e', white: 0xf3f1ec, ear: 0x6b5a48, tip: 0x241e1a, eye: 0xe0a62a } };
@@ -4414,7 +4422,7 @@ export const LEADERBOARD = { show: 10, every: 30, nameMax: 20 };
 // 4001) keeps it off for the rest of the calendar month. Look: `opacity`, drawn `delay` ms behind (interpolation), hidden
 // beyond `far` m, the name tag beyond `tagFar` m, at most `max` ghosts. All our picks (*guess*).
 // #1147: guessed cradle in the avatar's unscaled figure frame; natural cat size is preserved.
-export const GHOST_CAT = { gripWidth: .16, gripY: 1.02, gripZ: .38, elbow: [.6, -.6, -.5] };
+export const GHOST_CAT = { gripWidth: .12, gripY: 1.02, gripZ: .38, elbow: [.6, -.6, -.5] };
 // `jump`: a state this many metres from the last is a teleport (the children's room, #1319): the others' ghost appears there instead of streaking across the map
 export const GHOSTS = { enabled: true, hz: 5, move: 0.02, turn: 0.03, beatMs: 10_000, idleMs: 120_000,
   stateEvery: 400, // #1763: a changed state is sent at least this often (ms) even while the outbox (squirrel / paddock snapshots, shots) waits; the rest of the hz budget stays the outbox's (*guess*, the issue's ~400 ms)
@@ -5425,22 +5433,13 @@ export const BIRDS = { center: { x: -30, z: 30 }, count: 10, lowMemoryCount: 5, 
 // distant birds retain2x visibility scaling, without the former additional1.8x high-flock enlargement.
 // Motion seeds/circle paths and weather gates remain BIRDS's established values.
 export const GULL_SURFACE = {
-  lodNear: 45, farScale: 2, scaleFrom: 25, scaleTo: 75,
+  lodNear: 20, farScale: 2, scaleFrom: 25, scaleTo: 75,
   highScale: 1, bobHz: .31, bobAmplitude: 2.5, seedPhase: 3,
   flapAngle: .65, glideRate: .43, glideGate: [.25,.7], bankSway: .07, bankRate: .4,
   light: [.25,.8,.4], shade: [.58,.42],
-  colors: { body: 0xe9e9df, wing: 0xb9c1c7, tip: 0x303941, bill: 0xd5ac45, eye: 0x202629 },
-  sides: 8, rings: 5, eyeSides: 4, eyeRings: 3, billSides: 4,
-  body: { scale: [.053,.053,.18], at: [0,0,-.02] },
-  head: { scale: [.039,.044,.051], at: [0,.039,.153] },
-  eye: { radius: .006, at: [.035,.051,.168] },
-  bill: { radius: .014, length: .075, at: [0,.028,.226] },
-  wingRoot: .025, wingThickness: .006, wingCamber: .012,
-  wing: [[.025,.095],[.20,.075],[.35,.015],[.50,-.09],[.43,-.115],[.33,-.075],[.17,-.045],[.025,-.085]],
-  tail: [[-.04,-.16],[-.07,-.29],[0,-.28],[.07,-.29],[.04,-.16]],
-  farBody: [[-.04,.13],[0,.29],[.04,.13],[.055,-.15],[0,-.29],[-.055,-.15]],
-  farWing: [[.025,.095],[.25,.035],[.50,-.09],[.32,-.105],[.025,-.085]],
-  farTail: [[-.03,-.16],[-.07,-.29],[.07,-.29],[.03,-.16]],
+  // #3555: the hand of the wing beats `wristFlap` as far as the arm, `wristLag` rad behind it; `wingRoot`: Unreal's folding. Within `feathers` m
+  // of the eye a flock of small birds or corvids is drawn with every feather (about 2700 triangles a bird against 230; not on phones)
+  wristFlap: .6, wristLag: .9, wingRoot: .025, feathers: 7,
 };
 
 // #2129 bird life (src/birdflock.js, src/birds.js): small birds (sparrow-like) in flocks and gulls that land. All numbers *guess*
@@ -5465,14 +5464,14 @@ export const BIRD_LIFE = {
       lawns: [{ x0: -12.5, x1: 11, z0: 19.6, z1: 25 }, { x0: -22, x1: -10.5, z0: 34.5, z1: 55 }] },
     { name: 'parken', x: -100, z: 150, r: 75, n: 8, lowMemory: false, lowMemoryN: 0, seed: 2130, glades: true, lawns: [] },
   ],
-  wake: 110, size: 0.24, standY: 0.035, farEnlarge: 0.5,
+  wake: 110, size: 0.24, standY: 0.058, farEnlarge: 0.5,
   crownOut: 0.88, crownUp: 0.3, minCrown: 1.2, edgeIn: 0.35, perGroup: 10, gap: 0.35, maxGroups: { tree: 8, roof: 8, rail: 4, ground: 5 },
   speed: [5, 8], accel: 14, cohesion: 0.6, align: 0.5, separate: 3, sep: 0.7, lift: 2.5, landDist: 3.2, flare: 2.5,
   burst: [0.25, 0.5], glide: [0.12, 0.25], flapHz: 13, maxBank: 0.9,
   dwell: { tree: [25, 70], roof: [20, 55], rail: [15, 40], ground: [12, 35] },
   hop: [0.08, 0.28], hopTime: 0.22, hopHeight: 0.05, hopEvery: [0.7, 2.6], peckEvery: [0.4, 1.6], peckTime: 0.28, peckPitch: 0.75, turnEvery: [1.5, 5],
   flush: { ground: 7, rail: 5.5, roof: 3.5, tree: 3 }, flushUp: 5, flee: 14, react: 0.3,
-  gull: { minRoofY: 8, area: 115, period: [150, 320], glide: 7, stand: [35, 90], takeoff: 9, flush: 9, standY: 0.07, perRoof: 2, spots: 24, flapHz: 2.6 },
+  gull: { minRoofY: 8, area: 115, period: [150, 320], glide: 7, stand: [35, 90], takeoff: 9, flush: 9, standY: 0.224, perRoof: 2, spots: 24, flapHz: 2.6 },
 };
 
 // #2196: corvids all year (jackdaw, hooded crow, magpie), drawn as their own instanced batches (one draw per species) with the gull
@@ -5485,14 +5484,14 @@ export const BIRD_LIFE = {
 // magpie's tail flick (a pitch kick of the whole body, there is no separate tail bone), `pause` [min, max] s standing between legs.
 export const CORVIDS = {
   species: {
-    jackdaw: { name: 'kaja', gait: 'walk', size: 0.36, standY: 0.1, flapHz: 6.5, base: { gården: 4, parken: 3 }, season: [1.5, 1.5, 1.2, 0.5, 0.5, 0.5, 0.75, 1, 1.2, 1.5, 1.5, 1.5], phone: true, seed: 11,
+    jackdaw: { name: 'kaja', gait: 'walk', size: 0.36, standY: 0.125, flapHz: 6.5, base: { gården: 4, parken: 3 }, season: [1.5, 1.5, 1.2, 0.5, 0.5, 0.5, 0.75, 1, 1.2, 1.5, 1.5, 1.5], phone: true, seed: 11,
       life: { speed: [7, 10], burst: [0.8, 1.8], glide: [0.08, 0.2], flush: { ground: 7, rail: 5, roof: 4, tree: 3 }, dwell: { tree: [30, 80], roof: [40, 120], rail: [25, 60], ground: [25, 70] } } },
-    crow: { name: 'gråkråka', gait: 'walk', size: 0.47, standY: 0.13, flapHz: 4.5, base: { gården: 2, parken: 2 }, season: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], phone: true, seed: 23,
+    crow: { name: 'gråkråka', gait: 'walk', size: 0.47, standY: 0.163, flapHz: 4.5, base: { gården: 2, parken: 2 }, season: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], phone: true, seed: 23,
       life: { speed: [8, 11], burst: [1, 2.2], glide: [0.1, 0.25], flush: { ground: 9, rail: 6, roof: 5, tree: 4 }, dwell: { tree: [30, 90], roof: [30, 90], rail: [25, 60], ground: [30, 80] } } },
-    magpie: { name: 'skata', gait: 'hop', size: 0.46, standY: 0.12, flapHz: 5.5, base: { gården: 2, parken: 2 }, season: [1.5, 1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1.5, 1.5], phone: false, seed: 37,
+    magpie: { name: 'skata', gait: 'hop', size: 0.46, standY: 0.159, flapHz: 5.5, base: { gården: 2, parken: 2 }, season: [1.5, 1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1.5, 1.5], phone: false, seed: 37,
       life: { speed: [7, 9.5], burst: [0.6, 1.4], glide: [0.1, 0.25], hop: [0.2, 0.55], hopTime: 0.3, hopHeight: 0.1, hopEvery: [0.6, 2], flush: { ground: 8, rail: 5.5, roof: 4.5, tree: 3.5 }, dwell: { tree: [25, 70], roof: [25, 70], rail: [20, 50], ground: [25, 60] } } },
   },
-  walkSpeed: 0.55, stride: [0.8, 2.6], rock: 0.14, stepHz: 2.4, pause: [0.6, 2.2], flick: 0.5, flickEvery: [1.2, 3.5], flickTime: 0.22,
+  walkSpeed: 0.55, stride: [0.8, 2.6], rock: 0.14, stepHz: 2.4, step: 0.5, pause: [0.6, 2.2], flick: 0.5, flickEvery: [1.2, 3.5], flickTime: 0.22,
   fadeIn: 1.5,
 };
 
@@ -5525,24 +5524,6 @@ export const BALLOON = { center: { x: -30, z: 30 }, radius: 100, speed: 3.5, flo
 // `curious` m (never nearer than `keep` m to the fence line); `viewDist` m from the paddock centre beyond which the ponies are
 // neither simulated nor drawn; `waypoint` m grid of places they walk between (flat, clear of trees, the river and the fence).
 // `track` m wide worn ribbon inside the fence. Coats and the two names are the reporter's: white Zoey, brown Princess.
-// #1919: authored pony surface/tessellation estimates (guess), within the existing
-// 1.32 m rig/contact/rug frame. No per-frame geometry construction.
-export const PONY_SURFACE = {
-  radialSegments: 12, longitudinalSteps: 2, legSteps: 1, splineTension: .5,
-  // t along the retained neck/head axes, crest offset, half-width, half-depth.
-  neck: [[-.14,.01,.15,.20],[.08,-.015,.18,.27],[.26,-.005,.145,.21],[.46,.02,.115,.16],[.62,.02,.1,.13],[.74,0,.09,.115]],
-  head: [[-.04,0,.082,.10],[.08,-.008,.097,.118],[.18,-.02,.087,.105],[.34,-.012,.061,.074],[.46,-.006,.066,.070],[.54,0,.072,.064],[.58,0,.045,.035]],
-  star: [[.20,.082,.012,.006],[.245,.075,.024,.007],[.285,.067,.010,.006]],
-  eyes: { at: [.14,.035,.092], scale: [.006,.020,.029] },
-  nostrils: { at: [.505,.005,.067], scale: [.005,.017,.023] },
-  faceSegments: [6,4],
-  hair: { radial: 6, steps: 1, offsets: [-.024,0,.024], width: .012, depth: .04,
-    mane: [[0,.22],[.25,.22],[.5,.21],[.78,.16]],
-    forelock: [[-.025,.125],[.05,.145],[.17,.11]],
-    tail: [[1.2,-.72,.025,.035],[1.1,-.85,.028,.035],[.75,-.92,.025,.025],[.2,-.9,.006,.006]] },
-  ears: [[0,.024,.015],[.055,.035,.018],[.115,.020,.009],[.155,.002,.002]],
-};
-
 // #2127 (all *guess*, by eye; no measured horse data): the ponies' secondary motion in src/ponymotion.js. `shift`: weight moves
 // between the legs every `period` s (min, max) — the body rolls `roll` rad about its ground line (the rug shares that matrix) and the
 // unloaded hind leg rests on its toe (`rest` knee, `toe` hoof rad). `chew` Hz and head nod/grind rad with the head down. `ears`: each
@@ -5576,7 +5557,8 @@ export const PADDOCK = {
   gate: { w: 3.2, near: [-116.2, 219.98] }, track: { w: 0.9, inset: 3.2, color: 0x80724c }, color: 0x7f9a4f,
   wood: [0x8a6a45, 0x7d5f3d, 0x94754d], waypoint: 5, treeClear: 2.6, riverClear: 7, maxSlope: 0.3, viewDist: 280, curious: 40, keep: 2.5,
   pony: { withers: 1.32, neck: [0, 1.12, 0.55], speed: 0.85, turn: 1.4, graze: [6, 16], idle: [3, 8], gap: 2.2,
-    animals: [{ name: 'Zoey', coat: 0xdddbd5, accent: 0x93918c, seed: 7 }, { name: 'Princess', coat: 0x7a4426, accent: 0x1b1410, seed: 19, star: true }], // grey/white with a lighter-grey mane, tail and legs; bay with black points and a white star (photo in #1293)
+    animals: [{ name: 'Zoey', look: 'grey', rug: 'blue', coat: 0xdddbd5, accent: 0x93918c, seed: 7 }, { name: 'Princess', look: 'bay', rug: 'wine', coat: 0x7a4426, accent: 0x1b1410, seed: 19, star: true }], // grey/white with a lighter-grey mane, tail and legs; bay with black points and a white star (photo in #1293)
+    near: 14, // m from the eye to which a pony has Foundry's full body (#3558; 9,848 triangles against 3,132, not on phones, *guess*)
     pet: 2.6, // s a pat takes (#1293: the pony stops, turns its head, flicks its ears, nickers)
     hearts: 10, heartScale: 2.5 }, // #1320: hearts per pat and their size/rise relative to a hug's (*guess*, readable at a few metres)
   // Grazing (#1315, all *guess*): the paddock's long grass is ONE instanced mesh of crossed-blade tufts (a jittered grid every `spacing` m, `w` m wide,
@@ -5590,10 +5572,6 @@ export const PADDOCK = {
   // mask) and walk on when the grass under them is shorter than `hungry`. `period` s between mask uploads.
   grass: { cell: 1.5, spacing: 1.0, w: 1.2, long: 0.28, short: 0.02, blades: 11, colors: [0x4a7a2a, 0x93b457], reach: 1.15, bite: 1.3, rate: 0.6, regrow: 1 / (72 * 3600), save: 20,
     patches: 10, radius: [4, 9], level: 0.05, around: 4, tries: 4, hungry: 0.35, period: 0.15, margin: 1.6 },
-  // #1397: assumed winter rugs in the pony's existing 1.32 m local frame; open neck/underside, no cloth simulation.
-  blanket: { colors: [0x315b75, 0x843e50], clearance: 0.025, hem: 0.70, trim: 0.035, trimTone: 0.42,
-    sections: [[-0.72, 0.73, 1.26, 0.18], [-0.64, 0.68, 1.30, 0.22], [-0.3, 0.62, 1.27, 0.26],
-      [0.05, 0.6, 1.29, 0.26], [0.35, 0.66, 1.34, 0.24], [0.50, 0.72, 1.29, 0.21]] },
   trough: { w: 1.7, d: 0.5, h: 0.42 }, shelter: { w: 4.2, d: 2.6, h: 2.3,
     // #1335/#1336 (all *guess*): the shelter stands where the ground under its footprint (+ `pad` m round it) varies by at most `maxRelief` m (the old spot dropped 0.7 m, so one side hung in the air
     // over the slope), at least `edge` m inside the fence; the posts/sill reach down to the lowest ground there (`sink` m below it), the floor level is the highest ground.
@@ -5622,7 +5600,7 @@ export const PADDOCK = {
   stile: { w: 1.0, minSpan: 1.9, rise: 0.38, tread: 0.3, platform: 0.25, reach: 0.95, post: 0.95 },
 };
 
-// The Spider-Man suit (#597, src/spidersuit.js): folded in the second drawer of Walter & Kian's MALM (Sovrum 2; the
+// The Spider-Man suit (#597, src/spidersuit.js): folded in the second drawer of Kian & Tuva's MALM (Sovrum 2; the
 // MALM entry's `suit: true`). E puts it on / lays it down folded (like the jetpack, `drop` m in front of the feet).
 // With it on, outdoors only: walking into the façade of a building listed in roofs.js (a roof surface above you behind
 // the wall) holds you on it; W / the stick up climbs, S down, A / D sideways, Space lets go; within `reach` m of a roof's
@@ -6117,9 +6095,7 @@ export const VISIT_LIGHTS = {
 // Sizes of the things from their real counterparts (a DVD case 135 × 190 × 14 mm, a blu-ray 128 × 148 × 12, a
 // game case 135 × 170 × 14, the console the size of a PS5 slim lying down); the rest is a look, not measured.
 export const CONTENTS = {
-  media: { // the TV bench's drawers; `boxes` [height, colour, lid] board games, `throws` folded from below (#3493)
-    boxes: [[0.065, 0x1e5631, 0xf4f1e8], [0.05, 0xb8342f, 0xf7dc6f], [0.045, 0x2f5d8a, 0xf4f1e8], [0.07, 0x7a4c9a, 0xf7dc6f], [0.05, 0xe0b23a, 0x2d2d2d]],
-    throws: [0x8a8f94, 0xd8cfbf, 0x4b5a50, 0xefe9dd],
+  media: { // the TV bench's drawers (#231, #3493); its board games and throws come with Foundry's model
     film: { len: 0.19, h: 0.135, t: 0.014 }, bluray: { len: 0.148, h: 0.128, t: 0.012 }, game: { len: 0.17, h: 0.135, t: 0.014 },
     filmColours: [0x2f5d8a, 0xb8342f, 0xe0b23a, 0x2d2d2d, 0x4c8a4a, 0x7a4c9a, 0xf2f2ee, 0x1c1c1c, 0xd35400, 0x16a085],
     console: { w: 0.36, h: 0.085, d: 0.22 }, router: { w: 0.2, h: 0.04, d: 0.13, aerial: 0.1 },
@@ -6297,8 +6273,8 @@ export const HOOKS = { w: 0.62, h: 0.075, y: 1.72, hooks: 5, board: 0xc9a77c,
 // The kids' hook rails (#330, the same builder; a FURNITURE item's `set` picks one, merged over HOOKS): on the wardrobe's
 // exposed end by the room door — the strips of wall between door and wardrobe are too narrow (~13 / 17 cm past the
 // architrave and switch). Four hooks at kid height (`y`, *guess*), two left empty; kids' garments `scale`d down (*guess*).
-// Sovrum 2 (Walter & Kian): a dark grey board, black hooks (the room's black lamps), a charcoal hoodie with a small red
-// print and a navy cap with a white badge. Sovrum 3 (Livia & Tuva): a pale birch board, white hooks (its white lamps), a
+// Sovrum 2 (Kian & Tuva): a dark grey board, black hooks (the room's black lamps), a charcoal hoodie with a small red
+// print and a navy cap with a white badge. Sovrum 3 (Livia): a pale birch board, white hooks (its white lamps), a
 // pink zip hoodie with a white zip and a lilac print, a cream tote with a rainbow.
 export const KID_HOOKS = {
   sovrum2: { w: 0.5, y: 1.45, hooks: 4, board: 0x3a3b3e, hook: 0x141416,
@@ -6497,7 +6473,7 @@ export const LIGHTING = {
   spot: { intensity: 1, range: 5, color: 0xffcf98 },
   bounce: { intensity: 1.15, range: 5, color: 0xffd9ae, down: 0.7 },
   floorLamp: { intensity: 1.6, range: 5, color: 0xffd59a },
-  // Lit mirrors (#339, the user: their light and mirror images were too strong): the Badrum's Slot 50 LED, Tilly's
+  // Lit mirrors (#339, the user: their light and mirror images were too strong): the Badrum's Slot 50 LED, Sovrum 4's
   // Hollywood mirror (VANITY) and the Klk's LED mirror (KLK). `shade` scales the LED / bulbs' emissive colour (they
   // stay a lamp of their own, at dusk too), `reflect` = their mirror image's brightness (×, the Reflector), `glass` = the
   // glints material on their glass (emissive, roughness: a softer hotspot from the pool light), `light` = the Badrum
@@ -6568,7 +6544,7 @@ export const LIGHTING = {
     { level: 0, room: 'Vardagsrum', x: 3.64, z: 10.56, style: 'silvia', d: 0.5, h: 0.41, bottom: 1.6, rows: 7,
       cup: 0.1, cord: 0xf2f2f0, copper: 0xc98a66, inner: 0xf3ede6, replaces: true },
     // the folded white paper pendant (#134, docs/taklampa-vit-veckad-papper.png; Le Klint style), moved from the living
-    // room to Walter & Kian's room (#1105): in the free floor between the door, the gaming desk (z ≥ 10.75), the bunk
+    // room to Kian & Tuva's room (#1105): in the free floor between the door, the gaming desk (z ≥ 10.75), the bunk
     // (x ≥ 4.55, z ≥ 10.05) and the MALM (x ≥ 4.65) — the room's own dome hung 0.4 m from the bunk. 45 × 32 cm are
     // *guesses*; the 40 cm cord (*guess*, shorter than the living room's 55 cm under this 2.8 m ceiling) puts the shade's
     // bottom ~2.08 m up. It replaces the room's ceiling dome.
@@ -6933,7 +6909,7 @@ export const PILLOWS = {
 // ~7–8 cm), hanging `drop` over the mattress sides (Sovrum 1: down to the IDANÄS frame's edge; the bunks: to the side
 // rails), turned back `fold` m at the head end; `bump` = the low unevenness on top. The mattresses get rounded edges
 // (`mattressR`) in a pale ticking (`ticking`) with a fitted sheet (`sheet` colour per set) over the top `sheetH` of it.
-// Tilly's bedspread is quilted in channels `quilt` m apart. The bunks' pillows are 50 × 60 (`bunkPillow`).
+// Sovrum 4's bedspread is quilted in channels `quilt` m apart. The bunks' pillows are 50 × 60 (`bunkPillow`).
 // #1019: semantic groups of the existing IDANÄS linen; originals remain builder-specific.
 export const DOUBLE_BED_LINEN = [
   { id: 'linen-sheet', name: 'Lakanet' },
@@ -6973,7 +6949,7 @@ export const BEDDING = {
 // each end at both bunks, a straight three-rung ladder on the room side by the foot end
 export const MYDAL = { W: 0.97, L: 2.07, H: 1.57, post: 0.055, base: [0.2, 1.1], mattress: 0.12, board: 0.09 };
 
-// Tilly's daybed (#280, docs/hemnes-dagbadd-vit.jpg): IKEA HEMNES dagbädd m 3 lådor/2 madrasser, vit, 80 × 200,
+// Sovrum 4's daybed (#280, docs/hemnes-dagbadd-vit.jpg): IKEA HEMNES dagbädd m 3 lådor/2 madrasser, vit, 80 × 200,
 // 207 × 89 × 83 cm (ikea.com). White frame, the back and the ends vertical beadboard (`groove` m apart) in a flat frame
 // with a top rail, the ends' cap overhanging a little; an arched apron under the top mattress, the second mattress in the
 // pull-out behind it, three drawers with round dark grey knobs (Ø `knob`). Heights of the parts are *guesses* from the
@@ -7013,7 +6989,7 @@ export const HEMNES_DAYBED = {
   colors: { frame: 0xf3f2ee, mattress: 0xf6f6f3, knob: 0x55585c,
     black: 0x18181b, fur: 0xe8e2d8, pink: 0xc7949f },
   fabric: 'duskFade', // #3539 (the user 2027-01-01, docs/sangklader-fladerbuske.jpg): IKEA FLÄDERBUSKE, drawn by Foundry
-  // #1578: Tilly's bed has a fitted bottom sheet over the top mattress and one sleeping pillow at the head (-x) end, in front
+  // #1578: Sovrum 4's bed has a fitted bottom sheet over the top mattress and one sleeping pillow at the head (-x) end, in front
   // of the decorative cushions (those stay as they are). The sheet is in the top mattress's cover colour (`colors.mattress`), the pillow in
   // the lilac pillowcase of `fabric`. All sizes in m are *guesses*: `sheet` = [thickness, front drop],
   // `pillow` = { w along the bed, d across it, h in the middle, x / z centre }.
@@ -7045,16 +7021,16 @@ export const STAND_ON = {
   coffeetable: 0.47,                                        // ILVA Woodstock (#410): item.h of the one coffee table
 };
 
-// Tilly's chest (#3504, Sarah): IKEA NORDLI chest of 7 drawers, anthracite, art. 892.480.45, 80 × 47 × 122 cm with a 9 cm plinth and
-// drawers 37 cm deep (ikea.com); it replaced the white SMÅSTAD wardrobe (#305, #311, docs/smastad-platsa-garderob.jpg). `rows`, top
-// row first, = what lies in each drawer (stuff.js `drawerFill`): five rows with the four small drawers in the two at the top, the exact
-// colours and the grip grooves are *guesses*.
-export const TILLY_CHEST = {
-  plinth: 0.09, top: 0.02, depth: 0.37, color: 0x3c3e42, groove: 0x17181a,
-  rows: [['socks', 'underwear'], ['hair', 'socks'], ['tees'], ['jeans'], ['pyjamas']],
+// Walter's chest in Sovrum 4 (#3504, Sarah): IKEA NORDLI chest of 7 drawers, anthracite, art. 892.480.45, 80 × 47 × 122 cm with a 9 cm plinth and
+// drawers 37 cm deep (ikea.com), all of it Foundry's `slot` chest; it replaced the white SMÅSTAD wardrobe (#305, #311, docs/smastad-platsa-garderob.jpg). `rows`, top
+// row first, = what lies in each drawer (stuff.js `drawerFill`), `seed` = how it lies: five rows with the four small drawers in the two at
+// the top. The colour (Foundry's) and the grips are *guesses*.
+export const WALTER_CHEST = {
+  colour: 'charcoal', seed: 305,
+  rows: [['socks', 'underwear'], ['bedside', 'socks'], ['tees'], ['jeans'], ['pyjamas']],
 };
 
-// Tilly's K-pop posters (#280, the user): invented groups only — no real idols' names, faces, photos or logos. Each is
+// Sovrum 4's K-pop posters (#280, the user): invented groups only — no real idols' names, faces, photos or logos. Each is
 // drawn on one canvas atlas (src/furniture.js `kposterTexture`), taped to the wall (A2 42 × 59.4, A3 29.7 × 42 cm).
 // `wall`: 'west' (face x 0.202) or 'north' (face z 7.804) of Sovrum 4; `at` = z (west) or x (north) of the centre,
 // `y` = centre height over the floor. Over the daybed around the basketball holder (DAYBED_Z, y 1.5), north of it and on the
@@ -7111,12 +7087,12 @@ export const NYMANE_WALL = {
   colors: { white: 0xf2f2ef, black: 0x1c1c1e }, cordColors: { white: 0xe8e6e0, black: 0x222224 },
   light: { intensity: 0.9, range: 3.5, color: 0xffd59a, shade: 'reading' }, // weaker than the floor lamp: one GU10 bulb; throws a tight arc (#2191)
   berths: [
-    { room: 'Sovrum 3', color: 'white', x: 0.2, head: 0.47 + 0.05, dir: 1, rot: -90 },   // Livia & Tuva, west wall
-    { room: 'Sovrum 2', color: 'black', x: 5.55, head: 12.23 - 0.05, dir: -1, rot: 90 }, // Walter & Kian, east wall
+    { room: 'Sovrum 3', color: 'white', x: 0.2, head: 0.47 + 0.05, dir: 1, rot: -90 },   // Livia, west wall
+    { room: 'Sovrum 2', color: 'black', x: 5.55, head: 12.23 - 0.05, dir: -1, rot: 90 }, // Kian & Tuva, east wall
   ],
 };
 
-// Tilly's vanity (#282, the user): an IKEA ALEX desk, white, 100 × 48 × 76 cm (ikea.com; a column of five drawers at
+// Sovrum 4's vanity (#282, the user): an IKEA ALEX desk, white, 100 × 48 × 76 cm (ikea.com; a column of five drawers at
 // one end, two legs at the other — drawer heights are guesses) against Sovrum 4's east wall (face x 2.632) south of the
 // door's swing, with make-up on it; a Hollywood mirror over it (glass 60 × 80 cm, thin white frame, globe LED bulbs
 // all round — size, bulb count and height are guesses) that is a lamp of its own (E on it; at dusk like the other small
@@ -7188,7 +7164,7 @@ export const TILLY_DESK = {
     screenOff: 0x000000, unlit: 0x24272e },
 };
 
-// Tilly's laptop on the vanity (#283, src/laptop.js): a thin unbranded rose-gold laptop, 30 × 21 cm, lid open ~110°,
+// Sovrum 4's laptop on the vanity (#283, src/laptop.js): a thin unbranded rose-gold laptop, 30 × 21 cm, lid open ~110°,
 // two stickers on the lid. E on the screen: on, then the next clip; E on the keyboard: on / off. On, it shows an invented
 // short-video app ("Klipp": no real brand, no real people) — a phone-shaped column of canvas-drawn clips that swipes up
 // to the next one every `swipe` s (the slide takes `slide` s), redrawn at `fps`; each clip has a quiet beat (`bpm`,
@@ -7237,13 +7213,10 @@ export const XMAS_TREE = {
 };
 
 // The living room's TV bench (#3493, Sarah): IKEA BESTÅ storage combination with drawers, white, fronts Hedeviken and legs Stubbarp in
-// oak veneer, art. 694.218.52, 180 × 42 × 74 cm (ikea.com). `frames` of 60 cm, `leg` 10 cm under a 64 cm frame; each frame has a 26
-// and a 38 cm front (`fronts`, m; BESTÅ's two front heights that fill 64 cm). Which of them is on top, the leg's shape and place and the
-// colours are *guesses*; no handles (IKEA sells knobs separately). `front` = their thickness, `gap` between them, `board` the white board's.
-export const TV_BENCH = {
-  frames: 3, board: 0.016, front: 0.018, gap: 0.004, fronts: [0.26, 0.38],
-  leg: { h: 0.1, r: 0.02, inset: 0.045 }, white: 0xf2f2ef, oak: 0xc8a273,
-};
+// oak veneer, art. 694.218.52, 180 × 42 × 74 cm (ikea.com). Three 60 cm frames side by side on 10 cm legs, each with a 26 and a 38 cm front
+// (BESTÅ's two front heights that fill 64 cm): `rows` = drawers per row from the top, `heights` = the fronts without the 4 mm between
+// them, m. Which front is on top, the legs' shape and place and the colours are *guesses*; no handles (IKEA sells knobs separately).
+export const TV_BENCH = { rows: [3, 3], heights: [0.256, 0.376] };
 
 export const FURNITURE = [
   // Vardagsrum: sofa with its back to the window (south wall, clear of curtains #459), chaise in the SE corner
@@ -7542,11 +7515,11 @@ export const FURNITURE = [
     cols: 1, rows: 1, atlas: 'textures/angsgras-sovrum1.jpg', grid: [1, 1], order: [0] },
   // Bunks: long side against the side wall, head end against the façade (the user's wish);
   // the ladder ends up on the room side at the foot end.
-  { type: 'bunk', level: 1, x: 0.2 + 0.5, z: 0.47 + 1.05, rot: 180, w: 0.9, l: 2.0, sheets: 'unicorn' }, // Sovrum 3 (Livia & Tuva)
+  { type: 'bunk', level: 1, x: 0.2 + 0.5, z: 0.47 + 1.05, rot: 180, w: 0.9, l: 2.0, sheets: 'unicorn' }, // Sovrum 3 (Livia)
   // a NYMÅNE wall lamp at every berth (#219): white in Sovrum 3, black in Sovrum 2
   ...NYMANE_WALL.berths.flatMap((b) => NYMANE_WALL.mattress.map((m, i) => ({ type: 'walllamp', level: 1, color: b.color, room: b.room,
     x: b.x, z: b.head + b.dir * NYMANE_WALL.fromHead, y: m + NYMANE_WALL.aboveMattress, rot: b.rot, berth: i ? 'överslafen' : 'underslafen' }))),
-  // Livia & Tuva's desk (#92): IKEA ALEX, white, 132 × 58 (ikea.com; the 76 cm height and drawer sizes are
+  // Livia's desk (#92): IKEA ALEX, white, 132 × 58 (ikea.com; the 76 cm height and drawer sizes are
   // guesses), under the window against the north wall, east of the bunk; a white kids' swivel chair in
   // front (a seat, #71) and crafts on the top, the middle left free for the drawing paper (#93)
   // Philips 32" PFS6906 (#100, Elgiganten: 3-sided Ambilight, thin silver bezel; panel ~71 × 41 cm), wall-mounted on
@@ -7577,14 +7550,31 @@ export const FURNITURE = [
   // At home it stands between the daybed's head and the window wall (KULLEN_PLACE, src/layoutmigrations.js). In the first
   // furnishing the bunk fills that corner, so here it has its back to the east wall (face x 2.6067), clear of the rug.
   { type: 'kullen', level: 1, room: 'Sovrum 3', x: 2.6067 - 0.004 - 0.2, z: 3.1, rot: 90, w: 0.35, h: 0.49, d: 0.4, seed: 35, fill: ['bedside', 'pyjamas'] },
+  // Waiting in Förrådet (`stored`, #3543, #3544, the user): an open bookcase like IKEA LAIVA (62 × 24 × 165 cm, docs/laiva-bokhylla-svartbrun-62x165.jpg),
+  // a plain white desk (120 × 60, 74 cm high, docs/skrivbord-vit-120x60x74.jpg) and the desk chair LOBERGET / MALSKÄR with its felt pad
+  // (67 × 67 × 90 cm, docs/loberget-malskar-skrivbordsstol-vit.jpg). x/z is only where they are hidden until somebody takes them out, on either floor.
+  { type: 'laiva', stored: true, level: 0, x: 1.45, z: 11.3, rot: 180, w: 0.62, h: 1.65, d: 0.24, shelves: 5 },
+  { type: 'plaindesk', stored: true, level: 0, x: 1.45, z: 10.3, rot: 180, w: 1.2, h: 0.74, d: 0.6 },
+  { type: 'deskchair', stored: true, level: 0, x: 1.45, z: 9.6, rot: 0, cushion: 'lightGrey' },
+  // Also waiting there (#3564, #3566, #3569, #3570, #3571, the user): five cabinets in oak, all Foundry's `cabinet` with its options here. Outer sizes
+  // from the product pages (IKEA TONSTAD, JYSK ALSTED, Mio ANJA and PAULA; docs/development/plan-material.md); what is inside them is partly *guessed*.
+  { type: 'tonstad', stored: true, level: 0, x: 1.6, z: 11.0, rot: 180, w: 2.451, h: 1.2, d: 0.37, cabinet: {} },
+  { type: 'alsted', stored: true, level: 0, x: 1.6, z: 10.6, rot: 180, w: 1.6, h: 0.8, d: 0.4,
+    cabinet: { plinth: 0.19, doors: 'wood,wood,wood', shelves: 1, bare: 2, opening: 'hinge', base: 'legs' } },
+  { type: 'anjavitrin', stored: true, level: 0, x: 1.6, z: 10.0, rot: 180, w: 1.05, h: 1.66, d: 0.436,
+    cabinet: { plinth: 0.3, doors: 'wood,glass', shares: '4,7', shelves: 3, opening: 'hinge', look: 'cover', base: 'legs', hinges: 'lr' } },
+  { type: 'anjaskank', stored: true, level: 0, x: 1.6, z: 9.4, rot: 180, w: 1.62, h: 0.7, d: 0.44,
+    cabinet: { plinth: 0.22, doors: 'wood,wood,open', shelves: 1, opening: 'hinge', look: 'cover', base: 'legs', hinges: 'lrr' } },
+  { type: 'paula', stored: true, level: 0, x: 1.6, z: 9.0, rot: 180, w: 1.8, h: 0.75, d: 0.42,
+    cabinet: { plinth: 0.24, doors: 'wood,wood,drawers,wood', shelves: 1, opening: 'hinge', look: 'shadow', base: 'squareLegs', hinges: 'lrlr' } },
   // Livia's pineapple mirror (#412, PINEAPPLE_MIRROR): centred on the west wall (inner face x 0.202) between the MALM's
   // front (z 3.08) and wardrobe G (z 4.21); the oval's centre 1.45 m up (*guess*, child height)
   { type: 'pineapple', level: 1, x: 0.202, z: (3.08 + 4.21) / 2, y: 1.45, rot: -90 },
-  // Sovrum 2 (Walter & Kian). watch.z: a seat in the lower bunk (local z, level with the desk's monitor)
+  // Sovrum 2 (Kian & Tuva). watch.z: a seat in the lower bunk (local z, level with the desk's monitor)
   // for watching films on the PC
   { type: 'bunk', level: 1, x: 5.55 - 0.5, z: 12.23 - 1.05 - 0.08, rot: 0, w: 0.9, l: 2.0, sheets: 'vader', watch: { z: -0.3 } },
   { type: 'malm', level: 1, room: 'Sovrum 2', x: 5.55 - 0.5, z: 12.23 - 1.05 - 1.06 - 0.25 - 0.08, rot: 0, w: 0.8, h: 1.24, d: 0.5, seed: 90, deco: 'vader', suit: true }, // its MALM (#235); the Spider-Man suit in a drawer (#597)
-  // Walter & Kian's neon print "EAT SLEEP GAME REPEAT" (#430, docs/tavla-sovrum2-eat-sleep-game-repeat.webp): ~40 × 50 cm
+  // Kian & Tuva's neon print "EAT SLEEP GAME REPEAT" (#430, docs/tavla-sovrum2-eat-sleep-game-repeat.webp): ~40 × 50 cm
   // outside (*guess*, the user: "40x50 ca"), a thin black frame (~2 cm face, no passe-partout, *guess* from the photo), the
   // print filling it. On the east wall (inner face x 5.551) centred between wardrobe L's south face (z 8.504, plan.json) and
   // the MALM's front (z 9.87 − 0.25 = 9.62); centre 1.55 m up (*guess*, a little over the pineapple mirror's 1.45 of #412:
@@ -7592,14 +7582,14 @@ export const FURNITURE = [
   // photo's print cropped inside the frame and straightened (720 × 920 px = 36 × 46 cm).
   { type: 'pictures', level: 1, x: 5.551, z: (8.504 + 9.62) / 2, y: 1.55, rot: 90, w: 0.4, h: 0.5, gap: 0, frame: 0.02, depth: 0.025,
     rough: 0.5, cols: 1, rows: 1, atlas: 'textures/eat-sleep-game-repeat-sovrum2.jpg', grid: [1, 1], order: [0] },
-  // Walter & Kian's poster "THE GULAG" (#694, docs/tavla-sovrum2-the-gulag.jpg): ~42 × 59 cm (*guess*, A2-ish; the real size is
+  // Kian & Tuva's poster "THE GULAG" (#694, docs/tavla-sovrum2-the-gulag.jpg): ~42 × 59 cm (*guess*, A2-ish; the real size is
   // unknown, the aspect 0.71 is the photo's), a printed board with a dark edge, no frame or mount (*guess* from the photo).
   // On the west wall (inner face x 2.7517) centred over the gaming desk (z 11.45); the monitor's top is at 1.21 (desk 0.75 +
   // arm 0.12 + 0.34), so the bottom sits at 1.40 → centre 1.695 (*guess*), top 1.99 under the soffit. textures/the-gulag-sovrum2.jpg
   // = the photo's poster straightened and cropped (720 × 1010 px).
   { type: 'pictures', level: 1, x: 2.752, z: 12.23 - 0.7 - 0.08, y: 1.695, rot: -90, w: 0.42, h: 0.59, gap: 0, frame: 0, depth: 0.02,
     rough: 0.45, cols: 1, rows: 1, atlas: 'textures/the-gulag-sovrum2.jpg', grid: [1, 1], order: [0] },
-  // Walter & Kian's gaming corner (#77, #84, #459): a black desk 140 × 70 along the west wall (opposite the bunk),
+  // Kian & Tuva's gaming corner (#77, #84, #459): a black desk 140 × 70 along the west wall (opposite the bunk),
   // moved 8 cm north of the south window wall to clear the curtains, facing east; curved 34" ultrawide on a monitor arm, RGB
   // tower at the window end (out of the bunk's line of sight), keyboard, mouse, headset, speakers (sizes
   // our pick). E opens the shared YouTube/game selector (#1488). The black/green
@@ -7607,21 +7597,21 @@ export const FURNITURE = [
   // swings the monitor round towards it and plays a film.
   { type: 'gamingdesk', mediaId:'pc-home', level: 1, x: 2.75 + 0.35, z: 12.23 - 0.7 - 0.08, rot: -90, w: 1.4, d: 0.7, fps: 12 },
   { type: 'gamingchair', level: 1, x: 2.75 + 0.35 + 0.62, z: 12.23 - 0.7 - 0.08, rot: 90 },
-  // Sovrum 4 (Tilly): IKEA HEMNES dagbädd m 3 lådor, vit, 207 × 89 × 83 cm (ikea.com, HEMNES_DAYBED), back to the
+  // Sovrum 4 (Walter): IKEA HEMNES dagbädd m 3 lådor, vit, 207 × 89 × 83 cm (ikea.com, HEMNES_DAYBED), back to the
   // west wall, charcoal and lilac bedding (#280), its head end by the window (#312, DAYBED_Z). rot = the way the seat faces.
   { type: 'daybed', level: 1, x: 0.2 + 0.46, z: DAYBED_Z, rot: -90 },
-  // Tilly's vanity (#282, VANITY): against the east wall (face x 2.632) south of the door's swing, short of the window
+  // Sovrum 4's vanity (#282, VANITY): against the east wall (face x 2.632) south of the door's swing, short of the window
   // corner; the drawer column at the north end, the free end (the laptop, #283) towards the window; the stool in front
   { type: 'vanity', level: 1, x: 2.632 - VANITY.d / 2 - 0.004, z: 11.45, rot: 90 },
   { type: 'vanitystool', level: 1, x: 2.632 - VANITY.d - 0.2, z: 11.55, rot: -90 },
   { type: 'tillydesk', mediaId: 'pc-olof', level: 1, ...TILLY_DESK.at }, // Olof's own setup; a shared computer (#1566)
   { type: 'batmanchair', level: 1, ...TILLY_DESK.chairAt },
-  // her chest (#3504, TILLY_CHEST): by the north wall in the NW corner, its west side 4 mm off the west wall (face x 0.202); it faces
+  // Walter's chest (#3504, WALTER_CHEST): by the north wall in the NW corner, its west side 4 mm off the west wall (face x 0.202); it faces
   // the room (south). The middle stays where the 57 cm deep wardrobe's was (5 cm more behind it): saved layouts name the piece by it
   { type: 'smastad', level: 1, x: 0.202 + 0.004 + 0.8 / 2, z: 7.804 + 0.004 + 0.57 / 2, rot: 180, w: 0.8, d: 0.47, h: 1.22 },
   // her K-pop posters (#280, KPOP_POSTERS): world coordinates, so the item sits at the origin unturned (rot 180 = yaw 0)
   { type: 'kposters', level: 1, x: 0, z: 0, rot: 180 },
-  // Tilly's laptop (#283, LAPTOP) on the vanity's free end (vanity-local x 0.29), turned 15° towards the stool
+  // Sovrum 4's laptop (#283, LAPTOP) on the vanity's free end (vanity-local x 0.29), turned 15° towards the stool
   { type: 'laptop', mediaId:'laptop-home', level: 1, x: 2.632 - VANITY.d / 2 - 0.004 - 0.02, z: 11.45 + 0.29, y: VANITY.h, rot: 75 },
   // Matplats: IKEA SKANSNÄS (#62/#63), closed (150 cm), the short end to the kitchen window and a little
   // west of its centre so the east chairs clear the kitchen fronts (x 4.95); two chairs on each long
@@ -7655,6 +7645,9 @@ export const POWER = {
   emergency: 0.1,        // what is left of the stairwell's baked light: its battery emergency lights (*guess*)
   pick: { out: 0.05 },   // the fuse box's pick box reaches this far in front of the breakers, m (*guess*)
 };
+
+// #3578: glasses and bottles in a cabinet with glass doors: m between two of them, and above them to the next shelf (*guess*).
+export const SHOWCASE = { gap: 0.02, above: 0.01 };
 
 // #1720: the rug roughness maps (furniture.js pileTextures / zigzagRugTextures) hold only soft pile patches, so they are painted at this
 // share of the colour map's size per side (a quarter of the pixels, -16 MB estimated texture memory); the colour maps keep full size. *guess*
@@ -10037,6 +10030,9 @@ export const SCREEN_SHARE = { hz: 4, lowMemoryHz: 2, keyMs: 2000, staleMs: 4000,
 // `wall` clear of the mesh, `doorway` free inside the door, `height` of the heap, `sink` how far a thing settles into those under it,
 // drawn within `near`; `triangles` at most for one piece and for the whole heap (simplified to it).
 export const STORAGE_PILE = { wall: 0.12, doorway: 1.05, height: 2.05, tilt: [0.12, 0.5], sink: 0.18, near: 16, triangles: { computer: [6000, 200000], phone: [2000, 70000] } };
+// #3545, our picks: at most `max` copies of furniture in the home, and room for `lamps` more lamps' light in the materials' shaders (a
+// lamp past that lights its surroundings only while it is among the nearest).
+export const PIECE_COPIES = { max: 80, lamps: 24 };
 // #3474: riding into a wall (src/ridecrash.js), every value a game *guess*. `speed` m/s straight into the wall from which it is a crash (a bicycle
 // or e-scooter at full ordinary speed head-on or steeply; 14 km/h), found with a `fan` (rad) of directions open for `probe` m; `lives` it costs.
 // `fall` s of falling, shown at `slow` × for the rider, `hop` m thrown up, `lie` s lying, `rise` s getting up; `topple` rad and `lift` m as AVATAR_KNOCK.
@@ -10113,19 +10109,9 @@ export const FOOTSTEPS = {
 //  the squirrel carries the nut `carry` s (visible in its mouth) up a tree.
 // #1855 only explicitly placed nuts are global drops; the20natural slots/animal cadence remain unchanged (*guess* limits).
 export const NUT_DROPS = { max:18, worldMs:20*60*1000, answerMs:6000, retryMs:1500 };
-// #1920: authored red-squirrel surface estimates (guess), retaining the original
-// nose/feet/haunch and seven-tail-joint frames. Static shared per-look geometry.
-export const SQUIRREL_SURFACE = {
-  bellyBlend: [-.45,.25],
-  radial: { near: 16, far: 12 },
-  // z, centre y, half-width, half-height; continuous trunk and tapered face.
-  body: [[-.12,.07,.015,.028],[-.085,.075,.044,.049],[-.04,.085,.043,.048],[.025,.094,.036,.043],[.065,.105,.028,.035],[.085,.12,.019,.023]],
-  head: [[.058,.122,.012,.020],[.082,.128,.032,.031],[.105,.125,.032,.029],[.126,.12,.021,.017],[.142,.118,.011,.009],[.148,.12,.006,.005]],
-  eyes: { scale: [.0045,.005,.0035], at: [.024,.134,.116], glint: [.001,.001,.0008], glintAt: [.0265,.1365,.118] },
-  tail: { rows: { near: 38, far: 18 }, radial: { near: 24, far: 12 }, profile: [[0,.013,.012],[.15,.027,.024],[.35,.048,.038],[.58,.058,.041],[.78,.056,.039],[.94,.03,.026],[1,.002,.002]],
-    flow: [[9,4,.65],[5,62,.35]], ridge: .065, frost: .06, tipStart: .72, tipEnd: .90,
-    fringe: .4, locks: 41 }, // #2128: a bushier plume (wider profile, *guess*) with a fluffy outline: hair locks up to `fringe` x the radius out of its edge, `locks` waves along it (same vertices, *guess*)
-};
+// The squirrels' winter coat (#3553, src/squirrelmodel.js): in the months they are out round the snow, each one's own red goes `share` of the
+// way to Foundry's winter squirrel and the ears get longer tufts. Months and share are *guess*.
+export const SQUIRREL_COAT = { months: [11, 12, 1, 2, 3], share: 0.5, color: 0x89695a, tail: 0x844635 };
 
 // #2128: squirrel life details (src/squirrellife.js). All *guess*, after field-guide descriptions of the red squirrel: it caches nuts mostly in
 // autumn (Sep–Nov) and digs caches up through winter into early spring (the snow months, SEASON.snowMonths, keep the squirrels hidden, so
@@ -10264,7 +10250,11 @@ export const RIVER_FISH = {
   ends: 15, range: [8, 22], periods: [90, 200], side: 0.85, edge: 0.35, depth: [0.12, 0.1], pierClear: 0.6,
   rise: { every: [16, 36], chance: 0.6, up: 1.1, down: 0.9, show: 0.35 },
   ring: { life: 3.2, r: [0.1, 1.5], second: 0.5, glow: 0.5, night: 0.15 },
-  drawDist: 45, wag: [0.14, 7.5], murk: 0.5, opacity: 0.85, look: { flat: 0.45, wide: 1.9, shade: 0.32, deepTone: 0.6, clearDepth: 0.18, deepTint: 0.85, deepOpacity: 0.07 },
+  drawDist: 45, wag: [0.14, 7.5], murk: 0.5, opacity: 0.85, look: { flat: 0.45, wide: 1.9, shade: 0.32, deepTone: 0.6, clearDepth: 0.18, deepTint: 0.85, deepGrey: 0.7, deepOpacity: 0.07 },
+  // #3556: Foundry's bend: radians per second, its strength drifting and at `at` m/s or faster (*guess* by eye)
+  bend: { rate: 5.5, amount: [0.3, 0.8], at: 0.5 },
+  // #1922: the one fish in another player's hand, in the hanging envelope the hand frame was made for (#1753)
+  ghost: { species: 'mört', min: [-0.030000001192092896, -0.27000001072883606, -0.12763139605522156], max: [0.030000001192092896, -0.014999999664723873, -0.032368600368499756] },
   sync: { enter: 70, leave: 90, reach: 30, catchEvery: 2, respawn: [300, 600] },
   // #1946: feeding from the hand and scaring, a local drawing layer (src/riverfishfeed.js); every number a *guess* (the user: "like the
   // squirrels take nuts", "if you move the fish get scared and swim away"). A swimmer making no stroke with a cracked mussel in the hand for
@@ -10313,6 +10303,7 @@ export const FISHING = {
   // where the rod lies: on the north shore flat under the road bridge (SITE.bridges.road, deck z 100…145.8), just south of the
   // north pier pair (riverbridge.js pierBoxes: x 21.7 / 25.9, z 107.6), beside the walk under the deck; along x, so it reads as tucked away by the piers
   home: { x: 23.8, z: 109.4, yaw: 1.65 },
+  near: 4, // m from the eye to which a fish lying about shows every scale (#3556; about 5400 triangles against 400, *guess*)
   respawn: 240, // #1781 *guess*: s (wall clock, also across a reload) the rod may lie away from `home`, not in a hand, before it is back under the bridge (the one rod moves, none is added)
   rod: { length: 2.0, butt: 0.012, tip: 0.0025, handle: 0.32, reel: 0.03 }, // m: blank length, radii at the butt and the tip, cork handle, reel radius
   held: { x: 0.17, y: -0.19, z: -0.4, pitch: 0.75, yaw: 0.12 }, // camera-space pose of the held rod (m, rad): low right, pointing ahead and up
@@ -10373,113 +10364,10 @@ export const SHARK = {
   //  swimmer went ashore. `test`: the rates with `&shark=attack` (an attack about `calm` s into every swim).
   attack: { perMinute: 0.12, calm: 20, again: 120, warn: 8, speed: 2.5, bite: 1.4, shared: 3, rise: 1.2, sink: 2.5, linger: 6,
     test: { perMinute: 600, calm: 2, again: 4 } },
-  // the carcass on the bank: a CAUGHT_FISH-style body spec (src/caughtfish.js, units of the length) of a large grey shark lying on its side; no
-  // first dorsal (that is the fin in your hand), a dark-red wound where it was. After general pictures of a porbeagle / blue shark (*guess*)
-  look: { depth: 0.19, width: 0.16, peak: 0.6, ped: 0.16, top: 0.52, head: 0.24, nose: [1.3, 1.7], tail: 0.21, fork: 0.32, spread: 0.18,
-    dorsal2: [0.25, 0.3, 0.05, 0.02], anal: [0.2, 0.25, 0.04, 0.015], pec: [0.66, 0.22], pelvic: [0.36, 0.07], eye: [0.9, 0.012],
-    back: 0x4c5862, side: 0x6a767f, belly: 0xe9e7e1, fins: { dorsal: 0x4e5963, tail: 0x4e5963, paired: 0x55616b, lower: 0x55616b }, iris: 0x202020,
-    spots: [[0x7c231d, 1, 0.52, 0.6, 0.985, 0.995, 0.03]] },
-  // #1926 project-authored surface estimates (guess), normalized to existing length/fin height.
-  surface: {
-    rings: 20, around: 16, minRadius: .0001,
-    // Exact legacy remote category-proxy Float32 envelope; no new wire data.
-    ghost: { min: [-0.025980761274695396,0.007499999832361937,-0.2449999898672104],
-      max: [0.025980761274695396,0.44999998807907104,0.08499999344348907] },
-    // z, half-width, half-height, centre-y; the nose/tail length planes stay +/-.5.
-    profile: [[-.31,.012,.018,0],[-.25,.028,.03,0],[-.1,.065,.075,0],[.08,.09,.095,0],[.22,.085,.088,0],[.34,.07,.066,-.002],[.43,.046,.038,-.006],[.485,.018,.014,-.009],[.5,.002,.006,-.009]],
-    skin: { back: [.1,.85], belly: [.05,.8], mouthZ: .4, mouthAngle: [-.82,-.5], mouth: 0x30383a },
-    gill: { z: [.235,.207,.179,.151,.123], angles: [-.3,.08,.46,.84], width: .003, lift: .0008, color: 0x303b42 },
-    eye: { z: .405, angle: .25, radius: .0075, lift: .0015, segments: 8, color: 0x111b20 },
-    tail: [[.018,-.31],[.11,-.4],[.18,-.5],[.05,-.45],[0,-.39],[-.12,-.48],[-.04,-.38],[-.018,-.31]],
-    pectoral: [[.07,-.04,.17],[.16,-.06,.08],[.26,-.075,-.12],[.21,-.07,-.105],[.1,-.045,.035]],
-    pelvic: [[.045,-.045,-.12],[.11,-.06,-.21],[.085,-.055,-.23],[.03,-.045,-.19]],
-    dorsal2: [[0,.065,-.13],[0,.105,-.2],[0,.05,-.22]],
-    anal: [[0,-.045,-.18],[0,-.085,-.25],[0,-.03,-.25]],
-    finThickness: .002, finEdgeShade: .9, finBellyMix: .35,
-    wound: { z: .05, rx: .016, rz: .045, lift: .001, segments: 8 },
-    wholeDorsal: { height: .14, at: [0,.091,.05] },
-    // height, leading-z, trailing-z, half-thickness in units of fin height.
-    finProfile: [[0,.34,-.2,.07],[.12,.3,-.17,.064],[.25,.25,-.14,.057],[.4,.185,-.125,.048],[.55,.11,-.12,.038],[.7,.025,-.145,.028],[.82,-.065,-.18,.019],[.92,-.16,-.225,.01],[1,-.26,-.26,0]],
-    finRootShade: .8, finEdgeTint: .9, shadowScaleY: .28,
-  },
-  bone: 0xe6dfca, finColor: 0x59626b, cut: 0x8a2a24, // the skeleton's bone, the fin's grey skin and its cut base
-};
-
-/**
- * #1765: the caught fish's own model (src/caughtfish.js), one cached geometry per RIVER_FISH species, in units of the fish's length (the
- * nose at z = +0.5, the tail tips at -0.5; CaughtFish scales it by the caught length). Shapes, fins and colours are *guess*, after general
- * pictures of the species, not measured. The river fish (src/riverfish.js) keep their cheap shape.
- *  rings: the body's cross-sections (plus one at each bar / gap of a barred pattern and one at the gill line), around: vertices per section.
- *  Per species: depth / width = the body's greatest height / width (x the length) at `peak` (0 = the caudal peduncle, 1 = the nose); ped = the
- *  peduncle's share of that height; top = the share of the height above the centre line (a humped back > 0.5); head = the head's share of the body
- *  (the gill line); nose [height, width] exponents of the head's taper (1 = pointed, 2 = round, 3+ = blunt: the pike's flat beak);
- *  tail = the tail fin's share of the length, fork = how deep its notch is (0 = straight, < 0 = rounded), spread = half its height.
- *  Fins in body u: dorsal / dorsal2 / adipose (top) and anal (below) = [u back, u front, height front, height back] (x the length); spiny = spines
- *  of the first dorsal; pec / pelvic = [u, size]; long = the eel's fin round the tail [u top, u bottom, height]. eye = [u, radius].
- *  Colours (sRGB): back / side / belly of the skin, fins = { dorsal, tail, paired (pectoral + pelvic), lower (anal) }, iris; bars = dark cross
- *  bands [n, u from, u to, colour], spots = [[colour, count per side, u from, u to, lowest sin of the angle round, highest, radius]]: small
- *  flat discs on the skin (4 triangles each).
- */
-// #1922: authored fish surface/density estimates (guess). Existing species length,
-// mouth/hand/surface frames and CAUGHT_FISH anatomy dimensions remain authoritative.
-export const FISH_SURFACE = {
-  // Generic held-category proxy: guessed low density; exact #1753 Float32 envelope.
-  ghost: { species: 'mört', density: { rings: 6, around: 8, finSegments: 1, eyeSegments: 3 },
-    min: [-0.030000001192092896,-0.27000001072883606,-0.12763139605522156],
-    max: [0.030000001192092896,-0.014999999664723873,-0.032368600368499756] },
-  live: { rings: 14, around: 10, finSegments: 3, eyeSegments: 6 },
-  caught: { rings: 18, around: 16, finSegments: 4, eyeSegments: 8 },
-  fin: { rows: 3, camber: .0025, root: .9, sweep: .32, shade: .82, ray: .12, spineNotch: .72, colorRoot: .55 },
-  tailSegments: 6,
-  paired: { spread: .3, drop: .45, backStart: .2, backRange: .8, segments: 4 },
-  pattern: { bars: .65, spotOffset: .35, spotPhase: 17.3 },
-  eel: { peduncle: .1, tailSpread: .25 },
-  eye: { lift: .0018, pupil: .52, angle: .4, scale: .72 },
-  gill: { width: .035, shade: .78 },
-  mouth: { from: .94, band: .15, shade: .48 },
-  flex: { amplitude: .14, eel: .75, waves: 7, frequency: 5.5 },
-  // Retained #1765 pigment/attachment values, now shared by both densities.
-  skin: { backStart: .2, backEnd: .85, bellyStart: .2, bellyEnd: .75 },
-  peduncleWidth: .75, pairedAngles: [-.4,-1.35], spotLift: .0015, longFinRoot: .004,
-  normalStep: [.005,.02], // numerical surface-frame differences, not anatomy dimensions
-  // u, relative half-width / height, centre-y as a share of body depth.
-  // The small closed mouth cap keeps the +.5 nose plane; pike has a broad flat beak.
-  heads: {
-    mört: [[.76,.9165,.9165,0],[.9,.62,.58,0],[.97,.3,.26,0],[1,.12,.1,0]],
-    abborre: [[.76,.9165,.8487,0],[.9,.59,.51,0],[.97,.26,.22,0],[1,.1,.08,0]],
-    braxen: [[.76,.8487,.8487,0],[.9,.48,.44,-.015],[.97,.23,.19,-.02],[1,.09,.08,-.02]],
-    gädda: [[.72,.9756,.5738,0],[.86,.82,.3,-.01],[.96,.6,.17,-.015],[1,.45,.12,-.015]],
-    öring: [[.76,.8844,.8285,0],[.9,.6,.53,0],[.97,.3,.25,0],[1,.14,.11,0]],
-    ål: [[.87,.794,.7023,0],[.94,.75,.65,0],[.98,.55,.46,0],[1,.38,.3,0]],
-  },
-};
-
-export const CAUGHT_FISH = {
-  rings: 16, around: 12,
-  pupil: 0x0c0c0c, gill: 0.62, mouth: 0x2a2018, // the pupil; the gill line darkens the side by this factor; the mouth (nose tip)
-  species: {
-    mört: { depth: 0.27, width: 0.12, peak: 0.6, ped: 0.3, top: 0.55, head: 0.23, nose: [2, 2], tail: 0.17, fork: 0.55, spread: 0.11,
-      dorsal: [0.5, 0.64, 0.13, 0.04], anal: [0.22, 0.34, 0.08, 0.03], pec: [0.74, 0.08], pelvic: [0.5, 0.07], eye: [0.9, 0.032],
-      back: 0x34463f, side: 0xc4c9c3, belly: 0xf0efe8, fins: { dorsal: 0x7a5a4c, tail: 0x8c5a48, paired: 0xc8462a, lower: 0xc8462a }, iris: 0xd0261a },
-    abborre: { depth: 0.28, width: 0.13, peak: 0.6, ped: 0.28, top: 0.6, head: 0.27, nose: [1.6, 2], tail: 0.16, fork: 0.3, spread: 0.1,
-      dorsal: [0.6, 0.86, 0.12, 0.05], spiny: 6, dorsal2: [0.3, 0.52, 0.09, 0.04], anal: [0.22, 0.34, 0.08, 0.03], pec: [0.7, 0.08], pelvic: [0.68, 0.08], eye: [0.88, 0.036],
-      back: 0x2e3a18, side: 0x98a03c, belly: 0xe6dfbc, fins: { dorsal: 0x4c4c34, tail: 0xb4602c, paired: 0xdc4c1c, lower: 0xdc4c1c }, iris: 0xd8a01c,
-      bars: [6, 0.14, 0.78, 0x1c220e] },
-    braxen: { depth: 0.36, width: 0.09, peak: 0.6, ped: 0.22, top: 0.6, head: 0.2, nose: [1.6, 1.6], tail: 0.17, fork: 0.65, spread: 0.13,
-      dorsal: [0.56, 0.66, 0.15, 0.03], anal: [0.08, 0.46, 0.09, 0.04], pec: [0.76, 0.08], pelvic: [0.56, 0.07], eye: [0.9, 0.03],
-      back: 0x3a3524, side: 0xa48646, belly: 0xd8c69c, fins: { dorsal: 0x3e3a30, tail: 0x3e3a30, paired: 0x5a4c3a, lower: 0x4a4436 }, iris: 0xc8b88c },
-    gädda: { depth: 0.14, width: 0.11, peak: 0.45, ped: 0.45, top: 0.5, head: 0.3, nose: [1.1, 3.5], tail: 0.14, fork: 0.35, spread: 0.08,
-      dorsal: [0.06, 0.22, 0.08, 0.05], anal: [0.05, 0.2, 0.07, 0.04], pec: [0.68, 0.06], pelvic: [0.44, 0.05], eye: [0.84, 0.024],
-      back: 0x27321a, side: 0x667438, belly: 0xe2dbbf, fins: { dorsal: 0x7c6236, tail: 0x7c6236, paired: 0x9a7038, lower: 0x8a6634 }, iris: 0xd8b02c,
-      spots: [[0xd6cf8c, 13, 0.06, 0.72, -0.55, 0.7, 0.014]] },
-    öring: { depth: 0.22, width: 0.12, peak: 0.55, ped: 0.34, top: 0.52, head: 0.24, nose: [1.7, 2], tail: 0.15, fork: 0.15, spread: 0.1,
-      dorsal: [0.46, 0.62, 0.11, 0.04], adipose: [0.12, 0.18, 0.035, 0.01], anal: [0.18, 0.3, 0.07, 0.03], pec: [0.72, 0.07], pelvic: [0.46, 0.06], eye: [0.88, 0.03],
-      back: 0x44463a, side: 0xb4a98a, belly: 0xefe9da, fins: { dorsal: 0x6c6250, tail: 0x6c6250, paired: 0x9a8a6a, lower: 0x9a8a6a }, iris: 0xccbc80,
-      spots: [[0x1a1714, 12, 0.14, 0.92, 0.05, 0.95, 0.009], [0xc0381e, 5, 0.18, 0.75, -0.3, 0.15, 0.008]] },
-    ål: { depth: 0.065, width: 0.06, peak: 0.62, ped: 0.3, top: 0.5, head: 0.13, nose: [1.8, 2.2], tail: 0.04, fork: -0.6, spread: 0.035,
-      long: [0.62, 0.42, 0.035], pec: [0.85, 0.03], eye: [0.955, 0.012],
-      back: 0x2b2d1e, side: 0x5a5634, belly: 0xd6c682, fins: { dorsal: 0x5c5836, tail: 0x5c5836, paired: 0x6c6640, lower: 0x6a6440 }, iris: 0xd0c49a },
-  },
+  // #3557: the models are Foundry's (src/sharkfigure.js). shadowFlat: how flat its dark shape lies on the water, under the wake 2 cm up (*guess*). ghost: the box the
+  // remote players' held fin fills (the exact old Float32 envelope, no new wire data).
+  shadowFlat: 0.02,
+  ghost: { min: [-0.025980761274695396, 0.007499999832361937, -0.2449999898672104], max: [0.025980761274695396, 0.44999998807907104, 0.08499999344348907] },
 };
 
 /**
@@ -10936,26 +10824,50 @@ export const SPRAY = {
 // on ground the cat may walk (the `walkable` / drop check of the way home, sampled every 0.5 m) and back the same way. Butterflies only
 // by day (`brain.butterflyHours`) in `brain.butterflyMonths`; a tree only within `brain.climbReach` m (surroundings.js treeFeet /
 // aoTrees, like the squirrels), up to `brain.branch` m. All numbers are our picks (*guess*).
-// #1925 authored butterfly silhouettes/materials, metres and radians; visual guesses, not new species.
-export const BUTTERFLY_SURFACE = {
-  span: .085, length: .055, wingY: .002, hinge: .0035,
-  colors: { yellow: 0xf2dc3c, orange: 0xe8762a },
-  wingTint: 1, edgeTint: .54, veinTint: .38, markTint: .26, bodyTint: .10,
-  fore: { contour: [[.06,.20],[.32,.82],[.72,1],[.96,.83],[1,.47],[.86,.15],[.48,-.04],[.06,-.12]], hub: [.34,.34], mark: [.72,.57,.065], vein: [[.08,.17],[.64,.75],[.12,.19]] },
-  hind: { contour: [[.06,.03],[.47,-.06],[.76,-.35],[.69,-.69],[.43,-.91],[.15,-.85],[.05,-.50]], hub: [.29,-.38], mark: [.48,-.55,.075], vein: [[.08,-.06],[.55,-.65],[.11,-.07]] },
-  markSegments: 5, markLift: .0005,
-  body: [
-    { at: [0,.003,-.012], scale: [.004,.004,.027] },
-    { at: [0,.004,.014], scale: [.006,.005,.012] },
-    { at: [0,.004,.032], scale: [.004,.004,.006] },
-  ],
-  antenna: { root: [0,.004,.035], end: [.011,.006,.052], width: .0012 },
-  fold: { min: .10, max: 1.25, hz: 16, rest: .28 },
-  magic: { hinge: .025 }, // in the unit quad; the existing .09m effect keeps an approximately .08m painted span
-  atlas: { size: 64, extent: .44, edge: '#a2a2a2', vein: '#a0a0a0', mark: '#777', body: '#454545', line: .013,
+// The butterflies (src/butterflymodel.js, #1925, Foundry's since #3559), all *guess*: `width` m from wing tip to wing tip for the cats' (twice life, so that
+// it is seen at play), which of Foundry's species the courtyard's (yellow) and the park's (orange) cats chase, `fold` how shut the wings are
+// (0 flat, 1 shut) as they beat and at rest, `magic` the greys of the wand's, and `mark` the painted one the wand leaves on a wall.
+export const BUTTERFLY = {
+  width: .17, species: { yellow: 'brimstone', orange: 'tortoiseshell' },
+  fold: { min: .07, max: .83, hz: 16, rest: .19 },
+  magic: { dark: .2, light: .85 },
+  mark: { size: 64, extent: .44, edge: '#a2a2a2', vein: '#a0a0a0', spot: '#777', body: '#454545', line: .013,
+    fore: { contour: [[.06,.20],[.32,.82],[.72,1],[.96,.83],[1,.47],[.86,.15],[.48,-.04],[.06,-.12]], mark: [.72,.57,.065], vein: [[.08,.17],[.64,.75]] },
+    hind: { contour: [[.06,.03],[.47,-.06],[.76,-.35],[.69,-.69],[.43,-.91],[.15,-.85],[.05,-.50]], mark: [.48,-.55,.075], vein: [[.08,-.06],[.55,-.65]] },
     abdomen: [.5,.54,.022,.25], thorax: [.5,.39,.029,.08], head: [.5,.26,.024], antenna: [[.49,.25,.42,.12],[.51,.25,.58,.12]] },
 };
 
+// #3572: digging for worms with the sandbox's spade (src/digging.js). All *guess*.
+export const DIGGING = {
+  seconds: 2.4, stabs: 3, lift: 0.13, dip: 0.5, // one dig: stabs with the spade (how far it goes down, m, and how it tips, rad)
+  hole: 0.24, space: 0.34, beside: 0.19, maxHoles: 16, // the size of the turned turf (m, Foundry's `dugTurf`); no closer than this to another; the worm lies this far from the middle; the oldest closes first
+  regrow: 600, fade: 40, // s of real time until the grass is whole again; the last of them it sinks away
+  chance: 0.5, wet: 0.85, maxWorms: 15, // how often there is a worm, and while it rains or just after (worms come up)
+  rainMemory: 1200, // s after rain that still count as wet
+  stay: 30, spread: 8, burrow: 6, // s a worm lies on grass before it goes down again (± spread), and how long that takes (Foundry's clip)
+};
+// The hedgehogs (src/hedgehogs.js, src/hedgehogbrain.js): out on the lawns from dusk to dawn, April to October, each on its own round.
+// Distances in m, times in s; places, habits and distances are *guess*, the gaits are Foundry's.
+export const HEDGEHOGS = {
+  months: [4, 10], dark: 0.3, light: 0.42, // out when the daylight (daycycle.js, 0 … 1) sinks under `dark`, home when it passes `light`
+  epoch: 1793491200, drawDist: 38, drawDistPhone: 24, buildDist: 90, buildMs: [5, 3], // as the cats; the model is made when the first is this near
+  pace: 0.13, rest: [7, 16], stops: 12, legs: [1.2, 6.5], margin: 0.55, // the round: m/s, stops of this many seconds, how long the legs are, and clear of the trees by
+  run: 0.5, catchUp: 0.3, turn: 4, // m/s running (to a worm, away) and back to its round; rad/s
+  // How near somebody may come: sitting or crouching still, standing still, creeping, walking, running or cycling.
+  shy: { low: 0.5, still: 1.5, creep: 2.2, walk: 4.2, run: 7, stillAfter: 1.2, slow: 0.25, fast: 3.2 },
+  curlAt: 0.5, freeze: [1.2, 2.6], calm: 2.2, ballCalm: 3.5, flee: 3.5, // curls up within this share of the distance; s frozen (at least, then it runs); s of peace before it goes on
+  smell: 6, wait: 1, chew: 1.5, // finds a worm this far away, hesitates so long, and eats so much slower than the clip
+  snuffle: [4, 11], hear: 8, // s between its sounds, and from how near
+  unseen: 16, // m from which it may come and go without walking home
+  nightFloor: 0.16, // how much of a lamp's light there is on them, and on a worm, in the dark between the lamps: so that one sees them
+  stuck: 9, // s it tries to get to a worm
+  hearts: 6, heartScale: 0.5,
+  animals: [
+    { name: 'Tagg', zone: 'innergårdens västra gräsmatta', size: 1, area: { x0: -44, x1: -38.5, z0: 19.8, z1: 29.2 }, home: [-44, 29] },
+    { name: 'Pigge', zone: 'gräsmattan vid Hus A', size: 0.9, area: { x0: -12.4, x1: 11, z0: 19.8, z1: 24.8 }, home: [10.8, 24.4] },
+    { name: 'Nos', zone: 'parken vid Höje å', size: 1.05, area: { x0: -78, x1: -60, z0: 99, z1: 112 }, home: [-77, 100] },
+  ],
+};
 export const OUTDOOR_CATS = {
   // #1844 guesses: one shared wall-clock day, bounded goal choices and progressive exploration.
   exploration: { daySeconds:86400,maxGoals:56,minGoals:8,speed:.55,initialRadius:100,growth:70,distanceCost:600,minRest:90,rest:1200,
@@ -11087,23 +10999,6 @@ export const LIFE_SYNC = { every: 0.5, ops: 30, maxBytes: 7000, rec: 600, max: 7
   // connection's messages, `messMax` spots of each kind the room keeps (as LIFE_MESS.max; its keys are the kinds it takes), `messSurf` the surfaces
   messOps: 24, messEvery: 0.5, messMax: { crumb: 48, dust: 32, smear: 16 }, messSurf: ['worktop', 'table', 'floor'] };
 
-// #1921: authored mallard surface estimates (guess), in the existing bill/rig frame.
-// Profiles are [z, centreY, halfWidth, halfHeight], neck uses [y, centreZ, width, depth].
-export const DUCK_SURFACE = {
-  radial: 16, smallRadial: 8, eyeSegments: [6,4],
-  body: [[-.39,.30,.025,.035],[-.345,.295,.073,.08],[-.30,.29,.12,.12],[-.23,.29,.17,.16],[-.16,.29,.195,.18],[-.07,.29,.21,.195],[.02,.29,.215,.20],[.10,.30,.20,.195],[.18,.31,.18,.18],[.235,.335,.15,.155],[.29,.36,.11,.12],[.32,.40,.055,.065]],
-  neck: [[.27,.18,.10,.09],[.40,.22,.098,.10],[.465,.25,.081,.086],[.48,.255,.08,.087],[.495,.26,.079,.088],[.55,.27,.081,.093],[.615,.275,.065,.065]],
-  head: [[.17,.625,.03,.035],[.20,.64,.064,.075],[.24,.646,.084,.087],[.29,.635,.095,.088],[.35,.607,.08,.065],[.405,.585,.055,.035]],
-  bill: [[.355,.582,.05,.023],[.42,.58,.087,.026],[.51,.58,.077,.018],[.5541267991,.5800000131,.05,.0108155906]],
-  tail: [[-.52,.35,.045,.007],[-.45,.35,.095,.02],[-.32,.34,.105,.04]],
-  wing: [[-.37,.34,.125,.008,.012],[-.25,.35,.17,.038,.045],[-.18,.355,.185,.037,.065],[-.08,.36,.19,.035,.085],[.08,.37,.17,.025,.078],[.16,.36,.145,.006,.025]],
-  eye: { at: [.095,.65,.33], scale: [.005,.009,.009] },
-  leg: { x: .12, at: [.085,.025], scale: [.014,.07,.015] },
-  foot: { x: .12, y: .018, thickness: .012, outline: [[-.025,-.04],[-.065,.07],[-.07,.14],[-.025,.125],[0,.16],[.025,.125],[.07,.14],[.065,.07],[.025,-.04]] },
-  colors: { breast: 0x684337, flank: 0xa39b89, back: 0x665b48, female: 0x8b7655, dark: 0x493d2d, green: 0x245b3a, black: 0x1b1b13, collar: 0xe7dfcc, bill: 0xd5a33b, foot: 0xc98b35 },
-  plumage: { rows: 24, columns: 36, contrast: .4, rowOffset: .5, maleContrast: .35, breastZ: .17, backY: .4, stripeZ: .22, stripeY: [.625,.657], collar: [.465,.48], speculumZ: [-.25,-.10], speculumY: [.34,.40] },
-};
-
 // #1815: four local ducks; model dimensions, habitat, motion and timing are visual/gameplay guesses.
 export const DUCKS = Object.freeze({
   scorePerDay: 120, // #1827 gameplay guess:20 rewarded bread bites/day, medals keep counting afterwards
@@ -11112,7 +11007,7 @@ export const DUCKS = Object.freeze({
   lureReach: 9, goalReach: .25, stopReach: .2, maxStep: .1, phaseSwim: 5, phaseWalk: 15,
   // Guess: try short diagonal and sideways steps to find gentler ground around a sharp bank edge.
   bankTurns: [Math.PI / 6, -Math.PI / 6, Math.PI / 3, -Math.PI / 3, Math.PI / 2, -Math.PI / 2],
-  bob: .015, waddle: .13, eatNod: .10, eatPhase: 15, maxFeedHeight: 3,
+  maxFeedHeight: 3,
   // #1839 guesses: two stable pairs, one anchored at the familiar reach, one ranging downstream.
   social: { seed: 1839, femaleFraction: .5, follow: 1.05, pairWait: 2.7, catchup: 1.35,
     groupPeriod: 320, groupSeconds: 95, groupReach: 6, groupSide: 1.6 },
@@ -11124,19 +11019,21 @@ export const DUCKS = Object.freeze({
     range: [-8, 80], extraBank: 4, maxShoreHeight: 1.65, routeStep: 2, shoreStep: .25,
     sink: .12, waterMargin: .08, startShore: 3 },
   pick: { size: [.65, .75, .9], height: .36 },
-  model: { segments: [8, 5], female: [0x827052,0x69583e,0x8c7755,0x8f7956,0xb58135,0x594a36],
-    speckle: [0.64, 1.18], eyeStripe: 0x392d21, wingBlue: 0x365578, blobs: [
-    [[0,.29,0],[.22,.21,.38],0x8c7761], [[0,.37,-.12],[.19,.1,.25],0x5e5143],
-    [[0,.47,.23],[.115,.18,.12],0x354d34], [[0,.61,.28],[.135,.13,.14],0x256746],
-    [[0,.58,.44],[.10,.035,.12],0xe2ad39], [[0,.33,-.36],[.1,.07,.17],0x3f3932]],
-    paired: [[[.12,.65,.35],[.023,.025,.025],0x16130e],[[.12,.035,.04],[.075,.03,.13],0xd88c24]] },
+});
+
+// #3554: Realism Foundry 3D's mallards. `size`: 1 is a 53 cm drake, and real ones are 50-65 cm. `bill`: where the two bills meet
+// before the breast (m, over the bird's own place, half of it in the water), measured on the model by tools/duckfiguretest.mjs.
+// `ahead` m outside DUCKS.draw the model is made, `buildMs` of a frame at a time. `stroke`: paddling, still and swimming (rad/s);
+// `ease`: how fast a pose takes over, `settle`/`wake`: the
+// night's rest (1/s). Guesses, all but the bill.
+export const DUCK_MODEL = Object.freeze({
+  size: 1.2, bill: { z: .2976, y: .3675, halfY: .0108 }, ahead: 40, buildMs: 3, stroke: [3.4, 7.6], ease: 16, settle: 1.8, wake: 4,
 });
 
 // #2202: local mallard dusk/night schedule, tucked-head rest and synthesised calls. All values are *guess* (not recordings).
 // Hour ramps: settle from 18–20, wake from 05–07; quiet scales the brain's existing quack clock, not its random stream.
 export const DUCK_LIFE = Object.freeze({
   dusk: [18, 20], dawn: [5, 7], settle: .2, quiet: .08, alert: 15, arrive: .28, mateOffset: .9,
-  poseEase: 1.8, neckYaw: 2.65, neckPitch: -.48, headPitch: .9, neckShift: [.10, -.13, -.13], crouch: .025, breath: .003,
   sound: { maxVoices: 2, ref: 2, femaleGain: .32, maleGain: .19, wingGain: .23,
     female: { notes: 4, gap: .24, dur: .19, from: 440, to: 270, decay: .19, hz: 950 },
     male: { notes: 2, gap: .12, dur: .17, from: 155, to: 105, decay: .18, hz: 650 },
@@ -11145,19 +11042,14 @@ export const DUCK_LIFE = Object.freeze({
 
 // #2126: mallard swim strokes, dabbling, preening, shaking, short take-off and a faint V wake. All *guess* (look, not measured).
 // `every` s between idle-behaviour rolls per duck; `weights` relative odds (dabble only on water); `dur` [min, extra] s.
-// Pose angles in rad; pivot/lift in m in the model frame (origin at the feet, waterline about DUCKS.habitat.sink above it).
-// Take-off: player within `disturb` m, moving faster than `disturbSpeed` m/s toward the duck, without bread (above `maxSpeed` it is a teleport); `cooldown` s.
+// The movements themselves are Realism Foundry 3D's (src/duckfigure.js). Take-off: `lift` m up; player within `disturb` m, moving faster than `disturbSpeed` m/s toward the duck, without bread (above `maxSpeed` it is a teleport); `cooldown` s.
 // Wake: Kelvin half-angle `angle`, `length` m behind the breast, ribbon `width` [apex, end] m, peak `alpha`, `segments` per arm,
 // `lift` m over the water, `ease` per s, bank mask refreshed every `maskEvery` s; strength follows the duck's real swim speed and is zero ashore/airborne/still.
 export const DUCK_MOTION = Object.freeze({
   every: [7, 14], weights: { dabble: .45, preen: .35, shake: .2 },
-  dur: { dabble: [2.6, 2.4], preen: [3, 3], shake: [.85, .2], takeoff: [2.1, .5] },
-  stroke: { surge: .018, neck: .07, head: -.05, roll: .025 },
-  dabble: { pitch: 1.35, pivot: [.2, .02], ease: .35, dips: 2, wag: .22, neck: .35 },
-  preen: { neckYaw: 1.75, neckPitch: -.35, headPitch: .85, nibble: .12, nibbleRate: 7, ease: .45 },
-  shake: { roll: .35, rate: 9, wings: .6, lift: .05, head: .5 },
-  takeoff: { lift: .75, rise: .55, pitch: -.35, wings: .45, disturb: 2.6, disturbSpeed: 2.2, maxSpeed: 15, cooldown: 25 },
-  wake: { angle: .34, length: 2.4, apex: .28, width: [.03, .2], alpha: .42, segments: 6, lift: .012, ease: 2.5, ripple: 9, maskEvery: .2, color: 0xe4ece9 },
+  dur: { dabble: [3.6, 2.4], preen: [4, 3], shake: [2, .4], takeoff: [2.1, .5] },
+  takeoff: { lift: .75, disturb: 2.6, disturbSpeed: 2.2, maxSpeed: 15, cooldown: 25 },
+  wake: { angle: .34, length: 2.4, apex: .17, width: [.02, .16], alpha: .42, segments: 6, lift: .012, ease: 2.5, ripple: 9, maskEvery: .2, color: 0xe4ece9 },
 });
 
 // #1837 — guesses: 100 completed reps, 72 h linear wall-clock decay, +60% upper-arm circumference.
@@ -11236,9 +11128,7 @@ export const MUSSELS = {
   pierClear: 0.3, wallClear: 0.5, // m clear of a road-bridge pier's footing (SITE.bridges.road.foot) and of any other far wall segment (rails, posts)
   boundsClear: 2, // m inside the walkable area's outer wall (WALK), where a swimmer cannot go
   size: [0.1, 0.14], // m shell length, drawn larger than life (5-8 cm) so they are found through the dive mask, as the nuts are (*guess*)
-  shape: { width: 0.5, thick: 0.34, taper: 0.42, segments: [10, 6] }, // shell width / thickness as a part of its length, how narrow the hinge end is, sphere segments (~100 triangles)
-  colors: { shell: 0x0f1220, band: 0x29355c, edge: 0x1a1f33, umbo: 0x868ca6 }, // blue-black shell, blue-violet growth bands, a worn pale hinge end (photos of Mytilus edulis, by eye)
-  rough: 0.45, metal: 0.1, // a wet shell's sheen (*guess*)
+  shape: { thick: 0.326 }, // how thick Foundry's closed shell is as a part of its length (src/musselmodel.js; tools/musselmodel.test.mjs measures it)
   near: 9, // m from the eye within which a mussel is drawn (the fog under water is full at SWIM.dive.look.far 8 m)
   max: 64, // instances in the one InstancedMesh (the most that can lie within `near`: ~4 clumps of 5 on each side, with margin)
   pick: 0.11, // m radius of the ball E aims at round a mussel (the nut's is 0.12)
@@ -11253,10 +11143,7 @@ export const MUSSELS = {
     reach: 1.1, // m from the eye to the bed point aimed at for a knock to land (*guess*: an arm's length, as `reach` above)
     gap: 0.38, // s between two knocks: the arm goes down and comes back (*guess*)
     swing: { time: 0.34, down: 0.2, forward: 0.1, tilt: 0.7, at: 0.4 }, // the held mussel's strike: s it lasts, m down / forward at the blow (camera space), rad it tips, the part of the time the blow lands at (*guess*)
-    gape: 0.85, // rad the cracked shell's upper valve stands open (*guess*: wide enough that the meat shows in the hand)
     held: { rot: [0.95, -1.15, 0.1] }, // the cracked mussel's pose in the hand (camera space): the open side towards the eye (*guess*, by eye)
-    colors: { inside: 0xb9c3d6, meat: 0xf0c58a, rim: 0x3a4468 }, // pearly pale inside of the valves, pale orange meat, the valves' rim (photos of opened Mytilus edulis, by eye)
-    meat: { size: [0.56, 0.2, 0.3], at: [0.06, -0.03, 0.04], segments: [8, 5] }, // the meat's size and centre as parts of the shell's length (it lies in the lower valve), sphere segments
     hint: 'Slå musslan mot botten för att öppna den', // shown the first time a closed mussel is held
   },
   bed: { color: 0x74664b, under: 0, fade: 0.15 }, // the river bed's mud / sand tone (*guess*) instead of grass: full `fade` m under `under` m below the water line (surroundings.js `bedMud`, grass.js)

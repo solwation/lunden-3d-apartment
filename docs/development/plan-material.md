@@ -276,6 +276,7 @@ material/              screenshots of our choices in Peab's option portal (local
   gypsum boxing above the hood). Colours/sizes live in `FINISH` / `KITCHEN` in config.
 - The family (#164): Sarah and Olof are married, two families moved in together — Olof is the father of Tilly,
   Kian and Tuva, Sarah the mother of Walter and Livia. Text that mentions them must not make all five siblings.
+  Tilly does not move to Lunden (the user, 2027-01-01, #3546): her room, Sovrum 4, is Walter's. Its furniture stays as it was.
 - Who sleeps where (the user's plan; "left/right" as you arrive upstairs walking west):
   Sovrum 1 (first right) Sarah & Olof, double bed IKEA IDANÄS 180 × 200 (`IDANAS`, #91; centred on `BED1_Z` 2.55, moved 0.25 m south towards the Klk in #403 — its tables, lamps, picture, the TV and the rug follow; a white 70 × 100 hotel pillow under each chintz head pillow, `PILLOWS`, `hotel`, #308, docs/hotellkudde-70x100.jpg), under a 150 × 100 cm black-framed meadow-grass picture on the east wall, 1.33–2.33 m up, clear of the soffit (#284, `pictures` item, textures/angsgras-sovrum1.jpg from docs/tavla-sovrum1-angsgras.jpg), a NORDLI chest of
   drawers in its Klk, against its west wall (#336, `KLK.westFace`) (an AK-47 in its wide bottom drawer, #196) (no wardrobe in Sovrum 1; the Klk is 1.65 × 1.20 inside, #94; fitted out in #331,
@@ -295,30 +296,31 @@ material/              screenshots of our choices in Peab's option portal (local
   standing upright at the east end, its light grey fabric front to the room with the − ⏯ + strip low on it (`controls: 'front'`,
   docs/symfonisk-bokhylla-staende.jpg); an oak hook rail with five black hooks on the Klk's outside facing the room door (its west wall in the alcove
   by the door, #329, `HOOKS`, `src/hooks.js`): a sage waffle dressing gown and a navy hoodie (hung by its hood), three hooks empty,
-  clear of the switch · Sovrum 3 (second right) Livia & Tuva, bunk (unicorn sheets), an IKEA ALEX desk under the window
+  clear of the switch · Sovrum 3 (second right) Livia, bunk (unicorn sheets), an IKEA ALEX desk under the window
   with crafts and a kids' chair (#92), see-through grey lace curtains with roses on a black rod (#3522)
   ([photo](../gardin-spets-gra-sovrum3.jpg), cropped, with the view outside covered), a white IKEA KULLEN chest as bedside table between the daybed's head and the window wall (#3524, `kullen`)
   ([pictures](../kullen-byra-vit-35x49.jpg), 80309241; SOURCED: 35 wide × 40 deep × 49 cm high, drawers 30 × 34 cm inside), a birch hook rail with white hooks on wardrobe G's end by the door: a pink zip hoodie and a rainbow
   tote, two hooks empty (#330, `KID_HOOKS`), a round dusty-pink short-pile rug Ø 160 (guess) out in the room under the bunk's ladder (#318)
   (#310, `shape: 'round'` on a `rug` item; `src/rugs.js` `rugLift`: the cat's floor spots and things put on the floor stand on a rug) ·
-  Sovrum 2 (first left) Walter & Kian, bunk (Darth Vader sheets), a gaming desk with a PC along the west wall, short end to the window (#77, #84): sitting in its chair starts the
+  Sovrum 2 (first left) Kian & Tuva, bunk (Darth Vader sheets), a gaming desk with a PC along the west wall, short end to the window (#77, #84): sitting in its chair starts the
   PC; a sit spot in the lower bunk (`watch`, a spot `kind` can differ from its piece) swings the monitor arm round and plays a film;
-  a 1.3 × 0.95 m pegboard on the west wall north of the desk: the lightsaber on its top row, three Nerf blasters, a
-  bandolier and goggles (#78, #86, #324); a dark grey hook rail with black hooks on wardrobe L's side wall by the door: a charcoal
+  a 0.84 × 0.78 m (*guess*) tool board on the west wall north of the desk: the lightsaber, goggles, three Nerf blasters and a bandolier with ten darts (Foundry's models, #3567),
+  each before its painted shadow with an outline and a name sign (#78, #86, #324, #3562; `TOYS.nerf` `places`/`signs`, `boardFace` in `src/toys.js` paints
+  them from the models themselves; check `tools/nerfboard3562browser.cjs`); a dark grey hook rail with black hooks on wardrobe L's side wall by the door: a charcoal
   hoodie with a red print and a navy cap, two hooks empty (#330, `KID_HOOKS`); on the east wall between wardrobe L and the MALM a
-  black-framed 40 × 50 neon print "EAT SLEEP GAME REPEAT" (*guess* size, centre 1.55 m up, #430, a `pictures` item) and the poster "THE GULAG" 42 × 59 over the gaming desk on the west wall (*guess* size, centre 1.695 m up so the bottom clears the monitor top 1.21 with 19 cm, #694, a frameless `pictures` item, `textures/the-gulag-sovrum2.jpg`, from `docs/tavla-sovrum2-the-gulag.jpg`) · Sovrum 4 (second left, ex Allrum) Tilly (15), IKEA HEMNES
+  black-framed 40 × 50 neon print "EAT SLEEP GAME REPEAT" (*guess* size, centre 1.55 m up, #430, a `pictures` item) and the poster "THE GULAG" 42 × 59 over the gaming desk on the west wall (*guess* size, centre 1.695 m up so the bottom clears the monitor top 1.21 with 19 cm, #694, a frameless `pictures` item, `textures/the-gulag-sovrum2.jpg`, from `docs/tavla-sovrum2-the-gulag.jpg`) · Sovrum 4 (second left, ex Allrum) Walter, IKEA HEMNES
   daybed along the west wall, its head end against the window wall short of the window board (#312, `DAYBED_Z`: more
   open floor; the holder and the posters follow it) (`HEMNES_DAYBED`, #280: beadboard back and ends, an arched apron, a quilted top mattress, the pull-out's below,
   round knobs; a charcoal bedspread with lilac bolts, black / holographic / graphic / faux-fur cushions), its three drawers
   open (basketball shoes | hair things | shoes), her basketball in a wall holder over it (`src/basket.js`), invented K-pop
   posters round it and on the north wall (`KPOP_POSTERS`, one canvas atlas, builder `kposters`; no real idols or logos), an anthracite IKEA
-  NORDLI chest of 7 drawers 80 × 47 × 122, art. 892.480.45, in the NW corner of the north wall (#3504, Sarah; `TILLY_CHEST`, builder
+  NORDLI chest of 7 drawers 80 × 47 × 122, art. 892.480.45, in the NW corner of the north wall (#3504, Sarah; `WALTER_CHEST`, builder
   `smastad`: the type keeps the name of the SMÅSTAD wardrobe it replaced, #305, docs/smastad-platsa-garderob.jpg, because saved layouts use
-  it; four small drawers above three wide, which is a *guess*), her clothes in the drawers; it covers no poster (opentest checks); a vanity on the east wall by the window (#282, `VANITY`, builders `vanity` / `vanitystool`):
+  it; four small drawers above three wide, which is a *guess*), Walter's clothes in the drawers; it covers no poster (opentest checks); a vanity on the east wall by the window (#282, `VANITY`, builders `vanity` / `vanitystool`):
   an IKEA ALEX 100 × 48 with a drawer column (make-up, hair things, clothes), make-up on the top, a Hollywood mirror with
   14 globe bulbs (a lamp of its own, `sminkspegelns lampor`, at dusk like #234; a Reflector) and a lilac stool (a seat
   with an invisible pick box over it); on its free end a rose-gold laptop (#283, `src/laptop.js`, `LAPTOP`) playing an
-  invented short-video feed ("Klipp"). North of the vanity, the east wall carries Tilly's personal
+  invented short-video feed ("Klipp"). North of the vanity, the east wall carries a personal
   computer corner (#1557, `TILLY_DESK`, `src/tillydesk.js`): a guessed 150 × 65 cm red/black T-leg desk, straight
   or as a corner triangle (#1569), landscape + portrait monitors, photo-led accessories and a floor RGB PC. (#2224 replaced it
   with a Vicco Berdi secretary until #3508 brought it back; the cabinet lives on as `secretary` in realism-foundry-3d.)
@@ -417,6 +419,18 @@ mapped onto the sheet's outline (*guess*); the bathtub is dashed on the sheet (a
 #729 park-entry inventory: calibrated p46 visibly shows the common A west and B east doors opening towards the green, and the already-modeled west INFART GARAGE. C's south/east basement doors face the interior garage halls; the coloured A0901–3/B0901–3 patio openings belong to dwellings. No extra common outside door is inferred from the old omitted-doors comment. A's outer corridor wing and B's missing east corridor are read graphically (about ±0.15 m). Relative park/garage −3 m is an existing assumption tied to the documented ca3 m courtyard drop; absolute elevations, setbacks, door finish/head, clearance and exact paving routes remain guesses. [Detailed inventory](../validation/issue-729/README.md).
 
 Kitchen wall (x 2.152, between the hall and the Badrum door), #1272/#1291/#1298: wall clock centred at z 4.16 (y 2.0, bottom 1.80 m) with the cat calendar under it (z 4.16, 1.5 m up), and the framed "Till mamma" drawing towards the hall (#1883: z 3.19–3.71, centre 1.50 m, 2 cm black frame, 3 cm passe-partout, glass; *guesses*); the Badrum door's architrave starts at z 5.174. The String shelf (81 × 32.5, sides 75.5; user's measurements, board heights/thickness *guess*) hangs on the hall/kitchen partition's kitchen face (x 2.15) where the two oak wall boards were, centred on z 1.06 with its lowest point 1.84 m up (the user's "ca 1,84 m", *guess*) so the top is 2.595 m under the 3.0 m ceiling (#1298); it carries what stood on those boards.
+
+- In Förrådet from the start (#3543, #3544, `stored` in `FURNITURE`): an open bookcase in the style of IKEA LAIVA, black-brown
+  ([picture](../laiva-bokhylla-svartbrun-62x165.jpg); SOURCED: 62 × 24 × 165 cm), a plain white desk ([picture](../skrivbord-vit-120x60x74.jpg);
+  the user: 120 × 60, 74 cm high, nothing on it; 7 cm from edge to leg *guess*) and the desk chair IKEA LOBERGET / MALSKÄR, white
+  ([picture](../loberget-malskar-skrivbordsstol-vit.jpg); SOURCED: 67 × 67 × 90 cm, seat 45–56) with its grey felt pad
+  ([picture](../sittdyna-gra-skrivbordsstol.jpg); 42 × 43 × 2 cm).
+- Also there, in oak, with outer sizes from the makers' product pages (W × D × H). Section widths, legs and shelf heights are *guesses* from the pictures:
+  - IKEA TONSTAD with sliding doors (#3564; [closed](../tonstad-ek.jpg), [size](../tonstad-matt.jpg)), 245.1 × 37 × 120 cm, plinth 9.5 cm.
+  - JYSK ALSTED (#3566; [picture](../alsted-skank-ek-160x40x80.jpg)), 160 × 40 × 80 cm, three push doors, two shelves.
+  - Mio ANJA display cabinet (#3569; [closed](../anja-vitrinskap-ek-105x44x166.jpg), [open](../anja-vitrinskap-ek-oppet.jpg)), 105 × 43.6 × 166 cm.
+  - Mio ANJA sideboard (#3570; [closed](../anja-skank-ek-162x44x70.jpg), [open](../anja-skank-ek-oppen.jpg)), 162 × 44 × 70 cm.
+  - Mio PAULA sideboard (#3571; [closed](../paula-skank-ek-180x42x75.jpg), [open](../paula-skank-ek-oppen.jpg), [drawing](../paula-skank-mattskiss.jpg)), 180 × 42 × 75 cm.
 
 ## Reference photos not linked elsewhere
 

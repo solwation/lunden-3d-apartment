@@ -19,8 +19,9 @@ tells the look (no idle gesture in the air).
 wall; peer_air.py ShowAir) blends in the web's three air poses on their own (AVATAR_AIR.ease): the flyer's (as the jetpack's),
 the swinger's (the same hanging legs with AVATAR_AIR.swing) and the climber's (src/avatar.js airFeet: the feet apart, ahead
 against the wall and one at a time lifted on the climbing phase, the hips lower, a forward lean). With one there is no jump
-pose and no walking clip. Not carried: the climber's knee pole (AVATAR_AIR.climb.knees), the flyer's sideways lean of the
-legs (`side`) and the eyes kept ahead on a wall.
+pose and no walking clip. #3097: the hanging legs also trail sideways (`side`), and the climber's knees point outward:
+KneePoleL/R, the leg IK's joint targets, go from the rig's own (`tools.knees`) to AVATAR_AIR.climb.knees. (The eyes kept
+ahead on a wall: avatar_life.py StepGaze.)
 
 Called by build_avatar_rig.py after the stair and foot sets, which rewrite PelvisOffset, SpineLean and MeshFootL/R every
 frame; these sets add to them."""
@@ -32,6 +33,8 @@ DEG = 180.0 / math.pi
 VY_OVER = 1.5  # m/s *guess*: above the web's airHeight this also marks a jump or a fall (stairs stay slower)
 # upper-arm turns (deg) for the web's hand targets: out to the sides in a jump, forwards when braking, the flail's swings
 ARM_OUT, ARM_BRACE, FLAIL_UP, FLAIL_SWING = 75.0, 25.0, 30.0, 25.0  # *guess* by the web's hand offsets on a 57 cm arm
+# a web knee pole is a direction from the hip; the leg IK wants a place: HIP_AT (*guess*, the Mannequin's thigh bone) + pole x POLE_CM
+HIP_AT, POLE_CM = (10.0, 0.0, 90.0), 80.0
 
 
 def variables(real, vec, rot, boolean, integer):
@@ -46,7 +49,7 @@ def variables(real, vec, rot, boolean, integer):
             "JumpFlail": real, "JumpDip": real, "JumpLean": real, "JumpClock": real, "StabMean": real, "StabSwayMean": real,
             "StabHas": boolean, "StabPitch": real, "StabCounter": real, "StabLast": vec, "FootRotL": rot, "FootRotR": rot, "TurnSteps": integer,
             "JumpAntic": real, "FlyUp": boolean, "FlyAmt": real,
-            "SwingAmt": real, "ClimbAmt": real, "ClimbPhase": real, "AirSide": real}
+            "SwingAmt": real, "ClimbAmt": real, "ClimbPhase": real, "AirSide": real, "KneePoleL": vec, "KneePoleR": vec}
     for side in "LR":
         made.update({"TurnComp" + side: vec, "TurnNeutral" + side: vec, "TurnPlant" + side: vec, "TurnPlantYaw" + side: real,
                      "TurnMesh" + side: vec, "TurnFootYaw" + side: real})
@@ -293,21 +296,19 @@ def sets(tools, g, typed, dt, owner, K, scale, x, class_path):
         k, ahead = (1.0, 1.0) if side == "L" else (0.85, -1.0)
         forward = add(mul(var("JumpTuck"), -T_["back"] * k * 100 / scale), mul(var("JumpExtend"), (X_["forward"] + ahead * X_["stagger"]) * 100 / scale))
         put("MeshFoot" + side, r("Add_VectorVector", A=var("MeshFoot" + side), B=vec(0.0, forward, mul(var("JumpTuck"), T_["lift"] * k * 100 / scale))))
-        # the flyer: the legs hang from the hips, trailing with the forward speed and lifting with a fall
+        # the flyer and (#3233) the swinger: the legs hang from the hips, trailing with the forward speed, lifting with a fall
+        # and (#3097) trailing sideways: src/avatar.js airFeet's `back` and `across` (+X is the figure's left, AirSide + right)
         index = 0 if side == "L" else 1
-        sway = mul(r("Sin", A=add(mul(var("JumpClock"), 2 * math.pi * FLY["swayHz"]), 0.7 * index)), FLY["sway"])
-        behind = add(clamp(sub(add(FLY["back"], mul(var("LeanFwd"), FLY["perSpeed"])), mul(var("JumpVy"), FLY["vertical"])), -0.2, FLY["max"]), sway)
-        leg = FLY["leg"] * FLY["share"][index]
-        back = mul(mul(r("Sin", A=behind), -leg * 100 / scale), var("FlyAmt"))
-        up = mul(sub(FLY["leg"], mul(r("Cos", A=behind), leg)), mul(var("FlyAmt"), 100 / scale))
-        put("MeshFoot" + side, r("Add_VectorVector", A=var("MeshFoot" + side), B=vec(0.0, back, up)))
-        # #3233: the swinger, the same hanging legs with AVATAR_AIR.swing
-        sway = mul(r("Sin", A=add(mul(var("JumpClock"), 2 * math.pi * SWING["swayHz"]), 0.7 * index)), SWING["sway"])
-        behind = add(clamp(sub(add(SWING["back"], mul(var("LeanFwd"), SWING["perSpeed"])), mul(var("JumpVy"), SWING["vertical"])), -0.2, SWING["max"]), sway)
-        leg = SWING["leg"] * SWING["share"][index]
-        back = mul(mul(r("Sin", A=behind), -leg * 100 / scale), var("SwingAmt"))
-        up = mul(sub(SWING["leg"], mul(r("Cos", A=behind), leg)), mul(var("SwingAmt"), 100 / scale))
-        put("MeshFoot" + side, r("Add_VectorVector", A=var("MeshFoot" + side), B=vec(0.0, back, up)))
+        for P, amount in ((FLY, "FlyAmt"), (SWING, "SwingAmt")):
+            sway = mul(r("Sin", A=add(mul(var("JumpClock"), 2 * math.pi * P["swayHz"]), 0.7 * index)), P["sway"])
+            behind = add(clamp(sub(add(P["back"], mul(var("LeanFwd"), P["perSpeed"])), mul(var("JumpVy"), P["vertical"])), -0.2, P["max"]), sway)
+            across = clamp(mul(var("AirSide"), P["side"]), -0.5, 0.5)
+            leg = mul(r("Cos", A=across), P["leg"] * P["share"][index])
+            amt = mul(var(amount), 100 / scale)
+            put("MeshFoot" + side, r("Add_VectorVector", A=var("MeshFoot" + side), B=vec(
+                mul(mul(r("Sin", A=across), P["leg"] * P["share"][index]), amt),
+                mul(mul(mul(r("Sin", A=behind), leg), -1.0), amt),
+                mul(sub(P["leg"], mul(r("Cos", A=behind), leg)), amt))))
         # #3233: the climber (airFeet): the feet out to feetX, feetZ ahead against the wall, footY up and one at a time
         # lifted `lift` on the climbing phase (left on its rising half). *guess*: the ground pose's ankles at 0, so footY is
         # the offset from them.
@@ -317,6 +318,9 @@ def sets(tools, g, typed, dt, owner, K, scale, x, class_path):
         climb = vec(mul(var("ClimbAmt"), outward), mul(var("ClimbAmt"), CLIMB["feetZ"] * 100 / scale),
                     mul(mul(add(lift, CLIMB["footY"]), var("ClimbAmt")), 100 / scale))
         put("MeshFoot" + side, r("Add_VectorVector", A=var("MeshFoot" + side), B=climb))
+        rest, K_ = tools.knees[index], CLIMB["knees"]
+        wall = (sx * (HIP_AT[0] + K_[0] * POLE_CM), HIP_AT[1] + K_[2] * POLE_CM, HIP_AT[2] + K_[1] * POLE_CM)
+        put("KneePole" + side, vec(*(add(a, mul(var("ClimbAmt"), b - a)) for a, b in zip(rest, wall))))
     done = lambda: both(no(ieq(var("TurnStep"), -1)), r("GreaterEqual_DoubleDouble", A=var("TurnU"), B=1.0))
     put("TurnNext", ipick(done(), r("Subtract_IntInt", A=1, B=var("TurnStep")), var("TurnNext")))
     put("TurnStep", ipick(done(), -1, var("TurnStep")))

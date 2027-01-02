@@ -3,19 +3,26 @@ import { playerLocalStorage as localStorage } from './playerprofiles.js';
 import { MATERIAL_VERSION, validMaterialChoice } from './materialcatalog.js';
 import { isPrivateCode, layoutWriteCredential } from './privatecodes.js';
 import * as THREE from 'three';
-import { LEVELS, LIFE, LIGHTING, REARRANGE } from './config.js';
+import { LEVELS, LIFE, LIGHTING, PIECE_COPIES, REARRANGE } from './config.js';
 import { cloudUrl } from './cloud.js';
 import { migrateLayout } from './layoutmigrations.js';
 import { rugLift, rugSupport } from './rugs.js';
 import { inPoly, crosses } from './player.js';
 import { isStowed } from './holdable.js';
+import { showcasePlaces } from './showcase.js';
 import { GhostLines } from './ghostlines.js';
+import { copyable, isCopy, sourceId, copyId, nextCopy } from './piececopy.js';
 
 // #465: preview locally; only confirmed, revision-checked moves enter the shared arrangement.
+const FULL = `Det finns redan ${PIECE_COPIES.max} kopior i hemmet. Ta bort någon i Förrådet först.`;
 const CACHE = 'lunden.furniture.layout', UNLOCK = 'lunden.furniture.unlocked';
-const NAMES = { kullen: 'nattduksbordet', tillydesk: 'datorskrivbordet', batmanchair: 'Batman-stolen', besta: 'vitrinskåpet', winerack: 'vinstället', stringshelf: 'stringhyllan', pineapple: 'ananaspegeln', byas: 'TV-bänken', daybed: 'dagbädden', sofa: 'soffan', armchair: 'fåtöljen', ottoman: 'pallen', rug: 'mattan', pictures: 'tavlan', painting: 'tavlan', kposters: 'affischerna', skansnasTable: 'matbordet', skansnasChair: 'stolen', coffeetable: 'soffbordet', slattable: 'uteplatsbordet', randerstable: 'sidobordet', aborgtable: 'bordet', aborgchair: 'stolen', floorlamp: 'golvlampan', tubelamp: 'lampan', worklamp: 'lampan', walllamp: 'vägglampan', bed: 'sängen', bunk: 'våningssängen', malm: 'byrån', daybed: 'sängen', gamingdesk: 'skrivbordet', gamingchair: 'stolen', laptop: 'datorn', tv: 'TV:n', palm: 'växten', zzplant: 'garderobsblomman', planter: 'växten', parasol: 'parasollen', secretary: 'sekretären', sidetable: 'sängbordet', veronasofa: 'utesoffan', dynbox: 'dynboxen', weberkettle: 'klotgrillen', huego: 'lampan', symfonisk: 'högtalaren', photoframe: 'fotoramen', nesthub: 'skärmen', nestmini: 'högtalaren', xmastree: 'julgranen', coatrack: 'klädhängaren', shoerack: 'skohyllan', dani: 'lampan', nordkisa: 'sängbordet', hookrail: 'krokarna', towelhooks: 'handdukskrokarna', nordli: 'byrån', klk: 'klädkammarens inredning', cleaning: 'städsakerna', alex: 'skrivbordet', vanity: 'sminkbordet', smastad: 'byrån' };
+const NAMES = { tonstad: 'skåpet Tonstad', alsted: 'skänken Alsted', anjavitrin: 'vitrinskåpet Anja', anjaskank: 'skänken Anja', paula: 'skänken Paula', laiva: 'bokhyllan', plaindesk: 'det vita skrivbordet', deskchair: 'skrivbordsstolen', kullen: 'nattduksbordet', tillydesk: 'datorskrivbordet', batmanchair: 'Batman-stolen', besta: 'vitrinskåpet', winerack: 'vinstället', stringshelf: 'stringhyllan', pineapple: 'ananaspegeln', byas: 'TV-bänken', daybed: 'dagbädden', sofa: 'soffan', armchair: 'fåtöljen', ottoman: 'pallen', rug: 'mattan', pictures: 'tavlan', painting: 'tavlan', kposters: 'affischerna', skansnasTable: 'matbordet', skansnasChair: 'stolen', coffeetable: 'soffbordet', slattable: 'uteplatsbordet', randerstable: 'sidobordet', aborgtable: 'bordet', aborgchair: 'stolen', floorlamp: 'golvlampan', tubelamp: 'lampan', worklamp: 'lampan', walllamp: 'vägglampan', bed: 'sängen', bunk: 'våningssängen', malm: 'byrån', daybed: 'sängen', gamingdesk: 'skrivbordet', gamingchair: 'stolen', laptop: 'datorn', tv: 'TV:n', palm: 'växten', zzplant: 'garderobsblomman', planter: 'växten', parasol: 'parasollen', secretary: 'sekretären', sidetable: 'sängbordet', veronasofa: 'utesoffan', dynbox: 'dynboxen', weberkettle: 'klotgrillen', huego: 'lampan', symfonisk: 'högtalaren', photoframe: 'fotoramen', nesthub: 'skärmen', nestmini: 'högtalaren', xmastree: 'julgranen', coatrack: 'klädhängaren', shoerack: 'skohyllan', dani: 'lampan', nordkisa: 'sängbordet', hookrail: 'krokarna', towelhooks: 'handdukskrokarna', nordli: 'byrån', klk: 'klädkammarens inredning', cleaning: 'städsakerna', alex: 'skrivbordet', vanity: 'sminkbordet', smastad: 'byrån' };
 const crossesLevels = (piece) => ['pictures', 'painting', 'kposters'].includes(piece.item.type);
+/** What lies in Förrådet from the start (#3543) has no floor of its own: alone in hand it can be placed on the floor you are on. */
+const roams = (piece) => !!piece.item.stored && !piece.copyOf; // (a copy is built for the floor: copyFits)
 // Floors have disjoint height intervals; the saved world transform identifies the storey.
+/** The floor a pose is on, also for what stands on the floor itself (#3545). */
+const storeyOf = (y) => LEVELS.reduce((found, l, i) => y > l.floor - 0.1 ? i : found, 0);
 const levelAt = (y) => LEVELS.findIndex(l => y > l.floor && y < l.floor + l.ceiling);
 const usesSupport = (piece) => !!piece.holdable || piece.item.type === 'laptop' || piece.item.type === 'symfonisk' || (piece.item.type === 'tv' && piece.item.mount !== 'wall');
 /** #3529: a TV hangs on the wall without a foot or stands on one, wherever the aim is (`userData.mount`, furniture.js). */
@@ -28,25 +35,22 @@ function worldPose(o, matrix) {
   local.decompose(o.position, o.quaternion, o.scale); o.updateMatrixWorld(true);
 }
 const matrixOf = (pose) => new M().compose(new V(...pose.pos), new Q(...pose.quat), new V(1, 1, 1));
+const homeOf = (h) => new M().compose(h.home.pos, new Q().setFromEuler(h.home.rot ?? new THREE.Euler()), new V(1, 1, 1));
 const poseOf = (matrix) => { const p = new V(), q = new Q(); matrix.decompose(p, q, new V()); return { pos: p.toArray(), quat: q.toArray() }; };
 
 /** Where a piece belongs: a pot plant's own place, although it may be in a hand just now (#3492). */
 const standing = (p) => p.holdable ? p.pose() : p.object.matrixWorld.clone();
 
 export class Rearrange extends FurnitureGroups {
-  constructor({ scene, camera, world, player, life, carryables, marks, busy, changed, status, materialOnly = [] }, url = cloudUrl()) {
+  constructor({ scene, camera, world, player, life, carryables, marks, busy, changed, status, materialOnly = [], copies = null }, url = cloudUrl()) {
     super(world, carryables);
-    Object.assign(this, { scene, camera, player, life, marks, busy, changed, status, url });
+    Object.assign(this, { scene, camera, player, life, marks, busy, changed, status, url, copies });
     this.materialPieces = [...this.pieces, ...materialOnly];
     if (new Set(this.materialPieces.map(p => p.id)).size !== this.materialPieces.length) throw Error('Duplicate material ids');
     this.byId = new Map(this.pieces.map((p) => [p.id, p]));
     if (this.byId.size !== this.pieces.length) throw Error('Duplicate furniture ids');
     scene.updateMatrixWorld(true);
-    for (const p of this.pieces) { p.name = NAMES[p.item.type] ?? (p.name === p.item.type ? 'möbeln' : p.name); p.home = p.object.matrixWorld.clone(); p.homeLevel = p.level; p.revision = 0;
-      const bounds = physicalBounds(p.object, true), floor = LEVELS[p.level].floor, y = p.home.elements[13], lift = p.object.userData.floorRugLift ?? 0;
-      p.floorRest = bounds.isEmpty() ? 0 : Math.abs(bounds.min.y - floor - lift) < REARRANGE.supportGap ? y - floor - lift : y - bounds.min.y;
-      if (mountOf(p)) p.floorRest = 0; // standing, its origin is under its foot
-    }
+    for (const p of this.pieces) this.admit(p);
     // #3491: what belongs on which piece: its place there goes along also while it is in a hand or lies somewhere else
 this.belongs = this.homesOnPieces();
     try { localStorage.removeItem(UNLOCK); } catch {} // retire the old persistent unlock
@@ -64,6 +68,75 @@ this.belongs = this.homesOnPieces();
     this.timer = setInterval(() => this.sync(), REARRANGE.poll);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.sync(); });
     addEventListener('online', () => this.sync());
+  }
+  /** A piece as built, in its own place: what it is called, where that is and how it stands on a floor. */
+  admit(p) {
+    p.name = NAMES[p.item.type] ?? (p.name === p.item.type ? 'möbeln' : p.name); p.home = p.object.matrixWorld.clone(); p.homeLevel = p.level; p.revision = 0; p.stored = !!p.item.stored;
+    const bounds = physicalBounds(p.object, true), floor = LEVELS[p.level].floor, y = p.home.elements[13], lift = p.object.userData.floorRugLift ?? 0;
+    p.floorRest = bounds.isEmpty() ? 0 : Math.abs(bounds.min.y - floor - lift) < REARRANGE.supportGap ? y - floor - lift : y - bounds.min.y;
+    if (mountOf(p)) p.floorRest = 0; // standing, its origin is under its foot
+  }
+  // --- Copies (#3545, copies.js): in the shared layout a copy is an ordinary entry, so it is moved, put away and configured like
+  // everything else. What is in the layout is built here, what is no longer there goes.
+  /** A new piece like `source`, in Förrådet so far. */
+  addCopy(source, id, level, pos) {
+    const p = this.copies?.make(source, id, level, pos);
+    if (!p) return null;
+    this.admit(p); p.stored = true;
+    this.pieces.push(p); this.materialPieces.push(p); this.byId.set(id, p);
+    this.marks.list = null; this.setAway(p, true); this.copies.detail()?.add(p.object);
+    return p;
+  }
+  dropCopy(p) {
+    for (const list of [this.pieces, this.materialPieces]) { const i = list.indexOf(p); if (i !== -1) list.splice(i, 1); }
+    this.byId.delete(p.id); this.belongs.delete(p); this.copies.drop(p); this.marks.list = null;
+  }
+  /** Is it built for where the layout has it (its floor; a ceiling lamp: its room)? */
+  copyFits(p, level, pos) { return p.level === level && p.room === this.copies.roomAt(p.copyOf, level, pos); }
+  syncCopies(state) {
+    if (!this.copies) return [];
+    const gone = [], valid = (e) => Array.isArray(e?.pos) && e.pos.length === 3 && e.pos.every(Number.isFinite) && Number.isInteger(e.revision);
+    for (const p of this.pieces.filter((q) => q.copyOf)) {
+      const e = state.pieces[p.id];
+      if (valid(e) && (e.stored || this.copyFits(p, storeyOf(e.pos[1]), e.pos))) continue;
+      if (!p.stored) this.dropLoose(p, this.looseOn(p));
+      gone.push({ p }); this.dropCopy(p);
+    }
+    for (const [id, e] of Object.entries(state.pieces)) {
+      if (!isCopy(id) || this.byId.has(id) || !valid(e)) continue;
+      const source = this.byId.get(sourceId(id)); // (one that this version of the home does not have is left alone)
+      if (source) this.addCopy(source, id, storeyOf(e.pos[1]), e.pos);
+    }
+    return gone;
+  }
+  copyable(piece) { return !!this.copies && copyable(piece); }
+  /** One more of it, like it looks now: in hand with the same rules as what is taken out of Förrådet. It exists once it is put down. */
+  duplicate(piece = this.selected?.piece ?? this.target?.piece) {
+    if (!this.enabled || this.saving || this.busy() || !this.copyable(piece)) return false;
+    if (this.selected?.copy) return false; // one at a time
+    this.cancel();
+    if (this.pieces.filter((p) => p.copyOf).length >= PIECE_COPIES.max) { this.say(FULL); return false; }
+    const source = this.byId.get(sourceId(piece.id)), { level } = this.player, at = this.player.pos;
+    const copy = source && this.addCopy(source, copyId(nextCopy(this.pieces.map((p) => p.id)), source.id), level, [at.x, LEVELS[level].floor, at.z]);
+    if (!copy) { this.say('Ställ dig i rummet där lampan ska hänga.'); return false; }
+    const choices = Object.entries(this.state.materials?.[piece.id] ?? {}).filter(([, c]) => c.choice !== 'original').map(([surface, c]) => ({ surface, choice: c.choice }));
+    const wanted = (surface) => choices.find((c) => c.surface === surface)?.choice, { variant } = copy.object.userData;
+    if (variant && wanted(variant.surface)) variant.apply(wanted(variant.surface));
+    for (const s of copy.object.userData.materialSurfaces ?? []) if (wanted(s.id)) s.apply(wanted(s.id));
+    if (!this.begin(copy, true)) { this.dropCopy(copy); return false; }
+    this.selected.copy = choices;
+    this.say(`Sikta där kopian av ${piece.name} ska stå och placera.`); return true;
+  }
+  /** A copy in Förrådet is thrown away for good. An original only ever lies there. */
+  async discard(piece) {
+    if (!this.enabled || !piece?.copyOf || !piece.stored || this.saving || this.busy()) return false;
+    this.cancel(); this.saving = true;
+    const { name } = piece;
+    try {
+      const next = await this.write([{ id: piece.id, base: piece.revision, remove: true }]);
+      if (next.pieces[piece.id]) throw Error('Servern kan inte ta bort kopior ännu. Försök igen senare.');
+      this.saving = false; this.pending = null; this.apply(next); this.say(`Kopian av ${name} är borttagen.`); return true;
+    } catch (e) { this.saving = false; this.cancel(); this.say(e.message || 'Kunde inte spara.'); await this.sync(); return false; }
   }
   /** piece → the loose things whose own place (`home`, a world pose) is on or in it. */
   homesOnPieces() {
@@ -104,7 +177,7 @@ this.belongs = this.homesOnPieces();
     for (const p of group) p.lifted?.(true);
     const original = piece.object.matrixWorld.clone();
     const loose = fromStore ? [] : [...new Set(group.flatMap((p) => this.looseOn(p, (q) => group.includes(q))))];
-    this.selected = { piece, group, original, fromStore, base: Object.fromEntries(group.map((p) => [p.id, p.revision])), loose };
+    this.selected = { piece, group, level: piece.level, original, fromStore, base: Object.fromEntries(group.map((p) => [p.id, p.revision])), loose };
     this.turn = 0; this.held = null; this.lift = 0; this.valid = false; this.facing = this.ahead = null;
     this.selected.hung = mountOf(piece)?.hung;
     this.drawGhost(); worldPose(this.ghost, original);
@@ -174,12 +247,14 @@ this.belongs = this.homesOnPieces();
     if (this.selected) {
       if (mountOf(this.selected.piece)?.set(this.selected.hung, this.wallBehind(this.selected.piece.level, this.selected.original))) this.marks.list = null;
       for (const p of this.selected.group) { p.object.visible = true; p.lifted?.(false); delete p.object.userData.rugPreviewSupport; }
+      this.selected.piece.level = this.selected.level;
       if (this.selected.fromStore) this.setAway(this.selected.piece, true); // back to Förrådet
       for (const h of this.selected.loose) h.model.visible = true;
     }
     const config = this.config ?? this.selected?.config;
     this.config = null;
     if (config) this.revertConfig(config);
+    if (this.selected?.copy && !this.selected.kept) this.dropCopy(this.selected.piece); // never put down
     this.selected = null; this.ghost.visible = false; this.ghost.clear(); this.lines.empty(); this.parts = []; this.valid = false;
     if (this.pending) { const s = this.pending, restore = !!this.pendingRestore; this.pending = null; this.pendingRestore = false; this.apply(s, { restore }); }
   }
@@ -225,6 +300,7 @@ this.belongs = this.homesOnPieces();
       if (ms > 0) { this.held.from = now; this.held.spun = true; this.twist(REARRANGE.holdTurn * ms / 1000); }
     }
     const { piece, original, bounds } = this.selected;
+    if (roams(piece) && this.selected.group.length === 1 && LEVELS[this.player.level]) piece.level = this.player.level;
     const old = poseOf(original), q = new Q(...old.quat), pos = new V(); let valid = true, destination = piece.level, supportHit = null;
     const mount = mountOf(piece), hang = mount && this.hangAt(piece);
     if (mount) this.setHung(!!hang);
@@ -242,11 +318,13 @@ this.belongs = this.homesOnPieces();
       valid = !!hit?.normal && Math.abs(hit.normal.y) < 0.1;
       if (valid) {
         this.facing = hit.normal.clone().setY(0).normalize(); this.ahead = hit.point.distanceTo(this.ray.ray.origin);
-        pos.copy(hit.point).addScaledVector(hit.normal, 0.008);
-        q.setFromUnitVectors(new V(0, 0, 1), hit.normal).multiply(new Q().setFromAxisAngle(new V(0, 0, 1), this.turn));
+        const below = piece.object.userData.wallOrigin; // #3550: hooks have their origin on the floor (saved places count on it), and hang level
+        pos.copy(hit.point).addScaledVector(hit.normal, below ? 0 : 0.008);
+        q.setFromUnitVectors(new V(0, 0, 1), hit.normal).multiply(new Q().setFromAxisAngle(new V(0, 0, 1), below ? 0 : this.turn));
         destination = crossesLevels(piece) ? levelAt(pos.y) : piece.level;
         const level = LEVELS[destination];
         valid = !!level && destination === this.player.level && pos.y > level.floor + 0.2 && pos.y < level.floor + level.ceiling - 0.2;
+        if (below) pos.y -= below;
       }
     } else {
       const floor = LEVELS[piece.level].floor;
@@ -296,9 +374,9 @@ this.belongs = this.homesOnPieces();
         }
       }
       worldPose(this.ghost, this.candidate);
-      if (piece.item.type === 'besta' || piece.item.type === 'stringshelf' || crossesLevels(piece)) {
+      if (piece.item.type === 'besta' || piece.item.type === 'stringshelf' || piece.object.userData.wallOrigin || crossesLevels(piece)) {
         const box = new THREE.Box3().setFromObject(this.ghost), level = LEVELS[destination];
-        valid = box.min.y >= level.floor + .02 && box.max.y <= level.floor + level.ceiling - .02;
+        valid &&= box.min.y >= level.floor + .02 && box.max.y <= level.floor + level.ceiling - .02;
       }
     }
     if (!valid) this.showInvalid(placed && (piece.picture || hang || supportHit));
@@ -320,8 +398,9 @@ this.belongs = this.homesOnPieces();
       else if (!this.facing || this.facing.dot(ahead) > -0.2) this.facing = ahead.lengthSq() > 1e-6 ? ahead.normalize().negate() : new V(0, 0, 1); // (that of the wall it came from, until one looks elsewhere)
       if (hit?.point) this.ahead = hit.point.distanceTo(origin);
       pos.copy(hit?.point ?? origin.clone().addScaledVector(direction, this.ahead ?? REARRANGE.ahead)).addScaledVector(this.facing, 0.008);
-      pos.y = THREE.MathUtils.clamp(pos.y, floor + 0.2, ceiling - 0.2);
-      q.setFromUnitVectors(new V(0, 0, 1), this.facing).multiply(new Q().setFromAxisAngle(new V(0, 0, 1), this.turn));
+      const below = piece.object.userData.wallOrigin;
+      pos.y = THREE.MathUtils.clamp(pos.y, floor + 0.2, ceiling - 0.2) - (below ?? 0);
+      q.setFromUnitVectors(new V(0, 0, 1), this.facing).multiply(new Q().setFromAxisAngle(new V(0, 0, 1), below ? 0 : this.turn));
     } else {
       const flat = Math.hypot(direction.x, direction.z), drop = origin.y - (piece.pendant && direction.y > 0.02 ? ceiling : floor);
       const aimed = drop * direction.y < 0 ? -drop * flat / direction.y : Infinity; // where the aim meets the floor (a lamp: or the ceiling)
@@ -363,6 +442,8 @@ this.belongs = this.homesOnPieces();
   }
   async restoreOriginal(piece = this.selected?.piece ?? this.target?.piece) {
     if (!piece || piece.materialOnly || this.saving) return false;
+    if (this.selected?.copy) { this.cancel(); return true; }
+    if (piece.copyOf) return this.store(piece); // (a copy has no place of its own to go back to)
     if (piece.object.userData.variant?.occupied?.(piece.object.userData.variant.choice)) {
       this.cancel();
       if (this.deskOccupied(piece)) return false;
@@ -376,11 +457,12 @@ this.belongs = this.homesOnPieces();
       const r = await fetch(this.url + '/furniture', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential: layoutWriteCredential(), moves, ...extra }) });
       const body = await r.json();
       if (r.status === 409 && body.state) { this.pending = body.state; throw Error('Någon annan ändrade möbleringen. Försök igen.'); }
+      if (body.error === 'copies') throw Error(FULL);
       if (!r.ok) throw Error('Kunde inte spara. Försök igen när anslutningen fungerar.');
       return body;
     }
     const next = structuredClone(this.state); next.revision++;
-    for (const p of moves) next.pieces[p.id] = { pos: p.pos, quat: p.quat, revision: next.revision, ...(p.stored ? { stored: true } : {}) };
+    for (const p of moves) if (p.remove) { delete next.pieces[p.id]; if (next.materials) delete next.materials[p.id]; } else next.pieces[p.id] = { pos: p.pos, quat: p.quat, revision: next.revision, ...(p.stored ? { stored: true } : {}) };
     for (const m of extra.materials ?? []) { next.materials ??= {}; next.materials[m.id] = { ...next.materials[m.id], [m.surface]: { choice: m.choice, revision: next.revision } }; }
     return next;
   }
@@ -477,7 +559,7 @@ this.belongs = this.homesOnPieces();
     this.cancel();
     if (this.pieces.some(p => this.deskOccupied(p))) return false;
     if (this.state.revision !== expectedRevision) { this.say('Möbleringen ändrades medan frågan var öppen. Öppna återställningen igen.'); return false; }
-    const moves = this.pieces.map(p => ({ id: p.id, base: p.revision, ...poseOf(p.home) }));
+    const moves = this.pieces.map(p => ({ id: p.id, base: p.revision, ...(p.copyOf ? { ...poseOf(standing(p)), stored: true } : { ...poseOf(p.home), ...(p.item.stored ? { stored: true } : {}) }) })); // (copies go to Förrådet)
     this.saving = true;
     try {
       const next = await this.write(moves, { resetAll: true, expectedRevision, ...this.variantResets(this.pieces) });
@@ -494,7 +576,7 @@ this.belongs = this.homesOnPieces();
   }
   /** Restoring returns a reshaped piece to its default shape in the same write; nothing extra while none is stored. */
   variantResets(pieces) {
-    const materials = pieces.filter(p => p.object.userData.variant && (this.state.materials?.[p.id]?.[p.object.userData.variant.surface]?.choice ?? 'original') !== 'original')
+    const materials = pieces.filter(p => !p.copyOf && p.object.userData.variant && (this.state.materials?.[p.id]?.[p.object.userData.variant.surface]?.choice ?? 'original') !== 'original')
       .map(p => this.variantPatch(p, 'original'));
     return materials.length ? { materials } : {};
   }
@@ -521,7 +603,16 @@ this.belongs = this.homesOnPieces();
     this.saving = true;
     try {
       if (selection.config) extra = { ...extra, materials: [...(extra.materials ?? []), ...this.configPatch(selection.config)] };
-      const next = await this.write(moves, extra);
+      const { piece, copy } = selection;
+      const made = () => ({ ...extra, materials: [...(extra.materials ?? []), ...copy.map((c) => ({ id: piece.id, ...c, base: 0 }))] });
+      let next;
+      try { next = await this.write(moves, copy?.length ? made() : extra); } catch (e) {
+        const there = copy && this.pending?.pieces; // somebody else's copy got the number meanwhile: take the next one
+        if (!there?.[piece.id]) throw e;
+        this.byId.delete(piece.id); this.copies.rename(piece, moves[0].id = copyId(nextCopy(Object.keys(there)), piece.copyOf.id)); this.byId.set(piece.id, piece);
+        next = await this.write(moves, copy.length ? made() : extra);
+      }
+      selection.kept = true;
       if (selection.piece.holdable?.placed) selection.piece.holdable.placed = false; // put down for the moment: now it stands where it was moved
       this.saving = false; this.pending = null; this.cancel(); this.confirming = true; try { this.apply(next); } finally { this.confirming = false; } this.say(this.url ? 'Möbleringen är sparad och delas med alla.' : 'Möbleringen är sparad lokalt.'); return true;
     } catch (e) {
@@ -562,24 +653,49 @@ this.belongs = this.homesOnPieces();
   /** Take a piece out: it is in hand with the same rules as a move. Cancelled, it stays in Förrådet. */
   take(piece) {
     if (!piece?.stored || !this.begin(piece, true)) return false;
-    this.say(piece.level === this.player.level || crossesLevels(piece) ? `Sikta där ${piece.name} ska stå och placera.` : `Gå till våningen där ${piece.name} hör hemma (${LEVELS[piece.level].name}) och placera.`);
+    if (piece.copyOf && !this.copyFits(piece, this.player.level, this.player.pos.toArray())) { // a copy can go anywhere: built for where one is
+      const { level } = this.player, { x, z } = this.player.pos, { id, revision, copyOf } = piece; this.cancel();
+      if (this.byId.get(id) !== piece || !piece.stored) return false; // (somebody else was there meanwhile)
+      if (this.copies.roomAt(copyOf, level, [x, 0, z]) === null) { this.say('Ställ dig i rummet där lampan ska hänga.'); return false; }
+      this.dropCopy(piece); piece = this.addCopy(copyOf, id, level, [x, LEVELS[level].floor, z]); piece.revision = revision;
+      this.showConfig({ piece, choices: {} }); this.copies.detail()?.refresh();
+      if (!this.begin(piece, true)) return false;
+    }
+    this.say(piece.level === this.player.level || crossesLevels(piece) || roams(piece) ? `Sikta där ${piece.name} ska stå och placera.` : `Gå till våningen där ${piece.name} hör hemma (${LEVELS[piece.level].name}) och placera.`);
     return true;
+  }
+  /** #3578: the glasses and bottles of `p`, which is put away: when one of them would land on a cabinet with glass doors, all of them stand on the
+   *  shelves behind the glass instead. thing → its new world pose. */
+  showcase(p, under) {
+    const out = new Map(), mine = (this.belongs.get(p) ?? []).filter((h) => (h.kind === 'glass' || h.drink) && h.size && !(h.piece?.revision > 0));
+    if (!mine.length) return out;
+    const shelves = this.world.furniture.surfaces.filter((s) => s.userData.showcase), of = (q) => shelves.filter((s) => within(s, q.object)).map((s) => s.userData.showcase);
+    const q = this.pieces.find((q) => q !== p && !q.stored && !q.holdable && q.level === p.level && shown(q.object) && of(q).length
+      && mine.some((h) => { const at = h.home.pos, y = under(at, at.y); return this.supports(q).some((s) => Math.abs(s.max.y - y) < 1e-4 && at.x >= s.min.x && at.x <= s.max.x && at.z >= s.min.z && at.z <= s.max.z); }));
+    if (!q) return out;
+    const sized = mine.map(({ size: s, drink }) => ({ wide: Math.max(s.x, s.z), high: s.y, bottle: !!drink }));
+    const turn = new Q().setFromRotationMatrix(q.object.matrixWorld).multiply(new Q().setFromRotationMatrix(p.object.matrixWorld).invert());
+    showcasePlaces(of(q), sized).forEach((at, i) => { if (at) out.set(mine[i], new M().compose(new V(at.x, at.y + 0.001, at.z).applyMatrix4(q.object.matrixWorld), turn.clone().multiply(new Q().setFromEuler(mine[i].home.rot)), new V(1, 1, 1))); });
+    return out;
   }
   /** Loose things on a piece being put away: straight down on the nearest surface under them, else the floor. */
   dropLoose(p, loose) {
     const surfaces = this.pieces.filter((q) => !q.stored && !q.holdable && q.level === p.level && shown(q.object)).flatMap((q) => this.supports(q));
     const under = (c, y) => Math.max(LEVELS[p.level].floor + rugLift(p.level, c.x, c.z), ...surfaces.filter((s) => c.x >= s.min.x && c.x <= s.max.x && c.z >= s.min.z && c.z <= s.max.z && s.max.y < y + REARRANGE.supportGap).map((s) => s.max.y));
     const restoring = this.restoringWorldItems; this.restoringWorldItems = false; // a restored thing on a table that is gone falls too
-    p.dropped = new Map();
+    p.dropped = new Map(); // thing → its place on the piece, for when that comes back
+    const inverse = p.object.matrixWorld.clone().invert(), cased = this.showcase(p, under), moved = (h, delta, from) => { p.dropped.set(h, inverse.clone().multiply(from)); return delta; };
     for (const h of loose) {
       const b = physicalBounds(h.model), c = b.getCenter(new V());
       if (b.isEmpty()) continue;
-      const dy = under(c, b.min.y) + 0.001 - b.min.y;
-      if (dy < 0) { this.carry(h, new M().makeTranslation(0, dy, 0)); p.dropped.set(h, dy); }
+      const dy = under(c, b.min.y) + 0.001 - b.min.y, from = h.model.matrixWorld.clone(), to = !h.placed && cased.get(h);
+      if (to) this.carry(h, moved(h, to.clone().multiply(from.clone().invert()), from));
+      else if (dy < 0) this.carry(h, moved(h, new M().makeTranslation(0, dy, 0), from));
     }
     for (const h of this.belongs.get(p) ?? []) if ((!loose.includes(h) || h.placed) && !(h.piece?.revision > 0)) { // its place there, while it is somewhere else (#3491)
-      const at = h.home.pos, dy = under(at, at.y) + 0.001 - at.y;
-      if (dy < 0) { this.carryHome(h, new M().makeTranslation(0, dy, 0)); p.dropped.set(h, dy); } else p.dropped.delete(h);
+      const at = h.home.pos, dy = under(at, at.y) + 0.001 - at.y, from = homeOf(h), to = cased.get(h);
+      if (to) this.carryHome(h, moved(h, to.clone().multiply(from.clone().invert()), from));
+      else if (dy < 0) this.carryHome(h, moved(h, new M().makeTranslation(0, dy, 0), from)); else p.dropped.delete(h);
     }
     this.restoringWorldItems = restoring;
   }
@@ -717,6 +833,7 @@ this.belongs = this.homesOnPieces();
     carryOld('xmastree', [1.08, 11.5]); // #591: from the palm corner (#571) to the armchair corner
     // #571: what the Christmas tree hides is shown again while poses change (a hidden piece moved elsewhere takes the
     // things on it along); the layer re-judges the overlap afterwards
+    const gone = this.syncCopies(state);
     const fresh = (p) => Number.isInteger(state.pieces[p.id]?.revision) && state.pieces[p.id].revision > p.revision;
     const revealed = !!this.overlay && this.pieces.some(fresh) && this.overlay.reveal();
     const materialChanged = this.pieces.some(p => (p.object.userData.materialSurfaces ?? []).some(s => s.choice !== (state.materials?.[p.id]?.[s.id]?.choice ?? 'original')));
@@ -727,7 +844,7 @@ this.belongs = this.homesOnPieces();
       const next = state.pieces[p.id];
       if (!next || !Number.isInteger(next.revision) || next.revision <= p.revision || !Array.isArray(next.pos) || next.pos.length !== 3 || !next.pos.every(Number.isFinite) || !Array.isArray(next.quat) || next.quat.length !== 4 || !next.quat.every(Number.isFinite)) continue;
       const matrix = matrixOf(next), delta = matrix.clone().multiply(standing(p).invert());
-      // out of Förrådet: only what belongs on it and was never touched comes along, from where it fell
+      // out of Förrådet: only what belongs on it and was never touched comes along, to its place on it
       const back = p.stored ? [...(p.dropped ?? [])].filter(([h]) => !h.placed && !h.held && !h.broken && !h.item && !isStowed(h)) : [];
       changes.push({ p, next, matrix, delta, back, loose: p.stored ? back.map(([h]) => h) : this.looseOn(p, (q) => !!state.pieces[q.id]) });
     }
@@ -735,17 +852,20 @@ this.belongs = this.homesOnPieces();
     const away = [];
     for (const { p, next, matrix, delta, loose, back } of changes) {
       const fallen = p.dropped;
-      for (const [h, dy] of back) this.carry(h, new M().makeTranslation(0, -dy, 0));
-      if (p.stored && !next.stored) { p.dropped = null; this.setAway(p, false); }
+      for (const [h, at] of back) if (!carried.has(h)) { this.carry(h, matrix.clone().multiply(at).multiply(h.model.matrixWorld.clone().invert())); carried.add(h); }
+      if (p.stored && !next.stored) {
+        p.dropped = null; this.setAway(p, false);
+        for (const q of this.pieces) for (const [h] of back) q.dropped?.delete(h); // (back where it belongs: a piece it had fallen on does not take it along later)
+      }
       const apart = (this.belongs.get(p) ?? []).filter((h) => !loose.includes(h) && !carried.has(h) && !state.pieces[h.piece?.id]); // (in a hand, put down elsewhere, shot to pieces)
       for (const h of loose) if (!carried.has(h)) { this.carry(h, delta); if (h.placed && this.belongs.get(p)?.includes(h)) this.carryHome(h, delta); carried.add(h); }
-      for (const h of apart) this.carryHome(h, delta.clone().multiply(new M().makeTranslation(0, -(fallen?.get(h) ?? 0), 0)));
+      for (const h of apart) this.carryHome(h, fallen?.has(h) ? matrix.clone().multiply(fallen.get(h)).multiply(homeOf(h).invert()) : delta);
       this.placePiece(p, matrix); p.revision = next.revision;
       if (next.stored && !p.stored) away.push([p, loose]);
       p.stored = next.stored === true;
-      if (crossesLevels(p)) {
-        const level = levelAt(next.pos[1]);
-        if (level >= 0) { p.level = level; p.object.userData.level = level; }
+      if (crossesLevels(p) || roams(p)) {
+        const level = levelAt(next.pos[1] + (roams(p) ? 0.1 : 0)); // (its origin is on the floor)
+        if (level >= 0) { p.level = level; p.object.userData.level = level; if (p.object.userData.interact) p.object.userData.interact.level = level; }
       }
       if (p.item.type === 'rug') { p.item.x = next.pos[0]; p.item.z = next.pos[2]; p.item.rot = THREE.MathUtils.radToDeg(new THREE.Euler().setFromQuaternion(new Q(...next.quat), 'YXZ').y) - 180; }
     }
@@ -785,9 +905,9 @@ this.belongs = this.homesOnPieces();
     changes.push(...this.reconcileRugSupport(support, new Set(changes.map(c => c.p))));
     this.state = state;
     try { localStorage.setItem(CACHE, JSON.stringify(state)); } catch {}
-    if (this.overlay && (revealed || changes.length)) this.overlay.recompute(); // (+ refresh)
-    else if (changes.length) this.refresh();
-    if (changes.length) this.changed?.(changes);
+    if (this.overlay && (revealed || changes.length || gone.length)) this.overlay.recompute(); // (+ refresh)
+    else if (changes.length || gone.length) this.refresh();
+    if (changes.length || gone.length) this.changed?.([...changes, ...gone]);
     this.initialRemote = false; // only an actually applied valid revision completes initial remote hydration
     } finally { this.restoringWorldItems = previousRestore; }
   }

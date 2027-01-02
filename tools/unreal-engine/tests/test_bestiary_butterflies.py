@@ -7,6 +7,7 @@ import unreal as u
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
+import bestiary_page
 import save_isolation
 import viewport_capture
 
@@ -121,12 +122,12 @@ def run():
             box = panel.get_editor_property(f"CardSeenBox{index}")
             if first_box is None:
                 first_box = box
-            assert str(box.get_content().get_text()) == state, ident
+            assert bestiary_page.tile(panel, index) == state, ident
         if "-nullrhi" not in u.SystemLibrary.get_command_line().lower():
             scroller = first_box.get_parent()
             while not isinstance(scroller, u.ScrollBox):
                 scroller = scroller.get_parent()
-            scroller.scroll_widget_into_view(first_box.get_parent(), False, u.DescendantScrollDestination.TOP_OR_LEFT)
+            scroller.scroll_widget_into_view(first_box, False, u.DescendantScrollDestination.TOP_OR_LEFT)
             for _ in range(12):
                 yield
             OUT.mkdir(parents=True, exist_ok=True)

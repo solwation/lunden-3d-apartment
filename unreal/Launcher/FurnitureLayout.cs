@@ -110,9 +110,10 @@ internal sealed record FurnitureLayout(long Revision, FurniturePose[] Pieces, in
     internal string UnrealPacket()
     {
         var table = new StringBuilder(Revision.ToString(CultureInfo.InvariantCulture));
-        foreach (var piece in Pieces.OrderBy(piece => piece.Id, StringComparer.Ordinal))
+        var pieces = StoragePile.Web.WithFirstStored(Pieces);
+        foreach (var piece in pieces.OrderBy(piece => piece.Id, StringComparer.Ordinal))
             piece.AppendUnrealRow(table);
-        StoragePile.Web.AppendUnrealRows(table, Pieces); // #3485: the heap in the basement
+        StoragePile.Web.AppendUnrealRows(table, pieces); // #3485: the heap in the basement
         return table.ToString();
     }
 

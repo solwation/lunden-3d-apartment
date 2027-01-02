@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SHELF_DRESSING as S } from './config.js';
 import { leafShape, ROUND } from './sillplants.js';
+import { CPU_CANVAS } from './config.js';
 
 // What stands on the String shelf in the kitchen (#1298; the two oak wall boards of #291 were removed and everything on them moved
 // onto the String shelf's three boards), dressed like a Scandinavian kitchen shelf (#291): cookbooks, glass jars of
@@ -20,7 +21,7 @@ const PW = 256, PH = 320;
 function printAtlas() {
   const c = document.createElement('canvas');
   c.width = PW * 3; c.height = PH;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', CPU_CANVAS);
   const R = rng(7);
   const mat = (x0, m) => { // the passe-partout round the art, art area returned
     g.fillStyle = '#f3efe6'; g.fillRect(x0, 0, PW, PH);

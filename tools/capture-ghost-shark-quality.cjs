@@ -9,6 +9,6 @@ const out=process.argv[2]||'docs/verification/1926',origin=process.env.FISH_ORIG
   const contracts=await page.evaluate(()=>ghostShark.contracts());check(Object.values(contracts).every(Boolean),'ghost item contracts');check(!errors.length,errors.join('\n'));result.phases.push({phase:before?'before':'after',rows,contracts,errors});await page.close();
  }
  const[b,a]=result.phases;for(let i=0;i<a.rows.length;i++){const x=a.rows[i],y=b.rows[i];for(const k of['bounds','worldMatrix','hand','position','quaternion','scale'])check(JSON.stringify(x[k])===JSON.stringify(y[k]),'changed handframe/bounds '+k);check(x.triangles<=80&&x.rawBytes<=8192,'proxy budget')}
- result.sha256=Object.fromEntries(['src/config.js','src/sharksurface.js','src/ghostprops.js','tools/ghostsharkquality.html','tools/capture-ghost-shark-quality.cjs'].map(p=>[p,createHash('sha256').update(fs.readFileSync(p)).digest('hex')]));
+ result.sha256=Object.fromEntries(['src/config.js','src/sharkfigure.js','src/ghostprops.js','tools/ghostsharkquality.html','tools/capture-ghost-shark-quality.cjs'].map(p=>[p,createHash('sha256').update(fs.readFileSync(p)).digest('hex')]));
  fs.writeFileSync(out+'/ghost-shark.json',JSON.stringify(result,null,2)+'\n');console.log('PASS one shared shark-fin proxy, exact bounds/handframe, actual remote pixels, finite matrices, weapon/far/empty/unknown contracts and one draw budget');
  }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

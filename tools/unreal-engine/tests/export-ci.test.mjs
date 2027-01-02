@@ -74,6 +74,16 @@ test('a deviation on an already open issue comments instead of opening a second 
   assert.match(calls.at(-1).join(' '), /zone gard is no longer exported/);
 });
 
+test('#3513: the same problem again is not commented again, another one is, and so is one that came back', () => {
+  const open = [{ number: 4, body: MARKER }], bad = (step) => ({ ...ctx, outcome: 'failure', failed: step });
+  const first = fakeGh(open); report(bad('check-export'), first.gh);
+  const said = { body: first.calls.at(-1)[first.calls.at(-1).indexOf('--body') + 1] };
+  const act = (step, comments) => { const f = fakeGh(open, comments), r = report(bad(step), f.gh); assert.equal(f.calls.filter((c) => c[1] === 'comment').length, r.action === 'comment' ? 1 : 0); return r.action; };
+  assert.equal(act('check-export', [said, { body: 'a person writes' }]), 'same');
+  assert.equal(act('export', [said]), 'comment');
+  assert.equal(act('check-export', [said, { body: `${GREEN}\ngreen` }]), 'comment');
+});
+
 test('green with an open issue notes it once; green without an issue does nothing', () => {
   const open = [{ number: 4, body: MARKER }];
   let f = fakeGh(open, [{ body: `${MARKER}\nfailed` }]);

@@ -109,6 +109,8 @@ class CrashLog {
     if (this.glLost) s.gl = 'lost';
     const long = window.__lundenLoading?.long; // the longest startup main-thread tasks and their loading steps (#1133)
     if (long?.n) s.long = { top: long.top.slice(), n: long.n, sum: long.sum };
+    const steps = window.__lundenLoading?.steps; // #3547: seconds from the page's start to each loading step, then to the first view
+    if (steps?.length) s.start = [...steps.slice(0, 9).map((x) => round(x.at / 1000, 1)), ...(window.__lundenLoading.viewAt ? [round(window.__lundenLoading.viewAt / 1000, 1)] : [])];
     const pm = performance.memory; // Chromium only (not Safari)
     if (pm) s.jsMB = [round(pm.usedJSHeapSize / 1048576), round(pm.jsHeapSizeLimit / 1048576)];
     const c = this.ctx;

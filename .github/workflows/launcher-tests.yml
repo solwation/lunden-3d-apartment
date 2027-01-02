@@ -8,6 +8,7 @@ on:
       - 'unreal/Launcher.Tests/**'
       - 'tools/unreal-engine/storage-pile.json' # embedded in the launcher (#3485)
       - 'tools/unreal-engine/furniture-shapes.json' # embedded too (#3525)
+      - 'tools/unreal-engine/boards-contract.json' # embedded too (#3122)
       - 'tools/unreal-engine/tests/furniture-shape-rows.txt'
       - 'tools/unreal-engine/wire/players.json'
       - 'tools/unreal-engine/wire/avatar-room.json'

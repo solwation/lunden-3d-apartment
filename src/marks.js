@@ -1,9 +1,9 @@
 import { discoverCreature } from './bestiaryevents.js';
 import { creature } from './bestiarymetadata.js';
 import * as THREE from 'three';
-import { MARKS as K, BUTTERFLY_SURFACE } from './config.js';
+import { MARKS as K, BUTTERFLY } from './config.js';
 import { TriGrid } from './trigrid.js';
-import { butterflyGeometry, hingeButterfly, butterflyFold, paintButterfly } from './butterflymodel.js';
+import { magicButterflies, magicScale, foldButterfly, butterflyFold, paintButterfly } from './butterflymodel.js';
 import { DETAIL_HIDDEN_LAYER } from './detail.js';
 
 // Marks on surfaces (#96): burn marks from the lightsaber, and the shared decal system the wands (stars,
@@ -50,7 +50,7 @@ const TEXTURES = {
     for (let i = 0; i < 10; i++) { const r = (i % 2 ? 0.17 : 0.42) * n, a = (i / 10) * Math.PI * 2 - Math.PI / 2; g.lineTo(n / 2 + Math.cos(a) * r, n / 2 + Math.sin(a) * r); }
     g.fill();
   }),
-  butterfly: () => canvas(BUTTERFLY_SURFACE.atlas.size, paintButterfly),
+  butterfly: () => canvas(BUTTERFLY.mark.size, paintButterfly),
   // a bullet hole (#196): a dark centre, a ring of chipped grey dust
   hole: () => canvas(64, (g, n) => {
     blob(g, n / 2, n / 2, n / 2, 'rgba(90,86,80,0.55)', 'rgba(120,115,108,0)');
@@ -119,7 +119,7 @@ export class Marks {
       this.kinds[kind] = { ...k, mesh, fade, free: [...Array(K.max).keys()].reverse() };
     }
     this.smoke = new Smoke(scene);
-    this.flutter = new Flutter(scene, TEXTURES.butterfly());
+    this.flutter = new Flutter(scene);
   }
 
   /** How many marks there are now (glows included). */
@@ -339,17 +339,18 @@ export class Marks {
 }
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+const BACK = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, Math.PI, 0)); // Foundry's butterfly (head +z, back +y) turned to head +y, back +z
 
-/** Butterflies that flutter round a spot for a while (#97): one instanced mesh, wing pairs hinge around a stable body. */
+/** Butterflies that flutter round a spot for a while (#97): Foundry's (#3559), all in one instanced mesh. */
 class Flutter {
-  constructor(scene, map) {
+  constructor(scene) {
     const F = K.magic.flutter;
-    this.mesh = new THREE.InstancedMesh(butterflyGeometry({ magic: true }), hingeButterfly(fadeMaterial(THREE.MeshBasicMaterial, { map, side: THREE.DoubleSide, polygonOffset: false }), { magic: true, instanced: true }), F.n);
+    this.mesh = magicButterflies(fadeMaterial(THREE.MeshBasicMaterial, { side: THREE.DoubleSide, polygonOffset: false, depthWrite: true, forceSinglePass: true }), F.n);
+    this.wings = Object.assign(new THREE.Mesh(this.mesh.geometry, this.mesh.material), { userData: this.mesh.userData }); // what setMorphAt reads
+    this.scale = magicScale(F.size);
     this.fade = new THREE.InstancedBufferAttribute(new Float32Array(F.n), 1);
-    this.wingFold = new THREE.InstancedBufferAttribute(new Float32Array(F.n), 1);
-    this.mesh.geometry.setAttribute('wingFold', this.wingFold);
     this.mesh.geometry.setAttribute('fade', this.fade);
-    for (let i = 0; i < F.n; i++) { this.mesh.setMatrixAt(i, zero); this.mesh.setColorAt(i, new THREE.Color(1, 1, 1)); }
+    for (let i = 0; i < F.n; i++) { this.mesh.setMatrixAt(i, zero); this.mesh.setColorAt(i, new THREE.Color(1, 1, 1)); this.mesh.setMorphAt(i, this.wings); }
     Object.assign(this.mesh, { frustumCulled: false, visible: false, raycast: () => {} });
     scene.add(this.mesh);
     this.b = [...Array(F.n)].map(() => ({ age: 1e9, life: 0 }));
@@ -371,7 +372,7 @@ class Flutter {
 
   update(dt) {
     if (!this.mesh.visible) return;
-    const s = K.magic.flutter.size, p = new THREE.Vector3(), sc = new THREE.Vector3();
+    const s = this.scale, p = new THREE.Vector3(), sc = new THREE.Vector3();
     let any = false;
     this.b.forEach((b, i) => {
       b.age += dt;
@@ -380,13 +381,13 @@ class Flutter {
       const a = b.ph + b.age * b.w; // circling the spot, bobbing off the surface
       p.copy(b.at).addScaledVector(b.t1, Math.cos(a) * b.r).addScaledVector(b.t2, Math.sin(a) * b.r * 0.7)
         .addScaledVector(b.n, 0.06 + 0.04 * Math.sin(b.age * 2.3 + b.ph));
-      q.setFromUnitVectors(Z, b.n).multiply(qs.setFromAxisAngle(Z, a + (b.w > 0 ? Math.PI : 0)));
-      sc.set(s, s, s); // wing depth uses the same small scale; body scale stays fixed; each wing folds in the vertex shader
-      this.wingFold.setX(i, butterflyFold(b.age + (b.ph + Math.PI / 2) / BUTTERFLY_SURFACE.fold.hz));
+      q.setFromUnitVectors(Z, b.n).multiply(qs.setFromAxisAngle(Z, a + (b.w > 0 ? Math.PI : 0))).multiply(BACK);
+      sc.set(s, s, s);
+      this.mesh.setMorphAt(i, foldButterfly(this.wings, butterflyFold(b.age + (b.ph + Math.PI / 2) / BUTTERFLY.fold.hz)));
       this.mesh.setMatrixAt(i, m4.compose(p, q, sc));
       this.fade.setX(i, shown(b.object) ? Math.min(1, b.age * 3, (b.life - b.age) / K.fade) : 0);
     });
-    this.mesh.instanceMatrix.needsUpdate = this.fade.needsUpdate = this.wingFold.needsUpdate = true;
+    this.mesh.instanceMatrix.needsUpdate = this.fade.needsUpdate = this.mesh.morphTexture.needsUpdate = true;
     this.mesh.visible = any;
   }
 }
@@ -444,5 +445,5 @@ class Smoke {
   }
 }
 
-creature({id:'butterfly:magic',modelVersion:2,no:62,name:'Magisk fjäril',family:'insects',level:2,model:{kind:'magicButterfly'},info:{size:'Liten magisk vinge',weight:'Ingen verklig vikt',where:'Vid trollstavens träff',when:'En kort stund efter magi',likes:'Stjärnstoft'},facts:['En magisk fjärilsform som trollstaven skapar.','Stjärnor, hjärtan och rök är effekter och får inga djurposter.']});
+creature({id:'butterfly:magic',modelVersion:3,no:62,name:'Magisk fjäril',family:'insects',level:2,model:{kind:'magicButterfly'},info:{size:'Liten magisk vinge',weight:'Ingen verklig vikt',where:'Vid trollstavens träff',when:'En kort stund efter magi',likes:'Stjärnstoft'},facts:['En magisk fjärilsform som trollstaven skapar.','Stjärnor, hjärtan och rök är effekter och får inga djurposter.']});
 export { TEXTURES };

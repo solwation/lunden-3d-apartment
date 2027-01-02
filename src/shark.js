@@ -1,15 +1,12 @@
-import { modelURL } from './modelurl.js';
 import { creature } from './bestiarymetadata.js';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SHARK as S } from './config.js';
 import { Holdable, heldItem, setHeld } from './holdable.js';
 import { forgetBicycleHand } from './keep.js';
-import { caughtFishGeometry } from './caughtfish.js';
 import { sharkAt } from './sharkswim.js';
 import { riverProject, riverPoint } from './riverfishswim.js';
 import { sfx } from './audio.js';
-import { sharkFinSurface } from './sharksurface.js';
+import { carcassGeometry, finGeometry, sharkBone, sharkSkin, shapeGeometry, skeletonGeometry } from './sharkfigure.js';
 
 // #1769: the rare shark in Höje å. Where and when come from src/sharkswim.js (pure, the same for everybody); the catch record from the room
 // (src/riverfishsync.js, cloudflare/riverfish.js). This file draws:
@@ -18,156 +15,17 @@ import { sharkFinSurface } from './sharksurface.js';
 // - the caught shark on the bank where it was landed: the whole body (minus the fin) for SHARK.body s, then its skeleton for SHARK.bones s;
 // - SharkFin, the fin you get in the hand (a Holdable with no home, like a caught fish; Fishing keeps it in keep.js's `fishing` part).
 // Cost: nothing at the start (every mesh is built the first time it is needed and hidden beyond SHARK.drawDist m). Near the river during
-// the window: five submitted passes (fin, shadow, two transparent wake passes, rings); near the carcass: one (body 852 triangles, or the skeleton 660). No texture, no
+// the window: five submitted passes (fin, shadow, two transparent wake passes, rings); near the carcass: one (body 9,140 triangles, or the skeleton 4,564). The models are Realism Foundry 3D's (#3557, src/sharkfigure.js). No texture, no
 // light, no shadow casting in the river.
 
 const NONE = { name: '', kind: 'none', pickable: new THREE.Object3D(), blocked: true };
 const V = new THREE.Vector3();
 
-let sharkModelData = null;
-let sharkModelLoading = null;
-
-export function loadSharkModel() {
-  if (sharkModelData) return Promise.resolve(sharkModelData);
-  if (sharkModelLoading) return sharkModelLoading;
-
-  sharkModelLoading = new Promise((resolve, reject) => {
-    try {
-      const isNode = typeof process !== 'undefined' && process?.versions?.node;
-      if (isNode) {
-        if (typeof self === 'undefined') globalThis.self = globalThis;
-        Promise.all([
-          import('node:fs'),
-          import('node:path'),
-          import('three/examples/jsm/loaders/GLTFLoader.js')
-        ]).then(([fs, path, { GLTFLoader }]) => {
-          const modelPath = path.resolve(process.cwd(), 'models/shark.glb');
-          if (!fs.existsSync(modelPath)) {
-            resolve(null);
-            return;
-          }
-          const buf = fs.readFileSync(modelPath);
-          const arrayBuffer = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-          new GLTFLoader().parse(arrayBuffer, '', (gltf) => {
-            sharkModelData = gltf;
-            resolve(gltf);
-          }, reject);
-        }).catch((err) => {
-          console.warn('Node GLTF shark load fallback:', err);
-          resolve(null);
-        });
-      } else {
-        import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => {
-          const url = modelURL('../models/shark.glb', import.meta.url).href;
-          new GLTFLoader().load(url, (gltf) => {
-            sharkModelData = gltf;
-            resolve(gltf);
-          }, undefined, (err) => {
-            console.warn('Could not load shark.glb:', err);
-            resolve(null);
-          });
-        }).catch(reject);
-      }
-    } catch {
-      resolve(null);
-    }
-  });
-
-  return sharkModelLoading;
-}
-
-if (typeof window !== 'undefined') {
-  loadSharkModel().catch(() => {});
-}
-
-/** The dorsal fin, `h` m high, base at y = 0, leading edge towards +z: thin, its thickness swelling mid-chord. `cut`: the base cap is the red wound. */
-export function finGeometry(h = S.fin, cut = false, useModel = true) {
-  if (useModel && sharkModelData?.scene) {
-    let geo = null;
-    sharkModelData.scene.traverse((obj) => {
-      if (obj.isMesh && obj.name === 'Shark_fin' && !geo) {
-        geo = obj.geometry;
-      }
-    });
-    if (geo) {
-      const cloned = geo.clone();
-      const scale = h / (S.fin || 0.58);
-      cloned.scale(scale, scale, scale);
-      if (!cut && cloned.attributes.color) {
-        const col = cloned.attributes.color;
-        const dark = new THREE.Color(S.finColor).multiplyScalar(0.8);
-        const pos = cloned.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-          if (pos.getY(i) <= 0.001) {
-            col.setXYZ(i, dark.r, dark.g, dark.b);
-          }
-        }
-        col.needsUpdate = true;
-      }
-      cloned.computeVertexNormals();
-      cloned.computeBoundingSphere();
-      return cloned;
-    }
-  }
-  return sharkFinSurface(h,cut);
-}
-
-const paint = (g, hex, k = 1) => {
-  g = g.index ? g.toNonIndexed() : g;
-  g.deleteAttribute('uv');
-  const c = new THREE.Color(hex).multiplyScalar(k), n = g.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  return g;
-};
-/** The skeleton lying on the ground (y = 0 the ground), nose towards +z, SHARK.len long: skull, jaws with teeth, spine, ribs, fin rays. */
-export function skeletonGeometry(useModel = true) {
-  if (useModel && sharkModelData?.scene) {
-    let geo = null;
-    sharkModelData.scene.traverse((obj) => {
-      if (obj.isMesh && obj.name === 'Shark_skeleton' && !geo) {
-        geo = obj.geometry;
-      }
-    });
-    if (geo) {
-      const cloned = geo.clone();
-      if (!cloned.attributes.color) {
-        const bone = new THREE.Color(S.bone || 0xd6cbb5);
-        const pos = cloned.attributes.position;
-        const col = new Float32Array(pos.count * 3);
-        for (let i = 0; i < pos.count; i++) col.set([bone.r, bone.g, bone.b], i * 3);
-        cloned.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      }
-      cloned.computeBoundingSphere();
-      return cloned;
-    }
-  }
-  const k = S.len / 3.2, bone = S.bone, parts = [];
-  parts.push(paint(new THREE.SphereGeometry(0.5, 8, 5).scale(0.32, 0.16, 0.5).translate(0, 0.09, 1.25), bone));            // the skull
-  for (const [y, z, r] of [[0.07, 1.5, 0.17], [0.025, 1.46, 0.15]]) {                                                         // the jaws, and their teeth
-    parts.push(paint(new THREE.TorusGeometry(r, 0.024, 4, 8, Math.PI).rotateX(Math.PI / 2).translate(0, y, z), bone, 0.95));
-    for (let i = 0; i < 6; i++) { const a = 0.25 + (i / 5) * (Math.PI - 0.5); parts.push(paint(new THREE.ConeGeometry(0.012, 0.045, 3, 1, true).translate(0, y > 0.05 ? -0.03 : 0.03, 0).rotateX(y > 0.05 ? Math.PI : 0).translate(Math.cos(a) * r, y, z + Math.sin(a) * r), 0xf6f2e6)); }
-  }
-  for (let i = 0; i < 20; i++) {                                                                                              // the spine
-    const u = i / 19, r = 0.05 - 0.03 * u;
-    parts.push(paint(new THREE.CylinderGeometry(r, r, 0.07, 6, 1, true).rotateX(Math.PI / 2).translate(0, 0.05 + 0.02 * (1 - u), 1.0 - u * 2.35), bone, i % 2 ? 0.92 : 1));
-  }
-  for (let i = 0; i < 6; i++) for (const sd of [1, -1]) {                                                                     // the ribs
-    const len = 0.34 - i * 0.035;
-    parts.push(paint(new THREE.BoxGeometry(len, 0.016, 0.018).translate(sd * len / 2, 0, 0).rotateY(sd * 0.45).translate(sd * 0.03, 0.04, 0.85 - i * 0.16), bone, 0.96));
-  }
-  for (const [x, z, len, yaw] of [[0, -1.42, 0.62, 0.55], [0, -1.42, 0.32, -0.75], [0.12, 0.9, 0.42, 1.0], [-0.12, 0.9, 0.42, -1.0]]) // the tail lobes and the pectorals' rays
-    parts.push(paint(new THREE.BoxGeometry(0.03, 0.02, len).translate(0, 0, -len / 2).rotateY(yaw).translate(x, 0.025, z), bone, 0.9));
-  const g = mergeGeometries(parts).scale(k, k, k);
-  g.computeBoundingSphere();
-  return g;
-}
-
 /** The fin you get in the hand (#1769): a Holdable with no home (taken, put down anywhere; taking something else lays it at your feet). */
 export class SharkFin extends Holdable {
   /** host: the Fishing (dropSpot); at: where it starts. */
   constructor(scene, camera, host, at) {
-    const mesh = new THREE.Mesh(finGeometry(S.fin, true), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }));
+    const mesh = new THREE.Mesh(finGeometry(S.fin, true), sharkSkin());
     mesh.castShadow = true; mesh.userData.noDetail = true;
     const model = new THREE.Group(); model.add(mesh);
     const sphere = new THREE.Sphere(), hit = new THREE.Vector3();
@@ -197,10 +55,9 @@ export class Shark {
     if (this.built) return;
     this.built = true;
     const add = (m, name) => { m.name = name; m.visible = false; m.raycast = () => {}; m.userData.noDetail = true; m.castShadow = m.receiveShadow = false; this.scene.add(m); return m; };
-    this.fin = add(new THREE.Mesh(finGeometry(S.fin * 1.15), new THREE.MeshLambertMaterial({ vertexColors: true })), 'shark-fin');
-    const shadow = caughtFishGeometry('haj', S.look); // shared silhouette, built only when the shark is needed
-    this.shadow = add(new THREE.Mesh(shadow, new THREE.MeshBasicMaterial({ color: 0x141c20, transparent: true, opacity: 0.55, depthWrite: false })), 'shark-shadow');
-    this.shadow.scale.set(S.len,S.surface.shadowScaleY,S.len);
+    this.fin = add(new THREE.Mesh(finGeometry(S.fin * 1.15), sharkSkin()), 'shark-fin');
+    this.shadow = add(new THREE.Mesh(shapeGeometry(), new THREE.MeshBasicMaterial({ color: 0x141c20, transparent: true, opacity: 0.55 })), 'shark-shadow');
+    this.shadow.scale.y = S.shadowFlat;
     this.shadow.renderOrder = 2;
     { // the wake: a V of two additive wedges from the fin backwards, bright at the fin and fading out
       const { len, width } = S.wake, p = [0, 0, 0.1, width / 2, 0, -len, width / 2 - 0.55, 0, -len, 0, 0, 0.1, -width / 2 + 0.55, 0, -len, -width / 2, 0, -len];
@@ -213,11 +70,8 @@ export class Shark {
     this.rings = add(new THREE.InstancedMesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 3), 'shark-rings');
     this.rings.setColorAt(0, TINT.setScalar(1)); this.rings.frustumCulled = false; this.rings.renderOrder = 3;
     // the caught shark lying on its side (the body), and its skeleton
-    const body = new THREE.Mesh(caughtFishGeometry('haj', S.look), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    body.scale.setScalar(S.len); body.rotation.z = 1.05; // (on its side; update() turns its grey back away from the river, towards whoever walks up from land)
-    this.body = add(new THREE.Group(), 'shark-body'); this.body.add(body);
-    body.updateMatrix(); this.bodyLift = -new THREE.Box3().setFromObject(body).min.y;
-    this.bones = add(new THREE.Mesh(skeletonGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true })), 'shark-bones');
+    this.body = add(new THREE.Mesh(carcassGeometry(), sharkSkin()), 'shark-body');
+    this.bones = add(new THREE.Mesh(skeletonGeometry(), sharkBone()), 'shark-bones');
   }
   /** The shark as a bite candidate (Fishing.appetite) when it swims within `r` m of (x, z): [{ shark, id: -1, species: 'haj', x, y, z }]. */
   near(x, z, r) {
@@ -268,10 +122,10 @@ export class Shark {
     if (show) {
       this.build();
       if (show === 'body') {
-        this.body.position.set(rec.p[0], rec.p[1] + this.bodyLift, rec.p[2]); this.body.rotation.y = rec.r;
-        if (this.rolledFor !== rec) { // the back (+y before the roll) towards the land: +x of the shark (cos r, -sin r) away from the river → roll −
+        this.body.position.set(rec.p[0], rec.p[1], rec.p[2]);
+        if (this.turnedFor !== rec) { // the grey back (-x of the shark) away from the river, towards whoever walks up from land: turned end for end when it faces the water
           const q = riverProject(rec.p[0], rec.p[2]), c = riverPoint(q.s), away = q.d >= 0 ? 1 : -1;
-          this.body.children[0].rotation.z = (Math.cos(rec.r) * c.nx - Math.sin(rec.r) * c.nz) * away > 0 ? -1.05 : 1.05; this.rolledFor = rec;
+          this.body.rotation.y = rec.r + ((Math.cos(rec.r) * c.nx - Math.sin(rec.r) * c.nz) * away > 0 ? Math.PI : 0); this.turnedFor = rec;
         }
       }
       else { this.bones.position.set(rec.p[0], rec.p[1], rec.p[2]); this.bones.rotation.y = rec.r; }
@@ -282,8 +136,8 @@ export class Shark {
   state() {
     const w = this.sync.sharkWindow(), o = w ? sharkAt(w, this.sync.t, {}, this.sync.seed) : null;
     return { window: w, at: o && { x: o.x, y: o.y, z: o.z, show: o.show }, finShown: this.finShown, record: this.sync.shark, phase: this.sync.sharkPhase(), shown: this.shownPhase, pending: this.sync.sharkPending, test: this.sync.sharkTestOn,
-      tris: this.built ? { fin: (this.fin.geometry.index?.count??this.fin.geometry.attributes.position.count) / 3, body: this.body.children[0].geometry.index.count / 3, bones: this.bones.geometry.attributes.position.count / 3 } : null };
+      tris: this.built ? Object.fromEntries(['fin', 'body', 'bones'].map((k) => [k, (this[k].geometry.index ?? this[k].geometry.attributes.position).count / 3])) : null };
   }
 }
 
-creature({id:'fish:shark',no:57,modelVersion:2,name:'Haj',family:'fish',level:4,model:{kind:'shark'},info:{size:'Ovanligt stor åbesökare',weight:'Mäts när den fångas',where:'Höje å',when:'Sällsynt besök',likes:'Att visa ryggfenan'},facts:['En särskilt sällsynt varelse i spelets å.','Fena och fångad kropp är samma varelse, inte egna arter.']});
+creature({id:'fish:shark',no:57,modelVersion:3,name:'Haj',family:'fish',level:4,model:{kind:'shark'},info:{size:'Ovanligt stor åbesökare',weight:'Mäts när den fångas',where:'Höje å',when:'Sällsynt besök',likes:'Att visa ryggfenan'},facts:['En särskilt sällsynt varelse i spelets å.','Fena och fångad kropp är samma varelse, inte egna arter.']});

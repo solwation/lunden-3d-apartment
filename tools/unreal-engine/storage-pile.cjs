@@ -8,6 +8,8 @@ const FILE = path.join(__dirname, 'storage-pile.json'), check = process.argv.inc
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
     const page = await browser.newPage({ viewport: { width: 320, height: 200 } });
+    const three = path.join(__dirname, '../../node_modules/three/');
+    if (fs.existsSync(three)) await page.route('https://cdn.jsdelivr.net/npm/three@*/**', (r) => r.fulfill({ path: three + new URL(r.request().url()).pathname.split(/three@[^/]+\//)[1] }));
     await page.goto(`${game}/?test=lazy&shot&freeze&month=6&day=15&time=14&mess=0&weather=clear`, { waitUntil: 'commit' });
     await page.waitForFunction(() => window.__app?.rearrange?.pieces?.length && window.__app.world?.garage?.pile, null, { timeout: 240000 });
     const data = await page.evaluate(async () => {
@@ -20,7 +22,8 @@ const FILE = path.join(__dirname, 'storage-pile.json'), check = process.argv.inc
         const plain = plainGeometry(pile.renderer, p, 200);
         if (!plain) continue;
         const centre = boundsOf(solidMeshes(p.object)).getCenter(plain.size.clone());
-        pieces.push({ id: p.id, size: plain.size.toArray().map(round), centre: centre.toArray().map(round), ...(p.item.type === 'rug' ? { rolled: true } : {}) });
+        pieces.push({ id: p.id, size: plain.size.toArray().map(round), centre: centre.toArray().map(round), ...(p.item.type === 'rug' ? { rolled: true } : {}),
+          ...(p.item.stored ? { stored: { position: p.home.elements.slice(12, 15).map(round), quaternion: p.object.quaternion.toArray().map(round) } } : {}) }); // #3543: in Förrådet until the shared layout says otherwise
       }
       const V = plainGeometry(pile.renderer, R.pieces[0], 200).size.constructor;
       const sample = (list) => heap(list.map((p) => ({ id: p.id, size: new V(...p.size) })), pile.room).map((h, i) => (

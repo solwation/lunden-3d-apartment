@@ -2,10 +2,11 @@
 
 One BP_LundenFurnitureLayout receiver per bound piece. Which pieces hang on a wall, can change storey or stand on a
 support is read from the web's own source (src/furniture.js `picture`, src/rearrange.js `crossesLevels`, `usesSupport`
-and `NAMES`), so the same rules drive both versions. PORTED lists the pieces whose dependants (lamps, seats, stored
+and `NAMES`), so the same rules drive both versions. PORTED (and WAITING, what starts in Förrådet) lists the pieces whose dependants (lamps, seats, stored
 things, hand surfaces) are known to follow or not to exist; the rest stay where the export put them (#2647 follow-up)."""
 
 import hashlib
+import json
 import math
 from pathlib import Path
 import re
@@ -29,6 +30,7 @@ import furniture_preview as preview
 import furniture_seats as seats
 import furniture_configure as configure
 import furniture_shape as shape
+import furniture_showcase as showcase
 import furniture_store as store
 import player_parts as pp
 
@@ -45,7 +47,7 @@ BP = u.BlueprintEditorLibrary
 REVISION = BP.get_basic_type_by_name("int64")
 OBJECT_REF = BP.get_object_reference_type(u.Object.static_class())
 ACTOR_REF = BP.get_object_reference_type(u.Actor.static_class())
-FUNCTIONS = ("ApplyLayoutRow", "ApplyLayoutPacket", "RestoreLayoutCache", "CacheFabricPacket", "SyncFurnitureLayout") + edits.FUNCTIONS + preview.FUNCTIONS + fabric.FUNCTIONS + seats.FUNCTIONS + desk.FUNCTIONS + loft.FUNCTIONS + shape.FUNCTIONS + configure.FUNCTIONS + store.FUNCTIONS
+FUNCTIONS = ("ApplyLayoutRow", "ApplyLayoutPacket", "RestoreLayoutCache", "CacheFabricPacket", "SyncFurnitureLayout") + edits.FUNCTIONS + preview.FUNCTIONS + fabric.FUNCTIONS + seats.FUNCTIONS + showcase.FUNCTIONS + desk.FUNCTIONS + loft.FUNCTIONS + shape.FUNCTIONS + configure.FUNCTIONS + store.FUNCTIONS
 REPO = Path(__file__).resolve().parents[3]
 SPEC_TAG = "Lunden.FurnitureLayout"
 # #2885: the last accepted snapshot, kept like the web's lunden.furniture.layout (src/rearrange.js CACHE: written with every
@@ -81,6 +83,8 @@ PORTED = ("f-zzplant-0-0.37-11.4-0-0", "f-winerack-0-0.202-9.52-0-0", "f-strings
           "f-symfonisk-0-4.55-12.3-0-0", "f-symfonisk-1-4.5665000000000004-0.33-0-0", "f-basketholder-1-0.2-0-0",
           "f-rug-0-1.4-7.13-0-0", "f-rug-0-3.9-10.6-0-0", "f-rug-1-1-6.33-0-0", "f-rug-1-1.65-2.25-0-0", "f-rug-1-4.34-2.44-0-0",
           "f-rug-1-4.401-4.66-0-0")
+# #3543, #3564: what waits in Förrådet from the start (config.js `stored`): the launcher's first rows park it (StoragePile.WithFirstStored)
+WAITING = tuple(piece["id"] for piece in json.loads(store.PILE.read_text(encoding="utf-8"))["pieces"] if piece.get("stored"))
 FLOOR, WALL, CARRIED = 0, 1, 2
 SUPPORT_GAP = 6.0  # src/config.js REARRANGE.supportGap 0.06 m, in centimetres
 WALL_GAP = 0.8  # src/rearrange.js update: a picture stands 0.008 m out from the wall
@@ -147,13 +151,15 @@ def build_graphs(bp):
         "LayoutCacheRead": pp.BOOL, "RestoringLayout": pp.BOOL, "LastFabricCache": pp.STRING,
         **edits.VARIABLES, **preview.VARIABLES, **fabric.VARIABLES, **seats.VARIABLES,
         **desk.VARIABLES, **loft.VARIABLES, **shape.VARIABLES, **configure.VARIABLES, **store.VARIABLES,
+        **showcase.VARIABLES, "ShowCabinets": pp.array(me),
     })
     for field in ("FurnitureId", "FurnitureActor", "FurnitureParts", "PreviewRoot", "PreviewParts",
                   "FloorZ", "FloorLift", "PlanMax", "Footprint", "FootprintOffset", "Reach", "Grid", "TurnStep",
                   "Receivers", "Hub", *preview.INSTANCE_FIELDS, *fabric.INSTANCE_FIELDS, *seats.INSTANCE_FIELDS,
-                  *desk.INSTANCE_FIELDS, *loft.INSTANCE_FIELDS, *shape.INSTANCE_FIELDS, *configure.INSTANCE_FIELDS):
+                  *desk.INSTANCE_FIELDS, *loft.INSTANCE_FIELDS, *shape.INSTANCE_FIELDS, *configure.INSTANCE_FIELDS, *showcase.INSTANCE_FIELDS):
         BP.set_blueprint_variable_instance_editable(bp, field, True)
     edits.build_access(bp)
+    showcase.graphs(bp, seats.HAND)
     seats.build(bp)
     desk.build(bp)
     store.park(bp)
@@ -282,7 +288,7 @@ def build_graphs(bp):
 
 def spec_hash():
     sources = (Path(__file__), Path(edits.__file__), Path(preview.__file__), Path(fabric.__file__), Path(seats.__file__),
-               Path(desk.__file__), Path(loft.__file__), Path(store.__file__), Path(store.storage_view.__file__), store.PILE, Path(loft.meshes.__file__), seats.LOFT_SPEC,
+               Path(showcase.__file__), Path(desk.__file__), Path(loft.__file__), Path(store.__file__), Path(store.storage_view.__file__), store.PILE, Path(loft.meshes.__file__), seats.LOFT_SPEC,
                Path(shape.__file__), shape.SPEC, shape.MESHES, shape.CORNER,
                Path(configure.__file__), Path(configure.view.__file__))
     return hashlib.sha256(b"".join(source.read_bytes() for source in sources).replace(b"\r\n", b"\n")).hexdigest()
@@ -466,14 +472,18 @@ def bind(actors, by_id, measurements, piles=None):
     ceilings = [level["unreal"]["ceilingZ"] - level["unreal"]["floorZ"] for level in storeys]
     receivers = []
     boxes = []
-    for web_id in PORTED:
+    waiting = [web_id for web_id in WAITING if web_id in furniture]
+    if len(waiting) < len(WAITING):
+        u.log_warning(f"LUNDEN_FURNITURE_LAYOUT: export and import the scene again: {sorted(set(WAITING) - set(waiting))} are missing")
+    wanted = (*PORTED, *waiting)
+    for web_id in wanted:
         row = furniture.get(web_id)
         if row and row["id"] in by_id:
             model = by_id[row["id"]]
             boxes.append((row["id"], model, *local_box(model, [model, *model.get_attached_actors(recursively_include_attached_actors=True)])))
     owners = seats.top_owners(boxes, measurements)
     item_owners = seats.item_owners(boxes, measurements, by_id)
-    for web_id in PORTED:
+    for web_id in wanted:
         row = furniture.get(web_id)
         if not row or row["zone"] != "l1007" or row["id"] not in by_id:
             raise RuntimeError(f"Could not find imported layout furniture {web_id}")
@@ -531,6 +541,7 @@ def bind(actors, by_id, measurements, piles=None):
         receiver.set_editor_property("Receivers", receivers)
         receiver.set_editor_property("Hub", hub)
         receiver.set_editor_property("IsHub", receiver == hub)
+    showcase.bind({str(receiver.get_editor_property("FurnitureId")): receiver for receiver in receivers}, measurements, by_id)  # #3579
     if material_spec := measurements["interaction"].get("furnitureMaterials"):
         own, late = fabric_late.split(material_spec)  # #2860: the patio's surfaces are bound at run time
         fabric_assets.bind(hub, by_id, own, piles)  # (#2860: piles, the long-pile meshes of the zone l1007-rug-pile)

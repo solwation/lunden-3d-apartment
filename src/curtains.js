@@ -4,7 +4,9 @@ import { curtainRod, laceMaterial, lacePanel } from './foundry-curtain.js'; // #
 import { LEVELS, SOFFITS, CURTAIN_LIGHT as LIGHT, MATERIAL_LIBRARY } from './config.js';
 import { sfx } from './audio.js';
 import { materialChoices } from './materialcatalog.js';
+import { drawFabric } from './fabricpattern.js';
 import { CurtainDraught } from './curtainwind.js'; // #2198
+import { CPU_CANVAS } from './config.js';
 
 const fabricMaps = new Map();
 function fabricMap(choice, tile) {
@@ -12,10 +14,7 @@ function fabricMap(choice, tile) {
   if (fabricMaps.has(key)) return fabricMaps.get(key);
   const size = MATERIAL_LIBRARY.pixels, canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d'); ctx.fillStyle = choice.color; ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = choice.ink ?? choice.color;
-  if (choice.pattern === 'stripe') ctx.fillRect(0, 0, size / 2, size);
-  if (choice.pattern === 'check') { ctx.fillRect(0, 0, size / 2, size / 2); ctx.fillRect(size / 2, size / 2, size / 2, size / 2); }
+  drawFabric(canvas.getContext('2d'), choice, size);
   const texture = new THREE.CanvasTexture(canvas); texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 4;
   texture.repeat.setScalar(tile / MATERIAL_LIBRARY.curtainTile);
@@ -40,7 +39,7 @@ function rng(seed) {
 function printTexture(theme, ground, ink) {
   const S = 1024, c = document.createElement('canvas');
   c.width = c.height = S;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', CPU_CANVAS);
   g.fillStyle = ground;
   g.fillRect(0, 0, S, S);
 
@@ -124,7 +123,7 @@ function printTexture(theme, ground, ink) {
       wrap(x, y, 8, () => { g.fillStyle = cream; g.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? 2 : 5, a = (k / 10) * Math.PI * 2; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.fill(); });
     }
   } else if (theme === 'starwars') {
-    // Walter & Kian (Sovrum 2): Star Wars / gaming sci-fi motif on dark navy
+    // Kian & Tuva (Sovrum 2): Star Wars / gaming sci-fi motif on dark navy
     const r = rng(77);
     const cyan = '#00f0ff', lime = '#a3e635', amber = '#fbbf24', slate = '#475569', red = '#ef4444', white = '#f8fafc';
     // Starfield background
@@ -208,7 +207,7 @@ function printTexture(theme, ground, ink) {
       wrap(x, y, 25, () => invader(1.3, col));
     }
   } else if (theme === 'kpop') {
-    // Tilly (Sovrum 4): K-pop & dark violet/lilac theme
+    // Walter (Sovrum 4): K-pop & dark violet/lilac theme
     const r = rng(280);
     const lilac = '#c084fc', neonPurple = '#a855f7', pink = '#f472b6', white = '#f8fafc', cyan = '#38bdf8';
     // Korean finger heart
@@ -546,6 +545,7 @@ export class Curtain {
     }
     if (!spec.panels) this.travel = this.ends.east.open[0] - spec.meet;
     this.pickable = this.object;
+    this.reach = new THREE.Box3(new THREE.Vector3(Math.min(...spans.map((s) => s.from)), y0, spec.z), new THREE.Vector3(Math.max(...spans.map((s) => s.to)), y1, spec.z)).expandByScalar(0.08); // where a finger takes hold (#3549)
     // the track: a slim white rail on the soffit's underside from the west wall + a mounting strip, the west and east end stops
     const trackMat = new THREE.MeshStandardMaterial({ color: spec.colors.track, roughness: 0.4, metalness: 0.1 });
     const sof = SOFFITS.find((o) => o.level === spec.level && spec.z > o.z0 && spec.z < o.z1 && spec.meet > o.x0 && spec.meet < o.x1);
@@ -605,6 +605,16 @@ export class Curtain {
     return Math.min(1, Math.max(0, (now - parked) / Math.max(0.001, g1 - g0 - parked)));
   }
   get isOpen() { return this.t > 0.01; }
+
+  /** A finger takes hold at world point `p` (#3549): the nearest leading edge goes with it, the others as far along their way.
+   *  Returns how far the curtain is drawn when the finger is at `q`. */
+  pull(p) {
+    const from = this.t, edges = this.panels.flatMap((panel) => {
+      const { open, shut } = this.ends[panel.id];
+      return [0, 1].filter((i) => Math.abs(shut[i] - open[i]) > 0.01).map((i) => ({ way: shut[i] - open[i], off: Math.abs(lerp(open[i], shut[i], from) - p.x) }));
+    }).sort((a, b) => a.off - b.off);
+    return (q) => from + (q.x - p.x) / edges[0].way;
+  }
 
   /** 0 open (parked at both sides) … 1 drawn shut (meeting in the middle). */
   set(t) {

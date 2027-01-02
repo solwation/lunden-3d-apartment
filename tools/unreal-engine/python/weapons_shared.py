@@ -25,7 +25,7 @@ Rows `a` and `hit` with the weapon as one more field come from ReadShared (nerf_
 #3233: the Spider-Man suit's web (`web` in COMBAT.weapons, main.js weaponIs: empty hands in the suit, sent as BPC_LundenNetwork
 HeldState's "web"): a shot (BPC_LundenHand.SuitShots, which BP_LundenSpiderSuit feeds on every strand) is ShareShot('web') along the
 view with AimStraight (combat.js straightContact), another player's is a white streak from the figure's hand (remote's colour and
-life for 'web') without the wand's sparkles. The figure's arms: the generic held pose, not aimPose's one-handed 'web'.
+life for 'web') without the wand's sparkles. The figure's arm: aimPose's one-handed 'web' (#3097, avatar-aim.json).
 
 Unreal differences (src/combat.js): the straight weapons' body is the capsule for every weapon (the web takes the rifle's hits on the
 avatar's mesh below the neck and its head boxes; no `hc`, so the room counts every hit as a body hit, as #2715's darts); the ball's

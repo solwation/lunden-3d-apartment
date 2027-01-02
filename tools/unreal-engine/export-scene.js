@@ -65,6 +65,7 @@ import { exportStoredLife } from './export-stored-life.js';
 import { handMeshes, handPose } from './export-hand.js';
 import { exportSillPots, exportWateringCan, WATERING_CAN_ID, wateringRandom, wateringRows, wateringSoil } from './export-watering.js';
 import { fallDamage } from '../../src/falldamage.js';
+import { showcaseRows } from './export-showcase.js';
 import { CAMPUS_OBJECTS, addFootballNets, campusData, campusCollision } from './export-campus.js';
 import { parkedVehicles, recordParkedPart, parkedCollision, parkedMaterial } from './export-parked-vehicles.js';
 import { riverBedGeometry, riverGeometry, riverMaterialData } from './export-river.js';
@@ -74,6 +75,7 @@ import { blindLight } from './export-blind-light.js';
 import { patioGlassData } from './export-patio-glass.js';
 import { isInnerShade, kitchenReflection, silviaBackFaces, silviaReflection, silviaSource } from './export-silvia.js';
 import { changelogNoteMeasurements } from './export-changelog-note.js';
+import { reliefOf } from './export-relief.js';
 import { webToUnrealRounded, webYawToUnrealYaw, webPitchToUnrealPitch, webRotationYToUnrealYaw, roundCm } from './coordinates.mjs';
 
 export const FORMAT_VERSION = 1;
@@ -587,7 +589,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const planCopy = JSON.parse(JSON.stringify(plan)); // buildWorld applies CABINET_FIXES to the plan it gets
   // ---- the synchronous part: build, then collect everything before any await ----
   const includeVisits = wanted.includes('hus-l');
-  const world = buildWorld(plan, { batchVisitFronts: !includeVisits });
+  const world = buildWorld(plan, { batchVisitFronts: !includeVisits, stillToys: true });
   const W = planCopy.floors[0].size.x, D = planCopy.floors[0].size.z, patio = planCopy.floors[0].site.patio;
   const ZONES = zoneTable(W, D, patio);
   let lightsInfo = { lamps: [], group: null, error: null };
@@ -936,6 +938,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   for (const unit of visitStorage.keys()) for (const l of unit.lids) if (l?.object && l.kind === 'lid' && l.flush && !doorOf.has(l.object)) doorOf.set(l.object, { kind: 'interactive', owner: l });
   const furnitureOf = new Map();
   for (const m of world.furniture.movable ?? []) if (!furnitureOf.has(m.object)) furnitureOf.set(m.object, m);
+  for (const m of world.furniture.movable ?? []) if (m.item.stored) { m.object.visible = true; delete m.object.userData.seasonHidden; } // #3543: waits in Förrådet; the saved layout's `stored` row puts it away
   const furnitureRoots = new Set(world.furniture.object.children);
   const furnitureIndex = (item) => C.FURNITURE.indexOf(item);
   const lampOf = new Map();
@@ -1165,6 +1168,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
 
   // ---- build the export scenes ----
   const materials = new Map(), matCache = new Map(), furnishCache = new Map(), parquetCache = new Map(), geoCache = new Map(), materialTable = {};
+  const reliefs = { shared: new Map(), mixed: new Set() }; // #3096: a key's relief, and the keys whose looks disagree on it
   const textures = new Map(), textureOfMap = new Map(); // #2289: furnishing textures by id, and by web texture
   // #2318: every web material one key collapses (`looks`: surface class, colour-map name, and `mapIndex`, the colour map's
   // first-use order in this export, since canvas maps have no name: an untagged material drawing the same canvas as a tagged
@@ -1184,6 +1188,11 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const snowCaps = new Map();
   // `furnish` (#2289): a furniture/appliance/lamp/curtain mesh keeps its base-colour image (FURNISH_KINDS)
   const curtains = wanted.includes('l1007') ? curtainProfiles(world.blinds) : new Map();
+  const addRelief = (em, key, m) => {
+    const relief = reliefOf(m);
+    reliefs.shared.set(key, relief?.id ?? null);
+    if (relief) { em.normalMap = relief.texture; em.normalScale.set(relief.scale, relief.scale); }
+  };
   const exportMaterial = (m, furnish = false, bark = null, garageSource = null, l1007Parquet = false) => {
     const cache = l1007Parquet ? parquetCache : furnish ? furnishCache : matCache;
     if (cache.has(m)) { noteLook(m, cache.get(m).name); return cache.get(m); }
@@ -1286,6 +1295,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         em.map = tex.out; em.userData.texture = tex.id;
         em.alphaTest = m.alphaTest; // #3096: a cut-out picture (Pingping's face) keeps its holes; without this they came out black
       }
+      // #3096: the relief follows wherever the key stays on Interchange's own glTF material (a hand-made one draws its own)
+      if (!unlit && !hedge && !curtains.get(m) && (furnish || directMap || bark || tex)) addRelief(em, key, m);
       // The source already stores roughness in G and metalness in B, sampled at each trim part's constant UV.
       if (carTrim) em.roughnessMap = em.metalnessMap = m.roughnessMap;
       // #2581: a glow with a picture of its own (Långlampan's bulbs behind the weave); without it the shade glows evenly
@@ -1315,6 +1326,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       throw new Error(`${key}: emissive intensities ${materialTable[key].emissiveIntensity} and ${info.emissiveIntensity} share one key`);
     } else if (unlit && materialTable[key].powerCut !== powerCut) {
       throw new Error(`${key}: unlit labels with power-cut shares ${materialTable[key].powerCut} and ${powerCut} share one key`);
+    }
+    if (reliefs.shared.has(key) && (reliefOf(m)?.id ?? null) !== reliefs.shared.get(key)) { // looks that share a key share its material: smooth wins
+      reliefs.mixed.add(key); em.normalMap = null;
     }
     recordSourceAmbientVariant(materialTable[key], source);
     if (tex) tex.keys.add(key);
@@ -1419,7 +1433,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const noteSeed = (id, mesh, i) => { const sd = crownSeeds(mesh)?.[i]; if (sd) lobeSeeds.set(id, [sd.r1, sd.r2, sd.r3, sd.r4].map((v) => r4(v ?? 0))); };
   // #3409: use the web's actual ownership, before GLTF flattens it. Some loose things
   // are children of something fixed (the room signs, the oven towel).
-  const boxes = [];
+  const boxes = [], storedNodes = new Set();
   // Export-only replacements for the things main.js creates after buildWorld. Keep
   // the outdoor set dressing, the tray parented to the oven and the late holdables
   // (main.js adds the beer cans and fries after populating world.looseItems).
@@ -1500,6 +1514,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         // The separate bow box is already at ground level by Hus C.
         const { footprint, standTop, floorRugLift } = a.object.userData;
         const base = a.id === BOW_BOX_ID ? 0 : C.LEVELS[a.level].floor + (floorRugLift ?? 0) - node.position.y;
+        if (a.movable?.item.stored) storedNodes.add(node.name);
         for (const { x0, x1, z0, z1, solid } of footprint ?? []) {
           const height = solid || standTop === undefined ? 2 : standTop;
           boxes.push({ root: node.name, center: [x0 + x1, z0 + z1, 2 * base + height].map(v => r4(v * 50)),
@@ -1554,8 +1569,10 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // The shore box has a separate BlockAll hull from build_harpoon.py.
     const outside = atoms.filter(a => !a.zone && a.movable?.item.inside === 'harpoon')
       .flatMap(a => a.object.userData.footprint ?? []);
-    if (boxes.length + outside.length !== footprints.length || boxes.some(b => !looseNodes.has(b.root))
-      || footprints.filter(f => f.top !== undefined).length !== boxes.filter(b => b.half[2] < 100).length) {
+    // What starts in Förrådet blocks nothing on the web, but its box is exported for when it is taken out.
+    const stored = boxes.filter(b => storedNodes.has(b.root));
+    if (boxes.length - stored.length + outside.length !== footprints.length || boxes.some(b => !looseNodes.has(b.root))
+      || footprints.filter(f => f.top !== undefined).length !== boxes.filter(b => b.half[2] < 100 && !storedNodes.has(b.root)).length) {
       throw Error('Imported furniture does not cover the web footprints and platforms');
     }
     // Match carry.surfaces order (hard) followed by hand_soft.extend (beds and sofas).
@@ -1922,13 +1939,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (wanted.includes('gard')) {
     const { COURTYARD_CAT_ZONE, exportCourtyardCat } = await import('./export-courtyard-cat.js');
     const { exportBestiary } = await import('./export-bestiary.js');
-    const { root, animations, triangles, rows } = exportCourtyardCat(FORMAT_VERSION, nameInteractionMaterial);
+    const { root, animations, triangles, rows } = await exportCourtyardCat(FORMAT_VERSION, nameInteractionMaterial);
     await writeInteractionZone({ root, zone: COURTYARD_CAT_ZONE, triangles, animations, what: 'Kanel, animated courtyard cat' });
     measurements.interaction.courtyardCat = rows;
     measurements.interaction.bestiary = await exportBestiary(rows);
     // #2654: the other outdoor cats, on main.js's ground, walkable and free tests (src/main.js new OutdoorCats)
     const { exportOutdoorCats } = await import('./export-outdoor-cats.js');
-    const outdoorCats = exportOutdoorCats(FORMAT_VERSION, nameInteractionMaterial, await outdoorCatSite(world));
+    const outdoorCats = await exportOutdoorCats(FORMAT_VERSION, nameInteractionMaterial, await outdoorCatSite(world));
     for (const { root: catRoot, zone, triangles: catTriangles, animations: catClips, what } of outdoorCats.models) {
       await writeInteractionZone({ root: catRoot, zone, triangles: catTriangles, animations: catClips, what });
     }
@@ -1968,6 +1985,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       measurements.zones.push({ id: zone, what: 'squirrel skeletal model and clips', status: 'exported', box: null });
     }
     measurements.site.squirrels = squirrels.rows;
+    // #3581: the hedgehog and what the three animals' brains need to know of their lawns
+    const { hedgehogExport } = await import('./export-hedgehogs.js');
+    const hedgehogs = await hedgehogExport({ world, ground: renderedTerrainY, trees: treeFeet }, FORMAT_VERSION);
+    glbs[`${hedgehogs.zone}.glb`] = glbBase64(hedgehogs.model);
+    zoneReport.push({ zone: hedgehogs.zone, nodes: hedgehogs.nodes, triangles: hedgehogs.triangles, bytes: hedgehogs.model.byteLength });
+    measurements.zones.push({ id: hedgehogs.zone, what: 'hedgehog skeletal model and clips', status: 'exported', box: null });
+    measurements.site.hedgehogs = hedgehogs.rows;
     // #2945: the small birds and corvids, one mesh per kind, and loops of the web's own flocks on this site's perches
     const { smallBirdExport } = await import('./export-small-birds.js');
     const birds = await smallBirdExport(world.roofs, FORMAT_VERSION);
@@ -2012,6 +2036,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const { root, triangles } = fishingProps(rows, FORMAT_VERSION, nameInteractionMaterial);
     await writeInteractionZone({ root, zone: rows.zone, triangles, what: 'the web fishing rod, float and a caught fish of each species for river fishing (#2696)' });
     measurements.interaction.riverFishing = rows;
+    { // #3581: the sandboxes' toys, the worms and the dug turf
+      const { diggingExport } = await import('./export-digging.js');
+      const digging = await diggingExport(world, renderedTerrainY, FORMAT_VERSION, nameInteractionMaterial);
+      await writeInteractionZone({ root: digging.root, zone: digging.rows.zone, triangles: digging.triangles, what: 'the sandbox toys, a worm lying and over a finger, and the turf a spade turns' });
+      measurements.interaction.digging = digging.rows;
+    }
     const { yardBicycleMeasurements } = await import('./export-yard-bicycle.js');
     measurements.interaction.yardBicycle = yardBicycleMeasurements(world.bicycles, parked);
     // #2702: the other yard, courtyard and bike-room bicycles (their parts are in omgivning, gard and kvarteret)
@@ -2046,7 +2076,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (wanted.includes('l1007')) {
     // #2655: the indoor cat behind the doors (export-indoor-cats.js); last, so every earlier zone keeps its bytes
     const { exportIndoorCats } = await import('./export-indoor-cats.js');
-    const indoorCats = exportIndoorCats(FORMAT_VERSION, nameInteractionMaterial, world, world.doors.map((d, i) => measurements.doors[i]?.id ?? null));
+    const indoorCats = await exportIndoorCats(FORMAT_VERSION, nameInteractionMaterial, world, world.doors.map((d, i) => measurements.doors[i]?.id ?? null));
     for (const { root: catRoot, zone, triangles: catTriangles, animations: catClips, what } of indoorCats.models) {
       await writeInteractionZone({ root: catRoot, zone, triangles: catTriangles, animations: catClips, what });
     }
@@ -2057,7 +2087,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     await writeInteractionZone({ root: santa.root, zone: santa.rows.zone, triangles: santa.triangles, what: "Christmas Eve's guest on the sofa, sitting and asleep, and his gift wrapped and opened (src/santa.js, src/santagifts.js)" });
     measurements.interaction.santa = santa.rows;
     // #2937: Miele and the kittens behind the doors; after Santa, so every earlier zone keeps its bytes
-    for (const { root: catRoot, zone, triangles: catTriangles, animations: catClips, what } of indoorCats.extraModels()) {
+    for (const { root: catRoot, zone, triangles: catTriangles, animations: catClips, what } of await indoorCats.extraModels()) {
       await writeInteractionZone({ root: catRoot, zone, triangles: catTriangles, animations: catClips, what });
     }
   }
@@ -2126,7 +2156,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     measurements.interaction.popcorn = popcorn.rows;
   }
 
-  return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
+  return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, relief: { materials: [...materials].filter(([, m]) => m.normalMap).map(([key]) => key).sort(), mixed: [...reliefs.mixed].sort() }, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 
 /** GLTFExporter encodes images asynchronously (canvas.toBlob, FileReader) and appends each one's bytes when it is done,
@@ -2236,18 +2266,21 @@ function upholsteryOwners(zones, meshes) {
     for (const surface of surfaces) {
       if (!validMaterialChoice(part.webId, surface.id, probe[0].id)) continue; // the web keeps it local too
       const original = surface.choice, follows = new Map();
+      const bumpy = new Set(list.map(([, m]) => m).filter((m) => m.bumpMap));
+      let smooth = false; // #3096: another fabric than the original takes the relief away too (src/upholstery.js replaceDetails)
       try {
         for (const [k, choice] of probe.entries()) {
           surface.apply(choice.id);
           const want = new THREE.Color(choice.color).getHex();
           for (const [mesh, m] of list) if (m.color?.getHex() === want && !owned.has(m)) follows.set(m, (follows.get(m) ?? []).concat([[mesh, k]]));
+          smooth ||= [...follows.keys()].some((m) => bumpy.has(m) && !m.bumpMap);
         }
       } finally { surface.apply(original); }
       const mats = [...follows].filter(([, seen]) => new Set(seen.map(([, k]) => k)).size === probe.length).map(([m]) => m);
       for (const m of mats) owned.add(m);
       const owners = list.filter(([, m]) => mats.includes(m)).map(([mesh]) => mesh);
       for (const mesh of owners) meshes.add(mesh);
-      out.push({ part, zone, surface, materials: mats, meshes: owners });
+      out.push({ part, zone, surface, materials: mats, meshes: owners, smooth });
     }
   }
   return out;
@@ -2258,7 +2291,7 @@ function upholsteryOwners(zones, meshes) {
  * GLTFExporter, with their repeat per metre of uv1). */
 function upholsteryRows(owners, lightsInfo) {
   const surfaces = [];
-  for (const { part, zone, surface, materials, meshes } of owners) {
+  for (const { part, zone, surface, materials, meshes, smooth } of owners) {
     const slots = [];
     for (const m of materials) {
       const keys = [...(lightsInfo.materialKeys?.get(m) ?? [])], nodes = [...(lightsInfo.materialNodes?.get(m) ?? [])].sort();
@@ -2267,7 +2300,7 @@ function upholsteryRows(owners, lightsInfo) {
     }
     if (!slots.length) continue; // nothing of it is exported (hidden or web-only)
     surfaces.push({ id: part.webId, model: part.id, zone, surface: surface.id, name: surface.name ?? null, piece: part.name ?? null,
-      slots, uv1: meshes.every(mesh => !!mesh.geometry.getAttribute('uv1')) });
+      slots, uv1: meshes.every(mesh => !!mesh.geometry.getAttribute('uv1')), ...(smooth ? { smooth } : {}) });
   }
   const choices = [], sample = owners[0]?.surface;
   if (!sample) throw Error('No upholstery surface in the L1007 export');
@@ -3040,7 +3073,7 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
     return { id: st.id, name: st.name, front, slots: st.slots.map((k) => ({ location: P(k.position.x, k.position.y, k.position.z),
       axes: axes(k.quaternion, swap), size: k.size, ...(k.accepts && { accepts: k.accepts }), rides: k.rides })) };
   });
-  const items = holdables.flatMap((h) => {
+  const held = [], items = holdables.flatMap((h) => {
     const id = atomOf.get(h.model)?.id;
     if (!id) return []; // the zone is not in this export
     const model = h.model, parent = model.parent, pos = model.position.clone(), quat = model.quaternion.clone();
@@ -3052,9 +3085,11 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
     const box = new THREE.Box3().setFromObject(h.model), c = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
     const hand = handPose(h, viewPos, viewRot, model.scale); // #2619 (while detached: Hand.gripOf takes the model out)
     h.model.position.copy(pos); h.model.quaternion.copy(quat); parent.add(h.model); h.model.updateWorldMatrix(true, true);
+    const grab = { centre: cm(swap(c)), half: cm(swap(half)) };
+    held.push({ h, id, grab }); // (#3579)
     return [{ id, name: h.name, pocketable: h.carryPocketable ?? pocketable(h), icon: h.carryIcon ?? inventoryIcon(h),
       held: { location: cm(view(viewPos)), axes: axes(viewRot, view) },
-      rest: { lift: r4(100 * rest.lift), axes: axes(rest.q, swap) }, grab: { centre: cm(swap(c)), half: cm(swap(half)) },
+      rest: { lift: r4(100 * rest.lift), axes: axes(rest.q, swap) }, grab,
       ...(h.store && { store: storeOf(h.store) }), ...(hand && { hand }) }];
   });
   // #3352: a gated top (src/furniture.js surfaces `gate`, #447: the secretary's open flap) is there only while
@@ -3070,7 +3105,8 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
   const G = C.LIFE.place, hole = C.STAIR.hole;
   const rugs = C.FURNITURE.filter((it) => it.type === 'rug').map((it) => ({ level: it.level, round: it.shape === 'round', centre: P(it.x, C.LEVELS[it.level].floor + it.h + 0.002, it.z),
     half: it.shape === 'round' ? [r4(50 * it.d), r4(50 * it.d)] : [r4(50 * it.w), r4(50 * it.d)], yaw: it.rot ?? 0 })); // src/rugs.js
-  return { items, ...(stores.length && { stores }), hand: handMeshes(), keys: INVENTORY_KEYS, surfaces, rugs, reach: r4(100 * C.HOLD.reach), grid: r4(100 * G.grid), floorGrid: r4(100 * G.floorGrid), margin: r4(100 * G.margin), turn: G.turn,
+  const showcase = showcaseRows(world, held, P);
+  return { items, ...(showcase.length && { showcase }), ...(stores.length && { stores }), hand: handMeshes(), keys: INVENTORY_KEYS, surfaces, rugs, reach: r4(100 * C.HOLD.reach), grid: r4(100 * G.grid), floorGrid: r4(100 * G.floorGrid), margin: r4(100 * G.margin), turn: G.turn,
     floors: C.LEVELS.slice(0, 2).map((l) => P(0, l.floor, 0)), hole: { min: P(hole.x0, 0, hole.z0), max: P(hole.x1, 0, hole.z1) },
     // #2623: putting down outdoors (src/groundplacement.js, main.js groundPlaceSpot): the steepest support (WALK.maxSlope as
     // the least upward normal), the support tolerance and the walkable box (WALK x0..x1, z0..z1)

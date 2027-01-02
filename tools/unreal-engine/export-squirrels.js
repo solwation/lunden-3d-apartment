@@ -1,12 +1,12 @@
-// The web's ten squirrels for Unreal (#2663, part of #2345): each squirrel's look on the web's rigged model with its five
+// The web's ten squirrels for Unreal (#2663, part of #2345): each squirrel as the web draws it (src/squirrelmodel.js) with its five
 // clips, and a whole summer day (#3350: and one day for each other season, SEASON_DAYS) of the web's own Squirrels (src/squirrels.js: the tree graph with every tree's climbing
 // frame from src/squirrelclimb.js, the NutField and each animal's SquirrelBrain) baked on the site the export builds, with
 // nobody near. The game plays the day by the shared sky hour (squirrels.py), so every Windows player sees the same
 // squirrel climbing the same trunk at the same hour.
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Squirrels, squirrelRigGeometry } from '../../src/squirrels.js';
+import { Squirrels } from '../../src/squirrels.js';
+import { squirrelClips, squirrelFigure } from '../../src/squirrelmodel.js';
 import { SQUIRRELS as C, SEASON, SQUIRREL_LIFE } from '../../src/config.js';
 import { pickNutSpot } from '../../src/squirrelbrain.js';
 import { treeFeet, southTreeFeet, treeForms, aoTrees, parkGround, renderedTerrainY } from '../../src/surroundings.js';
@@ -16,7 +16,6 @@ import { riverAt, waterYAt } from '../../src/riverbridge.js';
 import { farWalls } from '../../src/farwalk.js';
 import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
 
-const RIG = new URL('../../models/squirrel-rigged.glb', import.meta.url);
 export const SQUIRREL_CLIPS = ['idle', 'run', 'flick', 'climb', 'eat']; // the rig's own clips (squirrels.js pose)
 const HAUNCH = 0.065; // m: squirrels.js HAUNCH, the group's origin behind the body centre (it sits up round it)
 // The baked day: 15 July 2027 from local midnight (Europe/Stockholm, UTC+2), so the brains' wall clock (homeS) is that
@@ -220,24 +219,19 @@ export function clipSecondsOf(day) {
   return out;
 }
 
-/** One squirrel's look on the web's rig (Squirrels.setupRigged: the rig geometry of its look, vertex colours, roughness 0.85). */
-async function squirrelModel(bytes, spec, formatVersion) {
-  const gltf = await new GLTFLoader().parseAsync(bytes, '');
-  const zone = squirrelZone(spec.name), rig = [];
-  gltf.scene.traverse((node) => { if (node.isSkinnedMesh) rig.push(node); });
-  if (rig.length !== 1) throw Error(`Expected one rigged mesh for ${zone}`);
-  const [mesh] = rig;
-  mesh.geometry = squirrelRigGeometry(spec);
-  mesh.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.05 });
+/** One squirrel as the web draws it (src/squirrelmodel.js: Foundry's body in its own summer coat), with its clips. */
+async function squirrelModel(spec, formatVersion) {
+  const figure = squirrelFigure(spec);
+  const zone = squirrelZone(spec.name), { mesh } = figure;
   const animations = SQUIRREL_CLIPS.map((name) => {
-    const clip = gltf.animations.find((item) => item.name === name);
+    const clip = squirrelClips().find((item) => item.name === name);
     if (!clip?.tracks.length || clip.duration <= 0) throw Error(`The web squirrel rig lacks ${name}`);
     return clip.clone();
   });
   const root = new THREE.Group();
   root.name = zone;
   root.userData = { id: zone, kind: 'zone', zone, formatVersion };
-  root.add(...gltf.scene.children.slice());
+  root.add(...figure.root.children.slice());
   let nodes = 0;
   root.traverse((node) => {
     nodes++;
@@ -290,17 +284,14 @@ export function nutSpots(where = site()) {
 }
 
 export async function squirrelExport(formatVersion) {
-  const response = await fetch(RIG);
-  if (!response.ok) throw Error(`The source squirrel rig could not be loaded (HTTP ${response.status})`);
-  const bytes = await response.arrayBuffer();
   const models = [];
-  for (const spec of C.animals) models.push(await squirrelModel(bytes, spec, formatVersion));
+  for (const spec of C.animals) models.push(await squirrelModel(spec, formatVersion));
   const t0 = performance.now();
   const days = squirrelDay();
   const more = SEASON_DAYS.slice(1).map((day) => squirrelDay(site(), day)); // #3350
   const bakeSeconds = Math.round((performance.now() - t0) / 100) / 10;
   return { models, rows: {
-    version: 2, source: 'src/squirrels.js Squirrels (pose, setupRigged, squirrelRigGeometry); src/squirrelbrain.js SquirrelBrain, NutField, linkTrees; src/squirrelclimb.js climbFrame; src/config.js SQUIRRELS',
+    version: 2, source: 'src/squirrels.js Squirrels (pose); src/squirrelmodel.js squirrelFigure, squirrelClips; src/squirrelbrain.js SquirrelBrain, NutField, linkTrees; src/squirrelclimb.js climbFrame; src/config.js SQUIRRELS',
     clipNames: SQUIRREL_CLIPS, stepSeconds: STEP, daySeconds: DAY, toleranceCm: TOL_CM, toleranceDeg: TOL_DEG, bakeSeconds,
     bakeDay: { start: new Date(BAKE_DAY.start * 1000).toISOString(), month: BAKE_DAY.month },
     drawDistanceCm: C.drawDist * 100, haunchCm: HAUNCH * 100, snowMonths: [...SEASON.snowMonths], scare: scareRows(),

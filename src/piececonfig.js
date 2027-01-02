@@ -3,6 +3,7 @@
 // piece. No Three and no DOM: the Worker validates with the same code.
 import { FURNITURE, LANDSKRONA as L } from './config.js';
 import { FOUNDRY_PARAMETERS } from './foundry-parameters.js';
+import { sourceId } from './piececopy.js';
 
 // Swedish names. An option Foundry adds later shows its own name until it gets one here.
 const NAMES = {
@@ -101,13 +102,13 @@ for (const it of FURNITURE) { // the same ids as furniture.js gives the pieces
 }
 export const CONFIG_IDS = [...byId.keys()];
 /** The form of the piece with this id: { fields, fixed, decode(choice), encode(values), problem(values) }, or undefined. */
-export const configForm = (id) => byId.get(id);
+export const configForm = (id) => byId.get(sourceId(id));
 export const configOf = (type) => FORMS[type];
 /** The fields that mean something with these values (no length of a chaise that is not there). */
 export const shownFields = (f, values) => f.fields.filter((x) => applies(x, values));
 /** Is this exactly the string the form would save? */
 export function validConfig(id, choice) {
-  const f = byId.get(id);
+  const f = configForm(id);
   if (!f || typeof choice !== 'string' || choice.length > 200) return false;
   const values = f.decode(choice);
   return f.encode(values) === choice && !f.problem(values);

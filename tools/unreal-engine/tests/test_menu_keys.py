@@ -1,7 +1,7 @@
 """#3125: every view the menu opens takes the keyboard's and the pad's focus, and gives it back to the button it was opened from.
 
 In PIE on L_Lunden: each menuButtons row of ui-extensions.json with a widget is opened by its button; its first control has the
-focus; closing it puts the focus back on that button. Felanmälan is opened without the launcher (its Stäng). The keys themselves (arrows, Tab, Enter, Esc) are played by hand with
+focus; closing it puts the focus back on that button. Felanmälan is opened without the launcher (its ×). The keys themselves (arrows, Tab, Enter, Esc) are played by hand with
 packaged-furniture/KeyShot.cs against the running game, docs/verification/3125/README.md.
 
 Run: copy to unreal/Lunden/Content/Python/ (untracked) and run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_menu_keys.
@@ -23,8 +23,8 @@ sys.path.insert(0, str(TOOLS / "tests"))
 import save_isolation  # noqa: E402
 
 ROWS = [r for r in json.loads((TOOLS / "ui-extensions.json").read_text(encoding="utf-8"))["menuButtons"] if r.get("widget")]
-FIRST = {"Look": "BtnNext", "Players": "BtnPick0", "ResetHome": "BtnNo", "Boards": "CloseButton", "Stats": "CloseButton", "Tasks": "CloseButton",
-         "Bestiary": "CloseButton", "Report": "OfflineClose"}
+FIRST = {"Look": "BtnNext", "Players": "BtnPick0", "ResetHome": "BtnNo", "Boards": "BtnCross", "Medals": "BtnCross", "Stats": "CloseButton", "Tasks": "BtnCross",
+         "Bestiary": "CardButton0", "Report": "OfflineClose"}
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 if not u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden"):

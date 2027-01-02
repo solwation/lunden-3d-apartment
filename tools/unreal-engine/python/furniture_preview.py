@@ -271,7 +271,7 @@ def aimed_spot(bp):
     # off the wall it keeps facing as it did there, until one looks elsewhere
     kept = g.op("Greater_DoubleDouble", A=g.op("Dot_VectorVector", A=g.get("Facing"), B=back), B=0.2)
     g.set("Facing", g.op("SelectVector", A=pp.out(ray, "Normal"), B=g.op("SelectVector", A=g.get("Facing"), B=back, bPickA=kept), bPickA=upright))
-    ahead = g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=forward, B=AHEAD))
+    ahead = g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=forward, B=g.pure("KismetSystemLibrary:MakeLiteralDouble", Value=AHEAD)))
     x, y, z = vector(g, g.op("SelectVector", A=pp.out(ray, "Point"), B=ahead, bPickA=hit))
     feet = feet_height(g)
     top = g.op("Add_DoubleDouble", A=feet, B=g.op("Subtract_DoubleDouble", A=g.item(g.get("Ceilings"), g.get("Level")), B=20.0))

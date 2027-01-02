@@ -1,6 +1,7 @@
 import { upholsterySurface } from './upholstery.js';
 import * as THREE from 'three';
 import { CUSHIONS as C } from './config.js';
+import { CPU_CANVAS } from './config.js';
 
 // Decorative cushions and the ribbed fleece throws (#278, #313). All cushions share one material: an atlas texture
 // (leaf print | bobble knit | geometric patchwork | corduroy | the patio's outdoor weave and striped weave, #399)
@@ -124,7 +125,7 @@ function cushionMaterial() {
   if (atlas) return atlas;
   const n = 256, cv = document.createElement('canvas'), bv = document.createElement('canvas');
   cv.width = bv.width = n * COLS; cv.height = bv.height = n;
-  const ctx = cv.getContext('2d'), bx = bv.getContext('2d');
+  const ctx = cv.getContext('2d', CPU_CANVAS), bx = bv.getContext('2d', CPU_CANVAS);
   bx.fillStyle = '#808080'; bx.fillRect(0, 0, n * COLS, n);
   // leaf print (#313): big flat leaves and petals in grey-blue / sage, burgundy-plum, mustard-olive and black on cream
   ctx.fillStyle = C.print.ground; ctx.fillRect(0, 0, n, n);

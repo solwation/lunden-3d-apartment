@@ -40,6 +40,7 @@ import lift_shafts  # noqa: E402  #2789
 from prepare_nanite_materials import static_mesh_editor  # noqa: E402  set_editor_property leaves the fallback (#2297)
 import river_ducks  # noqa: E402
 import paddock_ponies  # noqa: E402
+import hedgehogs  # noqa: E402
 import squirrels  # noqa: E402
 import small_birds  # noqa: E402
 import river_fish  # noqa: E402
@@ -97,10 +98,10 @@ def collision_rows(export_dir):
             measurements["site"].get("riverDucks"), measurements["site"].get("riverSwim"),
             measurements["site"].get("paddockPonies"), measurements["site"].get("squirrels"), measurements["site"].get("riverFish"),
             measurements["site"].get("riverHabitat"), measurements["vegetation"]["trunkCollision"]["walk"],
-            measurements["site"].get("smallBirds"))
+            measurements["site"].get("smallBirds"), measurements["site"].get("hedgehogs"))
 
 
-def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=None, habitat=None, edge=None, birds=None):
+def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=None, habitat=None, edge=None, birds=None, spiny=None):
     stamps = {}
     for zone in ZONES:
         path = content / f"Lunden/Generated/{zone}/import-stamp.json"
@@ -131,6 +132,12 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
             "motion": text_sha(squirrels.squirrel_motion.__file__),  # #2954
             "carry": text_sha(squirrels.squirrel_carry.__file__),  # #2947: the carried nut
             "models": {zone: sha(content / f"Lunden/Generated/{zone}/import-stamp.json") for zone in squirrels.zones(animals)},
+        }
+    if spiny:  # #3581
+        wanted["hedgehogs"] = {
+            "rows": hashlib.sha256(json.dumps(spiny, sort_keys=True).encode()).hexdigest(),
+            "builder": [text_sha(hedgehogs.__file__), text_sha(hedgehogs.clip_fade.__file__)],
+            "models": sha(content / f"Lunden/Generated/{spiny['zone']}/import-stamp.json"),
         }
     if birds:  # #2945
         wanted["smallBirds"] = {
@@ -212,7 +219,7 @@ def walk_edge(box):
 
 
 def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, fish=None, habitat=None, edge=None, birds=None,
-          shafts=None):
+          shafts=None, spiny=None):
     tools = u.AssetToolsHelpers.get_asset_tools()
     assets = u.EditorAssetLibrary
     clear_zone("SiteWorld")
@@ -275,6 +282,7 @@ def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, f
     river_ducks.build(ducks, FOLDER, spawner)
     paddock_ponies.build(ponies, FOLDER, spawner)
     squirrels.build(animals, FOLDER, spawner)
+    hedgehogs.build(spiny, FOLDER, spawner)
     small_birds.build(birds, FOLDER, spawner)
     river_fish.build(fish, FOLDER, spawner)
     river_habitat.build(habitat, FOLDER, spawner)
@@ -292,8 +300,8 @@ def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, f
 def main(argv):
     args = [a for a in argv if a and a != "--force"]
     export_dir = args[0] if args else os.path.join(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()), "Import")
-    collision, blockers, ducks, swim, ponies, animals, fish, habitat, edge, birds = collision_rows(export_dir)
-    wanted = inputs(collision, blockers, ducks, swim, ponies, animals, fish, habitat, edge, birds)
+    collision, blockers, ducks, swim, ponies, animals, fish, habitat, edge, birds, spiny = collision_rows(export_dir)
+    wanted = inputs(collision, blockers, ducks, swim, ponies, animals, fish, habitat, edge, birds, spiny)
     lifts = json.loads((Path(export_dir) / "measurements.json").read_text(encoding="utf-8")).get("interaction", {}).get("lifts")
     shafts = lift_shafts.shafts(lifts, lambda zone: glb_json(Path(export_dir) / f"{zone}.glb"))  # #2789
     wanted["liftShafts"] = {"boxes": shafts, "builder": text_sha(lift_shafts.__file__)}
@@ -305,7 +313,7 @@ def main(argv):
                       if extras.get("name") == "boule-scoreboard"]
         if len(scoreboard) != 1:
             raise RuntimeError(f"Expected one courtyard boule scoreboard, found {len(scoreboard)}")
-        triangles = build(found, blockers, ducks, scoreboard[0], swim, ponies, animals, fish, habitat, edge, birds, shafts)
+        triangles = build(found, blockers, ducks, scoreboard[0], swim, ponies, animals, fish, habitat, edge, birds, shafts, spiny)
         files = {p.relative_to(out_dir).as_posix(): sha(p) for p in package_files()}
         stamp_path.write_text(json.dumps({"inputs": wanted, "files": files}, indent=1, sort_keys=True) + "\n",
                               encoding="utf-8")

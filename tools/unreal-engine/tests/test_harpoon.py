@@ -38,6 +38,7 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
 import save_isolation
+import bestiary_page
 import viewport_capture
 
 WORLD = "/Game/Lunden/Maps/L_Lunden"
@@ -145,7 +146,7 @@ def harpoon():
         panel.call_method("ShowDetail", ([str(k) for k in panel.get_editor_property("CardIds")].index(card_id),))
         for _ in range(30):
             yield
-        words = str(panel.get_editor_property("StatsBox").get_content().get_text())
+        words = bestiary_page.meetings(panel)
         for _ in range(3):
             yield
         next(b for b in u.ObjectIterator(u.ScrollBox) if b.get_name() == "DetailScroll" and b.get_world() == game).scroll_to_end()

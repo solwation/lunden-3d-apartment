@@ -1,72 +1,72 @@
+// The fish of Höje å (#3556): Realism Foundry 3D's bodies, fins, scales and bend (realism-foundry-3d/fish.js, updated only with Foundry's
+// sync.js). Here are only which of its species each of ours is, and how the river dims a fish that swims deep.
 import * as THREE from 'three';
-import { buildFishSurface } from './fishsurface.js';
-import { RIVER_FISH, FISH_SURFACE } from './config.js';
+import { fish } from './realism-foundry-3d/fish.js';
+import { RIVER_FISH as C, COLORS } from './config.js';
 
-function normalized(name) {
-  const g=buildFishSurface(name,true),box=g.boundingBox,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
-  g.translate(-center.x,-center.y,-center.z);g.scale(1/size.x,1/size.y,1/size.z);g.computeBoundingBox();g.computeBoundingSphere();return g;
-}
-// Neutral inspection/export geometry: only ordinary position/normal/colour data.
-export function riverFishNeutralGeometry(){return normalized(RIVER_FISH.species[0].name)}
-const octEncode=n=>{
-  const inv=1/(Math.abs(n.x)+Math.abs(n.y)+Math.abs(n.z)||1);let x=n.x*inv,y=n.y*inv;
-  if(n.z<0){const old=x;x=(1-Math.abs(y))*Math.sign(old||1);y=(1-Math.abs(old))*Math.sign(y||1)}
-  return[x,y];
-};
-// Five quantized vec4 targets pack position XYZ and two oct-normal bytes in W.
-// Base position + base oct normal + five targets + colour + instanceMatrix(4)
-// + instanceColor + species/phase/fade = 14 active slots, below WebGL2's minimum16.
-export function riverFishGeometry(neutral=null){
-  const sources=RIVER_FISH.species.map(s=>normalized(s.name)),g=sources[0],count=g.attributes.position.count;
-  const normal0=new Int8Array(count*2),grey=new Uint8Array(count*3),v=new THREE.Vector3();
-  for(let i=0;i<count;i++){
-    const n=octEncode(v.fromBufferAttribute(g.attributes.normal,i));normal0.set(n.map(x=>Math.round(x*127)),i*2);
-    const c=g.attributes.color,tone=Math.min(1,Math.sqrt(c.getX(i)*.2126+c.getY(i)*.7152+c.getZ(i)*.0722));grey.fill(Math.round(tone*255),i*3,i*3+3);
-  }
-  g.setAttribute('aFishNormal0',new THREE.Int8BufferAttribute(normal0,2,true));g.setAttribute('color',new THREE.Uint8BufferAttribute(grey,3,true));
-  for(let species=1;species<sources.length;species++){
-    const source=sources[species],data=new Uint16Array(count*4);
-    if(source.attributes.position.count!==count)throw Error('Fish species topology mismatch');
-    for(let i=0;i<count;i++){
-      const p=v.fromBufferAttribute(source.attributes.position,i);data.set(p.toArray().map(x=>Math.round((x+.5)*65535)),i*4);
-      const n=octEncode(v.fromBufferAttribute(source.attributes.normal,i)),bytes=n.map(x=>Math.round((x*.5+.5)*255));data[i*4+3]=bytes[0]+bytes[1]*256;
-    }
-    g.setAttribute('aFishTarget'+species,new THREE.Uint16BufferAttribute(data,4));source.dispose();
-  }
-  // A matching published neutral supplies immutable base position/index views.
-  // Older/missing GLBs use the complete authored recipe without losing species.
-  if(neutral?.attributes.position?.count===count&&neutral.index?.count===g.index.count&&
-    neutral.attributes.position.array.every((v,i)=>v===g.attributes.position.array[i])&&neutral.index.array.every((v,i)=>v===g.index.array[i])){
-    g.setAttribute('position',neutral.attributes.position);g.setIndex(neutral.index);
-  }
-  g.deleteAttribute('normal');
+const SPECIES = { mört: 'roach', abborre: 'perch', braxen: 'bream', gädda: 'pike', öring: 'trout', ål: 'eel' };
+const made = (name, detail) => fish({ species: SPECIES[name] ?? 'roach', detail }).mesh;
+
+/** One swimming fish at its real length, with Foundry's two bend targets; a new one each time. */
+export const riverFishGeometry = (name) => made(name, 'light').geometry;
+
+const caught = new Map();
+/** One species 1 long, its nose at z = +0.5 and its back up, lying still; shared, never dispose it. `far`: the lighter of Foundry's two.
+ *  userData.lum: the skin's mean luminance, so cooking can tint every species to the same golden brown. */
+export function caughtFishGeometry(name, far = false) {
+  const key = name + far; let g = caught.get(key);
+  if (g) return g;
+  g = made(name, far ? 'light' : 'full').geometry;
+  const length = C.species.find((s) => s.name === name)?.len ?? C.species[0].len;
+  g.morphAttributes = {}; g.scale(1 / length, 1 / length, 1 / length);
+  g.computeBoundingBox(); g.computeBoundingSphere(); caught.set(key, g);
   return g;
 }
-export const fishVisualPhase=t=>(t*FISH_SURFACE.flex.frequency)%(Math.PI*2);
-export function fishSpeciesMaterial(material){
-  const time={value:0};material.userData.fishTime=time;
-  material.onBeforeCompile=shader=>{
-    shader.uniforms.uFishTime=time;
-    shader.vertexShader=`attribute vec3 aFish;attribute vec2 aFishNormal0;
-varying float vFishFade;
-attribute vec4 aFishTarget1,aFishTarget2,aFishTarget3,aFishTarget4,aFishTarget5;
-uniform float uFishTime;
-vec3 fishNormal(vec2 oct){vec3 n=vec3(oct,1.-abs(oct.x)-abs(oct.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*sign(n.xy+vec2(.000001));return normalize(n);}
-vec4 fishTarget(){if(aFish.x<1.5)return aFishTarget1;if(aFish.x<2.5)return aFishTarget2;if(aFish.x<3.5)return aFishTarget3;if(aFish.x<4.5)return aFishTarget4;return aFishTarget5;}
-`+shader.vertexShader;
-    shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',`vec4 fishPacked=fishTarget();float fishBits=floor(fishPacked.w+.5);
-vec2 fishOct=vec2(mod(fishBits,256.),floor(fishBits/256.))/255.*2.-1.;
-vec3 fishLocal=aFish.x<.5?position:fishPacked.xyz/65535.-.5;
-float fishTail=clamp(.5-fishLocal.z,0.,1.);
-float fishAmplitude=aFish.x>4.5?${FISH_SURFACE.flex.eel.toFixed(8)}:${FISH_SURFACE.flex.amplitude.toFixed(8)};
-float fishPhase=uFishTime+aFish.y-fishTail*${FISH_SURFACE.flex.waves.toFixed(8)};
-float fishDerivative=fishAmplitude*(-2.*fishTail*sin(fishPhase)+fishTail*fishTail*${FISH_SURFACE.flex.waves.toFixed(8)}*cos(fishPhase));
-vec3 objectNormal=fishNormal(aFish.x<.5?aFishNormal0:fishOct);objectNormal.z-=fishDerivative*objectNormal.x;`);
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=fishLocal;
-transformed.x+=fishAmplitude*fishTail*fishTail*sin(fishPhase);
-vFishFade=aFish.z;`);
-    shader.fragmentShader = 'varying float vFishFade;\n' + shader.fragmentShader.replace('#include <color_fragment>',
-      '#include <color_fragment>\ndiffuseColor.a *= 1.0 - vFishFade;');
+/** Foundry's skin, wet; the fins are single sheets. */
+export const fishSkin = (more = {}) => new THREE.MeshStandardMaterial({ roughness: 0.24, metalness: 0.06, vertexColors: true, side: THREE.DoubleSide, ...more });
+
+/** The water over a deep fish: `aDeep` (0…1 per fish) takes its colours to the water's dark tone and thins it out. */
+function inWater(material) {
+  const tone = new THREE.Color(COLORS.water).multiplyScalar(C.look.deepTone * C.look.deepGrey);
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uDeepTone = { value: tone };
+    shader.vertexShader = 'attribute float aDeep;\nvarying float vDeep;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDeep = aDeep;');
+    shader.fragmentShader = 'varying float vDeep;\nuniform vec3 uDeepTone;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+diffuseColor.rgb = mix(diffuseColor.rgb, uDeepTone, ${C.look.deepTint.toFixed(4)} * vDeep);
+diffuseColor.a *= 1.0 - ${(1 - C.look.deepOpacity).toFixed(4)} * vDeep;`);
   };
-  material.customProgramCacheKey=()=> 'fish-species-depth-fade';return material;
+  material.customProgramCacheKey = () => 'river-fish-depth';
+  return material;
+}
+
+/** The swimming fish: one instanced mesh per species, in the order of RIVER_FISH.species, each drawn only while it has fish to show. */
+export class RiverFishBodies extends THREE.Group {
+  constructor() {
+    super();
+    const material = inWater(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: C.opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    this.pose = { morphTargetInfluences: [0, 0] };
+    for (const { name } of C.species) {
+      const m = new THREE.InstancedMesh(riverFishGeometry(name), material, C.count);
+      m.geometry.setAttribute('aDeep', new THREE.InstancedBufferAttribute(new Float32Array(C.count), 1).setUsage(THREE.DynamicDrawUsage));
+      m.setMorphAt(0, this.pose); m.setColorAt(0, new THREE.Color(1, 1, 1)); // (made while `count` is the full number)
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+      m.name = `river-fish-${name}`; m.count = 0; m.visible = false; m.frustumCulled = false; m.raycast = () => {};
+      m.userData.noDetail = true; m.userData.warmDraw = true; m.renderOrder = 2; // (drawn once by the warm-up, after the opaque water)
+      this.add(m);
+    }
+  }
+  get count() { return this.children.reduce((n, m) => n + m.count, 0); }
+  clear() { for (const m of this.children) { m.count = 0; m.visible = false; } }
+  /** One fish of species number `species`: its place, its shade, how deep it swims (0…1) and its bend (radians, strength 0…1). */
+  put(species, matrix, tint, deep, phase, strength) {
+    const m = this.children[species], n = m.count++, w = this.pose.morphTargetInfluences;
+    w[0] = Math.cos(phase) * strength; w[1] = Math.sin(phase) * strength;
+    m.setMatrixAt(n, matrix); m.setColorAt(n, tint); m.setMorphAt(n, this.pose); m.geometry.attributes.aDeep.setX(n, deep);
+  }
+  flush() {
+    for (const m of this.children) {
+      m.visible = m.count > 0; if (!m.visible) continue;
+      m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = m.morphTexture.needsUpdate = m.geometry.attributes.aDeep.needsUpdate = true;
+    }
+  }
 }

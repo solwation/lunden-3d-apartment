@@ -1,6 +1,7 @@
 // #3470: Foundry's hairstyles on the shared head (src/avatarhead.js). Each is grown strand by strand from the wearer's own mixed
 // skull, so it fits every face, and rests on the wearer's own shoulders. One draw call per wearer; the
 // body mesh's own hair is for hits, for the knitted cap and for the far figure. Units while growing: millimetres from the middle of the eyes, as the head and Foundry use.
+import { topColour } from './avatarwear.js';
 import * as T from 'three';
 import { growHair, strandTexture } from './realism-foundry-3d/hair.js';
 import { AVATAR_AGE, AVATAR_FACE, AVATAR_SHAPE, ageAt, avatarBuildStep, avatarShape, faceOf, greyStepOf, haircutName } from './config.js';
@@ -65,7 +66,7 @@ export function addHaircut(avatar, p, count) {
   const look = avatar.look, hair = growHaircut(look, p.face, count, avatar.mesh, y0, p.skin);
   if (!hair) return; // shaved
   const n = hair.tones.length, geo = new T.BufferGeometry(), at = new Float32Array(3 * n), colour = new Float32Array(3 * n), bones = new Uint16Array(4 * n), weights = new Float32Array(4 * n);
-  const base = new T.Color(look.hair).lerp(SILVER, (greyStepOf(look) / (AVATAR_AGE.steps - 1)) ** 1.4), skin = new T.Color(look.skin), band = new T.Color(look.top), c = new T.Color();
+  const base = new T.Color(look.hair).lerp(SILVER, (greyStepOf(look) / (AVATAR_AGE.steps - 1)) ** 1.4), skin = new T.Color(look.skin), band = new T.Color(topColour(look)), c = new T.Color();
   for (let i = 0; i < n; i++) {
     const [x, y, z] = hair.position.slice(3 * i, 3 * i + 3), w = T.MathUtils.smoothstep(y, ...HOLD);
     at.set([x / 1000, (y + y0) / 1000, (z + EYE_Z) / 1000], 3 * i);

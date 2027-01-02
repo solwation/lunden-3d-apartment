@@ -339,9 +339,10 @@ export function skirtHanger(root, skeleton) {
   const hips = bones[find('hips')], rest = boneInverses.map(m => v().setFromMatrixPosition(m.clone().invert()))
   const legs = ['left', 'right'].map(side => ({ thigh: find(side + 'UpperLeg'), shin: find(side + 'LowerLeg'), hip: rest[find(side + 'UpperLeg')], knee: rest[find(side + 'LowerLeg')] }))
   const start = joints.map(row => row.map(i => rest[i].clone().sub(rest[find('hips')]))), size = legs[0].hip.distanceTo(legs[0].knee)/.415
-  // The bearing points of the bare legs and seat: the outermost ones in each direction at each height.
+  // The bearing points of the legs and seat, in what covers them: the outermost ones in each direction at each height.
+  // Shorts leave the legs bare below, and the skin may be cut away underneath.
   const samples = []
-  for (const name of figurePart(root, 'Legs') ? ['Briefs', 'Legs'] : ['Trousers']) {
+  for (const name of ['Briefs', 'Legs', 'Trousers']) {
     const g = figurePart(root, name)?.geometry
     if (!g) continue
     const { position, normal, skinIndex, skinWeight } = g.attributes, most = new Map()

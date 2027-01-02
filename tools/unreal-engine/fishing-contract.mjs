@@ -24,7 +24,7 @@ const { cookRate } = await import('../../src/cookrules.js');
 const { riverProject, riverPoint, waterAt, catchCm, fishSpec } = await import('../../src/riverfishswim.js');
 
 const hash = (input) => createHash('sha256').update(input).digest('hex');
-export const SOURCES = ['src/config.js', 'src/fishing.js', 'src/riverfishswim.js', 'src/cookrules.js', 'src/caughtfish.js', 'src/keep.js',
+export const SOURCES = ['src/config.js', 'src/fishing.js', 'src/riverfishswim.js', 'src/cookrules.js', 'src/riverfishmodel.js', 'src/keep.js',
   'tools/unreal-engine/coordinates.mjs',
   'tools/unreal-engine/fishing-contract.mjs'];
 const r4 = (v) => Math.round(v * 1e4) / 1e4;

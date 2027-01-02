@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DuckFlock,DUCKS} from '../src/duckbrain.js';
 import {duckHabitat,duckRiverPoint} from '../src/duckhabitat.js';
-import {duckModel} from '../src/duckmodel.js';
 import {riverAt,riverGround,waterYAt,bridgeRecords} from '../src/riverbridge.js';
 import {onRoad} from '../src/roads.js';
 const ground=(x,z)=>riverGround(x,z,0);
@@ -27,7 +26,6 @@ test('seeded stable mixed pairs, female leadership, occasional groups, sourced r
  for(const offset of DUCKS.habitat.restOffsets){const p=duckRiverPoint(h.origin+offset);assert(h.contains(p.x,p.z));}
  console.log(JSON.stringify({maxPair,femaleLeads:behind/moving,formed,dissolved,range:[min,max],surfaceTypes:[...surfaces]}));
 });
-test('female/male identical topology and four-mesh budget; only vertex colours differ; feeding cap unchanged',()=>{
- const male=duckModel(),female=duckModel(true);assert.deepEqual(male.attributes.position.array,female.attributes.position.array);assert.deepEqual(male.index.array,female.index.array);assert.notDeepEqual(male.attributes.color.array,female.attributes.color.array);
- assert.ok(male.index.count/3<=1600,'bounded authored mallard surface');assert.equal(DUCKS.count,4);assert.equal(DUCKS.cooldown,2.4);assert.equal(DUCKS.count*60/DUCKS.cooldown,100);male.dispose();female.dispose();
+test('four birds and the feeding cap are unchanged',()=>{
+ assert.equal(DUCKS.count,4);assert.equal(DUCKS.cooldown,2.4);assert.equal(DUCKS.count*60/DUCKS.cooldown,100);
 });

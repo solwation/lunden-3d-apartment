@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { LAPTOP as L, MUSIC } from './config.js';
 import { mergeStatic } from './merge.js';
 
-// Tilly's laptop on the vanity (#283): a thin unbranded rose-gold laptop with two stickers on the lid. Its screen shows
+// Sovrum 4's laptop on the vanity (#283): a thin unbranded rose-gold laptop with two stickers on the lid. Its screen shows
 // "Klipp", an invented short-video app (no real brand or people, everything drawn on a canvas): a phone-shaped column of
 // clips in the middle of a dark browser window, a username, a caption, a like counter and a progress bar; every
 // LAPTOP.swipe s it slides up to the next clip. Each clip has quiet licensed music (unavailable files stay quiet). Two E targets: the screen (on,

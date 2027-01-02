@@ -22,14 +22,13 @@ Unreal (values from measurements.json site.squirrels.scare.lure and each look's 
     nearest baked climb, clinging and back into its day (squirrel_scare.py phases 1-5, not counted as a scare).
   FeedReward (each tick): when the room has committed the feed (BP_LundenSharedNuts FedCount, LastFedKey
     `slot:born:animal` from the launcher's `sq-fed` row) and the animal is this one: Feeds, CountStat squirrelFeeds, the
-    chirp (SW_LundenSquirrelChirp<pitch>, baked from sfx.chirp) and the hearts (BP_LundenKissHearts at HeartScale), and
+    chirp (SW_LundenSquirrelChirp<pitch>, baked from sfx.chirp) and the hearts (BP_LundenKissHearts at HeartScale, SQUIRRELS.hearts of its ten), and
     BPC_LundenBestiary.Record(`squirrel:<name>`, `feed`). The web's fedBy does the same on the room's 'F'; this also covers
     a web leader feeding a squirrel from this player's hand.
 Deviations: every nut in Unreal comes from the shared room (BP_LundenSharedNuts), so feeding needs the room: a Windows
 player alone near the squirrels leads silently and its baked squirrels take the nut (the web's solo player in a room);
 while a web leader leads, its brain does the luring. The approach runs straight (no walkable rule, as the scare's flight).
-The lure tests the pawn's ground speed, not the camera's smoothed speed. The hearts are the kiss's ten
-(BP_LundenKissHearts, KISS.hearts) at SQUIRRELS.heartScale, not SQUIRRELS.hearts (8). The take shows the eat clip without
+The lure tests the pawn's ground speed, not the camera's smoothed speed. The take shows the eat clip without
 the sit-up rise. After the take it clings for the scare's calm time before it comes down. A refused feed shows the shared
 nuts' put notice. Without lure rows (an export before #2947's feed) LureCm is 0 and nothing is lured.
 """
@@ -62,7 +61,7 @@ SOUND = pp.BP.get_object_reference_type(u.SoundBase.static_class())
 VARS = {
     "Lure": B, "LureCm": R, "StillCm": R, "StillSeconds": R, "HandAheadCm": R, "ReachCm": R, "ApproachCm": R,
     "TakeSeconds": R, "QuitFactor": R, "FleeNearCm": R, "StillT": R, "HandAt": V, "LurePlayer": V, "Nuts": ACTOR,
-    "FeedT": R, "Lures": I, "Takes": I, "Feeds": I, "SeenFed": I, "ChirpSound": SOUND, "LookScale": R, "FeedHeartScale": R,
+    "FeedT": R, "Lures": I, "Takes": I, "Feeds": I, "SeenFed": I, "ChirpSound": SOUND, "LookScale": R, "FeedHeartScale": R, "FeedHeartCount": I,
     "FeedHearts": ACTOR, "Creep": R, "HandGap": R, "FedParts": pp.array(pp.STRING),
 }
 FUNCTIONS = ("FindNuts", "WatchLure", "StartFlight", "StartFeed", "QuitFeed", "FeedCheck", "SendFeed", "FeedStep",
@@ -163,7 +162,7 @@ def defaults(spec, row, index, sounds):
             "HandAheadCm": float(lure["handAheadCm"]), "ReachCm": float(lure["reachCm"]),
             "ApproachCm": float(lure["approachCmPerSec"]), "TakeSeconds": float(lure["takeSeconds"]),
             "QuitFactor": float(lure["quitFactor"]), "FleeNearCm": float(lure["fleeNearCm"]),
-            "FeedHeartScale": float(lure["heartScale"]), "LookScale": float(row["scale"]),
+            "FeedHeartScale": float(lure["heartScale"]), "FeedHeartCount": int(lure["hearts"]), "LookScale": float(row["scale"]),
             "ChirpSound": sounds[index] if sounds else None}
 
 
@@ -336,6 +335,7 @@ def feed_reward(bp, me):
     h.branch(h.pure(K + "IsValid", Object=h.get("FeedHearts")))
     hearts = h.cast(h.get("FeedHearts"), ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(HEARTS)))
     h.set("HeartScale", h.get("FeedHeartScale"), pp.class_path(HEARTS), hearts)
+    h.run("KismetArrayLibrary:Array_Resize", TargetArray=h.get("Hearts", pp.class_path(HEARTS), hearts), Size=h.get("FeedHeartCount"))  # (the kiss's ten less two: they stay hidden)
     at2 = h.op("Add_VectorVector", A=h.pure("Actor:K2_GetActorLocation", target=h.get("Animal")),
                B=h.op("MakeVector", X=0.0, Y=0.0, Z=h.op("Multiply_DoubleDouble", A=20.0, B=h.get("LookScale"))))
     h.run(pp.class_path(HEARTS) + ":Burst", hearts, At=at2)

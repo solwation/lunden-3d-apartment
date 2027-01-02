@@ -79,6 +79,18 @@ export class Watering {
       p.watered=watered&&!artificial;for(const s of soils){s.material.color.copy(s.color).multiplyScalar(p.watered?P.soilWet:1);s.material.roughness=p.watered?P.soilRoughness:s.roughness;}
     }};this.target(p,owner);
   }
+  /** A copy of a plant (#3545) is dry like a new one, and is watered by itself. */
+  copy(source,make,id,owner=source.holdable){
+    const p=this.plants.find(q=>owner?q.owner===owner:q.root===source.object),wet=p?.watered;
+    if(wet)p.apply(false);const made=make();if(wet)p.apply(true);
+    if(!owner?.pot){if(p)this.plant(id,made.object,owner?made.holdable:undefined);return made;}
+    const parts=[],{soilY}=owner.pot; // (a pot from a window shows water in its own geometry)
+    made.object.traverse(m=>{if(m.isMesh&&['soil','leaf','flower'].includes(m.userData.plantPart)){m.geometry=m.geometry.clone();parts.push({part:m.userData.plantPart,...capture(m.geometry)});}});
+    const q={id,root:made.object,owner:made.holdable,soilPoint:()=>made.object.localToWorld(new THREE.Vector3(0,soilY,0)),apply:watered=>{q.watered=watered;for(const e of parts)tintPot(e,e.part,soilY,watered);}};
+    this.target(q,made.holdable);
+    return made;
+  }
+  drop(root){const i=this.plants.findIndex(p=>p.root===root);if(i!==-1){const[p]=this.plants.splice(i,1);if(p.owner)this.byTarget.delete(p.owner.takeTarget);}}
   rebuildSills(){if(this.plants.some(p=>p.id.startsWith('sill:')))this.world.sillPlants.userData.rebuild(this.plants.find(p=>p.id.startsWith('sill:')).owner.away);}
   load(v){const ids=new Set(Array.isArray(v)?v.filter(id=>typeof id==='string'):[]);for(const p of this.plants)p.apply(ids.has(p.id));this.rebuildSills();}
 }

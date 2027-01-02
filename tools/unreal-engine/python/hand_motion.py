@@ -51,6 +51,7 @@ VARIABLES = {
     "IndoorCat": ACTOR,
     "HandWashComp": COMP,
     "ActiveHandMode": pp.INT,
+    "HugRest": pp.BP.get_struct_type(u.Transform.static_struct()),  # #3097: the hugged thing in the view before any hug
     "HitPoint": pp.VEC,
     # #3233: the suit's arms (hand.js `suit`, fed by BP_LundenSpiderSuit FeedHand as spidersuit.js feedHand): climbing,
     # swinging (towards SuitAnchor), its façade's normal and its shot count (a new shot = Hand.webShot)
@@ -60,7 +61,7 @@ VARIABLES = {
     "HandNear": pp.REAL,  # the arms' scale towards the eye (1, or constants.suit.near on a wall / a strand)
 }
 
-FUNCTIONS = ("SetBike", "StartReach", "ShowSideAccessories", "HideSide", "PoseSide", "PoseBikeSide", "SuitNearClip", "SuitArms", "PoseHand")
+FUNCTIONS = ("SetBike", "StartReach", "ShowSideAccessories", "HideSide", "PoseSide", "PoseBikeSide", "SuitNearClip", "SuitArms", "HugGrip", "PoseHand")
 
 
 def _local(g, name, kind, source):
@@ -426,6 +427,8 @@ def build(bp, me, camera, contract):
 
     _suit_arms(bp, me, K, low_s)
 
+    hug_grip(bp)
+
     # 7. PoseHand(Delta): unified priority state machine matching src/hand.js Hand.update
     g, p = pp.function(bp, "PoseHand", [("Delta", pp.REAL)])
     g.run(me + ":MakeHand")
@@ -505,10 +508,16 @@ def build(bp, me, camera, contract):
         not_ping = g.branch(g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0),
                                  B=g.op("EqualEqual_NameName", A=held_tag, B=PINGPING_ID)))
         g.set("ReachT", 1.0)
+        rested = g.branch(g.op("NotEqual_IntInt", A=g.get("ActiveHandMode"), B=8))
+        g.set("HugRest", g.pure("SceneComponent:GetRelativeTransform", target=g.pure("Actor:K2_GetRootComponent", target=g.get("HeldActor"))))
+        onward = g.at(g.g.add_branch_node())
+        pp.feed(onward, "Condition", True)
+        g.step(onward)
+        pp.link(rested, pp.inp(onward, "execute"))
         g.set("ActiveHandMode", 8)
-        g.run(me + ":PoseSide", At=_vec_str(ping_hug["rightAt"]), Mode=1, Mirrored=False,
+        g.run(me + ":PoseSide", At=g.pure(me + ":HugGrip", result="To", At=_vec_str(ping_hug["rightAt"])), Mode=1, Mirrored=False,
               HandMesh=g.item(g.get("HandPoseMeshes"), POSE_HUG), RingPoseIdx=POSE_HUG)
-        g.run(me + ":PoseSide", At=_vec_str(ping_hug["leftAt"]), Mode=1, Mirrored=True,
+        g.run(me + ":PoseSide", At=g.pure(me + ":HugGrip", result="To", At=_vec_str(ping_hug["leftAt"])), Mode=1, Mirrored=True,
               HandMesh=g.item(g.get("HandPoseMeshes"), POSE_HUG), RingPoseIdx=POSE_HUG)
         g.ret()
         g = g.fork(not_ping, 900)
@@ -681,6 +690,14 @@ def build(bp, me, camera, contract):
     h.run(me + ":HideSide", Mirrored=False)
     h.run(me + ":HideSide", Mirrored=True)
     h.ret()
+
+
+def hug_grip(bp):
+    """HugGrip(At) -> To: a grip on the thing in both arms (in the view, as it rests there) where the thing is now: pulled in and
+    squashed by a hug (src/hand.js reads the grips through the model; build_pingping.py Squash)."""
+    g, p = pp.function(bp, "HugGrip", [("At", pp.VEC)], [("To", pp.VEC)], pure=True)
+    now = g.pure("SceneComponent:GetRelativeTransform", target=g.pure("Actor:K2_GetRootComponent", target=g.get("HeldActor")))
+    g.ret(To=g.op("TransformLocation", T=now, Location=g.op("InverseTransformLocation", T=g.get("HugRest"), Location=p["At"])))
 
 
 def _suit_arms(bp, me, K, low_s):

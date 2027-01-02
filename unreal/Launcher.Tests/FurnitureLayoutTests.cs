@@ -45,7 +45,7 @@ public sealed class FurnitureLayoutTests
         }));
         var packet = FurnitureLayout.Parse(state.RootElement).UnrealPacket().Split('\n');
         Assert.Equal("4", packet[0]);
-        var fields = packet[1].Split('\t');
+        var fields = packet.Single(row => row.StartsWith("f-skansnasChair", StringComparison.Ordinal)).Split('\t');
         Assert.Equal("f-skansnasChair-0-4.9-8.3", fields[0]);
         Assert.Equal("4", fields[1]);
         var values = fields.Skip(2).Select(value => double.Parse(value, CultureInfo.InvariantCulture)).ToArray();
@@ -59,6 +59,27 @@ public sealed class FurnitureLayoutTests
             var expected = Swap(Vector3.Transform(Swap(axis), web));
             Assert.InRange(Vector3.Distance(expected, Vector3.Transform(axis, unreal)), 0, 0.000001f);
         }
+    }
+
+    [Fact]
+    public void WhatLiesInForradetFromTheStartIsPutAwayUntilTheLayoutTakesItOut()
+    {
+        var first = StoragePile.Web.Pieces.Where(box => box.Stored != null).Select(box => box.Id).ToArray();
+        Assert.Equal(8, first.Length); // the bookcase, the desk and the desk chair (#3543), and five cabinets (#3564)
+        string[] Rows(string pieces)
+        {
+            using var state = JsonDocument.Parse("{\"revision\":5,\"pieces\":" + pieces + "}");
+            return FurnitureLayout.Parse(state.RootElement).UnrealPacket().Split('\n');
+        }
+        var rows = Rows("{}");
+        foreach (string id in first)
+        {
+            Assert.EndsWith("\t1", rows.Single(row => row.StartsWith(id, StringComparison.Ordinal)));
+            Assert.Single(rows, row => row.StartsWith($"heap\t{id}", StringComparison.Ordinal));
+        }
+        rows = Rows("{\"" + first[0] + "\":{\"revision\":5,\"pos\":[1,0,9],\"quat\":[0,0,0,1]}}");
+        Assert.Equal(9, rows.Single(row => row.StartsWith(first[0], StringComparison.Ordinal)).Split('\t').Length);
+        Assert.DoesNotContain(rows, row => row.StartsWith($"heap\t{first[0]}", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -91,7 +112,9 @@ public sealed class FurnitureLayoutTests
             await bridge.Refresh();
             await using var file = TestFiles.Open(Path.Combine(directory.FullName, "furniture.csv"));
             string[] rows = PresencePacket.Read(file)!.Split('\n');
-            Assert.Equal(new[] { "3", "f-chair\t2\t100\t300\t200\t-0\t-0\t-0\t1" }, rows);
+            // (and what lies in Förrådet from the start: the test above)
+            var first = StoragePile.Web.Pieces.Where(box => box.Stored != null).Select(box => box.Id).ToArray();
+            Assert.Equal(new[] { "3", "f-chair\t2\t100\t300\t200\t-0\t-0\t-0\t1" }, rows.Where(row => !first.Any(row.Contains)).ToArray());
         }
         finally
         {

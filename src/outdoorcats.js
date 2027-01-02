@@ -6,21 +6,19 @@ import {CatNuzzle} from './catnuzzle.js';
 import {catNoseShape,poseCatNuzzle} from './catnuzzlepose.js';
 import {Hearts} from './pingping.js';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { OUTDOOR_CATS, SEASON, CAT_FISH, BUTTERFLY_SURFACE, CAT_LIFE } from './config.js';
-import { furMaterial } from './catfur.js';
+import { OUTDOOR_CATS, SEASON, CAT_FISH, CAT_LIFE, CAT_MODEL } from './config.js';
 import { moodOf, seedOf, sitChoice, stretchPose } from './catlife.js';
 import { BREEDS, createCatPuppet, catLabel } from './cat.js';
-import {prepareClimbContact,alignClimbContact} from './catclimb.js';
+import {alignClimbContact} from './catclimb.js';
 import { OutdoorCatBrain, turnTo } from './outdoorcatbrain.js';
 import { registerSeasonal } from './seasons.js';
 import { catOut } from './footprinttrail.js';
 import { sfx } from './audio.js';
-import { butterflyGeometry, hingeButterfly, butterflyFold } from './butterflymodel.js';
+import { butterflyMesh, foldButterfly, butterflyFold } from './butterflymodel.js';
 
 // #1767: outdoor cats. A few cats of their own roam the courtyard and the river park (OUTDOOR_CATS in config.js): each walks its loop
 // (outdoorcatroute.js, a pure function of the wall clock, so every visitor sees roughly the same cat), rests, washes, looks about or
-// sleeps. Near the eye the real animated cat (cat.js createCatPuppet), further out one merged mesh, beyond `drawDist` nothing.
+// sleeps. Near the eye the detailed cat (cat.js createCatPuppet), further out the same cat in one simple mesh (#3552), beyond `drawDist` nothing.
 // A visitor walking up makes it stop and sit; close enough (and while the ordinary cat is free) it *becomes* the ordinary cat
 // (cat.js CatSpawner, sitting outdoors like a cat put down outside, #1287): pet, carry and put down work exactly as for that cat, and
 // whatever else that cat can do later (being fed, #1766) comes with it. Walked away from (or put down outdoors and left), it turns
@@ -36,32 +34,6 @@ import { butterflyGeometry, hingeButterfly, butterflyFold } from './butterflymod
 // `onFed(fish)` (fishing.eatenByCat: gone, counted once). A fish one cat goes for is marked `outdoorCat` so no other cat takes it.
 
 const C = OUTDOOR_CATS;
-
-/** One merged, vertex-coloured mesh of the puppet in its current pose (relative to its root, without the root's own scale). */
-function bakePose(p, stand) {
-  Object.assign(p, { stand, wantStand: stand, gaitAmp: 0, walked: false, tailK: -1, hopY: 0, bow: null, crouch: 0, wantCrouch: 0, tailWrap: 0, wantWrap: 0 });
-  p.shoulder.rotation.set(0, 0, 0); p.leftShoulder.rotation.set(0, 0, 0); p.head.rotation.set(0, 0, 0);
-  p.pose(0);
-  const root = p.object;
-  root.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), rel = new THREE.Matrix4(), col = new THREE.Color(), geos = [];
-  root.traverse((o) => {
-    if (!o.isMesh) return;
-    for (let q = o; q && q !== root; q = q.parent) if (!q.visible) return;
-    const g = o.geometry.clone();
-    g.deleteAttribute('uv');
-    g.applyMatrix4(rel.multiplyMatrices(inv, o.matrixWorld));
-    col.copy(o.material.color);
-    const n = g.attributes.position.count, c = new Float32Array(n * 3);
-    const tint=o.material.vertexColors ? g.attributes.color : null;
-    for (let i = 0; i < n; i++) { c[i * 3] = col.r*(tint?.getX(i)??1); c[i * 3 + 1] = col.g*(tint?.getY(i)??1); c[i * 3 + 2] = col.b*(tint?.getZ(i)??1); }
-    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    geos.push(g);
-  });
-  const merged = mergeGeometries(geos);
-  for (const g of geos) g.dispose();
-  return merged;
-}
 
 export class OutdoorCats {
   /**
@@ -82,17 +54,16 @@ export class OutdoorCats {
     this.lastEye = null;
     this.bound = null; // the outdoor cat that is the ordinary cat just now
     this.env = { now: () => this.now(), hour, month, ground, prey, perched, free, clear: (ax, az, bx, bz) => this.clearWay(ax, az, bx, bz), trees: this.climbable(feet, crowns) };
-    this.bfGeo = butterflyGeometry();
     this.cats = C.cats.map((spec, id) => this.makeCat(spec, id));
     this.nuzzle = new CatNuzzle({config:C.nuzzle,now:()=>this.now(),ground,clear:(c,...q)=>c.clearOut(...q),
-      available:(c,active)=>!this.socialHidden&&this.isOut(c)&&c.alpha>.9&&c.h<.05&&!c.at?.surface&&!c.fish&&c!==this.bound&&Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>C.take+C.nuzzle.viewerGap&&(active?c.st==='social':c.st==='route'&& !['climb','chase','sleep','crouch','pounce'].includes(c.activity)),
+      available:(c,active)=>!this.socialHidden&&!!c.nuzzleShape&&this.isOut(c)&&c.alpha>.9&&c.h<.05&&!c.at?.surface&&!c.fish&&c!==this.bound&&Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>C.take+C.nuzzle.viewerGap&&(active?c.st==='social':c.st==='route'&& !['climb','chase','sleep','crouch','pounce'].includes(c.activity)),
       seen:c=>this.socialVisible(c),shape:c=>c.nuzzleShape,
       burst:p=>{this.socialHearts??=new Hearts(scene,C.nuzzle.hearts,C.nuzzle.heartScale);this.socialHearts.burst({...p.point,y:p.point.y+C.nuzzle.heartLift});}});
     registerSeasonal((month) => { this.winter = snowLies(month); });
   }
 
   socialVisible(c){
-    const eye=this.camera.position,y=this.ground(c.x,c.z)+c.nuzzleShape.y;
+    const eye=this.camera.position,y=this.ground(c.x,c.z)+(c.nuzzleShape?.y??.26);
     if(Math.hypot(c.x-eye.x,y-eye.y,c.z-eye.z)>=Math.min(C.near,this.drawDist))return false;
     this.camera.updateMatrixWorld();const v=(this.socialV??=new THREE.Vector3()).set(c.x,y,c.z).project(this.camera);
     return Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z>-1&&v.z<1;
@@ -121,30 +92,17 @@ export class OutdoorCats {
     group.name = `outdoor-cat-${spec.name}`;
     group.visible = false;
     group.rotation.order = 'YXZ'; // (yaw, then the pitch of a cat on a trunk)
-    const lodMat = furMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, transparent: true }), { copy: puppet.parts.body.material }); // #2125: the same coat shader (one program with the near body)
-    const lods = [bakePose(puppet, 0), bakePose(puppet, 1)].map((g) => {
-      const m = new THREE.Mesh(g, lodMat);
-      m.scale.copy(puppet.object.scale);
-      m.raycast = () => {};
-      m.visible = false;
-      group.add(m);
-      return m;
-    });
-    const climbContact=prepareClimbContact(puppet);
-    Object.assign(puppet, { stand: 0, wantStand: 0, tailK: -1 });
-    puppet.pose(0);
+    puppet.figure.onReady = (model) => { if (!c.nuzzleShape) c.nuzzleShape = catNoseShape(puppet, model); }; // (the same nose in both details)
     group.add(puppet.object);
-    // our own distance rule draws them (drawDist / near): kept out of the small-detail culler (detail.js), which judged the puppet by
-    // its spot at start-up and hid it on the lawn
-    group.traverse((o) => { if (o.isMesh) o.userData.noDetail = true; });
+    // our own distance rule draws them (drawDist / near): kept out of the small-detail culler (detail.js), which would judge the puppet by
+    // its spot at start-up (CatFigure `keepDetail`)
     this.scene.add(group);
     // #1772: the butterfly it chases (one mesh, drawn only near, only while it is about)
-    const bf = new THREE.Mesh(this.bfGeo, hingeButterfly(new THREE.MeshLambertMaterial({ color: spec.zone === 'innergården' ? BUTTERFLY_SURFACE.colors.yellow : BUTTERFLY_SURFACE.colors.orange, side: THREE.DoubleSide }))); // (a brimstone, a small tortoiseshell)
+    const bf = butterflyMesh(spec.zone === 'innergården' ? 'yellow' : 'orange'); // (a brimstone, a small tortoiseshell)
     Object.assign(bf, { visible: false, name: `butterfly-${spec.name}` }); bf.raycast = () => {}; bf.userData.noDetail = true;
     this.scene.add(bf);
     const c = new OutdoorCatBrain(spec, id, this.env);
-    Object.assign(c, { breed, coat, puppet, group, climbContact, lods, lodMat, bfMesh: bf, alpha: 0, awayUntil: 0, found: false, t: Math.random() * 6 });
-    c.nuzzleShape=catNoseShape(puppet);puppet.stand=puppet.wantStand=0;puppet.pose(0);
+    Object.assign(c, { breed, coat, puppet, group, nuzzleShape: null, bfMesh: bf, alpha: 0, awayUntil: 0, found: false, t: Math.random() * 6 });
     return c;
   }
 
@@ -179,6 +137,7 @@ export class OutdoorCats {
   promote(c) {
     const k = this.cat;
     k.hide();
+    c.puppet.figure.release('light'); // (the ordinary cat takes this very body over)
     k.setCat(c.breed, c.coat, false);
     k.catName = c.name;
     k.object.position.copy(c.group.position);
@@ -187,6 +146,7 @@ export class OutdoorCats {
     Object.assign(k, { on: null, outdoor: true, rugY: null, door: null, closedSince: false, ignored: 0, t: Math.random() * 4,
       nextMeow: 1 + Math.random() * 2, stand: 0, wantStand: 0, outdoorCat: c.name });
     k.object.visible = true;
+    k.ensureBody();
     k.pose(0);
     c.st = 'bound';
     this.bound = c;
@@ -310,20 +270,21 @@ export class OutdoorCats {
     if (!drawn) { c.huntSeen = false; if (c.st !== 'route' && c.st !== 'home' && c.st !== 'away') c.set('home'); c.bfMesh.visible = false; return; }
     const y = this.ground(c.x, c.z);
     c.group.position.set(c.x, (Number.isFinite(y) ? y : 0) + c.h, c.z);
-    c.group.rotation.set(c.pitchShown = turnTo(c.pitchShown ?? 0, c.pitch, dt * 5), c.yaw, 0);
-    const full = d < C.near, P = c.puppet, walking = c.walking;
-    P.object.visible = full;
-    c.lods[0].visible = !full && !walking;
-    c.lods[1].visible = !full && walking;
-    c.lodMat.opacity = c.alpha;
-    for (const m of P.materials) m.opacity = c.alpha;
-    if (full) this.animate(c, dt, walking && !c.faceEye, c.moved, c.faceEye ? 'look' : c.activity);
+    // on a trunk or a wall the model itself stands up against it (`climb`): only what is left of a slope tips the whole cat
+    c.pitchShown = turnTo(c.pitchShown ?? 0, c.pitch, dt * 5);
+    const full = d < C.near, P = c.puppet, F = P.figure, walking = c.walking, up = THREE.MathUtils.clamp((-c.pitchShown - 0.35) / 0.6, 0, 1);
+    c.group.rotation.set(c.pitchShown * (1 - up), c.yaw, 0);
+    c.climbing = up;
+    F.want('distant');
+    if (d < C.near + CAT_MODEL.near[0]) F.want('light', { first: full }); else if (d > C.near + CAT_MODEL.near[1]) F.release('light');
+    F.show(full ? 'light' : 'distant');
+    F.setOpacity(c.alpha);
+    this.animate(c, dt, walking && !c.faceEye, c.moved, c.faceEye ? 'look' : c.activity);
     // #1885: seen up close, once per approach (re-armed only once it is out of `near` again: the cat that ends a round is not at once
     // the first of the next one, and looking away and back does not count it again)
     if (!full) c.huntSeen = false;
     else if (!c.huntSeen && this.onSeen && c.alpha > 0.5 && this.socialVisible(c)) { c.huntSeen = true; this.onSeen(c.name); }
-    else P.stand = walking ? 1 : 0;
-    alignClimbContact(c,full);
+    alignClimbContact(c);
     // the butterfly, near only
     const b = c.bf, bm = c.bfMesh;
     bm.visible = !!b && full;
@@ -332,7 +293,7 @@ export class OutdoorCats {
       bm.position.set(b.x, (Number.isFinite(by) ? by : 0) + b.y, b.z);
       bm.rotation.y = Math.atan2(b.x - (bm.userData.px ?? b.x), b.z - (bm.userData.pz ?? b.z)) || bm.rotation.y;
       bm.userData.px = b.x; bm.userData.pz = b.z;
-      bm.material.userData.butterflyFold.value = butterflyFold(c.t); // wings hinge; the body keeps its width
+      foldButterfly(bm, butterflyFold(c.t)); // wings hinge; the body keeps its width
     }
   }
 
@@ -341,7 +302,7 @@ export class OutdoorCats {
   animate(c, dt, walking, moved, activity) {
     const P = c.puppet, LF = CAT_LIFE, now = this.now() - C.epoch; // (#2125: sitting habits on the shared clock: every client sees the same)
     c.t += dt;
-    P.walked = false; P.hopY = c.hop ?? 0; P.headOff.set(0, 0, 0);
+    P.atEase(); P.hopY = c.hop ?? 0; P.act.climb = c.climbing;
     // #2125: mood (tail and ears), a low stalk, what its ears follow (prey, the butterfly, the visitor walking near or meeting it)
     P.mood = moodOf(c.st === 'flee' ? 'flee' : c.st === 'notice' || c.st === 'seek' ? 'alert' : activity);
     P.wantCrouch = activity === 'creep' || activity === 'crouch' || activity === 'chatter' ? 1 : 0;
@@ -353,40 +314,36 @@ export class OutdoorCats {
     P.wantStand = walking || up ? 1 : 0;
     if (walking && P.stand > 0.5 && moved > 0) P.stride(moved);
     const sleep = !walking && !stretch && activity === 'sleep';
-    for (const e of P.eyes) { e.eye.visible = !sleep; e.shut.visible = sleep; }
-    P.leftShoulder.rotation.set(0, 0, 0);
+    P.shut = P.asleep = sleep;
     if (walking) {
-      P.shoulder.rotation.z = 0;
-      if (activity === 'creep') { P.headOff.set(0, -0.035, 0.015); P.head.rotation.set(0.15, 0, 0); P.tailGroup.rotation.y = 0.15 * Math.sin(c.t * 2); }
+      if (activity === 'creep') { P.head.rotation.set(0.15, 0, 0); P.tailGroup.rotation.y = 0.15 * Math.sin(c.t * 2); }
       else if (activity === 'chase') {
         const hop = c.hop ?? 0; P.head.rotation.set(-0.35, 0, 0); P.tailGroup.rotation.y = 0.5 * Math.sin(c.t * 7);
-        P.shoulder.rotation.set(-12 * hop, 0, 0); P.leftShoulder.rotation.set(-12 * hop, 0, 0); // (front paws up after it)
+        P.act.pounce = Math.min(1, 8 * hop); // (front paws up after it)
       } else { P.head.rotation.set(activity === 'climb' ? -0.1 : 0.12, 0, 0); P.tailGroup.rotation.y = 0.3 * Math.sin(c.t * 4.5); }
     } else if (stretch) { // #2125: the rest is ending: up, a long stretch, then off it walks
       P.bow = stretchPose(1 - c.restLeft / LF.stretch.secs); P.head.rotation.set(0, 0, 0); P.tailGroup.rotation.y = 0;
-    } else if(activity==='nuzzle'){P.shoulder.rotation.set(0,0,0);P.head.rotation.set(0,0,0);P.tailGroup.rotation.y=.08*Math.sin(c.t*2);
+    } else if(activity==='nuzzle'){P.head.rotation.set(0,0,0);P.tailGroup.rotation.y=.08*Math.sin(c.t*2);
     } else if (activity === 'sniff') {
-      P.shoulder.rotation.set(0, 0, 0); P.headOff.set(0, -0.05, 0.03);
-      P.head.rotation.set(0.6 + 0.08 * Math.sin(c.t * 9), 0.35 * Math.sin(c.t * 0.8), 0); P.tailGroup.rotation.y = 0.1 * Math.sin(c.t * 1.7);
+      P.act.eat = 0.8; // (the nose just over the grass)
+      P.head.rotation.set(0.05 * Math.sin(c.t * 9), 0.35 * Math.sin(c.t * 0.8), 0); P.tailGroup.rotation.y = 0.1 * Math.sin(c.t * 1.7);
     } else if (activity === 'chatter') { // #2182: head up at the bird, jaw trembling and the tail tip flicking in bursts (c.chatterK)
       const k = c.chatterK ?? 0;
-      P.shoulder.rotation.set(0, 0, 0); P.headOff.set(0, 0.02, 0.01);
-      P.head.rotation.set(-(c.lookUp ?? 0.5) * 0.9 + 0.07 * k * Math.sin(c.t * 70), 0.05 * k * Math.sin(c.t * 33), 0);
+      P.act.jaw = 0.3 * k * (0.5 + 0.5 * Math.sin(c.t * 70));
+      P.head.rotation.set(-(c.lookUp ?? 0.5) * 0.9, 0.05 * k * Math.sin(c.t * 33), 0);
       P.tailGroup.rotation.y = (0.15 + 0.6 * k) * Math.sin(c.t * 11);
     } else if (activity === 'crouch' || activity === 'pounce') {
-      const hop = c.hop ?? 0; P.headOff.set(0, -0.035 * (1 - hop * 8), 0.015);
-      P.shoulder.rotation.set(-12 * hop, 0, 0); P.leftShoulder.rotation.set(-12 * hop, 0, 0);
+      const hop = c.hop ?? 0; P.act.pounce = Math.min(1, 8 * hop);
       P.head.rotation.set(0.2 - 2 * hop, 0, 0); P.tailGroup.rotation.y = 0.5 * Math.sin(c.t * 25) * (1 - hop * 8); // (the bottom wiggle before the leap)
     } else if (activity === 'eat') { // #1782: head down to the fish, munching (as cat.js updateFish)
       const down = Math.min(1, (c.eatT ?? 0) / 0.4);
-      P.shoulder.rotation.set(0, 0, 0); P.headOff.set(0, -0.2 * down, 0.09 * down);
-      P.head.rotation.set(0.8 * down + 0.08 * Math.sin(c.t * 14), 0, 0); P.tailGroup.rotation.y = 0.12 * Math.sin(c.t * 2.3);
+      P.wantStand = 1; Object.assign(P.act, { eat: down, jaw: down * (0.35 + 0.35 * Math.sin(c.t * 14)) });
+      P.head.rotation.set(0.04 * Math.sin(c.t * 14), 0, 0); P.tailGroup.rotation.y = 0.12 * Math.sin(c.t * 2.3);
     } else if (activity === 'wash') { // the CatSpawner's grooming (cat.js groom: the face as before, some cycles the flank)
       P.groom(now);
     } else {
-      P.shoulder.rotation.set(0, 0, 0);
       const choice = sleep || c.faceEye || c.st !== 'route' ? 'look' : sitChoice(P.lifeSeed, now); // #2125: sitting idle on its own
-      if (sleep) { P.head.rotation.set(0.5, 0.15, 0.1); P.tailGroup.rotation.y = 0; P.wantWrap = 1; } // head down, eyes shut: asleep in the sun, tail round it
+      if (sleep) { P.head.rotation.set(0, 0, 0); P.tailGroup.rotation.y = 0; } // curled up, eyes shut: asleep in the sun
       else if (choice === 'groom') P.groom(now);
       else if (choice === 'wrap') P.sitLook(now, true);
       else { P.head.rotation.set(0, 0.45 * Math.sin(c.t * 0.6), 0); P.tailGroup.rotation.y = 0.08 * Math.sin(c.t * 2.3); }
@@ -400,10 +357,9 @@ export class OutdoorCats {
   /** For tests: each cat's state. */
   state() {
     return this.cats.map((c) => ({ name: c.name, zone: c.spec.zone, kind: c.spec.kind, st: c.st, behaviour: c.kind, activity: c.activity, x: c.x, z: c.z, h: c.h,
-      y: c.group.position.y, alpha: c.alpha, visible: c.group.visible, full: c.puppet.object.visible, walking: c.walking, butterfly: c.bfMesh.visible }));
+      y: c.group.position.y, alpha: c.alpha, visible: c.group.visible, full: c.puppet.figure.current?.detail === 'light', walking: c.walking, butterfly: c.bfMesh.visible }));
   }
 }
 
 
-for(const [color,no,label] of [[BUTTERFLY_SURFACE.colors.yellow,60,'Gul fjäril'],[BUTTERFLY_SURFACE.colors.orange,61,'Orange fjäril']]) creature({id:`butterfly:${no===60?'yellow':'orange'}`,modelVersion:2,no,interactive:false,name:label,family:'insects',model:{kind:'butterfly',color},info:{size:'Liten lågpolymodell',weight:'Mycket lätt',where:no===60?'Gården':'Parken',when:'När en katt spanar och jagar',likes:'Att fladdra framför katten'},facts:['Katten kan följa fjärilen med blicken och jaga den.','Bara sedd: denna fjäril har ingen egen spelarinteraktion.']});
-export { butterflyGeometry };
+for(const [kind,no,label] of [['yellow',60,'Gul fjäril'],['orange',61,'Orange fjäril']]) creature({id:`butterfly:${kind}`,modelVersion:3,no,interactive:false,name:label,family:'insects',model:{kind:'butterfly',species:kind},info:{size:'Liten lågpolymodell',weight:'Mycket lätt',where:no===60?'Gården':'Parken',when:'När en katt spanar och jagar',likes:'Att fladdra framför katten'},facts:['Katten kan följa fjärilen med blicken och jaga den.','Bara sedd: denna fjäril har ingen egen spelarinteraktion.']});

@@ -11,6 +11,7 @@ public sealed partial class PlayerBridgeTests
     [Theory]
     [InlineData("120310101175", "120310101175", "")]
     [InlineData("120310101175k8_I1J0", "120310101175k8", "_I1J0")]
+    [InlineData("120310101175_J1z0IoI3", "120310101175", "_J1z0IoI3")] // #3574: the later ones, four characters each
     [InlineData("120310101175_<b>", "120310101175_<b>", "")] // not ours: the whole is then refused
     [InlineData(null, "", "")]
     public void TheWebsFurtherChoicesAreTakenApart(string? code, string look, string extras) =>

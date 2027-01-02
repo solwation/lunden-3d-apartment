@@ -19,10 +19,10 @@ const medals = MEDALS.map(m => {
   thresholds.forEach((t, i) => { if (levelOf(m, t) !== i + 1) throw new Error(`${m.id}: level ${i + 1} is not reached at ${t}`); });
   // #3160: bonusFor(level, medal), the points src/medals.js pays through stats.medalPoints for each level reached live
   const bonuses = Array.from({ length: MAX_LEVEL }, (_, i) => bonusFor(i + 1, m));
-  return { id: m.id, counter: m.counter, name: m.name, unit: m.unit, secret: !!m.secret, thresholds, bonuses };
+  return { id: m.id, icon: m.icon, counter: m.counter, name: m.name, unit: m.unit, secret: !!m.secret, thresholds, bonuses };
 });
 
-// The rows of src/stats.js statRows whose counters the Windows game counts (the label without its emoji), in the web's
+// The rows of src/stats.js statRows whose counters the Windows game counts (`icon` is the label's emoji, a picture in ui-art/emoji), in the web's
 // order. A counter is raised by the same use as on the web (src/main.js): `doors` when a door opens (useDoor, not a
 // visited flat's door), `taps` when a tap is turned on, `lights` when a room switch turns on, `fridge` when the fridge or
 // freezer opens. `cabinets` (cupboards, drawers and window sashes opening, the web's Openable kind 'cabinet') is counted
@@ -38,7 +38,7 @@ const medals = MEDALS.map(m => {
 // `pvpRangePoints` (BPC_LundenCombat from the Nerf's confirmed hits). #2876: `car` per press of the car key (build_car.py), `splashes` per dart splash off the target's face (build_nerf.py Impact), `cuts` per lightsaber burn mark (saber_burn.py), `shattered` and
 // `shatterRange` per cup broken by a dart or the blade (nerf_break.py BreakCup), `danceSeconds` from the disco floor (dj_dance.py), #3221: `clips` per clip that comes up on Laptopen's Klipp feed (lime_clips.py), #3346: `lids` when a toilet's lid opens, `flushes` per flush (the button, or the paper thrown in) and `toiletPaper` when the thrown paper has swirled away (build_toilet.py), #3347: `read` per opening of the book's reading panel (build_book.py), #3348: `pingpingHugs` per hug of Pingping (build_pingping.py). A row is `optional` when the web shows
 // it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
-// metres; `optional` when the web shows it only above zero). `addCounter` contributes to the same value (blinds + curtains and tv + pc). The TV counter follows a direct switch-on. The PC side of the row is reserved for the web’s local PC toggle.
+// metres; `optional` when the web shows it only above zero); `note` is a fixed text there. `addCounter` contributes to the same value (blinds + curtains and tv + pc). The TV counter follows a direct switch-on. The PC side of the row is reserved for the web’s local PC toggle.
 // #3217: `points` is a counter shown after the value as " (N p)" above zero, `more` the optional parts after it, each
 // "N unit" above zero, joined with " · " (the baskets' free throws, two- and three-pointers).
 // #2876's last counted group: `unit` is a word after the value and `sub.factor` multiplies the sub counter (the points a
@@ -100,7 +100,8 @@ const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.'
   // #2876: the roofs stood on, each once (seen.roofs; Unreal's `things.roofs`, place_visits.py)
   ['🏠', 'Tak besökta', 'things.roofs', { literal: "['🏠 Tak besökta', `${Object.keys(stats.seen.roofs ?? {}).length}`]" }],
   ['🚲', 'Cyklat', 'cycleMetres', { format: 'distance', literal: "['🚲 Cyklat', `${Math.round(stats.cycleMetres)} m`]" }],
-  ['🏊', 'Simmat', 'swimMetres', { format: 'distance', literal: "['🏊 Simmat', `${Math.round(stats.swimMetres)} m`" }],
+  ['🏊', 'Simmat', 'swimMetres', { format: 'distance', note: 'Egen rörelse genom vattnet',
+    literal: "['🏊 Simmat', `${Math.round(stats.swimMetres)} m`, 'Egen rörelse genom vattnet']" }],
   ['🤿', 'Tid under ytan', 'diveSeconds', { format: 'time', literal: "['🤿 Tid under ytan', fmtTime(stats.diveSeconds)]" }],
   ['🧑‍🚀', 'Jetpack uppåt', 'jetpackMetres', { unit: 'höjdmeter', literal: "['🧑‍🚀 Jetpack uppåt', `${Math.floor(stats.jetpackMetres)} höjdmeter`]" }],
   ['🚀', 'Jetpackturer', 'flights', { literal: "['🚀 Jetpackturer', `${stats.flights ?? 0}`]" }],
@@ -183,8 +184,8 @@ const rows = ROWS.map(([icon, label, counter, extra = {}]) => {
   for (const part of extra.rest ?? []) if (!stats.slice(at, at + 600).includes(part)) throw new Error(`src/stats.js row ${label} no longer has: ${part}`);
   const condition = extra.condition ?? `stats.${counter}`;
   const optional = stats.lastIndexOf('\n', at) === stats.lastIndexOf(`\n    ...(${condition} ? [`, at);
-  return { at, row: { label, counter, format: extra.format ?? 'count', optional, ...(extra.unit ? { unit: extra.unit } : {}), ...(extra.addCounter ? { addCounter: extra.addCounter } : {}), ...(extra.sub ? { sub: extra.sub } : {}),
-    ...(extra.prefix ? { prefix: extra.prefix } : {}), ...(extra.sumParts ? { sumParts: true } : {}),
+  return { at, row: { icon, label, counter, format: extra.format ?? 'count', optional, ...(extra.unit ? { unit: extra.unit } : {}), ...(extra.addCounter ? { addCounter: extra.addCounter } : {}), ...(extra.sub ? { sub: extra.sub } : {}),
+    ...(extra.prefix ? { prefix: extra.prefix } : {}), ...(extra.note ? { note: extra.note } : {}), ...(extra.sumParts ? { sumParts: true } : {}),
     ...(extra.kinds ? { kinds: extra.kinds } : {}),
     ...(extra.parts ? { parts: extra.parts.map(([word, counters]) => ({ word, counters })) } : {}),
     ...(extra.points ? { points: extra.points } : {}), ...(extra.more ? { more: extra.more } : {}) } };
@@ -260,7 +261,7 @@ const bumps = {
  'src/cooking.js': ["else if (parts.some((p) => p.type !== 'butter')) life.bump('sandwiches', 1, name);",
   "life.bump(cut.stat ?? 'slices', made.length);"], 'src/config.js': ["cut: { into: 'cucumberSlice', g: 10, end: 10, stat: 'cucumberSlices' }"],
   'src/combat.js': ["recordPlayerKill(m, this.ghosts.me);"],
-  'src/cat.js': ["if (!this.visible || this.tailU < 0.8 || !this.parts.butt.visible || catMats()[0].opacity < 0.5) return false;",
+  'src/cat.js': ["if (!this.visible || this.tailU < 0.8 || !this.parts.butt.visible || this.figure.opacity < 0.5) return false;",
     "if (dist > CAT_TAIL_UP.dist || dist < 1e-3) return false;",
     "return (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) / h > Math.cos(THREE.MathUtils.degToRad(CAT_TAIL_UP.cone));",
     "else { this.mieleDaily?.counted(); this.onFound?.(catLabel(breed, coat), !!breed.rare, breed.name, kitten); }",
@@ -299,12 +300,8 @@ const boardBest = boardCounters.filter(k => COUNTERS[k].best);
 
 // #2876: src/cat.js buttFacing: the X behind a standing cat with its tail up (m at size 1, from its origin: `back`
 // behind, `up` above), seen within `dist` m and `cone` degrees of straight behind; `tailSeconds`: tailU reaches 0.8
-const cat = read('src/cat.js');
-const BUTT = /const BUTT = \{ sit: \[[^\]]*\], stand: \[0, ([-\d.]+), ([-\d.]+)\] \};/.exec(cat);
-const ROOT = [...cat.matchAll(/tailRoot: \[0, ([-\d.]+), ([-\d.]+)\]/g)].at(-1);
-if (!BUTT || !ROOT) throw new Error('src/cat.js has no BUTT or standing tailRoot');
 const catButt = { dist: CAT_TAIL_UP.dist, cone: CAT_TAIL_UP.cone, tailSeconds: 0.8 * CAT_TAIL_UP.blend,
-  up: Math.round((+ROOT[1] + +BUTT[1]) * 1e4) / 1e4, back: -Math.round((+ROOT[2] + +BUTT[2]) * 1e4) / 1e4 };
+  up: CAT_TAIL_UP.rump[0], back: CAT_TAIL_UP.rump[1] };
 if (main.includes("bump('cooked'")) throw new Error("src/main.js now counts `cooked`: port it to the oven and grill");
 
 const contract = { formatVersion: 2, sources, maxLevel: MAX_LEVEL, medals, rows: rows.map(r => r.row), movement, shower, catButt, months, boardCounters, boardBest, visits };

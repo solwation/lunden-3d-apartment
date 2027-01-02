@@ -1,3 +1,4 @@
+import { topColour } from './avatarwear.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HAND as H, HAND_SURFACE as SURFACE, BICYCLE_GRIP as BIKE_GRIP, AVATAR_RING as RING, AVATAR_WRIST as WRIST, wristValue } from './config.js';
@@ -57,7 +58,7 @@ let armsChanged = null;
 /** The player's own look (#1215): skin tone, top colour and sleeve length (0 = short: the bare arm, no cuff). Works at once. */
 export function handLook(look) {
   OWN.skin = Number.isFinite(look?.skin) ? look.skin : H.skin;
-  OWN.sleeve = Number.isFinite(look?.top) ? look.top : H.sleeve;
+  OWN.sleeve = Number.isFinite(look?.top) ? topColour(look) : H.sleeve; // #3574
   OWN.long = !!(Number(look?.sleeves) > 0);
   OWN.ring = Number.isInteger(look?.ring) && look.ring >= 1 && look.ring <= 10 ? look.ring : 0; // #1324
   OWN.metal = Number.isInteger(look?.metal) && look.metal >= 0 && look.metal < RING.colours.length ? look.metal : 0;

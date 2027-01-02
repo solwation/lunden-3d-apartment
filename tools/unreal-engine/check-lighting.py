@@ -27,6 +27,15 @@ PACKAGE = "/Game/Lunden/Lighting/BP_LundenSky"
 ASSET = TOOLS.parents[1] / "unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset"
 
 
+# #3513: sources are pushed without the editor and rebuilt on Windows afterwards (#3467). "Waits for that rebuild" has its
+# own exit code, so that CI can tell it from a broken check; it is still not zero for a release or a person who runs this.
+STALE_EXIT = 3
+
+
+class Stale(ValueError):
+    """The saved asset is readable but older than its sources."""
+
+
 def lighting_signature(measurements):
     # Run the actual pure specification and its dependencies. Importing the whole editor builder
     # would initialise reflected editor subsystems. Its raw file bytes are part of every existing signature.
@@ -170,7 +179,7 @@ def main():
             raise ValueError("--sky-asset differs from this checkout's hydrated Blueprint")
     actual = blueprint_signature(blob)
     if actual != expected:
-        raise ValueError(f"stale Lighting assets: BP_LundenSky has {actual}, current lighting inputs require {expected}. "
+        raise Stale(f"stale Lighting assets: BP_LundenSky has {actual}, current lighting inputs require {expected}. "
                          "On Windows take the Lighting LFS locks, run tools/unreal-engine/run-python.ps1 "
                          "tools/unreal-engine/python/build_lighting.py with the current measurements.json, "
                          "and commit the rebuilt assets in unreal/Lunden/Content/Lunden/Lighting.")
@@ -180,5 +189,8 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except Stale as error:
+        print(f"Lighting check: {error}", file=sys.stderr)
+        sys.exit(STALE_EXIT)
     except (ValueError, OSError, RuntimeError, struct.error, KeyError, NameError) as error:
         sys.exit(f"Lighting check failed: {error}")

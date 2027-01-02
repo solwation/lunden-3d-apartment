@@ -1,5 +1,7 @@
 import { MATERIAL_VERSION, validMaterialChoice } from '../src/materialcatalog.js';
 import { isPrivateCode, isPrivateCredential } from '../src/privatecodes.js';
+import { PIECE_COPIES } from '../src/config.js';
+import { isCopy } from '../src/piececopy.js';
 import { LEGACY_POSTER_GROUP, migrateLayout } from '../src/layoutmigrations.js';
 
 // Shared furniture arrangement (#465). One atomic, revision-checked batch per confirmed move.
@@ -29,6 +31,11 @@ export async function layoutFetch(request, storage, headers = {}) {
   if (moves.some(m => m?.id === LEGACY_POSTER_GROUP)) return reply({ error: 'poster group retired', state: view(state) }, 410);
   if (moves.some(m => m?.id?.startsWith('f-veronasofa-0-4.29-13.09-'))) return reply({ error: 'Verona sofa modules retired', state: view(state) }, 410);
   for (const m of moves) {
+    if (m?.remove !== undefined) { // #3545: a copy in Förrådet is thrown away for good; an original only ever lies there
+      if (m.remove !== true || !idOK(m.id) || !isCopy(m.id) || !Number.isInteger(m.base)) return reply({ error: 'remove' }, 400);
+      if (!state.pieces[m.id]?.stored || state.pieces[m.id].revision !== m.base) return reply({ error: 'conflict', state: view(state) }, 409);
+      continue;
+    }
     if (!m || !idOK(m.id) || !Number.isInteger(m.base) || m.base < 0 || !vec(m.pos, 3, -100, 100) || !vec(m.quat, 4, -1, 1)
       || (m.stored !== undefined && m.stored !== true) || Math.abs(m.quat.reduce((s, x) => s + x*x, 0) - 1) > 0.001) return reply({ error: 'pose' }, 400);
     if ((state.pieces[m.id]?.revision ?? 0) !== m.base) return reply({ error: 'conflict', state: view(state) }, 409);
@@ -38,8 +45,11 @@ export async function layoutFetch(request, storage, headers = {}) {
     if ((state.materials?.[m.id]?.[m.surface]?.revision ?? 0) !== m.base) return reply({ error: 'conflict', state: view(state) }, 409);
   }
   if (new Set([...Object.keys(state.pieces), ...moves.map((m) => m.id)]).size > 1000) return reply({ error: 'full' }, 409);
+  if (moves.some((m) => isCopy(m.id) && !m.remove && !state.pieces[m.id])
+    && new Set([...Object.keys(state.pieces), ...moves.map((m) => m.id)].filter(isCopy)).size > PIECE_COPIES.max) return reply({ error: 'copies' }, 409);
   state.revision++;
-  for (const m of moves) state.pieces[m.id] = { pos: m.pos, quat: m.quat, revision: state.revision, ...(m.stored ? { stored: true } : {}) }; // stored: in Förrådet (#3481), its pose = where it last stood
+  for (const m of moves) if (m.remove) { delete state.pieces[m.id]; delete state.materials?.[m.id]; }
+  else state.pieces[m.id] = { pos: m.pos, quat: m.quat, revision: state.revision, ...(m.stored ? { stored: true } : {}) }; // stored: in Förrådet (#3481), its pose = where it last stood
   for (const m of materials) {
     state.materials ??= {}; state.materials[m.id] ??= {};
     state.materials[m.id][m.surface] = { choice: m.choice, revision: state.revision };

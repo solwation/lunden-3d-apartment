@@ -1,7 +1,7 @@
 """The paddock's two ponies (#2658): the web's rigged pony per coat and its sampled day on the paddock's waypoints.
 
 The export (tools/unreal-engine/export-paddock-ponies.js) writes one skeletal zone per pony (`paddock-pony-<name>`, the
-web's models/pony-rigged.glb with that pony's palette as vertex colours and its idle/walk/graze/pet clips) and
+web's ponyFigure, src/ponymodel.js, with that pony's coat as vertex colours and its idle/walk/graze/pet clips) and
 `site.paddockPonies`: 5 samples a second of the web's own Paddock simulation. build_site.py places them in the streamed
 site level next to the mallards, with a frame-following patrol
 (install_tick; the mallards' former patrol, kept here after #2662 baked their whole day instead).

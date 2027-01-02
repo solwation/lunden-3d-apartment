@@ -12,7 +12,7 @@ const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, t) => a + (b 
 const bump = (x, r) => Math.exp(-(x*x)/(r*r))
 
 /** The eyeball's radius, the edge of the iris, the pupil and the cornea's own radius. */
-export const eyeShape = { radius: 15.4, iris: 5.95, pupil: 1.95, cornea: 7.8, turn: .037 }
+export const eyeShape = { radius: 15.4, iris: 5.95, pupil: 1.95, cornea: 7.8, turn: 0 }
 const { radius: R, iris: IRIS, cornea: DOME } = eyeShape
 const globe = (across, up) => sqrt(max(0, R*R - across*across - up*up))
 // The cornea rises from the edge of the iris and runs out into the white of the eye.

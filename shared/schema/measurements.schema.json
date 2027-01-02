@@ -219,16 +219,72 @@
         "riverHabitat": {
           "type": "object",
           "description": "What grows, lies and drifts in Höje å (#2665): one static mesh per kind in zone river-habitat (the web's riverfloraview.js stone, weed, lily and flower geometries, mussels.js musselGeometry, and the drift ribbon along riverdrift.js's smoothed centre line with UV0 = (chainage m, lane) and UV1.x = the lane half width m). flora.<kind> and mussels: one instance each, t = [X, Y, Z cm, yaw, roll degrees, scale X, Y, Z], c = linear RGB (flora), s = chainage m. season: the lily pads' and flowers' months. drift: the flecks' grid (cellM long, lanes across, chance per cell) giving the web's density, speed m/s downstream and the look.",
-          "required": ["version", "zone", "nodes", "flora", "mussels", "drawDistanceCm", "season", "weed", "drift", "counts"],
+          "required": ["version", "zone", "nodes", "flora", "mussels", "mussel", "drawDistanceCm", "season", "weed", "drift", "counts"],
           "properties": {
             "version": { "const": 1 },
             "zone": { "const": "river-habitat" },
             "nodes": { "type": "object", "required": ["stone", "weed", "lily", "flower", "mussel", "drift"] },
             "flora": { "type": "object", "required": ["stones", "weeds", "lilies", "flowers"] },
             "mussels": { "type": "array", "items": { "type": "object", "required": ["t"] } },
+            "mussel": { "type": "object", "required": ["roughness", "metalness"], "properties": { "roughness": { "type": "number" }, "metalness": { "type": "number" } } },
             "drawDistanceCm": { "type": "number", "exclusiveMinimum": 0 },
             "season": { "type": "object", "required": ["leaves", "bloom"] },
             "drift": { "type": "object", "required": ["speed", "lengthM", "lanes", "chance", "cellM", "endFade", "drawDistanceCm", "size", "stretch", "alpha", "color", "leaf"] }
+          }
+        },
+        "hedgehogs": {
+          "type": "object", "additionalProperties": false,
+          "description": "#3581: the web's three hedgehogs (#3572): the model zone with its clips, HEDGEHOGS in cm and seconds, and per animal the night round's legs, the trees round its lawn and a grid of the ground (z, cm) with where it may walk (open, one digit per point, x fastest).",
+          "required": ["version", "source", "zone", "clipNames", "once", "clips", "drawDistanceCm", "months", "dark", "light", "epoch", "idSeconds", "paceCm", "runCm", "catchUpCm", "turn", "marginCm", "shyCm", "stillAfter", "curlAt", "freeze", "calm", "ballCalm", "flee", "smellCm", "wait", "chew", "stuck", "unseenCm", "snuffle", "hearCm", "heartScale", "gait", "animals"],
+          "properties": {
+            "version": { "const": 1 },
+            "source": { "type": "string" },
+            "zone": { "type": "string" },
+            "clipNames": { "type": "array", "minItems": 9, "maxItems": 9, "items": { "type": "string" } },
+            "once": { "type": "array", "items": { "type": "string" } },
+            "clips": { "type": "array", "minItems": 9, "maxItems": 9, "items": { "type": "object", "required": ["name", "seconds"] } },
+            "months": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 1, "maximum": 12 } },
+            "shyCm": { "type": "object", "required": ["low", "still", "creep", "walk", "run", "slow", "fast"] },
+            "freeze": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+            "snuffle": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+            "gait": { "type": "object", "required": ["runAboveCm", "run", "walk"] },
+            "drawDistanceCm": { "type": "number" },
+            "dark": { "type": "number" },
+            "light": { "type": "number" },
+            "epoch": { "type": "number" },
+            "idSeconds": { "type": "number" },
+            "paceCm": { "type": "number" },
+            "runCm": { "type": "number" },
+            "catchUpCm": { "type": "number" },
+            "turn": { "type": "number" },
+            "marginCm": { "type": "number" },
+            "stillAfter": { "type": "number" },
+            "curlAt": { "type": "number" },
+            "calm": { "type": "number" },
+            "ballCalm": { "type": "number" },
+            "flee": { "type": "number" },
+            "smellCm": { "type": "number" },
+            "wait": { "type": "number" },
+            "chew": { "type": "number" },
+            "stuck": { "type": "number" },
+            "unseenCm": { "type": "number" },
+            "hearCm": { "type": "number" },
+            "heartScale": { "type": "number" },
+            "animals": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["name", "id", "where", "size", "mouthCm", "home", "period", "legs", "trees", "grid"],
+                "properties": {
+                  "name": { "type": "string" }, "id": { "type": "integer", "minimum": 0 }, "where": { "type": "string" }, "size": { "type": "number", "exclusiveMinimum": 0 },
+                  "mouthCm": { "type": "number", "exclusiveMinimum": 0 }, "home": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+                  "period": { "type": "number", "exclusiveMinimum": 0 },
+                  "legs": { "type": "array", "minItems": 2, "items": { "type": "object", "required": ["a", "b", "yaw", "t0", "walk", "rest"] } },
+                  "trees": { "type": "array", "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } },
+                  "grid": { "type": "object", "required": ["fromCm", "cellCm", "cols", "rows", "z", "open"] }
+                }
+              }
+            }
           }
         },
         "squirrels": {
@@ -341,7 +397,7 @@
           "properties": {
             "version": { "const": 2 },
             "source": { "type": "string" },
-            "clipNames": { "type": "array", "minItems": 12, "maxItems": 12, "items": { "type": "string" } },
+            "clipNames": { "type": "array", "minItems": 13, "maxItems": 13, "items": { "type": "string" } },
             "stepSeconds": { "type": "number", "exclusiveMinimum": 0 },
             "daySeconds": { "const": 86400 },
             "toleranceCm": { "type": "number", "exclusiveMinimum": 0 },
@@ -467,7 +523,7 @@
                     "times": { "type": "array", "minItems": 2, "items": { "type": "number", "minimum": 0 } },
                     "cm": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/vec3" } },
                     "yaw": { "type": "array", "minItems": 2, "items": { "type": "number", "minimum": -180, "maximum": 180 } },
-                    "clip": { "type": "array", "minItems": 2, "items": { "type": "integer", "minimum": 0, "maximum": 11 } },
+                    "clip": { "type": "array", "minItems": 2, "items": { "type": "integer", "minimum": 0, "maximum": 12 } },
                     "rate": { "type": "array", "minItems": 2, "items": { "type": "number", "exclusiveMinimum": 0 } },
                     "water": { "type": "array", "minItems": 2, "items": { "enum": [0, 1] } }
                   }
@@ -478,10 +534,10 @@
               "type": "object", "additionalProperties": false, "required": ["zone", "clips"],
               "properties": {
                 "zone": { "enum": ["river-duck-female", "river-duck-male"] },
-                "clips": { "type": "array", "minItems": 12, "maxItems": 12, "items": {
+                "clips": { "type": "array", "minItems": 13, "maxItems": 13, "items": {
                   "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
                   "properties": {
-                    "name": { "enum": ["idle", "swim", "waddle", "flap", "eat", "sleep", "dabble", "preen", "preenLeft", "shake", "takeoff", "stroke"] },
+                    "name": { "enum": ["idle", "swim", "waddle", "flap", "eat", "sleep", "dabble", "preen", "preenLeft", "shake", "takeoff", "stroke", "upend"] },
                     "seconds": { "type": "number", "exclusiveMinimum": 0 }
                   }
                 } }
@@ -926,6 +982,7 @@
                     "zone": { "enum": ["l1007", "l1007-uteplats"], "description": "The imported level that holds the nodes; the patio's are bound at run time" },
                     "name": { "type": ["string", "null"] }, "piece": { "type": ["string", "null"] },
                     "uv1": { "type": "boolean", "description": "Every mesh of the surface carries the pattern channel (TEXCOORD_1)" },
+                    "smooth": { "const": true, "description": "#3096: every choice but the original drops the material's relief (src/upholstery.js replaceDetails)" },
                     "slots": { "type": "array", "minItems": 1, "items": {
                       "type": "object", "additionalProperties": false, "required": ["key", "nodes"],
                       "properties": { "key": { "type": "string" }, "nodes": { "type": "array", "minItems": 1, "items": { "type": "string" } } } } } } } }
@@ -976,6 +1033,28 @@
                 "stepSeconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.1 },
                 "goalResetSeconds": { "type": "number", "exclusiveMinimum": 0 }, "outResetSeconds": { "type": "number", "exclusiveMinimum": 0 },
                 "maxGoals": { "type": "integer", "minimum": 1 } } },
+            "source": { "type": "string" }
+          }
+        },
+        "digging": {
+          "type": "object",
+          "description": "#3581: the sandboxes' toys, the worms and digging on a lawn (src/digging.js, export-digging.js) for python/build_digging.py; cm, Unreal axes, seconds, degrees; the sandboxes and beds are [x0, y0, x1, y1]",
+          "required": ["version", "zone", "nodes", "toys", "worm", "epoch", "seconds", "stabs", "liftCm", "dipDeg", "aheadCm", "inward", "spaceCm", "besideCm", "maxHoles", "regrow", "fade", "chance", "wet", "rainMemory", "stay", "spread", "burrow", "wormTurn", "sandboxes", "beds", "say", "source"],
+          "additionalProperties": false,
+          "properties": {
+            "version": { "const": 1 }, "zone": { "const": "digging-props" },
+            "nodes": { "type": "object", "additionalProperties": false, "required": ["worm", "wormHeld", "turf"],
+              "properties": { "worm": { "type": "string" }, "wormHeld": { "type": "string" }, "turf": { "type": "string" } } },
+            "toys": { "type": "array", "minItems": 7, "items": { "type": "object", "required": ["id", "name", "pocketable", "icon", "held", "rest", "grab", "hand", "spade", "node", "heldNode", "homeCm", "home"],
+              "properties": { "id": { "type": "string" }, "spade": { "type": "boolean" }, "node": { "type": "string" }, "heldNode": { "type": "string" }, "homeCm": { "$ref": "#/$defs/vec3" } } } },
+            "worm": { "type": "object", "required": ["ids", "name", "pocketable", "icon", "held", "rest", "grab", "hand"],
+              "properties": { "ids": { "type": "array", "minItems": 1, "items": { "type": "string" } } } },
+            "epoch": { "type": "number" }, "seconds": { "type": "number", "exclusiveMinimum": 0 }, "stabs": { "type": "integer", "minimum": 1 }, "liftCm": { "type": "number", "exclusiveMinimum": 0 }, "dipDeg": { "type": "number" }, "aheadCm": { "type": "number" }, "inward": { "type": "number" }, "spaceCm": { "type": "number", "exclusiveMinimum": 0 }, "besideCm": { "type": "number", "exclusiveMinimum": 0 },
+            "maxHoles": { "type": "integer", "minimum": 1 }, "regrow": { "type": "number", "exclusiveMinimum": 0 }, "fade": { "type": "number", "exclusiveMinimum": 0 }, "chance": { "type": "number", "minimum": 0, "maximum": 1 }, "wet": { "type": "number", "minimum": 0, "maximum": 1 },
+            "rainMemory": { "type": "number", "exclusiveMinimum": 0 }, "stay": { "type": "number", "exclusiveMinimum": 0 }, "spread": { "type": "number" }, "burrow": { "type": "number", "exclusiveMinimum": 0 }, "wormTurn": { "type": "number" },
+            "sandboxes": { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } } },
+            "beds": { "type": "array", "items": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } } },
+            "say": { "type": "object", "required": ["sand", "bed", "floor", "road", "hard", "gravel", "frozen", "near", "none", "many", "found"], "additionalProperties": { "type": "string" } },
             "source": { "type": "string" }
           }
         },
@@ -1036,9 +1115,9 @@
             "maxDistanceCm": { "type": "number", "exclusiveMinimum": 0 },
             "frameLimit": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
             "occlusionChecks": { "type": "integer", "minimum": 1 },
-            "aimCm": { "type": "object", "additionalProperties": false, "required": ["cat", "duck", "squirrelPerScale", "pony", "fish"],
+            "aimCm": { "type": "object", "additionalProperties": false, "required": ["cat", "duck", "squirrelPerScale", "pony", "fish", "hedgehog"],
               "properties": { "cat": { "type": "number" }, "duck": { "type": "number" }, "squirrelPerScale": { "type": "number" },
-                "pony": { "type": "number" }, "fish": { "type": "number" } } },
+                "pony": { "type": "number" }, "fish": { "type": "number" }, "hedgehog": { "type": "number" } } },
             "photo": { "type": "object", "additionalProperties": false, "required": ["width", "height", "radiusCm", "minFov", "maxFov"],
               "properties": {
                 "width": { "type": "integer", "minimum": 1, "maximum": 1024 },
@@ -1177,7 +1256,8 @@
               "properties": {
                 "at": { "$ref": "#/$defs/vec3" }, "colour": { "$ref": "#/$defs/clubhouseColor" },
                 "lumens": { "type": "number", "minimum": 0 }, "radius": { "type": "number", "minimum": 1 },
-                "diffuser": { "type": "boolean" }
+                "diffuser": { "type": "boolean" },
+                "panel": { "$ref": "#/$defs/clubhouseColor", "description": "#3096: the unlit light panel's colour under a lamp with a diffuser" }
               }
             } },
             "signs": { "type": "array", "minItems": 1, "items": {
@@ -1320,7 +1400,7 @@
         "courtyardCat": {
           "type": "object", "additionalProperties": false,
           "description": "#2344: the named courtyard cat's source identity, skeletal clips and patrol in Unreal centimetres.",
-          "required": ["version", "model", "name", "breed", "coat", "area", "speedCm", "dryWeatherMax", "route", "clips", "source", "fur"],
+          "required": ["version", "model", "name", "breed", "coat", "area", "speedCm", "dryWeatherMax", "route", "clips", "source"],
           "properties": {
             "version": { "const": 1 }, "model": { "const": "gard-kanel" }, "name": { "type": "string" },
             "breed": { "type": "string" }, "coat": { "type": "string" }, "area": { "type": "string" },
@@ -1331,7 +1411,6 @@
               "properties": { "world": { "$ref": "#/$defs/vec3" }, "unreal": { "$ref": "#/$defs/vec3" },
                 "restSeconds": { "type": "number", "minimum": 0 } }
             } },
-            "fur": { "$ref": "#/$defs/catFur" },
             "clips": { "type": "array", "minItems": 2, "maxItems": 2, "items": {
               "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
               "properties": { "name": { "enum": ["Kanel_Walk", "Kanel_Rest"] },
@@ -1363,11 +1442,11 @@
                 "nearCm": { "type": "number", "minimum": 1 }, "maxLevel": { "type": "integer", "minimum": 1 } } },
             "butterflies": { "type": "object", "additionalProperties": false,
               "description": "#2926: the butterflies the cats chase: their model zone (one node per colour), the web's wing fold and hinge, the flight's numbers (src/outdoorcatbrain.js bfAt/poseAt; m, rad/s) and the draw distance (the web's near).",
-              "required": ["zone", "nodes", "triangles", "drawDistanceCm", "hingeCm", "fold", "flight", "source"],
+              "required": ["zone", "nodes", "triangles", "drawDistanceCm", "hingeCm", "riseCm", "fold", "flight", "source"],
               "properties": {
                 "zone": { "type": "string", "pattern": "^utekatt-[a-z]+$" }, "nodes": { "type": "array", "minItems": 1, "items": { "type": "string" } },
                 "triangles": { "type": "integer", "minimum": 1 }, "drawDistanceCm": { "type": "number", "minimum": 1 },
-                "hingeCm": { "type": "number", "minimum": 0 }, "source": { "type": "string" },
+                "hingeCm": { "type": "number", "minimum": 0 }, "riseCm": { "type": "number", "minimum": 0 }, "source": { "type": "string" },
                 "fold": { "type": "object", "required": ["min", "max", "hz"] },
                 "flight": { "type": "object", "additionalProperties": false,
                   "required": ["before", "after", "base", "lift", "rate", "wobble", "wobbleRate", "riseIn", "riseOut"],
@@ -1377,12 +1456,11 @@
               } },
             "cats": { "type": "array", "minItems": 1, "items": {
               "type": "object", "additionalProperties": false,
-              "required": ["name", "zone", "breed", "coat", "area", "kind", "explores", "clips", "days", "fur", "butterfly", "social", "shy", "curious", "lazy", "pitch", "voice", "size", "rare", "hunt", "snow", "walk"],
+              "required": ["name", "zone", "breed", "coat", "area", "kind", "explores", "clips", "days", "butterfly", "social", "shy", "curious", "lazy", "pitch", "voice", "size", "rare", "hunt", "snow", "walk"],
               "properties": {
                 "name": { "type": "string" }, "zone": { "type": "string", "pattern": "^utekatt-[a-z]+$" },
                 "breed": { "type": "string" }, "coat": { "type": "string" }, "area": { "type": "string" }, "kind": { "type": "string" },
-                "explores": { "type": "boolean" }, "fur": { "$ref": "#/$defs/catFur" },
-                "clips": { "type": "array", "minItems": 1, "items": {
+                "explores": { "type": "boolean" },                "clips": { "type": "array", "minItems": 1, "items": {
                   "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
                   "properties": { "name": { "type": "string" }, "seconds": { "type": "number", "minimum": 0.001 } } } },
                 "days": { "type": "object", "required": ["summer", "spring"], "description": "#2928: per season `variants` baked days (each: times, cm, yaw, roll, clip, and seek: the [start, end] s of its stops given to company).",
@@ -1416,7 +1494,7 @@
           "description": "#2655: the indoor cat behind L1007's doors: a model zone per breed and coat, the web's chances and timings, and per door and side the spots each choice can give (Unreal cm, yaw in degrees; set index (door * 2 + side) * sets + set). #2656 (version 2): petting, carrying and putting down (`carry`) and each model's web look indices (`web`). #2937 (version 3): Miele and a kitten of every grown breed and coat (`kitten`, `miele`, `mieleIndex`, `kittenOf`, `huskattCount`). #2938 (version 4): the Eat clip, fish fingers (`fish`) and meowing (`meow`; per model `pitch`, `voice`, `size`). #2938 (version 5): the small motions' clips after the games (Stretch, Wrap, WashFlank, WalkTail, StandTail), purring (`purr`), the tail straight up (`tailUp`), the flank wash share (`flank`), the stretch's wait (`stretchAfter`) and the hurt cat (`hurt`). #2956 (version 6): the care clips after them (Pet, Held, Hug, Stand), the indoor Sleep with its eyes shut, a hug in the arms (`hug`), the stars round a petted rare cat (`stars`) and the words when it may not go down (`refusal`).",
           "required": ["version", "source", "clipNames", "chances", "rest", "sit", "ignoredSeconds", "leave", "sets", "setNames", "names", "cats", "doors", "spots", "setStart", "setCount", "setSpots", "carry", "kitten", "miele", "mieleIndex", "kittenOf", "huskattCount", "fish", "meow", "purr", "tailUp", "flank", "stretchAfter", "hurt", "hug", "stars", "refusal"],
           "properties": {
-            "version": { "const": 7 }, "source": { "type": "string" },
+            "version": { "const": 8 }, "source": { "type": "string" },
             "kitten": { "type": "object", "additionalProperties": false,
               "description": "#2937: src/config.js KITTEN: the chance a new cat is a kitten, its furniture chance, the wait between games on the spot (s), a game's length (s), how much quicker it leaves, the 'Lilla <name>' share, its own names and its clips (the grown cats' first five, the three games, then the grown cats' small motions; #2938).",
               "required": ["chance", "furniture", "every", "playSeconds", "run", "lilla", "names", "clipNames"],
@@ -1446,8 +1524,8 @@
             "hug": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 }, "description": "#2956: src/miele.js MieleHeld's hug: the pull (cm) and squash in the first `squeeze` of its `seconds`, the click's cooldown, and src/pingping.js Hearts' count, size (cm), life and stagger (s)." },
             "stars": { "type": "object", "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }, "description": "#2956: src/cat.js STARS round a petted rare cat: count, size (cm) and the spiral's cycle (s)." },
             "refusal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "#2956: src/main.js's words when a carried cat may not go down on a table: the subject for a cat, a kitten and Miele, then the rest." },
-            "life": { "type": "object", "additionalProperties": false, "required": ["tail", "ears", "bendPow"], "description": "#3192 (version 7): the life layer over the clips (src/catlife.js TailMotion and earYaw, src/cat.js live and hear): CAT_LIFE.tail with its moods in catlife moodOf's names (calm, sleep, alert, stalk, play, cross, happy), CAT_LIFE.ears with CAT_SURFACE.ear.rotation, and src/catfur.js BEND_POW (the tail bend's weight along it).",
-              "properties": { "tail": { "type": "object", "required": ["stiff", "damp", "follow", "max", "maxLift", "lift", "moods"] }, "ears": { "type": "object", "required": ["max", "speed", "hold", "moving", "reach", "rotation"] }, "bendPow": { "type": "number", "exclusiveMinimum": 0 } } },
+            "life": { "type": "object", "additionalProperties": false, "required": ["tail", "ears", "bend"], "description": "#3192 (version 7): the life layer over the clips (src/catlife.js TailMotion and earYaw, src/cat.js live and hear): CAT_LIFE.tail with its moods in catlife moodOf's names (calm, sleep, alert, stalk, play, cross, happy), CAT_LIFE.ears, and each tail bone's share of a sideways bend (#3552: export-courtyard-cat.js TAIL_BEND).",
+              "properties": { "tail": { "type": "object", "required": ["stiff", "damp", "follow", "max", "maxLift", "lift", "moods"] }, "ears": { "type": "object", "required": ["max", "speed", "hold", "moving", "reach"] }, "bend": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "number", "minimum": 0, "maximum": 1 } } } },
             "carry": { "type": "object", "additionalProperties": false,
               "description": "#2656: src/cat.js PET_TIME, MIELE.linger and .held (camera cm: forward, right, up; tilt in degrees), CAT_OUTDOOR.stay, the web's BREEDS count and the beds and sofas a cat may be put down on (Unreal cm, min/max at the surface height).",
               "required": ["petSeconds", "lingerSeconds", "outdoorStay", "heldCm", "heldTiltDeg", "webBreeds", "soft"],
@@ -1463,7 +1541,7 @@
             "ignoredSeconds": { "type": "number", "minimum": 0 }, "sets": { "type": "integer", "minimum": 1 }, "setNames": { "type": "object" },
             "names": { "type": "array", "minItems": 1, "items": { "type": "string" } },
             "cats": { "type": "array", "minItems": 1, "items": {
-              "type": "object", "additionalProperties": false, "required": ["name", "zone", "breed", "coat", "rare", "weight", "clips", "web", "fur"],
+              "type": "object", "additionalProperties": false, "required": ["name", "zone", "breed", "coat", "rare", "weight", "clips", "web"],
               "properties": {
                 "web": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 },
                   "description": "#2656: src/ghostcat.js heldCatState's [breed, coat] indices into src/cat.js BREEDS" },
@@ -1474,9 +1552,8 @@
                 "kitten": { "type": "boolean", "description": "#2937: a kitten of its breed and coat (src/cat.js shapeOf(breed, true))" },
                 "miele": { "type": "boolean", "description": "#2937: Miele, with her painted tabby maps" },
                 "breed": { "type": "string" }, "coat": { "type": "string" }, "rare": { "type": "boolean" }, "weight": { "type": "number", "minimum": 0 },
-                "fur": { "$ref": "#/$defs/catFur" },
-                "life": { "type": "object", "additionalProperties": false, "required": ["ears", "head", "tail", "tip"], "description": "#3192: the bones the life layer turns: the ears (side -1, then +1), the head blob, the tail's rings (root to tip) and the tip",
-                  "properties": { "ears": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string" } }, "head": { "type": "string" }, "tail": { "type": "array", "minItems": 2, "items": { "type": "string" } }, "tip": { "type": "string" } } },
+                "life": { "type": "object", "additionalProperties": false, "required": ["ears", "head", "tail", "lift"], "description": "#3192, #3552: the bones the life layer turns: the ears (side -1, then +1), the head and the tail (root to tip), and how far each tail bone turns when the tail is lifted (radians)",
+                  "properties": { "ears": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string" } }, "head": { "type": "string" }, "tail": { "type": "array", "minItems": 2, "items": { "type": "string" } }, "lift": { "type": "array", "minItems": 2, "items": { "type": "number" } } } },
                 "clips": { "type": "array", "minItems": 1, "items": {
                   "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
                   "properties": { "name": { "type": "string" }, "seconds": { "type": "number", "minimum": 0.001 } } } }
@@ -1563,6 +1640,9 @@
         "carry": { "type": "object", "description": "#2613/#2614: hand and inventory items (src/holdable.js) and the tops they can be put on; cm, Unreal axes; held is camera space (forward, right, up)", "additionalProperties": false,
           "required": ["items", "surfaces", "rugs", "reach", "grid", "floorGrid", "margin", "turn", "floors", "hole", "outdoor", "source"],
           "properties": { "reach": { "type": "number" }, "grid": { "type": "number" }, "floorGrid": { "type": "number" }, "margin": { "type": "number" }, "turn": { "type": "number" }, "source": { "type": "string" },
+            "showcase": { "type": "array", "description": "#3579: each piece of furniture with glasses or bottles on it (items: ids of interaction.carry.items) and where they stand in every cabinet with glass doors when the piece is put away above it: one place per item in Unreal cm, null for what has no room (export-showcase.js)", "items": { "type": "object", "required": ["piece", "items", "cabinets"], "additionalProperties": false, "properties": {
+              "piece": { "type": "string" }, "items": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "cabinets": { "type": "array", "items": { "type": "object", "required": ["piece", "at"], "additionalProperties": false, "properties": { "piece": { "type": "string" }, "at": { "type": "array", "items": { "type": ["array", "null"], "minItems": 3, "maxItems": 3, "items": { "type": "number" } } } } } } } } },
             "hand": { "type": "object", "description": "#2619: the arm's meshes in Unreal cm, each in its own frame (export-hand.js): the hand relaxed and closed (poses 0 and 1), the cuff and the unit-length sleeve", "required": ["hand", "cuff", "arm", "colours", "roughness", "source"], "additionalProperties": false, "properties": { "hand": { "type": "object", "required": ["poses", "shade", "triangles"], "additionalProperties": false, "properties": { "poses": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["position", "normal"], "additionalProperties": false, "properties": { "position": { "type": "array", "items": { "type": "number" } }, "normal": { "type": "array", "items": { "type": "number" } } } } }, "shade": { "type": ["array", "null"], "items": { "type": "number" } }, "triangles": { "type": "array", "items": { "type": "integer", "minimum": 0 } } } }, "cuff": { "type": "object", "required": ["poses", "shade", "triangles"], "additionalProperties": false, "properties": { "poses": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["position", "normal"], "additionalProperties": false, "properties": { "position": { "type": "array", "items": { "type": "number" } }, "normal": { "type": "array", "items": { "type": "number" } } } } }, "shade": { "type": ["array", "null"], "items": { "type": "number" } }, "triangles": { "type": "array", "items": { "type": "integer", "minimum": 0 } } } }, "arm": { "type": "object", "required": ["poses", "shade", "triangles"], "additionalProperties": false, "properties": { "poses": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["position", "normal"], "additionalProperties": false, "properties": { "position": { "type": "array", "items": { "type": "number" } }, "normal": { "type": "array", "items": { "type": "number" } } } } }, "shade": { "type": ["array", "null"], "items": { "type": "number" } }, "triangles": { "type": "array", "items": { "type": "integer", "minimum": 0 } } } }, "colours": { "type": "object", "required": ["skin", "skinGlow", "sleeve"], "additionalProperties": false, "properties": { "skin": { "type": "integer" }, "skinGlow": { "type": "integer" }, "sleeve": { "type": "integer" } } }, "roughness": { "type": "object", "required": ["skin", "sleeve"], "additionalProperties": false, "properties": { "skin": { "type": "number" }, "sleeve": { "type": "number" } } }, "source": { "type": "string" } } },
             "stores": { "type": "array", "description": "#2814: the kitchen's stores (src/stores.js) with every slot: its pose at the exported front state, size class, the one type it takes and whether it rides with its front (interaction.storage id)", "items": { "type": "object", "required": ["id", "name", "front", "slots"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "front": { "type": "string" },
               "slots": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["location", "axes", "size", "rides"], "additionalProperties": false, "properties": { "location": { "$ref": "#/$defs/point" }, "size": { "type": "integer", "minimum": 0 }, "accepts": { "type": "string" }, "rides": { "type": "boolean" },
@@ -1695,13 +1775,6 @@
     }
   },
   "$defs": {
-    "catFur": { "type": "object", "additionalProperties": false, "description": "#2921: src/catfur.js for the cat coat master: CAT_LIFE.fur and per material slot <prefix>-material-<n> (index n - 1) [strand strength, sheen strength, tail 0/1].",
-      "required": ["source", "freq", "along", "streak", "fade", "dir", "shine", "sheen", "white", "naked", "slots"],
-      "properties": { "source": { "type": "string" }, "freq": { "type": "number" }, "along": { "type": "number" }, "streak": { "type": "number" },
-        "fade": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
-        "dir": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
-        "shine": { "type": "number" }, "sheen": { "type": "number" }, "white": { "type": "number" }, "naked": { "type": "number" },
-        "slots": { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } } } } },
     "clubhouseColor": { "type": "integer", "minimum": 0, "maximum": 16777215 },
     "clubhouseBox": { "type": "object", "additionalProperties": false, "required": ["role", "colour", "min", "max", "blocks"],
       "properties": {
@@ -1709,6 +1782,7 @@
         "min": { "$ref": "#/$defs/vec3" }, "max": { "$ref": "#/$defs/vec3" }, "blocks": { "type": "boolean" },
         "emissive": { "type": "boolean" }, "shape": { "enum": ["box", "cylinder", "sphere", "frustum", "hexagon"] },
         "yaw": { "type": "number" },
+        "hidden": { "const": true, "description": "#3096: only collision; spel-furniture.json draws the web's model there (python/clubhouse_station.py)." },
         "radii": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0, "maximum": 1 },
           "description": "#3209: a frustum's bottom and top radius as shares of its half width (the larger is 1)." }
       }

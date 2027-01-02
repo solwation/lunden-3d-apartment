@@ -6,13 +6,15 @@
 // - The figure's height scale is taken out (the person is built to the height), and its head bone's own scale too: Unreal puts both back.
 // - Foundry's 56 bones become the 15: the follower gives spine, chest and upper chest .5, .8 and 1 of the torso's turn, and the neck .4 of
 //   the head's, so those shares are the weights. Fingers bend by the morph targets that the earlier figure has, and the gaze is four more.
+// - A skirt or a coat hangs on 72 joints that the web lays round the legs in every pose. `hung` ties each to the hips, thighs and knees so
+//   that it comes as near those places as it can when the figure sits, walks and climbs.
 import * as T from 'three';
 import { Avatar } from '../../src/avatar.js';
 import { AvatarHuman } from '../../src/avatarhuman.js';
 import { humanRecipe } from '../../src/avatarhumanlook.js';
-import { human, child, humanFace, followPose, newTargets } from '../../src/foundry-people.js';
+import { human, child, humanFace, skirtHanger, followPose, newTargets } from '../../src/foundry-people.js';
 import { gripAngles } from '../../src/avatargrip.js';
-import { HIP, NAMES, SHIN, THIGH, bindAt } from '../../src/olof.js';
+import { HIP, NAMES, SHIN, THIGH, bindAt, poseOlof, seatedPose } from '../../src/olof.js';
 import { AVATAR_GRIP } from '../../src/config.js';
 
 const KINDS = { human, child };
@@ -46,8 +48,9 @@ export function dress(look, options = {}) {
   if (recipe.gaps.length) throw new Error('avatar-person: the release lacks ' + recipe.gaps);
   const avatar = new Avatar(look), person = avatar.human = new AvatarHuman(avatar, recipe);
   const { root } = KINDS[recipe.kind]({ ...recipe.options, skeleton: 'humanoid', expressions: 'live', ...options });
+  if (root.userData.skirt) avatar.closeUp = true; // (its skirt is laid anew for every pose)
   avatar.handFree = [0, 0]; // the wrists exactly on the figure's own, not out of the clothes
-  person.attach({ root, face: humanFace(root), skirtHanger: null, followPose, newTargets, lightShader() {} });
+  person.attach({ root, face: humanFace(root), skirtHanger, followPose, newTargets, lightShader() {} });
   return { avatar, person, root, recipe };
 }
 
@@ -79,9 +82,9 @@ export function drawn(mesh, avatar) {
 }
 
 /** The mesh's ties on the 15 bones: { joints, weights }, four each, in NAMES' order. */
-export function ties(mesh) {
+export function ties(mesh, hanging = {}) {
   const { skinIndex, skinWeight } = mesh.geometry.attributes, n = skinIndex.count, joints = new Uint16Array(4 * n), weights = new Float32Array(4 * n);
-  const of = mesh.skeleton.bones.map((b) => Object.entries(shares(b.name)).map(([name, v]) => [NAMES.indexOf(name), v])), sum = new Float64Array(NAMES.length);
+  const of = mesh.skeleton.bones.map((b) => Object.entries(hanging[b.name] ?? shares(b.name)).map(([name, v]) => [NAMES.indexOf(name), v])), sum = new Float64Array(NAMES.length);
   for (let i = 0; i < n; i++) {
     sum.fill(0);
     for (let k = 0; k < 4; k++) { const w = skinWeight.getComponent(i, k); if (w) for (const [j, v] of of[skinIndex.getComponent(i, k)]) sum[j] += w * v; }
@@ -109,16 +112,50 @@ export const boneMoves = (avatar) => {
   return NAMES.map((name) => { const b = bindAt(name); return new T.Matrix4().multiplyMatrices(inverse, avatar.bones[name].matrixWorld).multiply(new T.Matrix4().makeTranslation(-b.x, -b.y, -b.z)); });
 };
 
+/** The joints of a skirt or a coat's tails as shares of the figure's bones: { Skirt0_0: { hips: 1 }, … }, by least squares over some poses. The
+ * web's cloth goes round whichever leg is foremost, which no fixed share can. So each side goes with its own leg, and looks at the poses in which
+ * that leg presses on it: in front when it is lifted, behind when it is stretched back. */
+function hung(avatar, person, root) {
+  const joints = []; root.traverse((o) => { if (o.isBone && /^Skirt\d/.test(o.name)) joints.push(o); });
+  if (!joints.length) return {};
+  const k = avatar.object.scale.y, rise = person.follow.taller / k, bones = avatar.bones, v = new T.Vector3(), legs = (side, thigh, knee) => () => { stand(avatar); bones['thigh' + side].rotation.x = thigh; bones['knee' + side].rotation.x = knee; };
+  const poses = [() => stand(avatar), () => poseOlof(avatar, seatedPose(.45 / k)), legs('L', -.45, .15), legs('L', -1, 1), legs('L', .35, .45), legs('R', -.45, .15), legs('R', -1, 1), legs('R', .35, .45)], FRONT = { L: [2, 3], R: [5, 6] }, BACK = { L: [4], R: [7] };
+  const seen = poses.map((pose, at) => {
+    pose(); avatar.object.updateMatrixWorld(true); person.sync(); avatar.object.updateMatrixWorld(true);
+    const to = avatar.object.matrixWorld.clone().invert(), moves = boneMoves(avatar);
+    // (Unreal lowers a seated figure by `rise`, so there the cloth has to be that much higher)
+    return { moves: Object.fromEntries(NAMES.map((n, j) => [n, moves[j]])), at: joints.map((o) => { v.setFromMatrixPosition(o.matrixWorld).applyMatrix4(to); return v.clone().setY(v.y + (at === 1 ? rise : 0)); }) };
+  });
+  const out = {}, M = new T.Matrix4(), columns = 1 + Math.max(...joints.map((o) => +o.name.split('_')[1]));
+  for (const [n, joint] of joints.entries()) {
+    const turn = 2 * Math.PI * joint.name.split('_')[1] / columns, aside = Math.sin(turn), ahead = -Math.cos(turn), left = T.MathUtils.smoothstep(aside, -.5, .5), side = aside > 0 ? 'L' : 'R';
+    const own = [0, 1, ...Math.abs(aside) < .1 ? [] : [...ahead > -.1 ? FRONT[side] : [], ...ahead < .1 ? BACK[side] : []]].map((q) => seen[q]);
+    const both = (part, moves) => { const e = new T.Matrix4(); for (let c = 0; c < 16; c++) e.elements[c] = left * moves[part + 'L'].elements[c] + (1 - left) * moves[part + 'R'].elements[c]; return e; }, carry = own.map(({ moves }) => [moves.hips, both('thigh', moves), both('knee', moves)]);
+    let w = [1, 0, 0];
+    for (let round = 0; round < 12; round++) {
+      const e = M.elements.fill(0); w.forEach((share, j) => { for (let c = 0; c < 16; c++) e[c] += share * carry[0][j].elements[c]; });
+      const p = own[0].at[n].clone().applyMatrix4(M.invert()), A = carry.map((row) => row.map((m) => p.clone().applyMatrix4(m))), G = [0, 1, 2].map((a) => [0, 1, 2].map((b) => A.reduce((s, row) => s + row[a].dot(row[b]), a === b ? 1e-4 : 0))), h = [0, 1, 2].map((a) => A.reduce((s, row, q) => s + row[a].dot(own[q].at[n]), 0));
+      // shares from 0 up that add to 1: two at a time give to each other whatever helps
+      for (let pass = 0; pass < 100; pass++) for (let a = 0; a < 3; a++) for (let b = 0; b < a; b++) {
+        const slope = (q) => G[q].reduce((s, g, j) => s + g * w[j], 0) - h[q], d = Math.min(w[b], Math.max(-w[a], (slope(b) - slope(a)) / (G[a][a] + G[b][b] - 2 * G[a][b]))); w[a] += d; w[b] -= d;
+      }
+    }
+    out[joint.name] = Object.fromEntries([['hips', w[0]], ['thighL', left * w[1]], ['thighR', (1 - left) * w[1]], ['kneeL', left * w[2]], ['kneeR', (1 - left) * w[2]]].filter(([, share]) => share > .01));
+  }
+  return out;
+}
+
 /**
  * `look` as meshes on the skeleton: { parts: { name: { pos, nor, joints, weights, geometry, material } }, moves: { morph: { name: { pos, nor } } } }.
  * `names`: the parts; `live`: also the morph targets of face, gaze and grips.
  */
 export function bake(look, { names, live = false, options, add } = {}) {
   const { avatar, person, root, recipe } = dress(look, options), head = avatar.bones.head.scale.y;
+  const hanging = hung(avatar, person, root);
   add?.(root); // more meshes on the person's own skeleton (avatar-person-pieces.mjs)
   stand(avatar);
   const meshes = Object.fromEntries(names.map((name) => [name, root.getObjectByName(name)]).filter(([, m]) => m));
-  const tied = Object.fromEntries(Object.entries(meshes).map(([name, mesh]) => [name, ties(mesh)]));
+  const tied = Object.fromEntries(Object.entries(meshes).map(([name, mesh]) => [name, ties(mesh, hanging)]));
   const moved = boneMoves(avatar); // (with the head bone's own scale)
   const shape = () => {
     person.sync(); avatar.object.updateMatrixWorld(true);

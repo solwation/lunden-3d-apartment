@@ -1,10 +1,10 @@
 """The butterflies the outdoor cats chase (#2926): the art adapter of the zone `utekatt-fjarilar` (import_world.py).
 
-export-outdoor-cats.js writes one static mesh per colour (src/butterflymodel.js butterflyGeometry: the yellow of the
-courtyard's cats, the orange of the others; the web's tints times the colour as vertex colours, UV0.x the web's `wing`
-attribute). They are imported without Nanite, with their vertex colours and full-precision UVs, and get
-M_LundenCatButterfly: the vertex colour, two-sided, and the web's wing hinge (hingeButterfly) as a World Position Offset:
-each wing turns about the body's long axis, `hinge` out from it, by fold = max - (max - min) * |sin(t * hz)|
+export-outdoor-cats.js writes one static mesh per kind (#3559: src/butterflymodel.js butterflyMesh, Foundry's brimstone for
+the courtyard's cats and small tortoiseshell for the others, with their own vertex colours; UV0.x is 1 on the wings).
+They are imported without Nanite, with their vertex colours and full-precision UVs, and get
+M_LundenCatButterfly: the vertex colour, two-sided, and the web's wing fold as a World Position Offset:
+each wing turns about the body's long axis, `hinge` out from it and `rise` up, by fold = max - (max - min) * |sin(t * hz)|
 (butterflyFold), the phase from custom primitive data 0. build_outdoor_cats.py places one per cat and moves it along its
 baked flight.
 """
@@ -21,7 +21,7 @@ ASSETS = u.EditorAssetLibrary
 MEL = u.MaterialEditingLibrary
 ZONE = "utekatt-fjarilar"
 MATERIAL = "M_LundenCatButterfly"
-# hingeButterfly (src/butterflymodel.js) in the imported mesh's own frame (Interchange's glTF axes: X the front, web +z; Y the
+# Foundry's wing fold (src/butterflymodel.js foldButterfly) in the imported mesh's own frame (Interchange's glTF axes: X the front, web +z; Y the
 # side, web x; Z up, web y; cm): the web turns (side, up) by the wing's angle about the hinge line; the sense of the side axis
 # does not matter, the turn follows its sign
 HINGE = """float side = P.y >= 0.0 ? 1.0 : -1.0;
@@ -29,8 +29,9 @@ float w = Wing.x;
 float a = w * side * (FoldMax - (FoldMax - FoldMin) * abs(sin(Time * Hz + Phase)));
 float c = cos(a), s = sin(a);
 float h = w * side * Hinge;
-float y = P.y - h;
-return float3(0.0, c * y - s * P.z + h - P.y, s * y + c * P.z - P.z);"""
+float r = w * Rise;
+float y = P.y - h, z = P.z - r;
+return float3(0.0, c * y - s * z + h - P.y, s * y + c * z + r - P.z);"""
 
 
 def flat(name):
@@ -77,6 +78,7 @@ def material(folder, spec):
         "FoldMin": expr(m, u.MaterialExpressionConstant, -1000, 800, r=float(fold["min"])),
         "FoldMax": expr(m, u.MaterialExpressionConstant, -1000, 900, r=float(fold["max"])),
         "Hinge": expr(m, u.MaterialExpressionConstant, -1000, 1000, r=float(spec["hingeCm"])),
+        "Rise": expr(m, u.MaterialExpressionConstant, -1000, 1100, r=float(spec["riseCm"])),
     }
     pins = []
     for name in sources:

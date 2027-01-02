@@ -82,10 +82,10 @@ SR = lift_audio.SAMPLE_RATE
 
 # the web bodies this file transcribes (saber-contract.json transcribed); a changed body fails the build until re-transcribed
 TRANSCRIBED = {
-    "buildSaber": "ed0f07b629a4223559f6267d1d86ed6683bb2d5f7be4703346ef127771c95a69",
-    "constructor": "6eea8a9933a538f0e2da89952ada11086b59d5428b05b3dc76e19b17529b7f61",
-    "onTake": "11fe98062eb72a4cbafb79e69ed4b07a86f2a0b82c382f427477824b53f6ae2e",
-    "onPut": "0f0457f408a679960f488879df991f0d004d985a420c011a8505f9c25270734a",
+    "buildSaber": "732d6bdc5bcd6bba604e583c51ff852a4b5d7f3967cd0710e36d5a3382aeeefc",
+    "constructor": "96fa0b0f6da730f57f13a02f5136897cced0f6a23ce56454ea7d684600ab3e46",
+    "onTake": "4ed556025d6ffc6ce69a4f8cacd7827900369246a193fd3b48b50f836e249022",
+    "onPut": "f0ce4d35a86b686adcb5dfbd24afe8701ce914e9d0f5d935060cf030bf2e1f76",
     "onUse": "723826cbc146d7c41509a87216a33d4376101ba043ac2a3e3eeb9d47b5d2eb52",
     "tick": "587ed47da7db71cf1ee57b65621332147202743eec83847ea2c16cc93e607f73",
     "use": "1bc044ebc56dd649a510165103a0fa95e74a23bd8be74d1a797d91283d71bb66",

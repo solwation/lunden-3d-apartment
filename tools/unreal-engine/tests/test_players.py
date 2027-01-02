@@ -124,13 +124,13 @@ def run():
         def labels(w):
             out = []
             for i in range(8):
-                if w.get_editor_property(f"BtnPick{i}").get_visibility() == u.SlateVisibility.VISIBLE:
-                    out.append(str(w.get_editor_property(f"BtnPick{i}").get_content().get_content().get_text()))
+                if w.get_editor_property(f"PlayerRow{i}").get_visibility() == u.SlateVisibility.VISIBLE:
+                    out.append(str(w.get_editor_property(f"PickLabel{i}").get_content().get_text()))
             return out
 
         game, pc = yield from pawn_in()
         w = yield from window(game, pc)
-        check("window lists the first player", labels(w) == ["Gammal sparfil – spelar nu"], labels=labels(w))
+        check("window lists the first player", labels(w) == ["Gammal sparfil (du)"], labels=labels(w))
         w.get_editor_property("NameBox").set_text(u.Text("Tredje"))
         w.call_method("AddPlayer")
         game2, pc2 = yield from pawn_in(game)
@@ -148,7 +148,7 @@ def run():
             if new:
                 (OUT / "players-window.png").write_bytes(max(new, key=lambda f: f.stat().st_mtime).read_bytes())
         shown = labels(w)
-        check("window lists both, the new one active", shown == ["Gammal sparfil", "Tredje – spelar nu"], labels=shown)
+        check("window lists both, the new one active", shown == ["Gammal sparfil", "Tredje (du)"], labels=shown)
         w.call_method("Pick", (0,))
         game3, _ = yield from pawn_in(game2)
         check("picked the first player again", call("GetPlayerName") == "Gammal sparfil", name=call("GetPlayerName"))

@@ -15,7 +15,7 @@ def check(measurements, sky, *, stale):
     result = subprocess.run([sys.executable, str(CHECK), str(measurements), "--sky-asset", str(sky)],
                             capture_output=True, text=True)
     if stale:
-        if result.returncode == 0 or "stale Lighting assets" not in result.stderr or "build_lighting.py" not in result.stderr:
+        if result.returncode != lighting["STALE_EXIT"] or "stale Lighting assets" not in result.stderr or "build_lighting.py" not in result.stderr:
             raise AssertionError(f"expected an actionable stale Lighting failure, got {result.returncode}: {result.stderr}")
     elif result.returncode:
         raise AssertionError(result.stderr)
