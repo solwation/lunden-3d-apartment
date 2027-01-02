@@ -2,6 +2,7 @@
 // real Paddock simulation (src/paddock.js) on the paddock's own waypoints, like the mallards (export-river-ducks.js).
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { AVATAR_BREATH, HOLD, PADDOCK, PLAYER, PONY_MOTION, PONY_VOICE, SITE_WIND, WIND } from '../../src/config.js';
 import { Paddock } from '../../src/paddock.js';
 import { ponyFigure } from '../../src/ponymodel.js';
@@ -22,12 +23,21 @@ const TURN_SECONDS = 3;
 const zoneOf = (name) => PONY_ZONE_PREFIX + name.toLowerCase();
 
 async function ponyModel(animal, formatVersion) {
-  const zone = zoneOf(animal.name), figure = ponyFigure(animal, 'full'), { object, skinnedMesh: mesh } = figure, geometry = mesh.geometry;
+  const zone = zoneOf(animal.name), figure = ponyFigure(animal, 'full'), { object, skinnedMesh: mesh } = figure;
   figure.rug.removeFromParent(); // a node of its own (export-paddock.js)
   // Unreal's mane and fly shader (pony_motion.py COAT_CODE) reads what src/ponymodel.js calls aHair in U: 0.1 coat, 0.3 mane, tail and points, 0.5 the rest.
-  const hair = geometry.getAttribute('aHair'), uv = new Float32Array(hair.count * 2);
-  for (let i = 0; i < hair.count; i++) uv[i * 2] = 0.1 + 0.2 * hair.getX(i);
-  geometry.deleteAttribute('aHair'); geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  const trim = object.getObjectByName('PonyDetails'), coded = ({ geometry: from }) => {
+    const hair = from.getAttribute('aHair'), { count } = from.attributes.position, uv = new Float32Array(count * 2), g = new THREE.BufferGeometry();
+    for (let i = 0; i < count; i++) uv[i * 2] = hair ? 0.1 + 0.2 * hair.getX(i) : 0.5;
+    for (const key of ['position', 'normal', 'color', 'skinIndex', 'skinWeight']) g.setAttribute(key, from.getAttribute(key));
+    return g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)).setIndex(from.index ?? Array.from({ length: count }, (_, i) => i));
+  };
+  // One skinned mesh with two materials: Unreal makes a skeletal mesh of each skinned node, and the pony's actor has one. The coat's maps stay on the web (U is taken).
+  if (!trim?.isSkinnedMesh) throw Error('The web pony lacks its details');
+  const geometry = mergeGeometries([coded(mesh), coded(trim)], true);
+  if (!geometry) throw Error('The pony\'s coat and details do not fit in one mesh');
+  mesh.geometry = geometry; trim.removeFromParent();
+  mesh.material = [mesh, trim].map(({ material: { roughness } }, k) => new THREE.MeshStandardMaterial({ name: `${zone}-${k ? 'details' : 'coat'}`, vertexColors: true, roughness }));
   const animations = CLIPS.map((name) => {
     const clip = figure.animations.find((item) => item.name === name);
     if (!clip?.tracks.length || clip.duration <= 0) throw Error(`The web pony rig lacks ${name}`);
