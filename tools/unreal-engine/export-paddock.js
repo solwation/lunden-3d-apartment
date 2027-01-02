@@ -168,8 +168,9 @@ function winterParts(root, spots, nameMaterial) {
     node.name = id; node.position.set(sp.x, parkGround(sp.x, sp.z), sp.z); node.rotation.y = spots.shelter.yaw;
     node.userData = { id, zone, kind: 'structure', castShadow: false, noCollision: true, source: 'src/ponymodel.js#ponyFigure', materialKeys: [rugMaterial.name], box: boxOf(node) };
     root.add(node);
-    triangles += g.getAttribute('position').count / 3;
-    rows.rugs.push({ id, pony: animal.name, colour: '#' + colour.getHexString(), triangles: g.getAttribute('position').count / 3 });
+    const count = (g.index ?? g.getAttribute('position')).count / 3;
+    triangles += count;
+    rows.rugs.push({ id, pony: animal.name, colour: '#' + colour.getHexString(), triangles: count });
   });
   const group = shelterWinter(parkGround, spots.shelter);
   group.updateMatrixWorld(true);
