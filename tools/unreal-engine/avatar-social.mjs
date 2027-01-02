@@ -150,10 +150,10 @@ if (!fs.readFileSync(path.join(ROOT, 'src/avatar.js'), 'utf8').includes('reactio
   throw new Error('avatar-social: src/avatar.js no longer poses a reaction around [HIP - 0.02, CR.hipForward * c]');
 const reactionsMatch = players.match(/^\s*reactions:\s*(\d+)/m);
 if (!reactionsMatch || Number(reactionsMatch[1]) !== R.kinds.length) throw new Error('avatar-social: PLAYERS.reactions no longer matches REACT.kinds');
-// #3210: the lines' voice (src/main.js onSelfReact / ghosts.onReact: greet.say's pitch per kind and rate are literals there),
+// #3210: the fallback voice when no recording exists (src/main.js onSelfReact / ghosts.onReact: greet.say's pitch per kind and rate are literals there),
 // baked into tools/unreal-engine/voice/ by bake-react-voice.ps1
 const mainText = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
-const voiceRe = /K\.line, \{ pitch: K\.id === 'scream' \? ([\d.]+) : K\.id === 'laugh' \? ([\d.]+) : ([\d.]+), rate: ([\d.]+), voice: [01] \}/g;
+const voiceRe = /K\.line, \{ pitch: K\.id === 'scream' \? ([\d.]+) : K\.id === 'laugh' \? ([\d.]+) : ([\d.]+), rate: ([\d.]+), voice: (?:0, name: leaderboard\.name|1, name: g\.name), take: K\.id \}/g;
 const voiceMatches = [...mainText.matchAll(voiceRe)];
 if (voiceMatches.length !== 2 || voiceMatches[0].slice(1).join() !== voiceMatches[1].slice(1).join())
   throw new Error('avatar-social: src/main.js no longer says a reaction line with one pitch per kind and one rate (onSelfReact, ghosts.onReact)');
