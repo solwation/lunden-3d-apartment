@@ -88,7 +88,8 @@ def expr(m, kind, x, y, **props):
 def material():
     m = asset_reuse.fresh_material(MATERIAL)  # (#3161: emptied in place, not deleted: the spots' component uses it)
     m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
-    m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE)
+    # #3096: the translucency volume (TLM_SURFACE) lights a surface at about 0.3 of an opaque one (#2440): layered paint went nearly black
+    m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     m.set_editor_property("used_with_instanced_static_meshes", True)
     spot = expr(m, u.MaterialExpressionCustom, -400, 300, code=SPOT, description="Lunden spray spot (graffiti.js spotTexture)",
                 output_type=u.CustomMaterialOutputType.CMOT_FLOAT1)

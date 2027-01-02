@@ -63,7 +63,7 @@ def _material(wake, key):
     m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_DEFAULT_LIT)
     m.set_editor_property("two_sided", True)  # (the web's DoubleSide)
     # #2952: lit by the scene's own light like the web's Lambert ribbon, per pixel (Surface ForwardShading)
-    m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE)
+    m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     pins = {"Uv": (expr(m, u.MaterialExpressionTextureCoordinate, -1400, 0, coordinate_index=0), ""),
             "K": (primitive(m, "Strength", 0, -1400, 120), ""), "Phase": (primitive(m, "Phase", 1, -1400, 240), ""),
             "Alpha": (expr(m, u.MaterialExpressionConstant, -1400, 360, r=float(wake["alpha"])), ""),
