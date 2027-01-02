@@ -1104,6 +1104,25 @@ def rest_prompt(wbp):
     need(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
     rest = part(pawn, REST)
     key = pad_text(g, "Tryck E för att ", "Tryck X för att ")
+    if u.load_class(None, class_path(CAT)):
+        # #3097: the cat in the arms, aimed at a table or a worktop (cat_care.py ChooseDown): the web's refusal (src/main.js
+        # blockedText) stays by the crosshair while it is aimed at; anything else goes on below
+        held = g.pure("GameplayStatics:GetActorOfClass", ActorClass=class_path(CAT))
+        onward = [g.branch(g.pure("KismetSystemLibrary:IsValid", Object=held))]
+        cast = g.cast("CastToActor", u.Actor.static_class(), u.load_class(None, class_path(CAT)))
+        g.step(cast)
+        link(held, inp(cast, "Object"))
+        onward.append(out(cast, "CastFailed"))
+        cat = cast_out(cast)
+        onward.append(g.branch(g.pure("KismetMathLibrary:BooleanAND", A=own(CAT, "Carried", cat),
+                                      B=g.pure("KismetMathLibrary:EqualEqual_IntInt", A=own(CAT, "AimOn", cat), B=-1))))
+        g.ret(g.g.add_return_node(), Words=g.pure(class_path(CAT) + ":RefusalText", target=cat, result="Text"), Resting=False, Blocked=True)
+        joined = g.at(g.g.add_branch_node())
+        feed(joined, "Condition", True)
+        for way in onward:
+            link(way, inp(joined, "execute"))
+        g = Graph(g.g, out(joined, "then"))
+        g.x, g.y = 1400, 600
     standing = g.branch(at_least(own(REST, "Spot", rest), 0))
     # #3154: resting with nothing to use, the web's prompt names only the way up (src/main.js updateFocus)
     g.ret(result, Words=pad_text(g, "Mellanslag – res dig", "A – res dig"), Resting=True)

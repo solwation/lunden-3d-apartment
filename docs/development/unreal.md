@@ -4240,7 +4240,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   editor when a font changes. **Deviations:** the second start button is Utseende, not Touch; settings the web lacks (resolution, frame rate,
   mouse, volumes) use the web's `.menu-btn` box; Kontroller is a dialog of its own; the player's picture is a neutral
   portrait; icons are Noto Emoji; the top list shows "Flest klara vardagsuppdrag" (`ShowBoards`), the list the launcher has; like the web's `.lb` it holds
-  all ten rows in a scroll box 310 px high with the thin bar 12 px right of the values (#3186, `BoardScrollHolder`).
+  all ten rows, 45 px each, in a scroll box 310 px high with the browser's thin bar (without its arrows) 12 px right of the values (#3186, `BoardScrollHolder`).
   Without rows it shows the web's status words (`src/welcome.js`: empty, unavailable, off) and fills no row past the
   list's end, so a waiting, offline or failed bridge logs no array warning (#3144).
   **Views opened from the menu** keep their own builders and layouts; `build_menu_views.py [--check]` gives them the same typeface,
@@ -12059,8 +12059,10 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   they call the same `Hurt` (with their name, for `catShot` / `kittenShot`). The figure has no collision, so the cat watches
   the weapons' own counters and the weapon Blueprints are unchanged: a new shot (`Shots`, `LastDir`), a new wave (`Waved`,
   along the view) and the lit blade every frame (eye to tip). A line within `hurt.radiusCm` x size of its middle, with a
-  clear Visibility trace from the eye to the middle, hurts it. Unlike the web the shot also goes on behind the cat
-  (hole, burn or stars), as a Nerf dart already does.
+  clear Visibility trace from the eye to the middle, hurts it. #3097: the cat stops the shot, as the web's ray test meets it
+  first: the hole the rifle made behind it goes (`StopShot`), a dart is spent, bounces 3 cm off and falls (`StopDart`), and
+  another player's dart does not hurt it (the web's `d.remote`). Without the editor: `tests/cat_stops_shots_test.py`.
+  *Unreal difference:* the blade's burns and the wand's stars behind a cat still appear, and the cat is a sphere to all of them.
   #3192: walking off it fades out over the last `CAT_LEAVE.fade` s (`FadeTo` from `LeaveStep`, src/cat.js setOpacity):
   `cat_fade.py` swaps the figure's slots for the fade only to dynamic instances of `M_LundenCatFade`, a masked copy of the
   glTF vertex-colour master whose opacity mask is a per-pixel dither of `CatFade`, each copying its slot's parameters
@@ -12109,10 +12111,10 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   plane actors with the generated additive `M_LundenCatStar` turned to the camera. Carried, the hand's tick (`cat_hand.tick`)
   gives its view answers to `AimRing`, which runs `ChooseDown` (#2656's choice, now also behind `PutDownAim`) and lays the
   web's faint ring (`M_LundenCatRing`, src/main.js placeGhost: 3.5 – 5 cm, opacity 0.45) where E would put it down; when the
-  view turns to a table it says "Katten får inte vara på bordet" (Kattungen, Miele: the export's `refusal`) once through
-  BPC_LundenTasks' notice, and E on the table says it again. Test: `tests/test_cat_carry.py` (the hug, the ring on the sofa,
+  view turns to a table it says "Katten får inte vara på bordet" (Kattungen, Miele: the export's `refusal`) by the
+  crosshair as long as it is aimed at (#3097: `build_ui.py` `RestPrompt` reads the cat's `AimOn` and `RefusalText`), and E there clicks. Test: `tests/test_cat_carry.py` (the hug, the ring on the sofa,
   the words at the table, Stand on the floor, a rare cat's stars; [#2956 verification](../verification/2956/README.md)).
-  *Unreal differences:* the words are the notice badge (2.6 s), not the web's focus label that stays while aiming; the head
+  *Unreal differences:* the head
   does not turn towards the visitor while petted (the clip looks straight ahead) and the clips loop (Held's faster nods jump a
   little every 12.6 s); the hearts are the ponies' opaque pink, not the hug's dimmer additive pink; the stars are all gold
   (the web mixes in pale pink and blue); the web's choice menu stays the

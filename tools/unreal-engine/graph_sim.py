@@ -328,6 +328,7 @@ def load(name):
     for stale in [n for n, m in sys.modules.items() if str(getattr(m, "__file__", None) or "").startswith(str(PYTHON))]:
         del sys.modules[stale]
     sys.modules["unreal"], sys.modules["player_parts"] = mock.MagicMock(name="unreal"), parts()
+    sys.modules["player_parts"].u = sys.modules["unreal"]
     if str(PYTHON) not in sys.path:
         sys.path.insert(0, str(PYTHON))
     return importlib.import_module(name)

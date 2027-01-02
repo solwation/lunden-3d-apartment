@@ -12,8 +12,8 @@ may not (BP_LundenIndoorCat, build_indoor_cats.py; the hand's side is cat_hand.p
   web's brightness is their size.
 - Carried, the hand's tick asks AimRing what E would do (ChooseDown, which PutDownAim also uses): the web's faint white ring
   (src/main.js placeGhost: RingGeometry 0.035 to 0.05 m, opacity 0.45) lies where the cat would go down, and when the view
-  turns to a table the words "Katten får inte vara på bordet" (Kattungen, Miele) come up once (src/main.js blockedText; as a
-  notice, say_hud.py); E on the table says them again.
+  is on a table the words "Katten får inte vara på bordet" (Kattungen, Miele) stand by the crosshair (src/main.js blockedText;
+  build_ui.py RestPrompt reads AimOn and RefusalText, #3097); E on the table only clicks.
 """
 import hashlib
 
@@ -21,7 +21,6 @@ import unreal as u
 
 import player_parts as pp
 import river_material
-import say_hud
 
 MEL, ASSETS = u.MaterialEditingLibrary, u.EditorAssetLibrary
 FOLDER = "/Game/Lunden/Generated/IndoorCats"
@@ -45,6 +44,8 @@ RING_CM = 10.0  # the ring's outer diameter (0.05 m radius)
 HEAD_UP = 25.0  # cm: #2956 *guess*: the held cat's head above its origin (x its size), where the hearts start
 R, I, B, S, V = pp.REAL, pp.INT, pp.BOOL, pp.STRING, pp.VEC
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
+SOUND = pp.BP.get_object_reference_type(u.SoundBase.static_class())
+CLICK = "/Game/Lunden/Nerf/Audio/SW_LundenNerfClick"  # sfx.click (build_nerf.py, built first: cat_weapons.py needs its class)
 AIM = [("Eye", V), ("Ahead", V), ("Reach", R), ("Outdoor", B), ("OutdoorFound", B), ("OutdoorSpot", V)]
 VARIABLES = {
     # the export's hug, stars and refusal rows
@@ -59,7 +60,7 @@ VARIABLES = {
     "Stars": pp.array(ACTOR), "StarAngle": pp.array(R), "StarPhase": pp.array(R), "StarsOn": B, "PetPhase": R, "StarK": R,
     "StarLife": R, "StarA": R, "StarR": R, "StarSize": R, "StarShown": I,
     # the aim: AimOn -1 a table (refused), 0 nowhere, 1 a bed or a sofa, 2 the floor, 3 the ground outdoors
-    "Ring": ACTOR, "AimOn": I, "AimSpot": V, "LastAim": I, "AimFresh": B, "RingShown": B, "ClipAt": R,
+    "Ring": ACTOR, "AimOn": I, "AimSpot": V, "RingShown": B, "ClipAt": R, "RefuseSound": SOUND,
 }
 FUNCTIONS = ("SwapClip", "RefusalText", "ChooseDown", "PutDownAim", "AimRing", "HideRing", "Hug", "HugStep", "Burst",
              "StepHearts", "StepStars")
@@ -151,6 +152,9 @@ def place(spawner, home, spec, heart_material):
     hug, stars, words = spec.get("hug"), spec.get("stars"), spec.get("refusal")
     if not hug or not stars or not words or spec["clipNames"][-4:] != ["Pet", "Held", "Hug", "Stand"]:
         raise RuntimeError("measurements.json interaction.indoorCats lacks the hug, stars, refusal or care clips: re-export with this commit (#2956)")
+    click = ASSETS.load_asset(CLICK) if ASSETS.does_asset_exist(CLICK) else None
+    if not click:
+        raise RuntimeError("Build the Nerf blasters (build_nerf.py) first: a table refusing the cat plays their click (#3097)")
     hearts = [_plane_actor(spawner, home, f"Indoor cat heart {i}", "indoor-cat-care:heart", heart_material, .001)
               for i in range(int(hug["hearts"]))]
     star = star_material()
@@ -169,7 +173,7 @@ def place(spawner, home, spec, heart_material):
         "HeartDelay": [i * float(hug["heartStagger"]) for i in range(n)], "HeartPhase": [float(i) for i in range(n)],
         "HeartCm": float(hug["heartCm"]), "HeartScale": 1.0, "HeartsLive": False,
         "Stars": shown, "StarAngle": [i * 2.39996 for i in range(len(shown))], "StarPhase": [i / len(shown) for i in range(len(shown))],
-        "Ring": ring, "AimOn": 0, "LastAim": 0,
+        "Ring": ring, "AimOn": 0, "RefuseSound": click,
     }
 
 
@@ -213,7 +217,6 @@ def build_early(bp, me):
 
     # HideRing: the ring goes (the cat put down, hidden, or no longer carried)
     g, _ = pp.function(bp, "HideRing")
-    g.set("LastAim", 0)
     g.branch(g.get("RingShown"))
     g.set("RingShown", False)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Ring")))
@@ -277,19 +280,13 @@ def build(bp, me, held, hug_clip):
           Outside=g.op("EqualEqual_IntInt", A=g.get("AimOn"), B=3))
     r = g.fork(refused, 600)
     r.set("Refusals", r.op("Add_IntInt", A=r.get("Refusals"), B=1))
-    r.run(me + "Say", Text=r.pure(me + "RefusalText", result="Text"))
+    r.run("GameplayStatics:PlaySoundAtLocation", Sound=r.get("RefuseSound"), Location=p["Eye"])  # (src/main.js use: a blocked target clicks)
 
-    # AimRing(aim): every tick while carried (cat_hand.py): the ring where E would put it down, the words once at a table
+    # AimRing(aim): every tick while carried (cat_hand.py): the ring where E would put it down. At a table the words stand by
+    # the crosshair while it is aimed at (#3097: build_ui.py RestPrompt reads AimOn and RefusalText), as the web's focus label
     g, p = pp.function(bp, "AimRing", AIM)
     g.run(me + "ChooseDown", **{name: p[name] for name, _ in AIM})
-    g.set("AimFresh", _both(g, g.op("EqualEqual_IntInt", A=g.get("AimOn"), B=-1), g.op("NotEqual_IntInt", A=g.get("LastAim"), B=-1)))
-    g.set("LastAim", g.get("AimOn"))
     g.set("RingShown", g.op("Greater_IntInt", A=g.get("AimOn"), B=0))
-    both_ways = g.named("Utilities|FlowControl|Sequence")
-    g.step(both_ways, exec_out="then_1")
-    w = g.fork(pp.out(both_ways, "then_0"), 400)
-    w.branch(w.get("AimFresh"))
-    w.run(me + "Say", Text=w.pure(me + "RefusalText", result="Text"))
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Ring")))
     g.run("Actor:SetActorHiddenInGame", target=g.get("Ring"), bNewHidden=g.op("Not_PreBool", A=g.get("RingShown")))
     g.run("Actor:K2_SetActorLocation", target=g.get("Ring"),

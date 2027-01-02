@@ -122,8 +122,9 @@ def segment_styles():
                          box_brush(css("#d4e3eb"), 8, css("#b0c6d3"), 1), text=INK))
 
 
-def scroll_look(box, margin=0):
-    """The browser's thin bar, and no shadows where the content is cut."""
+def scroll_look(box, margin=0, thumbs=("#b4bfc4", "#8b979c"), track=None):
+    """The browser's thin bar (`thumbs`: at rest, hovered or dragged; `track`: its groove's colour, else clear), and no shadows
+    where the content is cut."""
     shade = box.get_editor_property("widget_style")  # no shadows where the content is cut
     for key in ("top_shadow_brush", "bottom_shadow_brush", "left_shadow_brush", "right_shadow_brush"):
         none = u.SlateBrush()
@@ -133,13 +134,13 @@ def scroll_look(box, margin=0):
     box.set_editor_property("scrollbar_padding", u.Margin(max(margin - 8, 0), 0, 2 if margin else 0, 0))
     bar = box.get_editor_property("widget_bar_style")
     for key in ("normal_thumb_image", "hovered_thumb_image", "dragged_thumb_image"):
-        thumb = box_brush(css("#8b979c" if key[0] != "n" else "#b4bfc4"), 3)
+        thumb = box_brush(css(thumbs[key[0] != "n"]), 3)
         thumb.set_editor_property("image_size", vector(6, 6))  # (else the default 32 px make the bar that wide)
         bar.set_editor_property(key, thumb)
     for key in ("vertical_background_image", "vertical_top_slot_image", "vertical_bottom_slot_image"):
-        track = box_brush(CLEAR)
-        track.set_editor_property("image_size", vector(6, 6))
-        bar.set_editor_property(key, track)
+        groove = box_brush(css(track) if track else CLEAR)
+        groove.set_editor_property("image_size", vector(6, 6))
+        bar.set_editor_property(key, groove)
     bar.set_editor_property("thickness", 6.0)
     box.set_editor_property("widget_bar_style", bar)
     box.set_editor_property("scrollbar_thickness", u.Vector2D(6, 6))
@@ -555,7 +556,7 @@ class Look:
         size = self.add(u.SizeBox, "BoardSize", body)
         size.set_max_desired_height(BOARD_HEIGHT)
         box = self.add(u.ScrollBox, "BoardScroll", self.holder("BoardScrollHolder", size.get_name()))
-        scroll_look(box)
+        scroll_look(box, thumbs=("#8b8b8b", "#636363"), track="#fcfcfc")  # (Chrome's own colours for scrollbar-width: thin; its arrows are left out)
         box.set_editor_property("allow_overscroll", False)
         rows = self.column(self.holder("BoardRows", "BoardScroll", pad=(0, 0, BOARD_INSET, 0)))
         for i in range(BOARD_ROWS):

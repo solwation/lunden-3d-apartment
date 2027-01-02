@@ -10,7 +10,7 @@ every use is the ordinary E key (Input.+key E, the same press the keyboard gives
 4. While the hand holds something (UseCat's HasHeld, BPC_LundenHand's Held) E only pets it, never takes it up.
 #2956: petted it plays the Pet clip (eyes shut), in the arms Held; a click (the left mouse) hugs it (the Hug clip, the squeeze,
 the hearts), and it is Held again after the hug; aiming carried shows the ring on the sofa and says the web's words at the
-table (BPC_LundenTasks' notice); put down on the floor it stands (Stand); a rare breed petted has its stars.
+table (the HUD's focus label, BPC_LundenUI.Hud, #3097); put down on the floor it stands (Stand); a rare breed petted has its stars.
 5. With -LundenPlayersBridge=<dir> (a private directory holding the `cat-carry-2656-fixture` marker) the test writes the
    launcher's peers.csv itself, the rows unreal/Launcher.Tests/HeldCatTests.cs checks the launcher writes from the room:
    another player carrying a cat ("k" row), the snapshot after the socket closed, and the fresh welcome after reconnecting.
@@ -43,7 +43,7 @@ levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 u.AutomationScheduler.set_latent_command_timeout(900)
 WALK, LOOK, WASH, SLEEP = range(4)
 PET, HELD, HUG, STAND = range(13, 17)  # #2956: build_indoor_cats.py's care clips
-TASKS = "/Game/Lunden/Tasks/BPC_LundenTasks.BPC_LundenTasks_C"
+HUD_UI = "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C"
 
 
 def hidden(actor):
@@ -273,24 +273,26 @@ def cat_carry():
         # #2956: aimed at the table the ring is gone and the web's words come up (src/main.js blockedText)
         row = spec["cats"][get("Figure")]
         words = ("Miele" if row.get("miele") else "Kattungen" if row.get("kitten") else "Katten") + " får inte vara på bordet"
-        tasks = control.get_component_by_class(u.load_class(None, TASKS))
-        said = list(tasks.get_editor_property("Said")) if tasks else []
-        check("table-words", get("AimOn") == -1 and not get("RingShown") and words in said and hidden(get("Ring")),
-              {"aimOn": get("AimOn"), "ring": get("RingShown"), "said": said[-3:], "want": words, "topAlong": get("TopAlong"),
-               "floorAlong": get("FloorAlong"), "softAlong": get("SoftAlong"), "limit": get("Limit"), "lastAim": get("LastAim"),
+        ui = control.get_component_by_class(u.load_class(None, HUD_UI)).get_editor_property("Hud")
+
+        def label():
+            """The focus label as it stands by the crosshair (build_ui.py UpdateUsePrompt), or None."""
+            ui.call_method("UpdateUsePrompt", (0.1,))
+            return str(ui.get_editor_property("UsePromptLabel").get_content().get_text()) if ui.get_editor_property("UsePromptVisible") else None
+        check("table-words", get("AimOn") == -1 and not get("RingShown") and label() == words and hidden(get("Ring")),
+              {"aimOn": get("AimOn"), "ring": get("RingShown"), "label": label(), "want": words, "topAlong": get("TopAlong"),
+               "floorAlong": get("FloorAlong"), "softAlong": get("SoftAlong"), "limit": get("Limit"),
                "hitDistance": hand.get_editor_property("HitDistance"), "spotTop": hand.get_editor_property("SpotTop"),
                "spotDistance": hand.get_editor_property("SpotDistance"),
                "hit": hand.get_editor_property("HitActor").get_actor_label() if hand.get_editor_property("HitActor") else None,
                "eyeCm": xyz(camera.get_camera_location()), "tableCm": xyz(centre)})
         before = get("Refusals")
-        said_before = said.count(words)
         yield from press()
         yield from photograph("03-table-refused", centre)
         result["tableAim"] = {"hitDistance": hand.get_editor_property("HitDistance"), "spotTop": hand.get_editor_property("SpotTop"),
                               "spotDistance": hand.get_editor_property("SpotDistance"), "topAlong": get("TopAlong"), "floorAlong": get("FloorAlong")}
-        said = list(tasks.get_editor_property("Said")) if tasks else []
-        check("table-refused", get("Carried") and get("Refusals") == before + 1 and get("PlaceOn") == -1 and said.count(words) > said_before,
-              {"refusals": get("Refusals"), "placeOn": get("PlaceOn"), "tableCm": xyz(centre), "said": said.count(words), **result["tableAim"]})
+        check("table-refused", get("Carried") and get("Refusals") == before + 1 and get("PlaceOn") == -1 and label() == words,
+              {"refusals": get("Refusals"), "placeOn": get("PlaceOn"), "tableCm": xyz(centre), "label": label(), **result["tableAim"]})
 
         # 3a. the sofa takes it (a soft place, src/main.js `soft`): it sits there
         soft = sorted(carry["soft"], key=lambda b: b["min"][2])
