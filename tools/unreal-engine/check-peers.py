@@ -16,6 +16,11 @@ from unittest import mock
 TOOLS = Path(__file__).resolve().parent
 PROJECT = TOOLS.parents[1] / "unreal/Lunden"
 CONTENT = PROJECT / "Content"
+STALE_EXIT = 3  # #3513: waits for the rebuild on Windows, as in check-lighting.py
+
+
+class Stale(ValueError):
+    """The saved assets are readable but older than their sources."""
 
 
 def asset_file(package):
@@ -75,7 +80,7 @@ def main():
         if actual != stamp:
             stale.append(f"{package} has {actual}, expected {stamp}")
     if stale:
-        raise ValueError("stale remote player assets: " + "; ".join(stale) + ". "
+        raise Stale("stale remote player assets: " + "; ".join(stale) + ". "
                          "On Windows lock both peer Blueprints and M_LundenPeerBadge, run tools/unreal-engine/run-python.ps1 "
                          "tools/unreal-engine/python/build_network_peers.py with the current export in unreal/Lunden/Import, "
                          "and commit the rebuilt assets.")
@@ -85,5 +90,8 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except Stale as error:
+        print(f"Peer check: {error}", file=sys.stderr)
+        sys.exit(STALE_EXIT)
     except (ValueError, OSError, RuntimeError, struct.error, KeyError) as error:
         sys.exit(f"Peer check failed: {error}")

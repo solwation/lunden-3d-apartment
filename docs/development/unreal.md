@@ -10211,11 +10211,15 @@ Canvas text is baked into the textures with the exporting machine's fonts: the w
    `build_network_peers.py`'s own `digest()` with a stand-in `unreal` module against the export's measurements and
    compares it with both packages' `Lunden.NetworkPeerBuild` tag. The stamp hashes the export's door centres and
    shared thing ids (`peer_reach.py`), so a change to `shared_thing_ids.py` or the exported things stales it too
-   (#3343's weapons did, and every later `build_player.py` wanted to rewrite the pair). A failure names the rebuild:
+   (#3343's weapons did, and every later `build_player.py` wanted to rewrite the pair).
+   **An asset older than its sources is not a failure (#3513).** Sources are pushed without the editor and rebuilt on Windows
+   afterwards (#3467), so both checks end with their own exit code 3 and the workflow shows a warning, "Waits for Windows
+   (#3466)", in the run and its summary. An unreadable asset, a broken signature or another error still fails the run. A
+   person or a release that runs the checks still gets a nonzero exit code. The message names the rebuild:
    lock both, run `build_network_peers.py` with the current export in `unreal/Lunden/Import`, commit both;
 6. `export-ci.mjs report` keeps **one tracking issue** (marker `<!-- unreal-export-ci -->`, `bug`, `priority: medium`,
    title `Bugg: Unreal-exporten i Actions misslyckas eller avviker`). A failed step or a deviation opens it, or comments
-   on it while it is open; the first green run afterwards notes that once. Closing it stays with whoever fixes the
+   on it while it is open, unless its last comment already names the same problems (#3513); the first green run afterwards notes that once. Closing it stays with whoever fixes the
    cause. Deviations: a zone no longer exported, a zone's nodes or triangles at 0 or below half of the previous export
    (`SHRINK_LIMIT`, a *guess*), or other bytes from the same source hash (a forced re-export that is not deterministic).
    A zone that merely changed is the normal case and only appears in the summary. `--dry-run` prints the `gh`
