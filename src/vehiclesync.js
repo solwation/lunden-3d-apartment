@@ -32,7 +32,7 @@ export class VehicleSync {
       }
       if (is) { this.away.delete(is); this.pending.delete(is); this.unsent.delete(is); this.tell({ id: is, k: 'r' }); }
     }
-    for (const [id, until] of this.away) if (until <= now) { this.away.delete(id); this.vehicles.get(id)?.home(); }
+    for (const [id, until] of this.away) { const v = this.vehicles.get(id); v.step?.(); if (until <= now) { this.away.delete(id); v.home(); } }
     for (const [id, row] of this.pending) if (this.ready(row, now)) { this.pending.delete(id); this.apply(row); }
     for (const id of this.lost) this.giveUp(id);
   }
@@ -114,6 +114,7 @@ export class VehicleSync {
 export function bicycleVehicle(bike, player, V3) {
   const home = { p: bike.position.clone(), yaw: bike.yaw, atSource: bike.atSource }, low = V.hidden;
   const put = (p, yaw, pitch) => bike.place(new V3(p.x, p.y, p.z), yaw, pitch);
+  const on = () => Math.hypot(player.pos.x - bike.position.x, player.pos.z - bike.position.z) < V.inside;
   const free = (on) => { bike.taken = !on; bike.ridden = !on; bike.pick.visible = on; };
   return {
     id: bike.id, slot: 'bike', shown: (g) => g.bikeMesh,
@@ -122,7 +123,8 @@ export function bicycleVehicle(bike, player, V3) {
     reserve: () => { bike.ridden = true; },
     gone: () => bike.ridden && player.riding?.bike !== bike,
     take() { put({ x: bike.position.x, y: low, z: bike.position.z }, bike.yaw, 0); bike.atSource = false; free(false); },
-    stand(p, yaw, pitch) { put(p, yaw, pitch); bike.atSource = false; free(true); },
+    stand(p, yaw, pitch) { put(p, yaw, pitch); bike.atSource = false; free(true); bike.through = on(); }, // (left where we stand: we can walk out of it)
+    step() { if (bike.through) bike.through = on(); },
     home() { if (bike.restore) bike.restore(); else if (bike.atSource !== home.atSource || !bike.position.equals(home.p) || bike.yaw !== home.yaw) put(home.p, home.yaw, 0); bike.atSource = home.atSource; free(true); },
     lose: () => player.riding?.bike !== bike || player.dismountBicycle(true),
   };

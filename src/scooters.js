@@ -11,7 +11,7 @@ import { sfx } from './audio.js';
 // (world.bicycles: mount, ride, collision footprint, dismount; player.js reads `motionProfile()`, `eye`, `cameraBack` and `cameraPitch`)
 // with `isScooter`. The screwdriver (a Holdable in the hall's EL/C cabinet, beside the flashlight) aimed at the
 // hatch on the front of the stem and held for SCOOTER.tune.time s tunes that scooter (90 km/h), for everybody until half an hour after its
-// last ride (#3473, scootertuning.js). Its place is not saved: a reload puts every scooter back on its spot (like the bicycles).
+// last ride (#3473, scootertuning.js). Where it is left is the room's (#3593, vehiclesync.js); without a room a reload puts every scooter back on its spot.
 
 const paint = (g, hex) => {
   g = g.index ? g.toNonIndexed() : g;
