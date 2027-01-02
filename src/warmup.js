@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { WARM } from './config.js';
 
 // #3169: prepare the screen programs (including first-focus variants), but only upload geometry
@@ -93,6 +94,7 @@ export class WarmUp {
       try {
         this.prepare(list);
         for (const target of this.targets) { r.setRenderTarget(target); r.compile(list, this.camera, this.scene).forEach((m) => made.add(m)); }
+        this.compileShadows(objects).forEach((m) => made.add(m));
       } catch (e) { this.log?.(`warm-up: compile failed: ${e?.message}`); } finally { r.setRenderTarget(prev); }
       this.whenReady(made, WARM.heavy).then(resolve);
     }
@@ -187,7 +189,7 @@ export class WarmUp {
 
   /** `renderer.compile` for `objects` (null = the whole scene) with `target` bound (the program variant depends on it); returns the materials. */
   compileObjects(objects, target) {
-    const r = this.renderer, prev = r.getRenderTarget();
+    const r = this.renderer, prev = r.getRenderTarget(), made = target ? null : this.compileShadows(objects ?? this.renderables());
     r.setRenderTarget(target);
     try {
       // (a stand-in for the scene that holds just these objects: the lights and fog still come from the real scene)
@@ -198,8 +200,34 @@ export class WarmUp {
         // Returned materials join the existing readiness wait and sliced compile budget.
         for(const extra of this.compileExtras(o))f(extra);
       })}:objects?{traverseVisible() {},traverse:visit}:this.scene;
-      return r.compile(input, this.camera, this.scene);
+      const all = r.compile(input, this.camera, this.scene);
+      made?.forEach((m) => all.add(m));
+      return all;
     } finally { r.setRenderTarget(prev); }
+  }
+
+  /** #3595: `renderer.compile` knows nothing of the shadow pass, whose programs then held up the first picture with them in it (the trees': 5 s). Here they are
+   *  compiled for the casters in `objects`, as three r170's getDepthMaterial makes them; one stand-in material for each kind. Returns the materials. */
+  compileShadows(objects) {
+    const r = this.renderer, items = [];
+    if (!r.shadowMap?.enabled) return new Set();
+    this.depths ??= new Map();
+    for (const o of objects) for (const m of o.castShadow && o.isMesh ? [o.material].flat() : []) {
+      if (!m) continue;
+      const own = o.customDepthMaterial, cut = m.alphaTest > 0, g = o.geometry;
+      const key = [own?.customProgramCacheKey() ?? '', m.shadowSide ?? m.side, cut && m.map ? m.map.channel : '', cut && !!m.alphaMap, !!m.displacementMap,
+        o.isInstancedMesh ? 1 + !!o.instanceColor : 0, o.isSkinnedMesh, o.isBatchedMesh, Object.keys(g?.morphAttributes ?? {}), g?.morphAttributes?.position?.length].join();
+      if (this.depths.has(key)) continue;
+      const d = own ?? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+      d.side = m.shadowSide ?? { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide }[m.side];
+      d.map = m.map; d.alphaMap = m.alphaMap; d.alphaTest = m.alphaTest; d.displacementMap = m.displacementMap;
+      this.depths.set(key, d); // (kept: the program lives as long as a material uses it)
+      items.push(Object.create(o, { material: { value: d } }));
+    }
+    if (!items.length) return new Set();
+    const prev = r.getRenderTarget();
+    r.setRenderTarget(this.depthTarget ??= new THREE.WebGLRenderTarget(1, 1)); // (not the screen: no tone mapping or colour space)
+    try { return r.compile({ traverseVisible() {}, traverse: (f) => items.forEach(f) }, this.camera, this.scene); } finally { r.setRenderTarget(prev); }
   }
 
   /** Resolves when every program of `materials` is ready, after `maxMs`, or when one cannot be read (a disposed material,

@@ -1470,6 +1470,7 @@ ${swayShader()}${chestGLSL()}\n${flyBind(FACE_PART, bindAt('head').add(new THREE
     sh.fragmentShader = sculptShader(sh.fragmentShader, { head: bindAt('head'), part: FACE_PART }); // #2044
     const gloss = { head: bindAt('head'), region: REGION, part: FACE_PART }; // #2052
     sh.vertexShader = glossVertex(sh.vertexShader, gloss); sh.fragmentShader = curlGloss(glossFragment(sh.fragmentShader, gloss)); // (#2054: the curls turn its strands)
+    if (sh.plain) sh.fragmentShader = sh.plain.replace('#include <common>', '#include <common>\nuniform float uLight;').replace('#include <opaque_fragment>', 'outgoingLight *= uLight;\n#include <opaque_fragment>'); // #3595
   };
   m.customProgramCacheKey = () => 'avatar-outline-suit-skin-mouth-face-kiss-hat-pump-pbr-sway-v18-wet-light' + '-armfix2022' + skinKey() + '-expr2031' + '-eyes2064' + '-exert2037' + flyKey() + '-cloth2034' + '-skirt2157' + '-brow2046' + sculptKey() + '-hairline2050' + noseKey() + glossKey() + beardKey() + '-curls2054' + shortHairKey() + handKey() + seamKey() + chestKey() + skinVarKey() + ageKey() + toneKey() + selfShadowKey() + buildKey() + fabricKey() + makeupKey() + envKey() + phoneKey() + patternKey(); // #2168, #2217, #2173, #2170, #2108, #2111, #2107; #2032, #2031, #2033, #2037, #2040, #2034, #2050, #2048, #2052, #2051
   installSelfView(m); // #2080: the own camera hides head/hair; mirrors and peers keep the full figure
@@ -1477,12 +1478,17 @@ ${swayShader()}${chestGLSL()}\n${flyBind(FACE_PART, bindAt('head').add(new THREE
 }
 
 /** #3595: the figure's shader takes Direct3D about half a minute. In the suit, and when only the phone of the local parts is drawn, no skin, hair or cloth
- * shows: with the suit as a constant the compiler drops them (a seventh of the time). Everything else follows the original, as in interactionoutline.js. */
-function leanMaterial(full) {
+ * shows: with the suit as a constant the compiler drops them (a seventh of the time). Our own body in bed shows its clothes from above, mostly under the duvet:
+ * the plain shader has their colours without weave and pattern. Everything else follows the original, as in interactionoutline.js. */
+const LIGHTER = {
+  lean(shader, compile) { compile(); shader.fragmentShader = shader.fragmentShader.replace('uniform float uSuit, uSuitMaskBand;', 'const float uSuit = 1.0; uniform float uSuitMaskBand;'); },
+  plain(shader, compile) { shader.plain = shader.fragmentShader; compile(); delete shader.plain; },
+};
+function lighterMaterial(full, kind) {
   const own = (value) => ({ value, writable: true, configurable: true });
   return Object.create(full, { id: own(LEAN_ID++), uuid: own(THREE.MathUtils.generateUUID()), _listeners: own(undefined),
-    onBeforeCompile: own((shader, renderer) => { full.onBeforeCompile(shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('uniform float uSuit, uSuitMaskBand;', 'const float uSuit = 1.0; uniform float uSuitMaskBand;'); }),
-    customProgramCacheKey: own(() => `${full.customProgramCacheKey()}-lean3595`), [INTERACTION_MATERIAL_SOURCE]: own(full) }); // (the lamps' light goes into the original)
+    onBeforeCompile: own((shader, renderer) => LIGHTER[kind](shader, () => full.onBeforeCompile(shader, renderer))),
+    customProgramCacheKey: own(() => `${full.customProgramCacheKey()}-${kind}3595`), [INTERACTION_MATERIAL_SOURCE]: own(full) }); // (the lamps' light goes into the original)
 }
 let LEAN_ID = 3595e6; // (three numbers its own from 0)
 const NOTHING = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // while Foundry's person is what shows, or the program is on its way
@@ -2142,10 +2148,10 @@ export class Avatar {
     const { human, mesh, material } = this;
     if (!mesh || this.disposed) return;
     const phone = material.userData.u.uPhone?.value.x > 0;
-    const want = human?.drawn() ? (phone && human.person ? 'lean' : 'nothing') : this.suit ? 'lean' : 'full';
+    const want = human?.drawn() ? (phone && human.person ? 'lean' : 'nothing') : this.suit ? 'lean' : human?.inBed && material.userData.u.uSelfView.value.x ? 'plain' : 'full';
     if (want === this.dressed) return;
     this.dressed = want;
-    const to = want === 'nothing' ? NOTHING : want === 'full' ? material : (this.leanMaterial ??= leanMaterial(material));
+    const to = want === 'nothing' ? NOTHING : want === 'full' ? material : ((this.lighter ??= {})[want] ??= lighterMaterial(material, want));
     const coming = this.coming ??= new Set(); // (the view from bed and the mirror's ask for different ones in the same frame)
     if (to !== NOTHING && !coming.has(want) && !this[want + 'There']) {
       const wait = programsReady([Object.create(mesh, { material: { value: to } })]);
@@ -2453,7 +2459,7 @@ export class Avatar {
     this.portrait?.dispose?.(); this.human?.dispose();
     this.mask?.removeFromParent(); // (#1944: shared geometry / material, not disposed)
     if (this.suit) releaseSuitTexture();
-    this.material?.dispose(); this.leanMaterial?.dispose();
+    this.material?.dispose(); for (const m of Object.values(this.lighter ?? {})) m.dispose();
     this.mesh?.skeleton?.dispose();
     this.mesh?.geometry?.dispose?.();
   }

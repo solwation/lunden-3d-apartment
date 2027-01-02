@@ -19,7 +19,10 @@ test("the local figure's material is not on the mesh while Foundry's person is w
   a.material.userData.u.uSelfView.value.x = 1; a.dress();
   assert.equal(a.mesh.material.name, 'avatar-nothing', 'our own body from above waits for the person');
   a.human.inBed = true; a.dress();
-  assert.equal(a.mesh.material, a.material);
+  assert.equal(a.mesh.material, a.lighter.plain);
+  const plain = source(a.mesh.material), base = T.ShaderLib.standard.fragmentShader.length;
+  assert.ok(plain.length < base + 3000, `${plain.length - base} more than three.js's own`); assert.match(plain, /vSelfPart.*discard/); assert.match(plain, /outgoingLight \*= uLight/);
+  assert.notEqual(a.lighter.plain.customProgramCacheKey(), a.material.customProgramCacheKey());
 });
 
 test('a heavy material goes on when its program is there, and is asked for once', async () => {
@@ -30,17 +33,17 @@ test('a heavy material goes on when its program is there, and is asked for once'
     suit(a, true); a.dress();
     assert.equal(a.mesh.material.name, 'avatar-nothing');
     suit(a, false); suit(a, true);
-    assert.deepEqual(asked, [a.leanMaterial]);
+    assert.deepEqual(asked, [a.lighter.lean]);
     there(); await 0; await 0;
-    assert.equal(a.mesh.material, a.leanMaterial);
+    assert.equal(a.mesh.material, a.lighter.lean);
     suit(a, false); assert.equal(a.mesh.material.name, 'avatar-nothing');
-    suit(a, true); assert.equal(a.mesh.material, a.leanMaterial); assert.equal(asked.length, 1);
+    suit(a, true); assert.equal(a.mesh.material, a.lighter.lean); assert.equal(asked.length, 1);
     a.dispose();
   } finally { useWarmUp(null); }
 });
 
 test('in the suit the skin, hair and cloth are constants the compiler drops, and the rest follows the original', () => {
-  const a = figure(); suit(a, true); const lean = a.leanMaterial;
+  const a = figure(); suit(a, true); const lean = a.lighter.lean;
   assert.match(source(lean), /const float uSuit = 1\.0;/);
   assert.doesNotMatch(source(lean), /uniform float uSuit\b/);
   assert.match(source(a.material), /uniform float uSuit,/);
