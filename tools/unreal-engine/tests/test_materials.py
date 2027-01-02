@@ -62,7 +62,7 @@ MASTER_PARAMS = {
     "screen-wall": set(),  # #2443: source canvases on UV0, no procedural tiling/tint parameters
     "site-glass": set(),  # #2455: tint and optical settings follow the export
     "surface": {"BaseColor", "Roughness", "Metallic"},
-    "tiled": {"LitterShare", "NightDiffuse", "FilterBrick", "FilterJoint", "BedJoint", "TexelBlur", "HueJitter", "SaturationJitter", "LightnessJitter", "Size", "Color", "JointColor", "Joint", "Bond", "Stagger", "Variation", "Grain", "Roughness", "JointRoughness",
+    "tiled": {"LitterShare", "NightDiffuse", "FilterBrick", "FilterJoint", "BedJoint", "TexelBlur", "HueJitter", "SaturationJitter", "LightnessJitter", "SeamTexels", "Size", "Color", "JointColor", "Joint", "Bond", "Stagger", "Variation", "Grain", "Roughness", "JointRoughness",
               "SnowHold", "SnowRoof", "SnowCap", "WetKind"},  # #2609: the snow cover (python/snow_cover.py; #2783 SnowCap); #2611 WetKind (python/wet_ground.py)
     "backdrop-texture": {"BaseColor", "Roughness", "Metallic"},
     "glass": {"BaseColor", "Opacity", "Roughness", "Specular"},
@@ -208,7 +208,7 @@ def skeletal_zones(export_dir):
     zones |= {d["zone"] for d in site.get("riverDucks", {}).get("models", [])}
     zones |= {s["zone"] for s in site.get("squirrels", {}).get("animals", [])}
     zones |= {p["zone"] for p in site.get("paddockPonies", {}).get("models", [])}
-    zones |= {x["zone"] for x in (site.get("riverFish"), site.get("riverHabitat")) if x}
+    zones |= {x["zone"] for x in (site.get("riverFish"), site.get("riverHabitat"), site.get("hedgehogs")) if x}
     return zones
 
 
@@ -563,18 +563,15 @@ def standard_parquet_check(export_dir, rule_rx, errors):
 
 
 def l1007_parquet_check(export_dir, rule_rx, errors):
-    """#2487: five Ek Chalk floor plates carry the source finish; the stairs retain their existing look."""
+    """#2487, #3096: the five Ek Chalk floor plates and the 15 stair treads carry the source finish."""
     data, meshes = parquet_check(export_dir, rule_rx, errors, "l1007",
                                  "std_ffffff_r70_m0_tex_l1007_ek_chalk", .70, (1.08, 4.0))
     floor_plates = {"mesh_l0_x288_z635_y0", "mesh_l1_x288_z285_y325", "mesh_l1_x288_z1015_y325",
                     "mesh_l1_x193_z665_y325", "mesh_l1_x565_z665_y325"}
-    if meshes != floor_plates:
-        errors.append(f"L1007 Ek Chalk must cover exactly the floor plates: unexpected/missing {sorted(meshes ^ floor_plates)}")
-    legacy = {i for i, m in enumerate(data.get("materials", [])) if m.get("name") == "std_ffffff_r70_m0_tex"}
-    tread_meshes = {mesh["name"] for mesh in data["meshes"]
-                   if any(p.get("material") in legacy for p in mesh["primitives"])}
-    if len(tread_meshes) != 15 or tread_meshes & floor_plates:
-        errors.append("L1007: the 15 existing stair treads must keep the original procedural material")
+    if not floor_plates <= meshes or len(meshes - floor_plates) != 15:
+        errors.append(f"L1007 Ek Chalk must cover the floor plates and the 15 treads: {sorted(meshes ^ floor_plates)}")
+    if any(m.get("name") == "std_ffffff_r70_m0_tex" for m in data.get("materials", [])):
+        errors.append("L1007: a parquet surface lost the source finish")
     return len(meshes)
 
 
@@ -609,8 +606,8 @@ def main(argv):
             params = spec.get("params", {})
             if parent.get("graph") == "tiled" and bool(params.get("FilterBrick")) != (spec.get("surface") == "brick"):
                 errors.append(f"{path}: only running-bond brick surfaces should enable the mortar footprint filter")
-            if (params.get("FilterBrick") or params.get("FilterJoint")) and (params.get("Bond") != 0.5 or params.get("Stagger") != 0):
-                errors.append(f"{path}: the mortar footprint filter expects alternate half-brick rows")
+            if (params.get("FilterBrick") or params.get("FilterJoint")) and (params.get("Bond") not in ((0, 0.5) if params.get("FilterJoint") else (0.5,)) or params.get("Stagger") != 0):
+                errors.append(f"{path}: the joint footprint filter expects alternate half-brick rows, or straight rows of tiles")
             if params.get("FilterJoint") and (params.get("FilterBrick") or not params.get("TexelBlur", 0) > 0):
                 errors.append(f"{path}: FilterJoint (#2497) is the non-brick joint filter and needs the web canvas TexelBlur")
             if unknown:

@@ -10702,8 +10702,8 @@ The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus
   `parquetSurface(STANDARD.parquet)` with the source 1.2 × 4.4 m repeat. Interchange keeps them on its imported
   material for the standard three-stave oak floors and stair treads in L1004 and L1201.
 - **L1007 parquet (#2487).** Interchange uses the source Ek Chalk colour and roughness canvases on the five L1007
-  floor plates, with their existing metre UVs and 1.08 × 4 m texture repeat. The distinct export key keeps the
-  stair treads on their existing procedural material and the visit-flat finish on its own source textures.
+  floor plates and the 15 stair treads (#3096), with their existing metre UVs and 1.08 × 4 m texture repeat. The distinct
+  export key keeps the visit-flat finish on its own source textures. `MI_LundenParquetEkChalk` is no longer used by a rule.
 - `rules`: key → material. The tile key `std_ffffff_r100_m0_tex` is shared by the hall and wet-room floors, the wall
   tiles, the splashback, the patio paving and the screen walls, so its rules add a `mesh` selector (the StaticMesh
   name is the id of the first export node that uses it). The last rule for that key has no selector and catches any
@@ -10955,8 +10955,12 @@ L's courtyard façade. `BedJoint` sets the bed joint apart from the head joint: 
 pairs, crops that hold only brick; Otsu split of L*): [#2393](../verification/2393/README.md).
 **Paving joints (#2497).** `FilterJoint` runs the same footprint filter on a running-bond surface that is not brick,
 without the brick's clear-day AO. `MI_LundenExposedPatioPaving` (the courtyard walks and the L1007 and Hus L patios and
-terrace) uses it with `Joint` = `TexelBlur` = 1/160 m: `src/patio.js` pavingTexture draws the nominal 8 mm joint as one
-pixel of a 160 px/m canvas, which the web then mipmaps. Point-sampled 8 mm joints under a 1–3 cm pixel footprint broke
+terrace) uses it: `src/patio.js` pavingTexture draws the nominal 8 mm joint as one pixel of a 160 px/m canvas, half-covered over
+two texels, which the web then mipmaps. `Joint` is therefore 1.152 and `TexelBlur` 2 texels on all four paving instances (#3096).
+The tiles in L1007 and the visit flats use the filter too (straight rows with `Bond` 0), with the joint and texel of their own canvas.
+`Variation` scales linear light while the canvases scale sRGB, so it is 2.2 times the canvas's half range.
+`node tools/unreal-engine/shader-floor.mjs INSTANCE out.png --web 'src/patio.js#pavingTexture' [--old HEAD]` draws an instance and
+the web's map on the same floor and prints the joints' darkness and the face tone against the web by distance, without Unreal. Point-sampled 8 mm joints under a 1–3 cm pixel footprint broke
 into a regular raster of dark dots with FXAA (the #2428 Linux profile) and slightly dashed, too dark joints with TSR.
 [Verification](../verification/2497/fix/README.md).
 **Per-brick colour (#2427).** The web's brick canvases give every brick its own colour with

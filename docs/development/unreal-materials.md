@@ -27,7 +27,6 @@ Cells: material keys / triangles.
 | Zone | Family | rule | override | GLB texture | flat factors | map missing | Hand-made materials |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | l1007 | water |  |  |  | 1 / 768 |  |  |
-| l1007 | wood | 1 / 24 |  |  |  |  | ParquetEkChalk |
 | l1007 | mirror |  | 1 / 95 | 2 / 251 |  | 1 / 96 |  |
 | l1007 | glass/translucent | 1 / 156 | 3 / 22152 | 9 / 9028 | 43 / 34700 |  | WindowGlass |
 | l1007 | metal | 2 / 14372 |  | 6 / 1332 | 88 / 112890 |  | CopperWire, RailPaint |

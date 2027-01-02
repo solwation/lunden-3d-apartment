@@ -867,7 +867,9 @@ function buildStructure(scene, lower, l1, W, D, M, opening) {
 
   // Stairs + upstairs railing around the opening above flight A
   // treads: the very same Ek Chalk parquet material as the floors (our Peab choice, #54); white risers
-  scene.add(buildStairs([M.floor, M.riser]));
+  const stairs = buildStairs([M.floor, M.riser]);
+  for (const tread of stairs.children) tread.userData.l1007Parquet = true; // #3096: exported with the floor plates' finish
+  scene.add(stairs);
   // #1526: the north wall's recess (STAIR.niche) ran up to Entréplan's ceiling, a dark slot beside flight B's top treads.
   // Close it from each tread's underside up to the wall's top; below the treads (the cupboard) it stays.
   const N = STAIR.niche, bMid = (STAIR.bZ[0] + STAIR.bZ[1]) / 2;

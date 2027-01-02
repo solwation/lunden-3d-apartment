@@ -41,8 +41,9 @@ for (const [id, material] of [
     assert.equal(params.Size[uvAxis], paving.slab, id); // six cells per canvas repeating every six slabs in raw UVs
   }
   assert.equal(params.Bond, 0.5);
-  assert.equal(params.Joint, Math.max(1, Math.round(paving.joint * 160)) / 160);
-  assert.equal(params.Color, tinted(paving.color, source.pbrMetallicRoughness.baseColorFactor));
+  const texel = Math.max(1, Math.round(paving.joint * 160)) / 160;
+  assert.deepEqual([params.Joint, params.TexelBlur], [1.152 * texel, 2 * texel]); // one joint texel drawn across two (shader-floor.mjs)
+  assert.equal(params.Color, tinted(paving.color.map(v => v * .98), source.pbrMetallicRoughness.baseColorFactor)); // the slabs' mean, .93-1.03
   assert.equal(params.JointColor, tinted(joint, source.pbrMetallicRoughness.baseColorFactor));
   assert.equal(params.Roughness, source.pbrMetallicRoughness.roughnessFactor);
 }

@@ -1,16 +1,22 @@
-// #2442: actual standard tile source options match their native instances; no browser.
+// #2442, #3096: the web's tile options (standard flats and L1007) match their native instances; no browser.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {STANDARD, TILE_SURFACE} from '../../../src/config.js';
+import {FINISH, STANDARD, TILE_SURFACE} from '../../../src/config.js';
 const table=JSON.parse(fs.readFileSync(new URL('../material-map.json',import.meta.url)));
-const source=fs.readFileSync(new URL('../../../src/standardinterior.js',import.meta.url),'utf8');
-for(const [sourceName,native]of [['splash','Splash'],['wet','WetFloor'],['wetWall','Wall']]){
- const match=source.match(new RegExp(`${sourceName}: tileMaterial\\((\\{[^\\n]+\\}), ([0-9.]+)\\),`));assert.ok(match,sourceName);
- const options=Function('S','return '+match[1])(STANDARD), params=table.materials['/Game/Lunden/Materials/MI_LundenStandardTile'+native].params;
+const read=f=>fs.readFileSync(new URL('../../../src/'+f,import.meta.url),'utf8');
+const sources={S:read('standardinterior.js'),T:read('interior.js')};
+for(const [S,sourceName,native]of [['S','splash','StandardTileSplash'],['S','wet','StandardTileWetFloor'],['S','wetWall','StandardTileWall'],
+ ['T','splash','TileSplash'],['T','wallTile','TileWall'],['T','hallTile','TileHallFloor'],['T','wetTile','TileWetFloor']]){
+ const source=sources[S];
+ const match=source.match(new RegExp(`${sourceName}: tileMaterial\\((\\{[^\\n]+\\}), ([\\w.]+)\\),`));assert.ok(match,sourceName);
+ const web=code=>Function('S','T','return '+code)(STANDARD,FINISH), options=web(match[1]), params=table.materials['/Game/Lunden/Materials/MI_Lunden'+native].params;
  const hex=n=>'#'+n.toString(16).padStart(6,'0');
  assert.deepEqual(params.Size,[options.tw,options.th]);assert.equal(params.Bond,options.bond?.5:0);
- assert.equal(params.Color,hex(options.color));assert.equal(params.JointColor,hex(options.grout));assert.equal(params.Joint,options.joint??.003);
- assert.equal(params.Variation,options.vary/2);assert.equal(params.Roughness,Number(match[2]));assert.equal(params.JointRoughness,TILE_SURFACE.groutRoughness);
+ assert.equal(params.Color,hex(options.color));assert.equal(params.JointColor,hex(options.grout));
+ const texel=1/(options.ppm??400), near=(a,b,d)=>assert.ok(Math.abs(a-b)<d,`${native}: ${a} is not ${b}`);
+ near(params.Joint,Math.max(texel,options.joint??.003),1e-5);assert.equal(params.FilterJoint,1);near(params.TexelBlur,texel,1e-5); // the canvas's joint and texel
+ near(params.Variation,1.1*options.vary,.004); // the canvas scales sRGB by 1 ± vary/2, the shader linear light: 2.2 times as much
+ assert.equal(params.Roughness,web(match[2]));assert.equal(params.JointRoughness,TILE_SURFACE.groutRoughness);
 }
 const exporter=fs.readFileSync(new URL('../export-scene.js',import.meta.url),'utf8');
 const start=exporter.indexOf('function materialInfo(m) {'),end=exporter.indexOf('\n}\n',start)+2;

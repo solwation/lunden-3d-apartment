@@ -1372,7 +1372,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const trunk = mesh.geometry.userData.bark; // trunkGeometry marks both detailed species and the plain far LOD
     const originals = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     const em = ms.map((m, i) => exportMaterial(m, cloth, trunk === 'bark' || trunk === 'birch' ? trunk : null, originals[i],
-      mesh.userData.l1007Parquet));
+      !!(mesh.userData.l1007Parquet && m.map))); // #3096: the risers beside the treads' parquet have no map
     const n = new THREE.Mesh(g, Array.isArray(mesh.material) ? em : em[0]);
     if (architectureShadow(mesh)) architectureShadows.add(n);
     if (!mesh.castShadow) noShadow.add(n); // #2426: written as extras.castShadow once the node's extras are final

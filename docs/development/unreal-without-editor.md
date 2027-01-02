@@ -39,6 +39,7 @@ Choose the checks the change can reasonably affect. The release runs everything.
 | The cats' models | `node tools/unreal-engine/tests/cat-rig-web.cjs URL OUT [breed/coat[/kitten]…]` | the GLB as the export writes it, read back: bones, slots, every clip, a walk that loops, feet on the floor; a contact sheet per cat (#3552) | Unreal's import, the coat's material |
 | A bicycle's moving parts | `python3 tools/unreal-engine/tests/bicycle_parts_test.py` | the cut into wheels, crank, pedals and steering against the web model's own labels, the pivots against the web's matrices, another player's hips and grips at three body sizes (#3526) | the built meshes, the look |
 | Shader picture | `node tools/unreal-engine/shader-picture.mjs FILE out.png --shown` | a Custom node's HLSL drawn as it looks through the game's exposure and curve | lights, textures, TSR, bloom, code that calls Unreal's own functions |
+| Shader on a floor | `node tools/unreal-engine/shader-floor.mjs INSTANCE out.png --web 'src/patio.js#pavingTexture'` | an `M_LundenTiled` instance beside the web's map through a player's eye, with the joints' darkness and the face tone against the web by distance | lights, TSR, snow, rain, leaves |
 | TV programmes | `node tools/unreal-engine/tests/home_tv_picture.mjs out.png` | all seven programmes beside the web's, with a limit on the difference | the room's light from the TV |
 | Web picture | a web capture from the same camera ([debug parameters](local-development.md)) | the target | Unreal's own result |
 
