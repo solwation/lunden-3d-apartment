@@ -560,7 +560,7 @@ class Look:
         rows = self.column(self.holder("BoardRows", "BoardScroll", pad=(0, 0, BOARD_INSET, 0)))
         for i in range(BOARD_ROWS):
             row = self.column(self.holder(f"BoardRow{i}", rows, pad=(0, 0 if i else 8, 0, 0)))
-            line = self.row(self.box(row, height=40))
+            line = self.row(self.box(row, height=44))  # (li: 24px and 10px above and below; the line under it is the 45th, #3186)
             self.text(line, "", 13, css("#47533e"), box=f"BoardName{i}", fill=1, v=CENTER_V)
             self.text(line, "", 14, css("#3d6043"), "bold", box=f"BoardValue{i}", pad=(12, 0, 0, 0), v=CENTER_V)
             self.image(row, box_brush(css("#dfe2d4")), f"BoardLine{i}")
