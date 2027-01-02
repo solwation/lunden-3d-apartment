@@ -3090,3 +3090,20 @@ stairs, steep ground and the edge of the map never count, and nothing happens in
 - Others: the state's `cr` (the heading the body lies along) starts the same fall in their own time, and its end the way up. Old clients ignore it.
 - Reduced motion: no slow motion and no camera sweep.
 - Check: `node --test src/ridecrash.test.mjs`, `node tools/ridecrash3474browser.cjs http://localhost:8137 OUT`.
+
+### Colliding with another player (#3594)
+
+A grounded player outdoors sends `rc: 1` on the normal state packet, or `rc: 2` when riding at
+least `RIDE_CRASH.speed` (4 m/s). No flag means ineligible. A change to this flag counts even at
+a fixed position. The room keeps eligibility on the socket and never forwards the flag.
+An older client does not take part. No new client command can name a victim.
+
+`cloudflare/rideimpact.js` sweeps the front of a bicycle or scooter over the last accepted
+movement segment. It checks timing, direction, height and travel against the configured
+limits and picks the nearest player in the path. This is a geometric test on the reported
+positions. The room has no map geometry. Both sockets get a guard during the fall and
+recovery. The room charges a life each, updates observers and sends each participant
+`life` then `{t:"impact",driver,yaw,dead}` with the direction of travel in riding radians.
+Use the regular landing, fall, standing and last-life sequences. Do not send a second
+fall charge for this event. Both players share their lying directions through `cr`.
+See [tests and views](../verification/3594/README.md) and [Windows #3596](https://github.com/solwation/lunden-3d-apartment/issues/3596).

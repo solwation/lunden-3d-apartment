@@ -10041,6 +10041,11 @@ export const PIECE_COPIES = { max: 80, lamps: 24 };
 export const RIDE_CRASH = { speed: 4, probe: .6, fan: Math.PI / 24, lives: 1, fall: .9, slow: .32, hop: .45, lie: 2, rise: 1.3, topple: 1.5, lift: .16, rest: 2,
   land: { back: [.3, 0, .7], side: [.9, 1.2, 1.5], turn: [0, .4, -.4, .9, -.9, 1.57, -1.57], body: [.6, 1.2, 1.75], level: .2 },
   view: { back: 3.6, up: 1.55, look: .45, ease: .35, out: .5, fan: [2.4, -2.4, 1.7, -1.7, 3.1, 1, -1, .3] } };
+// #3594: room checks at GHOSTS.hz. Game-feel estimates in metres, ms and s.
+// Allow a body plus handlebar, kerb height, moderate turns and network jitter.
+// The guard spans the slow fall, lying down, standing up and the ordinary rest.
+export const RIDE_IMPACT = { radius: .52, height: .45, minTravel: .15, forward: .7, intervalMs: 600, jitterMs: 100,
+  guardMs: 1000 * (RIDE_CRASH.fall / RIDE_CRASH.slow + RIDE_CRASH.lie + RIDE_CRASH.rise + RIDE_CRASH.rest) };
 // #3476: dying (src/deathscene.js), all *guess*: m and s. The camera goes one turn in `turn` s, `back` m from the body's `middle` and `up` over the
 // ground (nearer and more from above where it is tight: `over` m up per m in), `wait` s after the hit; `still`: reduced motion; `drop`: at most, down from
 // the air; `soft`: how many of the 48 directions beside a wall are smoothed; `body` / `turns`: where the body has room; `fade` s to black;

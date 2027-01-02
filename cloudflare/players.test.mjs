@@ -2021,3 +2021,52 @@ test('#1976 chores: a goal reaches the others with the helper\'s name; a returni
   for (const x of [a2, b]) x.ws.close();
   await settle(env);
 });
+
+test('ride impact debits both exactly once, including a lethal hit, and spectators stay up (#3594)', async () => {
+  for (const kind of ['bk','sc']) {
+    const env = setup(), driver = await connect(env,'A'), victim = await connect(env,'B'), observer = await connect(env,'C');
+    const events = (client,t) => client.got.filter(m=>m.t===t);
+    const ride = x => ({p:[x,0,0],r:-1.57,[kind]:-1.57,rc:2});
+    const walk = x => ({p:[x,0,0],r:0,rc:1});
+    driver.send(ride(0)); victim.send(walk(1.7)); observer.send(walk(1.8)); await settle(env);
+    const last = victim.ws.peer.deserializeAttachment(); last.l = 1; victim.ws.peer.serializeAttachment(last);
+    now += 200;
+    driver.send(ride(1.1)); await settle(env);
+    assert.deepEqual(events(driver,'impact').map(m=>[m.driver,m.dead]),[[true,false]]);
+    assert.deepEqual(events(victim,'impact').map(m=>[m.driver,m.dead]),[[false,true]]);
+    assert.equal(events(observer,'impact').length,0);
+    assert.equal(events(driver,'life').at(-1).l,COMBAT.lives-1);
+    assert.equal(events(victim,'life').at(-1).l,COMBAT.lives);
+    assert.equal(observer.states().at(-1).l,COMBAT.lives-1);
+    assert.equal(observer.states().some(m=>'rc' in m),false);
+    assert.ok(driver.ws.peer.deserializeAttachment().healAt);
+    now += 200;
+    driver.send(ride(2)); victim.send({t:'impact',driver:true,dead:true}); await settle(env);
+    assert.equal(events(driver,'impact').length,1);
+    assert.equal(events(observer,'impact').length,0);
+  }
+});
+
+test('head-on riders cannot bill each other twice, including an overlapping wall report (#3594)', async () => {
+  const env = setup(), a = await connect(env,'A'), b = await connect(env,'B');
+  a.send({p:[0,0,0],r:0,sc:-1.57,rc:2}); b.send({p:[1.9,0,0],r:0,bk:1.57,rc:2}); await settle(env);
+  now += 200;
+  a.send({p:[1,0,0],r:0,sc:-1.57,rc:2}); b.send({p:[.9,0,0],r:0,bk:1.57,rc:2}); await settle(env);
+  a.send({t:'fall',id:1,crash:true}); await settle(env);
+  for(const client of [a,b]) {
+    assert.equal(client.got.filter(m=>m.t==='impact').length,1);
+    assert.equal(client.ws.peer.deserializeAttachment().l,COMBAT.lives-1);
+  }
+});
+
+test('legacy peers, near misses, walking pace, jumps and teleports cause no impact (#3594)', async () => {
+  const env=setup(), a=await connect(env,'A'), b=await connect(env,'B');
+  for(const [peer,dx,rc,heading] of [[{},1,2,-1.57],[{rc:1,p:[1,0,1]},1,2,-1.57],
+    [{rc:1,p:[1,1,0]},1,2,-1.57],[{rc:1,pose:1},1,2,-1.57],[{rc:1},1,1,-1.57],
+    [{rc:1},1,0,-1.57],[{rc:1},25,2,-1.57],[{rc:1},1,2,1.57]]) {
+    now += 1000;
+    b.send({p:[1,0,0],r:0,...peer}); a.send({p:[0,0,0],r:0,bk:heading,rc:1}); await settle(env);
+    now += 200; a.send({p:[dx,0,0],r:0,bk:heading,rc}); await settle(env);
+  }
+  for(const client of [a,b]) assert.equal(client.got.some(m=>m.t==='impact'),false);
+});

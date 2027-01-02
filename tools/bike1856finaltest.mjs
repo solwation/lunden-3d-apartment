@@ -10,3 +10,33 @@ test('airborne/falling exit refuses even a valid lastStanding; grounded exit rem
 test('a nose-down bicycle just above an uphill landing settles on its wheels and can be left',()=>{const p=make(x=>100+.5*x),r=p.riding,rest=p.bikeSupport(p.pos,0);p.pos.y=rest.y+.03;r.airborne=true;r.pitch=-.384;p.analog.y=0;
   assert(!p.bikeHull(p.pos,0,[],{...rest,pitch:r.pitch}),'fixture: the air pose is blocked by the slope');for(let i=0;i<30;i++)p.update(1/60);
   assert(!r.airborne&&!p.fall);assert(Math.abs(p.pos.y-p.bikeSupport(p.pos,r.yaw).y)<1e-6);assert(Math.abs(r.pitch-rest.pitch)<.02);assert.equal(p.dismountBicycle(),true);});
+
+test('room impact frees either ride, clears movement and keeps the accepted fall (#3594)',()=>{
+  for(const scooter of [false,true]) {
+    const p=make(()=>0,0,6), bike=p.riding.bike, impact={driver:true,dead:false,yaw:0};
+    bike.isScooter=scooter;
+    p.keys.add('KeyW');
+    let fall;
+    p.onCrash=event=>{fall=event;};
+    assert.ok(p.landCrash(0,0,impact));
+    assert.equal(p.riding,null);
+    assert.equal(bike.ridden,false);
+    assert.ok(bike.pick.visible);
+    assert.equal(p.keys.size,0);
+    assert.equal(p.analog.y,0);
+    assert.equal(fall.impact,impact);
+    assert.ok(Number.isFinite(fall.lie));
+    assert.ok(p.pos.distanceTo(fall.from)>0);
+  }
+});
+
+test('a pedestrian with no free landing nearby falls in place (#3594)',()=>{
+  const p=make(()=>0), start=p.pos.clone(), impact={driver:false,dead:true,yaw:0};
+  p.riding=null;
+  p.bikeClear=()=>false;
+  let fall;
+  p.onCrash=event=>{fall=event;};
+  assert.ok(p.landCrash(Math.PI,0,impact));
+  assert.deepEqual(p.pos,start);
+  assert.equal(fall.impact,impact);
+});

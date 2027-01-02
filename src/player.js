@@ -678,13 +678,23 @@ export class Player {
     const from = this.pos.clone(), q = from.clone(), dx = Math.cos(yaw), dz = -Math.sin(yaw), C = BICYCLE;
     const open = (x, z) => this.bikeClear(q.set(x, from.y, z), C.radius);
     if (wallSpeed(speed, from.x + dx * C.front, from.z + dz * C.front, yaw, open) < RIDE_CRASH.speed) return false;
-    const spot = landing(from.x, from.z, yaw, (x, z) => { const y = this.groundAt(x, z, from.y); return Number.isFinite(y) && Math.abs(y - from.y) <= RIDE_CRASH.land.level && this.bikeClear(q.set(x, y, z)) ? y : null; });
+    return this.landCrash(yaw, speed);
+  }
+
+  // #3594: the room has already applied the life cost to both participants.
+  // A pedestrian falls away from the approaching rider. In a tight space stay
+  // on the current support instead of skipping an accepted fall.
+  landCrash(yaw, speed, impact = null) {
+    const from = this.pos.clone(), q = from.clone(), bike = this.riding?.bike;
+    const spot = landing(from.x, from.z, yaw, (x, z) => { const y = this.groundAt(x, z, from.y); return Number.isFinite(y) && Math.abs(y - from.y) <= RIDE_CRASH.land.level && this.bikeClear(q.set(x, y, z)) ? y : null; })
+      ?? (impact ? { x: from.x, y: from.y, z: from.z, lie: yaw + Math.PI } : null);
     if (!spot) return false;
-    const bike = r.bike; bike.ridden = false; bike.pick.visible = true; this.riding = null;
+    if (bike) { bike.ridden = false; bike.pick.visible = true; this.riding = null; }
     this.pos.set(spot.x, spot.y, spot.z); this.vy = 0; this.fall = null; this.keys.clear(); this.analog.x = this.analog.y = 0;
     this.eyeY = spot.y + PLAYER.eye;
-    if (bike.restoreOnDismount) bike.restore();
-    restoreBicycleHand(); this.onCrash({ from, lie: spot.lie, yaw, speed }); return true;
+    if (bike?.restoreOnDismount) bike.restore();
+    if (bike) restoreBicycleHand();
+    this.onCrash({ from, lie: spot.lie, yaw, speed, impact }); return true;
   }
 
   bikePose() {

@@ -20,7 +20,8 @@ import { ballHeadContact } from '../src/ballflight.js';
 import { nerfHeadContact } from '../src/nerf.js';
 import { bowHeadContact } from '../src/bowflight.js';
 import { fallDamage } from '../src/falldamage.js';
-import { RIDE_CRASH } from '../src/config.js';
+import { RIDE_CRASH, RIDE_IMPACT } from '../src/config.js';
+import { onRoad, ridePath, contact } from './rideimpact.js';
 import { cleanHeldCategory } from '../src/heldcategory.js';
 import { SONOS, MUSIC, PLAYROOM_TRACKS } from '../src/config.js';
 import { PLAYROOM, TOYS, SCORE, pvpHitPoints, PVP_RIFLE_HEAD as RH, rifleHeadContact, PVP_HEAD_BOXES as HB, rifleBoxHeadContact, straightBoxHeadContact, avatarCodeValid } from '../src/config.js';
@@ -416,6 +417,36 @@ export class PlayerRoom {
   publishState(ws, a) {
     if (a.s) this.broadcast({ t: 's', i: a.i, ...a.s, l: a.l ?? COMBAT.lives }, ws);
   }
+  // #3594: resolve the nearest contact before any await. The two attachments
+  // retain the same guard through hibernation and opposite-direction packets.
+  rideImpact(ws, a, s, rc, now) {
+    const ready = onRoad(s, rc), path = ready && ridePath(a, s, rc, now);
+    if (ready) a.roadAt = now;
+    else delete a.roadAt;
+    if (!path) return false;
+    let victim, nearest = Infinity;
+    for (const peer of this.open()) {
+      if (peer === ws) continue;
+      const b = att(peer), distance = contact(path, b, now);
+      if (distance < nearest) { victim = { peer, b }; nearest = distance; }
+    }
+    if (!victim) return false;
+    for (const [socket, person] of [[ws, a], [victim.peer, victim.b]]) {
+      this.recoverLife(socket, person, now);
+      const left = Math.max(0, (person.l ?? COMBAT.lives) - RIDE_CRASH.lives), dead = left === 0;
+      person.l = dead ? COMBAT.lives : left;
+      person.impactUntil = now + RIDE_IMPACT.guardMs;
+      this.recoveryClock(person, now);
+      if (socket !== ws) {
+        socket.serializeAttachment(person);
+        this.publishState(socket, person);
+      }
+      send(socket, JSON.stringify({ t: 'life', l: person.l }));
+      send(socket, JSON.stringify({ t: 'impact', driver: socket === ws, yaw: path.yaw, dead }));
+    }
+    return true;
+  }
+
   // #867: same server-owned lives as all damage. First loss starts the minute;
   // more damage keeps its phase, death/full health clears it. Socket attachments survive hibernation.
   recoveryClock(a, now = Date.now()) {
@@ -650,9 +681,10 @@ export class PlayerRoom {
       if (a.k >= PLAYERS.strikes) this.drop(ws, CLOSE.rate, 'rate');
       return;
     }
-    let falling, consuming;
+    let falling, consuming, rc;
     try {
       const m = JSON.parse(message);
+      rc = m?.rc; // eligibility only, never forwarded to observers
       if (m?.t === 'fall' && Number.isSafeInteger(m.id) && m.id > 0) falling = m;
       else if (m?.t === 'consume' && Number.isSafeInteger(m.id) && m.id > 0 && typeof m.portion === 'string' && m.portion.length > 0 && m.portion.length <= 64) consuming = m;
     } catch {}
@@ -674,7 +706,11 @@ export class PlayerRoom {
     const talk = cleanTalk(plain), hello = !talk && cleanGreet(plain), toast = !talk && !hello && cleanToast(plain), sound = !talk && !hello && !toast && cleanSound(plain), react = !talk && !hello && !toast && !sound && cleanReact(plain), pool = !talk && !hello && !toast && !sound && !react && cleanPool(plain), mus = !talk && !hello && !toast && !sound && !react && !pool && cleanMusic(plain), cinema = !talk && !hello && !toast && !sound && !react && !pool && !mus && cleanCinema(plain), paddock = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && cleanPaddock(plain), sq = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && !paddock && cleanSquirrels(plain), rf = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && !paddock && !sq && cleanRiverFish(plain), shot = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && !paddock && !sq && !rf && cleanShot(plain);
     if (falling) {
       const damage = falling.crash === true ? RIDE_CRASH.lives : fallDamage(falling.drop, falling.gap, COMBAT.lives); // #3474: ridden into a wall
-      if (damage !== null) {
+      if (falling.crash === true && a.impactUntil > now) {
+        // A wall report crossing the room's impact in flight is the same fall.
+        send(ws, JSON.stringify({ t: 'fall', id: falling.id, l: a.l, dead: false }));
+      } else if (damage !== null) {
+        delete a.roadAt;
         this.recoverLife(ws, a, now);
         const left = Math.max(0, (a.l ?? COMBAT.lives) - damage), dead = left === 0;
         a.l = dead ? COMBAT.lives : left;
@@ -819,6 +855,7 @@ export class PlayerRoom {
           } else if (h.next !== null && !rearFirstTurnFits(h, s)) a.rearFirstTurn = false;
         }
         if (!a.s || s.r !== a.s.r || s.p.some((v, i) => v !== a.s.p[i])) a.movedAt = now;
+        if (this.rideImpact(ws, a, s, rc, now)) lifeChanged = true;
         a.s = s; this.publishState(ws, a);
         this.football.onState(ws,a,now);
         this.trails.record(a.i, s, now); // #1773

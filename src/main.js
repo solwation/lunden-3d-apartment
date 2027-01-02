@@ -3333,6 +3333,13 @@ const weaponIs = { saber: (h) => h === saber, nerf: (h) => toys.blasters.include
 const weaponKey = () => { if (player.riding || fall.active) return ''; const h = heldItem(); return COMBAT.weapons.find((k) => weaponIs[k]?.(h)) ?? ''; };
 const gymPumpState = pumpSampler(() => stats.gymPump);
 const smoothStep = (t) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
+// #3594: opt in only while on the ground and able to fall. The room also
+// checks the measured path. A legacy peer sends no rc and cannot be hit.
+function roadState() {
+  if (!player.outdoors || player.fall || player.flying || player.swim || player.riding?.airborne ||
+      rest.active || crash.active || death.scene || fall.active || performance.now() < player.crashFree) return 0;
+  return player.riding?.speed >= RIDE_CRASH.speed ? 2 : 1;
+}
 const crash = { active: false, clock: null, dead: null, view: null }; // #3474 (player.onCrash below)
 const death = { scene: null, yaw: 0, lie: 0, ghost: null }; // #3476 (fall.onDeath below)
 let reactionCam = { active: false, start: 0, camFrom: null, camTo: null, kind: -1 };
@@ -3341,7 +3348,7 @@ const ghosts = new Ghosts({ scene, camera, month: day.month, url: cloud.url, nam
   seatFloor: (x, z, y) => car.cabinFloorAt(x, z, y), // #2158: a seated figure's feet on our car's cabin floor (the walkable ground does not know it)
   // #1943: a figure whose feet are under the river's surface swims (the bed is far below every other walkable level, so the cheap height test rejects everyone else)
   swim: (p) => { if (p.y > SITE.bridges.waterY + 1 || p.y >= waterYAt(p.x, p.z) - WALK.waterDepth || !swimWater(p.x, p.z)) return null; const c = riverCurrent(riverAt(p.x, p.z)); return { water: waterYAt(p.x, p.z), cx: c.x, cz: c.z }; },
-  state: () => ({ bp: gymPumpState(), p: [player.pos.x, player.pos.y, player.pos.z], r: death.scene ? death.yaw : crash.active ? crash.yaw : reactionCam.active && reactionCam.camFrom ? reactionCam.camFrom.yaw : camera.rotation.y, cr: death.scene ? death.lie : crash.active && crash.clock.up < 0 ? crash.lie : null /* #3474, #3476 */, look: [0, crash.active || death.scene ? 0 : reactionCam.active && reactionCam.camFrom ? reactionCam.camFrom.pitch : camera.rotation.x], c: player.crouched || !!player.swim?.dive /* #1944: crouched in the water = diving */, dn: playroom.music.danceCode ?? 0, sp: suit.worn, bk: player.riding && !player.riding.bike.isScooter ? Math.atan2(-Math.cos(player.riding.yaw), Math.sin(player.riding.yaw)) : null, sc: player.riding?.bike.isScooter ? Math.atan2(-Math.cos(player.riding.yaw), Math.sin(player.riding.yaw)) : null /* #2229 / #2235: the e-scooter's heading (as bk): the mirror stands the figure on the deck, peers draw the scooter */, jp: jetpack.worn ? (jetpack.k > 0.3 && player.outdoors ? 2 : 1) : 0, am: player.climb ? 3 : player.swing ? 2 : player.flying || player.fling ? 1 : 0, hi: player.riding ? '' : heldCategory(heldItem()), cat: heldCatState(miele, cat), cq: playroom.inside ? playroom.billiards.cueState : null, fb: fishing.wire, ...restState(rest, ghosts.avatarCode, ghosts.me) }) });
+  state: () => ({ rc: roadState(), bp: gymPumpState(), p: [player.pos.x, player.pos.y, player.pos.z], r: death.scene ? death.yaw : crash.active ? crash.yaw : reactionCam.active && reactionCam.camFrom ? reactionCam.camFrom.yaw : camera.rotation.y, cr: death.scene ? death.lie : crash.active && crash.clock.up < 0 ? crash.lie : null /* #3474, #3476 */, look: [0, crash.active || death.scene ? 0 : reactionCam.active && reactionCam.camFrom ? reactionCam.camFrom.pitch : camera.rotation.x], c: player.crouched || !!player.swim?.dive /* #1944: crouched in the water = diving */, dn: playroom.music.danceCode ?? 0, sp: suit.worn, bk: player.riding && !player.riding.bike.isScooter ? Math.atan2(-Math.cos(player.riding.yaw), Math.sin(player.riding.yaw)) : null, sc: player.riding?.bike.isScooter ? Math.atan2(-Math.cos(player.riding.yaw), Math.sin(player.riding.yaw)) : null /* #2229 / #2235: the e-scooter's heading (as bk): the mirror stands the figure on the deck, peers draw the scooter */, jp: jetpack.worn ? (jetpack.k > 0.3 && player.outdoors ? 2 : 1) : 0, am: player.climb ? 3 : player.swing ? 2 : player.flying || player.fling ? 1 : 0, hi: player.riding ? '' : heldCategory(heldItem()), cat: heldCatState(miele, cat), cq: playroom.inside ? playroom.billiards.cueState : null, fb: fishing.wire, ...restState(rest, ghosts.avatarCode, ghosts.me) }) });
 // #2017: the avatars' light follows the local light level: the zone a figure stands in (src/avatarlight.js; no light, no extra draw call)
 ghosts.light.lights = { hemi, ambient, fill, sun };
 // #2039: the outdoor lamp sets (street.js, courtyard.js) with their strength: the bollards are low and small
@@ -3405,14 +3412,28 @@ const diveAir = new DiveAir({ player, camera, el: document.getElementById('air')
   } });
 // #3474: ridden into a wall (src/ridecrash.js): thrown off, down in the own slow motion and third person, a few seconds on the ground, up again.
 const calmMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-player.onCrash = ({ from, lie, yaw }) => {
+ghosts.onImpact = (impact) => {
+  if (death.scene || fall.active) return;
+  if (impact.dead) combat.deaths++;
+  if (crash.active) { crash.dead ||= impact.dead; return; }
+  player.landCrash(impact.driver ? impact.yaw : impact.yaw + Math.PI, 0, impact);
+};
+player.onCrash = ({ from, lie, yaw, impact }) => {
   const p = player.pos, open = (x, z) => player.bikeClear(new THREE.Vector3(x, p.y, z), 0.2);
   stopReactionCam(false);
   const clock = new CrashClock({ calm: !!calmMotion?.matches }), at = crashView(p.x, p.z, yaw, open);
   Object.assign(crash, { active: true, clock, dead: null, yaw: yaw - Math.PI / 2, lie, view: at, start: { pos: camera.position.clone(), yaw: camera.rotation.y, pitch: camera.rotation.x } });
   const mine = ghosts.selfGhost(); mine.crash({ from: from.toArray(), to: p.toArray(), yaw: crash.yaw, lie, clock }); crash.ghost = mine;
   sfx.landing(1); sfx.ouch(); player.keys.clear(); player.crashFree = performance.now() + 1e9;
-  combat.crash().catch(() => null).then((r) => { crash.dead = !!r?.dead; if (r && !r.dead) badge('Du körde in i en vägg och förlorade ett liv', false); });
+  crash.reason = impact ? (impact.driver ? 'Du körde på en annan spelare' : 'Du blev påkörd') : 'Du körde in i en vägg';
+  if (impact) {
+    crash.dead = impact.dead; // the room sent life first, no second fall charge
+    if (!impact.dead) badge(crash.reason + ' och förlorade ett liv', false);
+  } else combat.crash().catch(() => null).then((r) => {
+    if (crash.clock !== clock || crash.dead !== null) return;
+    crash.dead = !!r?.dead;
+    if (r && !r.dead) badge(crash.reason + ' och förlorade ett liv', false);
+  });
 };
 function crashStep(dt) {
   const c = crash, V = RIDE_CRASH.view, p = player.pos;
@@ -3420,7 +3441,7 @@ function crashStep(dt) {
   c.clock.update(dt, c.dead ?? c.clock.real < 8); // (down until the room has answered, at most 8 s)
   if (c.dead && c.clock.lying) { // the last life: the turn round the body that lies there (#3476), black, awake outdoors
     crash.active = false; player.crashFree = performance.now() + RIDE_CRASH.rest * 1000;
-    fall.hurt(0, true, { lie: c.lie, yaw: c.yaw, html: 'Du körde in i en vägg …<small>du vaknar på en säker plats utomhus</small>', onWake: () => badge('Du lever igen', false) });
+    fall.hurt(0, true, { lie: c.lie, yaw: c.yaw, html: c.reason + ' …<small>du vaknar på en säker plats utomhus</small>', onWake: () => badge('Du lever igen', false) });
     return;
   }
   const back = c.clock.calm ? (c.clock.up > RIDE_CRASH.rise - 0.05 ? 1 : 0) : smoothStep((c.clock.up - (RIDE_CRASH.rise - V.out)) / V.out), into = c.clock.calm ? 1 : smoothStep(c.clock.real / V.ease);

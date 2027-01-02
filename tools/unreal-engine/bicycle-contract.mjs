@@ -44,6 +44,7 @@ const TRANSCRIBED = {
   bell: hash(body(read('src/audio.js'), '  bell(pos, gain = 1) {', '\n  },\n')),
   // #3486: ridden into a wall (python/ride_crash.py)
   bikeCrash: hash(body(player, '  bikeCrash(speed, yaw) {')),
+  landCrash: hash(body(player, '  landCrash(yaw, speed, impact = null) {')), // shared landing, room impacts tracked in #3596
   ridecrash: hash(read('src/ridecrash.js')),
   crashStep: hash(body(read('src/main.js'), 'function crashStep(dt) {', '\n}\n')),
 };

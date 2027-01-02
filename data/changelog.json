@@ -1,4 +1,5 @@
 [
+  {"id": 2642, "date": "2027-01-02", "text": "Kör du på någon i hög fart med cykel eller elsparkcykel faller ni båda och förlorar var sitt liv.", "issues": [3594] },
   {"id": 2641, "date": "2027-01-02", "text": "Spelet flyter bättre när du håller en skruvmejsel eller andra saker utomhus.", "issues": [3592] },
   {"id": 2640, "date": "2027-01-02", "group": "avatars", "text": "Skägg och ögonbryn är tätare och finare på en del figurer.", "issues": [3518] },
   {"id": 2639, "date": "2027-01-02", "text": "Möblerna har mjuka skuggor på golvet i stället för att se ut att sväva.", "issues": [3095], "platform": "unreal" },
