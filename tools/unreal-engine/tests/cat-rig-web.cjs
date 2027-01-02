@@ -42,6 +42,12 @@ window.run = async (breed, coat, kitten) => {
     const seen = [0, .3, .6, .9].map((u) => { mixer.setTime(u * clip.duration); scene.updateMatrixWorld(true);
       for (const m of meshes) { if (!/coat/i.test(m.material.name)) continue; const index = m.geometry.index; for (let i = 0; i < index.count; i += 19) { m.getVertexPosition(index.getX(i), v); v.applyMatrix4(m.matrixWorld); low = Math.min(low, v.y); high = Math.max(high, v.y); } } });
     info[clip.name.replace('Tc_', '')] = { s: +clip.duration.toFixed(2), low: +low.toFixed(3), high: +high.toFixed(3) };
+    // the parts that hang on one bone are where they belong: each eye behind its lids
+    mixer.setTime(0); scene.updateMatrixWorld(true);
+    const eyes = meshes.find((m) => /-eye$/.test(m.material.name)), middle = { Left: [], Right: [] };
+    for (const i of new Set(eyes.geometry.index.array)) middle[eyes.geometry.attributes.position.getX(i) > 0 ? 'Left' : 'Right'].push(eyes.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(eyes.matrixWorld));
+    for (const side of ['Left', 'Right']) { const at = middle[side].reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(middle[side].length), lid = bones.get('tc-UpperLid' + side).getWorldPosition(new THREE.Vector3());
+      ok(clip.name + ': the ' + side.toLowerCase() + ' eye is ' + (at.distanceTo(lid) * 100).toFixed(1) + ' cm from its lid', at.distanceTo(lid) < .012); }
     if (!/Climb|Held|Hug/.test(clip.name)) ok(clip.name + ' stays on the ground: ' + low.toFixed(3), low > -.02 && low < .03);
     mixer.setTime(.45 * clip.duration); scene.updateMatrixWorld(true);
     const cam = new THREE.PerspectiveCamera(30, W / H, .01, 20), climb = /Climb/.test(clip.name); cam.position.set(1.05, climb ? .25 : .5, .75); cam.lookAt(0, climb ? 0 : .17, 0);

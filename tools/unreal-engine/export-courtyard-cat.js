@@ -204,6 +204,15 @@ function oneSkin(model, skeleton, name) {
   return mesh;
 }
 
+/** Every bone back to where it was when the skin was bound. */
+function bindPose(root, { bones, boneInverses }) {
+  root.position.set(0, 0, 0);
+  root.updateMatrixWorld(true);
+  const bound = new Map(bones.map((bone, i) => [bone, root.matrixWorld.clone().multiply(boneInverses[i].clone().invert())]));
+  for (const bone of bones) (bound.get(bone.parent) ?? bone.parent.matrixWorld).clone().invert().multiply(bound.get(bone)).decompose(bone.position, bone.quaternion, bone.scale);
+  root.updateMatrixWorld(true);
+}
+
 /** One cat as a skinned mesh with `clips` sampled from the web's puppet (#2344, #2654, #3552).
  *  `zone`: its export zone; `prefix`: its node names; `label`: the clip prefix (ASCII); `kitten` (#2937): the same cat as a kitten. */
 export async function catRig(catalogue, { zone, prefix, label, clips, formatVersion, nameMaterial, kitten = false }) {
@@ -213,8 +222,11 @@ export async function catRig(catalogue, { zone, prefix, label, clips, formatVers
   await puppet.figure.want('full', { first: true, whole: true });
   const model = puppet.figure.current;
   if (!model) throw Error(`No body for ${catalogue.name}`);
-  // the model as it was made: the pose its skin is bound in
-  const { skeleton } = model.meshes.find((mesh) => mesh.skeleton), { bones } = skeleton, rest = bones.map((bone) => [bone.position.toArray(), bone.quaternion.toArray(), bone.scale.toArray()]);
+  // the pose its skin is bound in (the puppet has already sat down when its body comes: its eyes, teeth and claws, bound in
+  // oneSkin to the bones as they are, would stay centimetres away from the head and the paws)
+  const { skeleton } = model.meshes.find((mesh) => mesh.skeleton), { bones } = skeleton;
+  bindPose(model.root, skeleton);
+  const rest = bones.map((bone) => [bone.position.toArray(), bone.quaternion.toArray(), bone.scale.toArray()]);
   const lift = tailLift(puppet.figure);
   const made = clips.map((spec) => clip(puppet, bones, rest, spec, label, catalogue.name));
   bones.forEach((bone, i) => { bone.position.fromArray(rest[i][0]); bone.quaternion.fromArray(rest[i][1]); bone.scale.fromArray(rest[i][2]); });
