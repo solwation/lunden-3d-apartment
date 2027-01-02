@@ -1964,7 +1964,8 @@ checks both a new navigation and `page.reload()`).
 The per-profile `lunden.stats` record gains `scooterMetres` (fractional metres ridden, floored when exported), `scooterJumps`,
 `scooterJumpCm` and `scooterTopKmh` (best values, `stats.js recordBest`) and `scooterTunes`, all finite non-negative numbers with a
 legacy default 0 (repaired on load). All five sync as `/boards` counters (`src/boardcatalog.js COUNTERS`), so the Worker must be deployed
-with the client for them to be accepted. The scooters themselves (where they stand, which are tuned) are not saved: a reload resets them.
+with the client for them to be accepted. Which scooters are tuned (#3473) and where the scooters, bicycles and the jetpack were left (#3593: `vehicles` in the players' room,
+30 minutes) are the room's; without a room a reload resets them.
 
 ## Accounts: one per player name (#3477)
 

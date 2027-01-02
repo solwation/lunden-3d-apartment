@@ -3,6 +3,11 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { RoomVehicles, cleanVehicle, yawOf } from './vehicles.js';
 import { VehicleSync } from '../src/vehiclesync.js';
 import { VEHICLE_SYNC as V } from '../src/config.js';
+import { installRuntime, fakeNamespace } from './devws.mjs';
+import worker, { PlayerRoom } from './worker.js';
+import { CLOSE } from './players.js';
+
+installRuntime();
 
 const min = 60_000, J = JSON.stringify;
 
@@ -133,4 +138,28 @@ test('left right after a teleport, before the room has the new state; no more ro
   await W.leave(a, 'jetpack', spot); assert.deepEqual([a.at.jetpack, b.at.jetpack], [spot, spot]);
   for (let i = 0; i < 2 * V.max; i++) await W.room.handle(a, a.a, { id: `garage-9-${i}`, k: 'p', p: [0, 0, 0], r: 0, l: 0 }, W.now());
   assert.equal(W.room.rows.size, V.max);
+});
+
+test('the real room: every welcome has the vehicles, a hidden tab keeps its ride, a reloaded one and a lost one leave it', async () => {
+  const env = { ADMIN_TOKEN: 'tok' }; env.PLAYERS = fakeNamespace(PlayerRoom, env);
+  const settle = async () => { for (let i = 0; i < 5; i++) { await new Promise((r) => setTimeout(r, 0)); await env.PLAYERS.ctx('world').idle(); } };
+  const connect = async (n, a) => {
+    const r = await worker.fetch(new Request(`https://w/players?${new URLSearchParams({ n, ...(a ? { a } : {}) })}`, { headers: { Upgrade: 'websocket', Origin: 'https://solwation.github.io' } }), env), c = { ws: r.webSocket, got: [] };
+    c.ws.addEventListener('message', (e) => { if (e.data !== 'q') c.got.push(JSON.parse(e.data)); });
+    c.say = async (m) => { c.ws.send(J(m)); await settle(); }; c.vh = () => c.got.filter((m) => m.t === 'vh').at(-1);
+    await settle(); c.w = c.got.find((m) => m.t === 'w'); return c;
+  };
+  const TOK = 'annatoken000001', b = await connect('Bo'); let a = await connect('Anna', TOK);
+  assert.deepEqual(a.w.vehicles, []);
+  await a.say({ t: 'vh', id: 'scooter-2', k: 'r' }); await a.say({ p: [3, 0, 4], r: 0, score: 0, sc: 0 });
+  assert.deepEqual(b.vh(), { t: 'vh', id: 'scooter-2', k: 'r', i: a.w.i });
+  await b.say({ t: 'vh', id: 'scooter-2', k: 'r' }); assert.equal(b.vh().k, 'n'); assert.equal(b.vh().row.i, a.w.i);
+  await b.say({ t: 'vh', id: 'scooter-2', k: 'p', p: [0, 0, 0], r: 0, l: 0 }); assert.equal(b.vh().k, 'n', 'nor moved by another');
+  a.ws.close(CLOSE.away, 'away'); await settle();
+  assert.deepEqual((await connect('Cecilia')).w.vehicles, [{ id: 'scooter-2', k: 'r', i: a.w.i }], 'the tab is hidden: still on it');
+  a = await connect('Anna', TOK); // (reloaded, or back)
+  const row = a.w.vehicles[0]; assert.deepEqual([row.k, row.p, row.d], ['p', [3, 0, 4], 1]); assert.deepEqual(b.vh().p, [3, 0, 4]);
+  await a.say({ t: 'vh', id: 'scooter-2', k: 'r' }); await a.say({ p: [5, 0, 6], r: 0, score: 0, sc: 0 });
+  a.ws.close(1000, 'bye'); await settle();
+  assert.deepEqual([b.vh().k, b.vh().p], ['p', [5, 0, 6]]);
 });
