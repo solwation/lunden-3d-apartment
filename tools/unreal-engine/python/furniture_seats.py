@@ -215,6 +215,16 @@ def fitted(g, frame, yaw, at, half_at_home):
     return g.op("TransformLocation", T=frame, Location=at), half
 
 
+def in_turn(g):
+    """Two chains that run before g goes on, each to its end. (A new Sequence node has two outputs, so the second chain hangs on another.)"""
+    ends = []
+    for _ in range(2):
+        node = g.named("Utilities|FlowControl|Sequence")
+        g.step(node, exec_out="then_1")
+        ends.append(pp.out(node, "then_0"))
+    return ends
+
+
 def tops(bp, write):
     g, _ = pp.function(bp, "FollowTops")
     pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
@@ -266,12 +276,11 @@ def tops(bp, write):
     b = g.fork(bare, 1100)
     b.branch(here(b))
     b.set("LastFrame", frame)
-    steps = g.named("Utilities|FlowControl|Sequence")
-    g.step(steps, exec_out="then_2")
-    case = g.fork(pp.out(steps, "then_0"), g.y + 600)
+    first, second = in_turn(g)
+    case = g.fork(first, g.y + 600)
     case.branch(away(case))
     case.run(ME + "FindCase")  # #3579
-    back = g.fork(pp.out(steps, "then_1"), g.y + 1200)
+    back = g.fork(second, g.y + 1200)
     back.branch(here(back))
     back.branch(back.get("Returning"))
 
@@ -319,13 +328,12 @@ def tops(bp, write):
         index, k, done = g.loop(g.get("Dropped"))
         g.branch(g.op("GreaterEqual_IntInt", A=index, B=0))
         g.set("AtHome", False)
-        steps = g.named("Utilities|FlowControl|Sequence")
-        g.step(steps, exec_out="then_2")
+        first, second = in_turn(g)
         tag = g.item(g.get("ItemTags", H, hand), index)
-        still = g.fork(pp.out(steps, "then_0"), g.y + 300)
+        still = g.fork(first, g.y + 300)
         thing, _ = thing_of(still, tag, index, True)
         still.set("AtHome", near_home(still, index, thing))
-        home = g.fork(pp.out(steps, "then_1"), g.y + 600)
+        home = g.fork(second, g.y + 600)
         write(hand, HAND, "HomeLocation", home.item(home.get("DroppedAt"), k), home, index)
         write(hand, HAND, "HomeRotation", home.item(home.get("DroppedTurn"), k), home, index)
         move_home(home, index)
