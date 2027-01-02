@@ -1384,6 +1384,11 @@ src/foundry-hedgehog.js, src/foundry-sandpit.js   built: `bash tools/build-found
 - **Digging.** With the spade in the hand `Digging.aim` turns the place target on the ground into a choice: dig, or put the spade down.
   `digRefusal` has the reasons (sand, beds, slabs, asphalt, gravel, frozen). Half the digs give a worm, more in the rain and 20
   minutes after. Holes are saved with the home (`digs`), lie in one instanced mesh and close after ten minutes of real time.
+- **Every sandbox has a spade (#3590).** On joining, the room's saved things replace the player's own (storage.md "Shared kitchen"), and a
+  room from before #3572 had no toys. A sandbox is never opened, so `Life.restock` never ran there. `LifeShare.onWelcome` →
+  `Digging.refill` now lays out what neither the room nor another player has (`LifeShare.elsewhere`). `Digging.spades` makes up for a
+  spade that has been away for about a minute, unless this player carries one (`DIGGING.spade`: at most four per sandbox). A spade lying
+  untouched somewhere else for ten minutes is removed. The other toys stay where they were put.
 - **Worms on grass** go down after about half a minute. One that a hedgehog is on its way to stays up (`nearest` with its id).
 - **The round** is a function of the clock (`routePlan` / `catAt`, as for the outdoor cats), so every player sees a hedgehog in the
   same place until somebody near it makes it do something else. Each page decides that by itself from the positions of all players; it is not sent.
@@ -1391,7 +1396,8 @@ src/foundry-hedgehog.js, src/foundry-sandpit.js   built: `bash tools/build-found
 - Distances, habits, chances and times are guesses; the size and the gaits are Foundry's.
 
 Tests: `node --test src/hedgehogbrain.test.mjs src/digging.test.mjs`; the whole flow in the real game:
-`node tools/hedgehogbrowser.cjs <base URL> <output directory>`.
+`node tools/hedgehogbrowser.cjs <base URL> <output directory>`. The spade in an old shared room, on desktop and phone (#3590):
+`node tools/sandspadebrowser.cjs <base URL> <output directory>`.
 
 ## Ducks by the river (#1815)
 

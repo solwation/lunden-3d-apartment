@@ -32,7 +32,8 @@ export function digRefusal(world, { x, y, z }, month = 7) {
 export class Digging {
   /** `ground(x, z)`: the drawn ground; `rain()`: weather.rain; `onWorm()`: one was found. */
   constructor({ scene, camera, life, world, ground, month = () => 7, rain = () => 0, say = () => {}, lamp = () => 0, onWorm = null, rnd = Math.random }) {
-    Object.assign(this, { scene, camera, life, world, ground, month, rain, say, lamp, onWorm, rnd, holes: [], worms: new Map(), wetUntil: 0, mesh: null, clock: 0 });
+    Object.assign(this, { scene, camera, life, world, ground, month, rain, say, lamp, onWorm, rnd, holes: [], worms: new Map(), wetUntil: 0, mesh: null, clock: 0, boxes: [], lying: new Map(), spadeT: 0 });
+    this.elsewhere = () => 0; // (type, store, slot) → how many of them other players have (main.js: lifeshare.js)
     this.now = () => Date.now() / 1000; // tests replace it
     COURTYARD.sandboxes.forEach((_, i) => this.box(i));
     this.target = { kind: 'life', name: 'gräsmattan', dig: null, pickable: new THREE.Object3D(), blocked: false };
@@ -66,7 +67,29 @@ export class Digging {
     Object.defineProperties(target, { blocked: { get: () => !target.options().some((a) => !a.reason) }, blockedText: { get: () => target.options()[0]?.reason ?? null } });
     pick.userData.door = target;
     (this.life.storeTargets ??= []).push(target);
-    toys.forEach(([type], slot) => this.life.stock.push([type, id, slot]));
+    toys.forEach(([type], slot) => this.life.stock.push([type, id, slot, () => !this.elsewhere(type, id, slot)])); // (not while another player has it)
+    this.boxes.push({ id, empty: 0, wait: D.spade.back + this.rnd() * D.spade.spread });
+  }
+  /** #3590: the room's things have replaced ours (lifeshare.js): toys it has never had are laid out, and a spade at once. */
+  refill() { for (const b of this.boxes) { this.life.restock(b.id); b.empty = Infinity; } this.spades(0); }
+  /** #3590: every sandbox has a spade. One that is gone (another player has it, or left it somewhere) is made up for after a while, unless
+   *  this player carries one; a spade left lying about is tidied away in the end, so they do not gather. */
+  spades(dt) {
+    const I = this.life.items, S = D.spade, all = I.ofType('sandSpade'), carrying = all.some((i) => i.place.at === 'hand' || i.place.at === 'pocket');
+    for (const b of this.boxes) {
+      if (all.some((i) => i.place.at === 'slot' && i.place.store === b.id)) { b.empty = 0; continue; }
+      if ((b.empty += dt) < b.wait || carrying) continue;
+      if (all.filter((i) => i.home?.store === b.id).length + this.elsewhere('sandSpade', b.id) >= S.most) continue;
+      const slot = I.check({ type: 'sandSpade' }, { at: 'slot', store: b.id, slot: 0 }) ? I.freeSlot(b.id, { type: 'sandSpade' }) : 0;
+      if (slot >= 0 && this.life.create('sandSpade', { at: 'slot', store: b.id, slot }, { home: { at: 'slot', store: b.id, slot: 0 } })) b.empty = 0;
+    }
+    const lying = new Map();
+    for (const i of all) {
+      if (i.place.at !== 'world') continue;
+      const key = i.place.pos.join(), was = this.lying.get(i.id), t = was?.key === key ? was.t + dt : 0;
+      if (t > S.tidy) I.remove(i); else lying.set(i.id, { key, t });
+    }
+    this.lying = lying;
   }
   get holdsToy() { const h = heldItem(); return !!h?.lifeItem && this.life.items.has(h.item, 'sandToy'); }
 
@@ -177,6 +200,7 @@ export class Digging {
 
   update(dt) {
     this.clock += dt;
+    if ((this.spadeT += dt) >= 1) { this.spades(this.spadeT); this.spadeT = 0; }
     if (this.rain() > 0.05) this.wetUntil = this.now() + D.rainMemory;
     if (this.holes.length && this.lit) { const h = this.holes.at(-1); this.lit(this.lamp(h.x, this.ground(h.x, h.z), h.z)); }
     if (this.holes.length && (this.drawT = (this.drawT ?? 0) + dt) > 0.5) {

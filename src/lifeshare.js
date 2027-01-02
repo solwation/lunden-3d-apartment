@@ -100,7 +100,7 @@ export class MessShare {
 export class LifeShare {
   /** items: the Items; connected(); send(m): false when it cannot go now; me(): our connection's id; say(text); now(): s. */
   constructor({ items, connected = () => false, send = () => false, me = () => '', say = () => {}, now = () => performance.now() / 1000, cfg = LIFE_SYNC }) {
-    Object.assign(this, { items, connected, send, me, say, now, cfg, shadow: new Map(), dirty: new Set(), pending: new Map(), page: null, live: false, applying: false, n: 0, sentAt: -1e9, serial: 0, tries: new Map(), own: new Set() }); // `tries`: id -> refusals in a row; `own`: instances the wire cannot carry (ours alone)
+    Object.assign(this, { onWelcome: null, items, connected, send, me, say, now, cfg, shadow: new Map(), dirty: new Set(), pending: new Map(), page: null, live: false, applying: false, n: 0, sentAt: -1e9, serial: 0, tries: new Map(), own: new Set() }); // `tries`: id -> refusals in a row; `own`: instances the wire cannot carry (ours alone)
     this.tag = Math.floor(Math.random() * 9e5 + 1e5) * 1000; // our own range of new ids while in a room (#1981: two clients never make the same id)
     items.on((kind, item) => { if (!this.applying) this.dirty.add(item.id); });
   }
@@ -181,6 +181,14 @@ export class LifeShare {
       this.reconcile();
     }
     this.live = true;
+    this.onWelcome?.(); // (#3590: a room kept since before something was stocked has none of it)
+  }
+  /** #3590: how many of `type` with their home in `store` (its `slot`, if given) somebody else has now: not among our items, but not gone. */
+  elsewhere(type, store, slot = null) {
+    if (!this.live) return 0;
+    let n = 0;
+    for (const [id, { e }] of this.shadow) if (e.type === type && e.home?.store === store && (slot === null || e.home.slot === slot) && !this.items.get(id) && this.hidden(id)) n++;
+    return n;
   }
   /** Per frame: send what changed, one batch at a time. */
   update() {

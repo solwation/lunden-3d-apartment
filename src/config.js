@@ -10854,6 +10854,9 @@ export const DIGGING = {
   regrow: 600, fade: 40, // s of real time until the grass is whole again; the last of them it sinks away
   chance: 0.5, wet: 0.85, maxWorms: 15, // how often there is a worm, and while it rains or just after (worms come up)
   rainMemory: 1200, // s after rain that still count as wet
+  // #3590: how long a sandbox is without a spade before a new one lies there (s, and up to `spread` more so that not every player's page lays
+  // one at once), how many spades of one sandbox there may be, and how long one left lying about stays (s)
+  spade: { back: 60, spread: 20, most: 4, tidy: 600 },
   stay: 30, spread: 8, burrow: 6, // s a worm lies on grass before it goes down again (± spread), and how long that takes (Foundry's clip)
 };
 // The hedgehogs (src/hedgehogs.js, src/hedgehogbrain.js): out on the lawns from dusk to dawn, April to October, each on its own round.

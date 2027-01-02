@@ -1820,7 +1820,8 @@ instances follow it.
   later) and then our instances go back to what the room says. What somebody else holds, and what lies on it, does not exist in our
   kitchen until it is put down. A carrier taken by somebody else stays until what lies on it with a change of ours (made, moved) has
   reached the room (#3333): otherwise a slice just put on a board would be lost if the board is picked up before the batch goes. New ids made while in a room come from a random range of our own (`Items.mint`), so two clients
-  never make the same id. `Items.adopt(record)` applies the room's word without asking the rules. Offline, and in the `&life`
+  never make the same id. A saved room may lack things stocked in a later version: a store that is opened restocks itself, one that
+  is always open must do so on `LifeShare.onWelcome` (#3590, the sandboxes). `Items.adopt(record)` applies the room's word without asking the rules. Offline, and in the `&life`
   developer scenario, nothing is shared and the own save (`lunden.life`) decides; while in a room that save holds the room's kitchen.
 - **The home's other state** (`LifeParts`, `window.__lifeParts`; `LIFE_SYNC.parts`): the dishwasher's and the laundry machines'
   programmes, unmade beds, watered plants and the milk left are shared whole per part, the last word wins: `{ t: 'lx', k: name, d:
