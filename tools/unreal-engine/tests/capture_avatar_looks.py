@@ -13,7 +13,7 @@ in front of it writes Saved/AvatarLooksCapture/unreal-<code>[-walk|-face].png. L
 #2348: a line CODE:face in Saved/avatar-looks-shots.txt is a close-up of the head (0.55 m in front, 1.6 m up, level;
 avatar-looks.html?face=1); CODE:hands the hands (0.9 m in front, 0.85 m up, level; ?hands=1); CODE:side the head in
 profile (0.55 m to the side, 1.6 m up; ?side=1); CODE:sit / CODE:sitfront seated (SetMotion pose 1, no chair; ?sit=1 /
-?sit=front): the skirt on the lap.
+?sit=front): the skirt on the lap; CODE:walk mid-stride (?walk=1). #3530: with ?person=1 the page shows Foundry's shared person.
 """
 import json
 import math
@@ -38,7 +38,7 @@ SHOTS = [("310231011188", False), ("310231011177g34q53", False), (EVERYTHING, Fa
          ("444321113200", False), (EVERYTHING, True)]
 if (REPO / "unreal/Lunden/Saved/avatar-looks-shots.txt").exists():  # #2348: other codes for one run (one per line, standing)
     SHOTS = [(c.split(":")[0], "face" if c.endswith(":face") else "hands" if c.endswith(":hands") else "side" if c.endswith(":side") else "sit" if c.endswith(":sit")
-              else "sitfront" if c.endswith(":sitfront") else False)
+              else "sitfront" if c.endswith(":sitfront") else c.endswith(":walk"))
              for c in (REPO / "unreal/Lunden/Saved/avatar-looks-shots.txt").read_text().split() if c.strip()]
 MIRROR_LOOK = SHOTS[min(2, len(SHOTS) - 1)][0]
 
@@ -180,6 +180,9 @@ def capture():
             pieces = [c for c in look.get_editor_property("PieceComps") if c.get_editor_property("skeletal_mesh_asset")]
             shots.append({"code": code, "walk": walk, "pieces": len(pieces) + 1, "headBoneZ": round(head.z, 1),
                           "figureScale": round(look.get_editor_property("FigureScale").z, 4)})
+            if walk is True:  # #3530: how far ahead (the figure faces -Y) each knee is of its thigh joint, and the hem's stride morphs
+                shots[-1]["ahead"] = [round(figure.get_socket_location("thigh" + side).y - figure.get_socket_location("knee" + side).y, 1) for side in "LR"]
+                shots[-1]["stride"] = [round(figure.get_morph_target(name), 3) for name in ("stride_l", "stride_r")]
             if walk in ("sit", "sitfront"):  # #2348: the skirt's lap morphs as StepSkirt set them from the seated pose
                 skirt = json.loads((REPO / "tools/unreal-engine/avatar-parts.json").read_text(encoding="utf-8"))["shape"]["forms"]["skirt"]["morphs"]
                 shots[-1]["skirt"] = {n: round(figure.get_morph_target(n), 3) for n in skirt}

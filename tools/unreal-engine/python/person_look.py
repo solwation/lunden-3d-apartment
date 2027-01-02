@@ -21,7 +21,7 @@ FOLDER = "/Game/Lunden/Avatar/Person"
 FIGURES = ("man", "woman", "child")  # PersonFigure 0, 1, 2; -1 = the earlier figure
 MID = 4  # of the sliders' 0 .. 8
 EYE = 0.0144  # m, the earlier eye's radius: GazeX / GazeY over it is the angle (src/avatarhuman.js express)
-STRIDE = 0.7778  # avatar-person-bake.mjs STRIDE: sin 0.45 + sin 0.35, how far apart the thighs point there
+STRIDE = 1.1611  # avatar-person-bake.mjs STRIDE: sin 0.75 + sin 0.5, how far apart the thighs point there
 DROP_SPEED = 6.0  # 1/s, how fast a figure that sits down takes its lower seat (*guess*: with the sitting animation)
 HAT, NOTHING = 4, 3  # indices of the materials a piece can wear: Mat, HairMat, the skin, the lenses (also on a piece without a second slot), the hat
 SLOTS = {"M_LundenLook": 0, "M_LundenHair": 1, "M_LundenPersonSkin": 2, "M_LundenLookLens": 3}
@@ -37,12 +37,13 @@ def spec():
     return hashlib.sha256(stamp_bytes()).hexdigest()
 
 
-def ready(L):
+def ready():
     """The person's assets, which the component's defaults point at (they need the looks' skeleton and materials, so they come between)."""
-    import build_avatar_person  # (it imports build_avatar_looks for its import of meshes)
-    pieces = L.PIECES
+    import build_avatar_looks  # (not the running script, which the editor runs outside sys.modules: the copy build_avatar_person.py imports)
+    import build_avatar_person
+    pieces = build_avatar_looks.PIECES
     build_avatar_person.main([])
-    L.PIECES = pieces
+    build_avatar_looks.PIECES = pieces
 
 
 def soft(cls, listed=True):

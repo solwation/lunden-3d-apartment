@@ -124,12 +124,12 @@ for (const [id, sets] of Object.entries(WHO)) if (!ONLY || ONLY.includes(id)) te
     const problems = [], main = (mesh, i) => { let best = 0; for (let c = 1; c < 4; c++) if (mesh.we[4 * i + c] > mesh.we[4 * i + best]) best = c; return mesh.jo[4 * i + best]; }, region = (mesh, i) => Math.round(mesh.uv[2 * i]);
     for (const { fields, weights } of looks) {
       const { avatar, person } = dress(plain(fields)), k = avatar.object.scale.y, turn = (o) => () => { stand(avatar); for (const [b, x] of Object.entries(o)) avatar.bones[b].rotation.x = x; };
-      const poses = { stand: () => stand(avatar), sit: () => poseOlof(avatar, seatedPose(.45 / k)), walk: turn({ thighL: -.4, thighR: .3, kneeL: .15, kneeR: .4 }), step: turn({ thighR: -.9, kneeR: .9 }) };
+      const poses = { stand: () => stand(avatar), sit: () => poseOlof(avatar, seatedPose(.45 / k)), walk: turn({ thighL: -.4, thighR: .3, kneeL: .15, kneeR: .4 }), long: () => stride(avatar, 'R'), step: turn({ thighR: -.9, kneeR: .9 }) };
       for (const [pose, set] of Object.entries(poses)) {
         set(); person.sync(); avatar.object.updateMatrixWorld(true); const moves = boneMoves(avatar), of = (mesh, more) => posed(mesh, shaped(mesh, { ...weights, ...more }), moves);
         const beyond = (pos, ids, ways, on, index, slack) => { let out = 0, seen = 0; for (const i of ids) { const [lo, hi] = hits(on, index, at(pos, i), ways(i), .25); if (hi < -.06 || lo > .2 || hi === -Infinity) continue; seen++; if (hi < -slack) out++; } return [out, seen]; };
         for (const name of ['skirt', 'dress']) {
-          const mesh = made[`bottom ${name}`], pos = of(mesh, pose === 'walk' ? { stride_l: .875 } : {}), dye = name === 'dress' ? 1 : 2, shell = []; for (let q = 0; q < mesh.index.length; q += 3) if (region(mesh, mesh.index[q]) === dye && (mesh.cuts[0] ?? Infinity) > q) shell.push(...mesh.index.slice(q, q + 3));
+          const mesh = made[`bottom ${name}`], pos = of(mesh, { walk: { stride_l: .59 }, long: { stride_r: 1 } }[pose] ?? {}), dye = name === 'dress' ? 1 : 2, shell = []; for (let q = 0; q < mesh.index.length; q += 3) if (region(mesh, mesh.index[q]) === dye && (mesh.cuts[0] ?? Infinity) > q) shell.push(...mesh.index.slice(q, q + 3));
           const waist = Math.max(...shell.map((i) => mesh.pos[3 * i + 1])), hem = Math.min(...shell.map((i) => mesh.pos[3 * i + 1])), hips = at(pos, shell.find((i) => mesh.pos[3 * i + 1] > waist - .004));
           const legs = []; for (let i = 0; i < mesh.n; i++) if (region(mesh, i) !== dye && mesh.pos[3 * i + 1] > hem + .03 && mesh.pos[3 * i + 1] < waist - .03) legs.push(i);
           const thigh = { L: NAMES.indexOf('thighL'), R: NAMES.indexOf('thighR') }, outward = (i) => { const s = mesh.pos[3 * i] > 0 ? 'L' : 'R', c = mesh.pos.slice(3 * i, 3 * i + 3), way = new T.Vector3(.5 * c[0], 0, c[2]).normalize(); return way.transformDirection(moves[mesh.pos[3 * i + 1] > hem + .22 ? NAMES.indexOf('hips') : thigh[s]]).toArray(); };

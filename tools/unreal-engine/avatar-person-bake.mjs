@@ -145,8 +145,8 @@ function hung(avatar, person, root) {
   return out;
 }
 
-/** A long step, for the cloth that hangs: [thigh, knee] of the leg in front and of the one behind, in radians. */
-export const STRIDE = { ahead: [-.45, .15], behind: [.35, .45] };
+/** The player's walk at its widest in Unreal (1.6 m/s, tests/capture_avatar_looks.py CODE:walk), for the cloth that hangs: [thigh, knee] of the leg in front and of the one behind, in radians. */
+export const STRIDE = { ahead: [-.75, .2], behind: [.5, .6] };
 export function stride(avatar, side) {
   stand(avatar);
   for (const [s, [thigh, knee]] of [[side, STRIDE.ahead], [side === 'L' ? 'R' : 'L', STRIDE.behind]]) { avatar.bones['thigh' + s].rotation.x = thigh; avatar.bones['knee' + s].rotation.x = knee; }

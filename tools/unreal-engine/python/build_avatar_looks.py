@@ -37,6 +37,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import unreal as u
 
@@ -1034,11 +1035,11 @@ def set_choice(bp):
 
 
 def build_component(data, parts, life, social):
-    person_look.ready(sys.modules[__name__])  # #3530
+    person_look.ready()  # #3530
     bp = blueprint(COMPONENT, u.ActorComponent)
     remove_functions(bp, FUNCTIONS)
     variables(bp, {**VARS, **figure_vars(), **avatar_life.life_vars(), **avatar_social.social_vars(),
-                   **avatar_idle.idle_vars(), **avatar_sleep.sleep_vars(), **person_look.member_types(sys.modules[__name__])})
+                   **avatar_idle.idle_vars(), **avatar_sleep.sleep_vars(), **person_look.member_types(SimpleNamespace(**globals()))})
     for name in {**avatar_life.life_vars(), **avatar_social.social_vars(), **avatar_idle.idle_vars(), **avatar_sleep.sleep_vars()}:  # #2671/#2672: set per figure (mirror, own body, peers, tests)
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     for name in ("Pump", "GymAlpha", "GymHandL", "GymHandR", "GymPoleL", "GymPoleR"):  # #3011: set per figure (mirror, peers, tests)
@@ -1063,7 +1064,7 @@ def build_component(data, parts, life, social):
     for step in (look_values, ensure_figure, wear_portrait, next_piece, spare_pieces, choose_pieces, colour_look, lambda b: scale_look(b, avatar_cls), shape_look):
         step(bp)
         BP.compile_blueprint(bp)
-    person_look.install(bp, sys.modules[__name__], parts, data)  # #3530: PersonPick, PersonDress, PersonWear, PersonFace
+    person_look.install(bp, SimpleNamespace(**globals()), parts, data)  # #3530: PersonPick, PersonDress, PersonWear, PersonFace
     apply_look(bp, avatar_cls)
     BP.compile_blueprint(bp)
     avatar_life.build_life_functions(bp, life, {
