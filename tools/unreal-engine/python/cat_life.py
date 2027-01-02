@@ -52,7 +52,7 @@ def variables(actor):
         # the export's life row
         "TailStiff": R, "TailDamp": R, "TailFollow": R, "TailMax": R, "TailMaxLift": R, "TailLiftUp": R,
         "MoodRate": pp.array(R), "MoodAmp": pp.array(R), "MoodLen": pp.array(R), "MoodSway": pp.array(R), "MoodHz": pp.array(R),
-        "EarMax": R, "EarSpeed": R, "EarHold": R, "EarMovingCm": R, "EarReachCm": R, "EarAxis": V, "TailShare": pp.array(R), "TailTurn": pp.array(R),
+        "EarMax": R, "EarSpeed": R, "EarHold": R, "EarMovingCm": R, "EarReachCm": R, "EarAxis": V, "TailShare": pp.array(R), "TailTurns": pp.array(R),
         "LifeBones": pp.array(pp.NAME), "LifeStride": I, "Rings": I, "ClipStand": pp.array(R), "ClipWrap": pp.array(R),
         # state
         "LifeOn": B, "LifeActor": actor, "LifeFigure": I, "LifeT": R, "Mood": I, "EarAt": V, "HearT": R, "Hears": I,
@@ -89,7 +89,7 @@ def values(spec):
     clip_names = spec["kitten"]["clipNames"]
     return {
         "TailStiff": t["stiff"], "TailDamp": t["damp"], "TailFollow": t["follow"], "TailMax": t["max"], "TailMaxLift": t["maxLift"],
-        "TailLiftUp": t["lift"], "TailShare": steps(life["bend"]), "TailTurn": turn,
+        "TailLiftUp": t["lift"], "TailShare": steps(life["bend"]), "TailTurns": turn,
         "MoodRate": [m["rate"] for m in t["moods"]], "MoodAmp": [m["amp"] for m in t["moods"]], "MoodLen": [m["len"] for m in t["moods"]],
         "MoodSway": [m["sway"] for m in t["moods"]], "MoodHz": [m["hz"] for m in t["moods"]],
         "EarMax": e["max"], "EarSpeed": e["speed"], "EarHold": e["hold"], "EarMovingCm": e["moving"] * 100, "EarReachCm": e["reach"] * 100,
@@ -270,7 +270,7 @@ def functions(bp, me, h):
     yaw = op(g, "RotatorFromAxisAndAngle", Axis=op(g, "MakeVector", X=0.0, Y=0.0, Z=1.0),
              Angle=mul(g, mul(g, g.get("BendNow"), g.item(g.get("TailShare"), j)), -DEG))
     lift = op(g, "RotatorFromAxisAndAngle", Axis=op(g, "MakeVector", X=1.0, Y=0.0, Z=0.0),
-              Angle=mul(g, mul(g, g.get("LiftNow"), g.item(g.get("TailTurn"), row)), -DEG))
+              Angle=mul(g, mul(g, g.get("LiftNow"), g.item(g.get("TailTurns"), row)), -DEG))
     g.run(A + "Array_Set", TargetArray=g.get("TailRot"), Index=j, Item=op(g, "ComposeRotators", A=yaw, B=lift), bSizeToFit=False)
 
     g, p = pp.function(bp, "LifeRun", [("Dt", R)])
