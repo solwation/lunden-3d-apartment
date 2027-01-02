@@ -1,20 +1,16 @@
 import * as THREE from 'three';
-import { TREE_FORM as TF } from './config.js';
+import { TREE_FORM as TF, SITE_TREES as ST } from './config.js';
 
-// Species-specific tree forms (#2131): every site tree (surroundings.js trees()) gets a species from a deterministic draw on its
-// position (TREE_FORM.mix per site kind: maple, lime, oak, birch, young maple), and from that a crown of several leaf-card
-// lobes (src/foliage.js lobeGeometry, the same instanced batches — a lobe more or less is an instance, not a draw), a trunk
-// that leans a little and is turned its own way, and per-tree spreads of height, width and lobe size. Nothing here draws or
-// touches the scene: the functions return plain transforms, so surroundings.js, the helper test and later consumers (the
-// squirrels' climbing, #2132; birds landing in crowns, #2129) all see the same trees.
+// How the site's trees stand (#2131, #3585): every tree gets a species from a deterministic draw on its position (TREE_FORM.mix per site
+// kind: maple, linden, oak, birch, young maple), and from that a height, a crown radius, a small lean and its own turn. Nothing here draws:
+// Realism Foundry 3D grows the trees and src/sitetrees.js places them.
 //
-// `trunkLayout(bark, phone)` is the branch architecture of the shared trunk geometry (foliage.js trunkGeometry builds its
-// cylinders from it): the stem and leader (order 0), main limbs (1), second limbs (2) and fine twigs (3, desktop only), in the
-// trunk's local units (x/z in trunk-width units, y in stem heights). `treeSkeleton(matrix, bark)` maps it to world space for one
-// tree: the trunk axis and the main branch segments.
+// `trunkLayout(bark, phone)` is the branch architecture of the older shared trunk geometry (foliage.js trunkGeometry), which only the weeping
+// trees by the bridges and the park's understory twigs still use: stem and leader (order 0), main limbs (1), second limbs (2) and fine
+// twigs (3, desktop only), in the trunk's local units (x/z in trunk-width units, y in stem heights).
 //
-// The site's own random stream (surroundings.js `rand`) is NOT used here, so adding lobes or limbs never shifts any later
-// random draw; every value comes from `treeRand(x, z)`.
+// The site's own random stream (surroundings.js `rand`) is NOT used here, so nothing here shifts any later random draw; every value comes
+// from `treeRand(x, z)`.
 
 /** A small seeded generator (mulberry32) for one tree, from its position (cm) and a salt. */
 export function treeRand(x, z, salt = 0) {
@@ -29,7 +25,7 @@ export function treeRand(x, z, salt = 0) {
 }
 
 /** The site kind's envelope key ('tree' | 'young' | 'birch' | 'big'). */
-const envelope = (kind) => (TF.kinds[kind] ? kind : 'tree');
+const envelope = (kind) => (TF.mix[kind] ? kind : 'tree');
 
 /** The species of a tree of site `kind` standing at (x, z): a deterministic draw from TREE_FORM.mix. */
 export function treeSpecies(kind, x, z) {
@@ -39,57 +35,18 @@ export function treeSpecies(kind, x, z) {
   return mix[mix.length - 1][0];
 }
 
-/** Which shared trunk geometry / bark batch a site kind uses. */
-export const barkKind = (kind) => (kind === 'birch' ? 'birch' : 'bark');
+/**
+ * How one tree stands (#3585): `t` = { x, y, z, s, kind } as surroundings.js spots it, `flowers` when it is one of those that bloom.
+ * Returns what src/sitetrees.js `add` takes: { x, y, z, kind, species, height, r, yaw, lean, leanTo } (m, radians). The height and
+ * the crown's radius are the means of the crowns before #3585 (SITE_TREES.size), each tree a little its own.
+ */
+export function treeStand(t, flowers = false) {
+  const kind = envelope(t.kind), species = flowers && kind === 'tree' ? 'cherry' : treeSpecies(t.kind, t.x, t.z), [h, w] = ST.size[kind][species];
+  const r = treeRand(t.x, t.z, 1), own = () => 1 + (r() - 0.5) * 2 * ST.jitter;
+  return { x: t.x, y: t.y, z: t.z, kind: t.kind, species, height: h * t.s * own(), r: w * t.s * own(), yaw: r() * Math.PI * 2, leanTo: r() * Math.PI * 2, lean: ST.lean[species] * (0.25 + 0.75 * r()) };
+}
 
 const lerp = (a, b, t) => a + (b - a) * t;
-const UP = new THREE.Vector3(0, 1, 0);
-
-/**
- * One tree's form. `t` = { x, y, z, s, kind } as surroundings.js spots it; `phone` caps the lobes (TREE_FORM.species.phone).
- * Returns { species, bark, trunk: { pos, quat, scale }, lobes: [{ pos, rot, scale }], crown: { x, z, r, y } } (world metres;
- * crown x/z are the trunk's foot, as aoTrees has always had them).
- */
-export function treeForm(t, phone = false) {
-  const kind = envelope(t.kind), K = TF.kinds[kind], species = treeSpecies(t.kind, t.x, t.z), S = TF.species[species], J = TF.jitter;
-  const r = treeRand(t.x, t.z, 1), u = (k) => (r() - 0.5) * 2 * k;
-  const hK = (1 + u(J.height)) * S.height, wK = (1 + u(J.width)) * S.width, s = t.s;
-  const h = K.h * s * hK, yc = K.yc * s * hK, R = K.R * s * wK, V = K.V * s * hK, w = K.w * s * wK;
-  // the trunk: its own turn and a small lean (more for oaks and birches), the crown following the lean and pushed a little further
-  const yaw = r() * Math.PI * 2, leanDir = r() * Math.PI * 2, lean = S.lean * (0.25 + 0.75 * r());
-  const d = new THREE.Vector3(Math.cos(leanDir), 0, Math.sin(leanDir));
-  const qLean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(d.z, 0, -d.x), lean);
-  const quat = qLean.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, yaw));
-  const foot = new THREE.Vector3(t.x, t.y, t.z);
-  const centre = new THREE.Vector3(0, h + yc, 0).applyQuaternion(qLean).add(foot).addScaledVector(d, S.skew * R);
-  // the crown's lobes in envelope units, in order of importance (the phone cap keeps the first ones)
-  const spin = r() * Math.PI * 2, list = [];
-  const add = ([dx, dy, dz, sx, sy, sz]) => list.push({ dx, dy, dz, sx, sy, sz });
-  const cOff = species === 'oak' ? 0.12 : 0.04, ca = r() * Math.PI * 2;
-  add([S.centre[0] + Math.cos(ca) * cOff * r(), S.centre[1], S.centre[2] + Math.sin(ca) * cOff * r(), ...S.centre.slice(3)]);
-  if (S.top) add(S.top);
-  for (const [ring, hang] of [[S.ring, false], [S.droop, true]]) {
-    if (!ring) continue;
-    for (let i = 0; i < ring.n; i++) {
-      const a = spin + (i / ring.n) * Math.PI * 2 + (hang ? 0.3 : (r() - 0.5) * (ring.spread ?? 0) * (Math.PI * 2 / ring.n));
-      const dist = lerp(ring.dist[0], ring.dist[1], r()), y = lerp(ring.y[0], ring.y[1], r());
-      if (hang) add([Math.cos(a) * dist, y, Math.sin(a) * dist, ring.size[0], ring.size[1], ring.size[0]]);
-      else { const sz = lerp(ring.size[0], ring.size[1], r()); add([Math.cos(a) * dist, y, Math.sin(a) * dist, sz, sz * ring.flat, sz]); }
-    }
-  }
-  const cap = phone ? S.phone[kind === 'big' ? 1 : 0] : Infinity, kept = list.slice(0, cap);
-  // on phones the kept lobes grow a little to fill the dropped ones' room (same envelope, fewer instances)
-  const grow = kept.length < list.length ? 1 + 0.35 * (1 - kept.length / list.length) : 1;
-  const lobes = kept.map((l, i) => {
-    const off = 1 + u(J.offset), k = (1 + u(J.lobe)) * (i === 0 ? grow : 1) * (K.lobe ?? 1), aniso = 1 + u(0.12);
-    const pos = new THREE.Vector3(l.dx * R * off, l.dy * V, l.dz * R * off).applyQuaternion(qLean).add(centre);
-    const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(r() * 6.28), 0, Math.sin(r() * 6.28)), u(S.tilt));
-    const rot = tilt.multiply(new THREE.Quaternion().setFromAxisAngle(UP, r() * Math.PI * 2));
-    return { pos, rot, scale: new THREE.Vector3(l.sx * R * k * aniso, l.sy * V * k, l.sz * R * k / aniso) };
-  });
-  const reach = Math.max(...lobes.map((l) => Math.hypot(l.pos.x - t.x, l.pos.z - t.z) + Math.max(l.scale.x, l.scale.z)));
-  return { species, bark: barkKind(t.kind), trunk: { pos: foot, quat, scale: new THREE.Vector3(w, h, w) }, lobes, crown: { x: t.x, z: t.z, r: reach, y: centre.y } };
-}
 
 const layouts = new Map();
 /**
@@ -142,19 +99,4 @@ export function farTrunkLayout(phone = false) {
 /** Triangles of the trunk geometry built from a layout (open cylinders: 2 per side), or of the far trunk (`far`). */
 export function trunkTriangles(bark = 'bark', phone = false, far = false) {
   return (far ? farTrunkLayout(phone) : trunkLayout(bark, phone)).reduce((n, l) => n + 2 * l.sides, 0);
-}
-
-const m4 = new THREE.Matrix4();
-/**
- * One tree's skeleton in world space (#2132's climbing): `matrix` its trunk instance matrix (THREE.Matrix4 or 16 numbers, as
- * surroundings.js `treeForms[i].matrix`), `bark` its trunk kind. Returns { axis: { from, to, r0, r1 } (the stem, foot to top),
- * leader: { from, to }, branches: [{ from, to, r0, r1, order }] } (main limbs; `orders` = 2 or 3 also gives the finer ones).
- * Radii are scaled by the trunk's width (an approximation: the instance stretches limbs non-uniformly).
- */
-export function treeSkeleton(matrix, bark = 'bark', { phone = false, orders = 1 } = {}) {
-  const M = matrix.isMatrix4 ? matrix : m4.fromArray(matrix), w = new THREE.Vector3().setFromMatrixColumn(M, 0).length();
-  const at = (p) => new THREE.Vector3(...p).applyMatrix4(M);
-  const seg = (l) => ({ from: at(l.a), to: at(l.b), r0: l.r0 * w, r1: l.r1 * w, order: l.order });
-  const L = trunkLayout(bark, phone);
-  return { axis: seg(L[0]), leader: seg(L[1]), branches: L.filter((l) => l.order >= 1 && l.order <= orders).map(seg) };
 }

@@ -3,6 +3,7 @@ import { SEASON } from './config.js';
 import { snowLies } from './snowcover.js';
 import { snowGround } from './snowground.js';
 import { frost } from './frost.js'; // #2195
+import { siteTrees } from './sitetrees.js'; // #3585
 
 // Seasons by month (#73): tree crowns change colour (fresh green → deep green → autumn yellows and
 // reds → bare in winter, a few blossoming trees in spring), and in the snow months the ground, the
@@ -17,6 +18,7 @@ export function registerTrees(crown, seeds) { registry.crowns.push({ crown, seed
 /** #2176: the registered crowns as { x, z, r } (the snow shelter map: snow lies longest under them). */
 export function registeredTrees() {
   const out = [];
+  for (const t of siteTrees.trees) out.push({ x: t.x, z: t.z, r: t.r }); // #3585
   for (const { crown, seeds } of registry.crowns) if (crown.visible !== undefined) for (const sd of seeds) if (sd.pos && sd.scale) out.push({ x: sd.pos.x, z: sd.pos.z, r: Math.max(sd.scale.x, sd.scale.z) });
   return out;
 }
@@ -64,6 +66,7 @@ export function applySeason(month) {
     crown.instanceMatrix.needsUpdate = true;
     crown.userData.lod?.sync(); // #1958: the far copy of a distance-LOD crown follows the colours and scales
   }
+  if (monthChanged) siteTrees.setMonth(month); // #3585: grown beside the page, put on when they are ready
   const snow = lies;
   for (const r of registry.materials) {
     if (r.patchy) continue;

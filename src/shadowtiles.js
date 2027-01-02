@@ -75,7 +75,7 @@ export function freezeShadowTiles(mesh) {
 export function addSceneShadowTiles(root) {
   const found = [], sphere = new THREE.Sphere();
   root.traverse((o) => {
-    if (!o.isInstancedMesh || !o.castShadow || o.count < C.minInstances || o.userData.shadowTile) return;
+    if (!o.isInstancedMesh || !o.castShadow || o.count < C.minInstances || o.userData.shadowTile || o.userData.ownShadows) return; // (ownShadows: src/sitetrees.js sorts out its own casters)
     o.computeBoundingSphere();
     sphere.copy(o.boundingSphere);
     if (sphere.radius * 2 > C.minSpread) found.push(o);

@@ -2171,51 +2171,54 @@ export const FOLIAGE = {
   graze: { cos: [0.1, 0.34], near: [18, 30] },
 };
 
-// #2131: TREE_FORM — species-specific crowns, branch orders and per-tree variation of the site's trees (src/treeform.js,
+// #2131: TREE_FORM — which species the site's trees are, and the branch orders of the older trunks (src/treeform.js,
 // surroundings.js trees()). Everything is a visual *guess* by eye from ordinary Skåne park/street trees (Norway maple broad
 // and round, small-leaved lime domed, pedunculate oak irregular and open, silver birch narrow and drooping), not a survey:
 // the species of a mapped tree is a deterministic draw from its position (`mix` per site kind), not a known fact.
-// `kinds`: each site kind's crown envelope in units of the tree's scale s (the pre-#2131 single crown): `h` stem height,
-// `yc` crown centre above the stem top, `R` / `V` the crown's lobe-scale half width / half height, `w` the trunk instance width,
-// `lobe` a lobe size factor (the river park's big trees keep their closed canopy, #1804).
-// Species lobes are in units of that envelope ([dx, dy, dz, sx, sy, sz]: x/z by R, y by V): `centre`, an optional `top`,
-// a `ring` of side lobes (`n`; `dist`, `y`, `size` ranges; `flat` sy/sx; `spread` 0 = even angles … 1 = irregular), and
-// `droop` lobes hanging low round a birch; `phone` = [small kinds, big kind] lobe cap on phones (lowMemory).
-// `width` / `height` scale the envelope per species; `lean` the trunk's maximum lean (rad), the crown following it and
-// pushed `skew` x R further that way (light-seeking, asymmetric); `tilt` the lobes' random tilt (rad).
-// `jitter`: per-tree spreads (± fractions) of height, width, lobe size and lobe offset. `branch`: the shared trunk geometry
+// How high and wide each becomes is SITE_TREES.size (#3585). `branch`: the older shared trunk geometry, left for the weeping trees and understory twigs,
 // per bark kind (foliage.js trunkGeometry: one geometry per batch, so no new draws): main limbs (`main`, starting from
 // `from` up the stem, `reach` radial in trunk-width units, `rise` in stem heights), `second` limbs per main (one on phones),
 // `third` twigs per second limb (desktop only), `droop` (birch) how far the finer orders hang down; `leader` its top (stem heights);
 // `aspect` the kind's usual stem height : trunk width, so a sideways limb's cross-section is round in the world, not a tall slab.
 export const TREE_FORM = {
   seed: 2131,
-  mix: { tree: { maple: 0.45, lime: 0.3, oak: 0.25 }, big: { oak: 0.4, lime: 0.3, maple: 0.3 }, young: { youngMaple: 1 }, birch: { birch: 1 } },
-  kinds: {
-    tree: { h: 3.2, yc: 1.6, R: 2.4, V: 2.6, w: 1 },
-    young: { h: 2.6, yc: 1.7, R: 1.3, V: 2.1, w: 0.6 },
-    birch: { h: 4.4, yc: 1.2, R: 1.4, V: 2.6, w: 0.55 },
-    big: { h: 4.6, yc: 2.5, R: 4.6, V: 2.9, w: 2.0, lobe: 1.15 },
-  },
-  jitter: { height: 0.12, width: 0.1, lobe: 0.14, offset: 0.12 },
-  species: {
-    maple: { width: 1.06, height: 0.97, lean: 0.035, skew: 0.05, tilt: 0.14, phone: [2, 3],
-      centre: [0, 0.06, 0, 0.62, 0.66, 0.62], ring: { n: 4, dist: [0.36, 0.46], y: [-0.24, -0.02], size: [0.42, 0.52], flat: 0.9, spread: 0.35 } },
-    lime: { width: 0.9, height: 1.08, lean: 0.025, skew: 0.03, tilt: 0.1, phone: [2, 3],
-      centre: [0, -0.08, 0, 0.6, 0.62, 0.6], top: [0, 0.5, 0, 0.4, 0.46, 0.4], ring: { n: 3, dist: [0.3, 0.4], y: [-0.42, -0.26], size: [0.4, 0.48], flat: 1, spread: 0.3 } },
-    oak: { width: 1.04, height: 0.9, lean: 0.09, skew: 0.1, tilt: 0.3, phone: [2, 4],
-      centre: [0, 0, 0, 0.46, 0.48, 0.46], ring: { n: 5, dist: [0.3, 0.54], y: [-0.4, 0.3], size: [0.32, 0.46], flat: 0.78, spread: 0.95 } },
-    birch: { width: 0.9, height: 1.04, lean: 0.07, skew: 0.06, tilt: 0.12, phone: [2, 3],
-      centre: [0, 0.12, 0, 0.6, 0.72, 0.6], top: [0, 0.64, 0, 0.3, 0.38, 0.3], droop: { n: 3, dist: [0.5, 0.62], y: [-0.64, -0.5], size: [0.3, 0.5] } },
-    youngMaple: { width: 1, height: 1, lean: 0.03, skew: 0.04, tilt: 0.1, phone: [1, 1],
-      centre: [0, 0, 0, 0.82, 0.92, 0.82], ring: { n: 1, dist: [0.25, 0.35], y: [0.08, 0.24], size: [0.5, 0.6], flat: 1, spread: 1 } },
-  },
+  mix: { tree: { maple: 0.45, linden: 0.3, oak: 0.25 }, big: { oak: 0.4, linden: 0.3, maple: 0.3 }, young: { youngMaple: 1 }, birch: { birch: 1 } },
   branch: {
     bark: { base: 0.16, top: 0.085, aspect: 2.6, leader: 1.4, main: 5, from: 0.5, reach: [0.8, 1.25], rise: [0.32, 0.6], second: 2, third: 1, droop: 0 },
     birch: { base: 0.16, top: 0.085, aspect: 7, leader: 1.8, main: 5, from: 0.45, reach: [0.8, 1.1], rise: [0.35, 0.55], second: 2, third: 1, droop: 0.32 },
   },
   // triangle budgets the helper test holds the shared trunk geometries to (desktop, phone) and the far trunk (#1958: 14)
-  budget: { trunk: [190, 70], farTrunk: [32, 14], lobes: 6 },
+  budget: { trunk: [190, 70], farTrunk: [32, 14] },
+};
+
+// #3585: the site's trees, grown by Realism Foundry 3D (src/sitetrees.js). Where each stands, its
+// species and its size are ours (surroundings.js trees(), src/treeform.js); everything here is a *guess* by eye.
+// `forms`: one grown tree per species, as Foundry's `tree` takes it, turned and scaled for each place. `reach` is how far
+// out its crown reaches as a share of its height (the leaves' outer edge, a little inside the last card), `edge` the last card's corner:
+// both measured on these forms (tools/treeformtest.mjs holds them to it). `squeeze`: how much narrower or wider than grown it may be drawn.
+// `size`: height and crown radius (m) per site kind and species at scale 1, the means of the crowns before #3585; `jitter` ± shares;
+// `lean` the most a trunk leans (rad); `sink` m its foot goes into the ground. `cherry`: the share of the ordinary trees that flower.
+// `zones`: the distances (m) where a tree changes level: light → far → distant, a dithered fade a few metres wide. `shade`: how near a tree
+// outside the view must be to be kept for its shadow (computer, phone; the sun's shadows are drawn within 14 m). `turn` / `step`: how much the view turns (degrees) or moves (m) before the trees are sorted anew.
+// `wait`: the most seconds the loading waits for the trees to be grown. `months`: what the trees wear (Foundry's seasons); `cover`: the share of the leaves that is out or still on;
+// `jitter.red`: the reddest hue an autumn tree may get (redder turns crimson). `green`: how far a month's leaves have gone from spring's to summer's colour. `deep`: summer's darker, bluer canopy (SEASON.trees' #1804 reference).
+export const SITE_TREES = {
+  forms: {
+    maple: { height: 9.5, spread: 1.15, pruned: 0.5, seed: 3 }, linden: { height: 10, spread: 1, pruned: 0.5, seed: 1 }, oak: { height: 9, spread: 1.05, pruned: 0.5, seed: 1 },
+    birch: { height: 9, spread: 0.85, pruned: 0.35, seed: 3 }, cherry: { height: 7, spread: 1, pruned: 0.45, seed: 1 }, youngMaple: { height: 6, spread: 1, pruned: 0.2, seed: 3 },
+  },
+  reach: { maple: 0.41, linden: 0.29, oak: 0.56, birch: 0.185, cherry: 0.445, youngMaple: 0.22 },
+  edge: { maple: 0.55, linden: 0.4, oak: 0.735, birch: 0.29, cherry: 0.6, youngMaple: 0.305 }, squeeze: [0.8, 1.25],
+  size: {
+    tree: { maple: [6.54, 2.58], linden: [7.97, 1.92], oak: [5.53, 2.63], cherry: [6, 2.5] }, young: { youngMaple: [6.27, 1.31] }, birch: { birch: [8.62, 1.35] },
+    big: { maple: [9.19, 5.38], linden: [10.95, 4], oak: [8.02, 5.35] },
+  },
+  jitter: 0.1, lean: { maple: 0.03, linden: 0.025, oak: 0.05, birch: 0.05, cherry: 0.04, youngMaple: 0.03 }, sink: 0.05, cherry: 0.18,
+  zones: { far: [16, 20], distant: [50, 60], phone: { far: [9, 12], distant: [26, 32] } }, shade: [30, 18], turn: 3, step: 1, occlude: 0.5,
+  wait: 4,
+  months: { 1: 'bare', 2: 'bare', 3: 'bud', 4: 'spring', 5: 'spring', 6: 'summer', 7: 'summer', 8: 'summer', 9: 'summer', 10: 'autumn', 11: 'autumn', 12: 'bare' },
+  cover: { 3: 0.6, 4: 0.9, 10: 1, 11: 0.5 }, green: { 4: 0.25, 5: 0.7 }, deep: { 5: 0.5, 6: 1, 7: 1, 8: 1, 9: 0.8 },
+  colour: { deep: [0.03, 1, 0.62], jitter: { hue: 0.025, autumn: 0.045, red: 0.022, light: 0.12 } },
 };
 
 // #2081: BARK_SURFACE — shallow near-trunk shading only; all values visual guesses.
@@ -7803,6 +7806,7 @@ export const SITE_WIND = {
   dir: [0.71, -0.71], calm: 0.12, overcast: 0.18, rain: 0.3, storm: 0.6, easeSeconds: 4,
   crown: { amp: 0.06, maxSize: 4, base: 0.35, freq: 0.9, flutter: 0.03, flutterFreq: 5.3, cardFrom: 0.5, flutterCap: 0.6 }, // flutterCap (#2117, *guess*): the card flutter's power ceiling
   bend: { amp: 0.16, freq: 1.5 },
+  tree: { amp: 0.2, height: 9, reach: 3 }, // #3585 (*guess*): a whole tree: m of sway at the top of one `height` m tall, and how far out its limbs sway in full
   lean: 0.35, side: 0.3, harmonic: 0.35, gust: { freq: 0.31, wave: 0.06, depth: 0.45 }, phase: [0.23, 0.31],
   maxDisplacement: 0.35,
 };

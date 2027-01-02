@@ -2,7 +2,7 @@ import { discoverCreature } from './bestiaryevents.js';
 import { creature } from './bestiarymetadata.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { SQUIRRELS as C, SQUIRREL_LIFE as SQL, SQUIRREL_CLIMB as SCL, TREE_FORM, PADDOCK, SITE, WALK } from './config.js';
+import { SQUIRRELS as C, SQUIRREL_LIFE as SQL, SQUIRREL_CLIMB as SCL, PADDOCK, SITE, WALK } from './config.js';
 import { Holdable, heldItem, setHeld, handBusy } from './holdable.js';
 import { Hearts } from './pingping.js';
 import { sfx } from './audio.js';
@@ -12,7 +12,7 @@ import { SquirrelSync } from './squirrelsync.js';
 import { nutPathSpots } from './nutpaths.js';
 import { tailWave, scanHead, eatPaws, TAIL_JOINTS } from './squirrellife.js';
 import { siteWind, siteWindOffset } from './sitewind.js';
-import { treeSkeleton, trunkLayout } from './treeform.js';
+import { treeLimbs } from './sitetrees.js'; // #3585
 import { climbFrame } from './squirrelclimb.js';
 import { squirrelClips, squirrelFigure, squirrelGeometry, winterCoat } from './squirrelmodel.js';
 import { lowMemory } from './lowmemory.js';
@@ -118,8 +118,8 @@ export class Squirrels {
   /** `feet`: surroundings.js treeFeet, `crowns`: its aoTrees, `ground(x, z)`: the walkable surface, `walkable(x, z)` / `nutOk(x, z)`: where it may run / a nut may lie,
    * `onFeed(brain)`: scoring. `rnd`: injectable for tests. #1780: `southFeet` (surroundings.js southTreeFeet, with their crowns) and `road(x, z, m)`
    * (roads.js onVehicle) for the home areas' own groves (SQUIRRELS.areas with a `box`). `nutWalls` supplies actual
-   * collision segments for #1831's short path-to-nut approach checks. #2132: `forms` (surroundings.js treeForms): each tree's trunk instance, from
-   * which its climbing frame (squirrelclimb.js, the skeleton the visitor sees: trunk axis and main limbs) is built. */
+   * collision segments for #1831's short path-to-nut approach checks. #2132: `forms` (surroundings.js treeForms): the trees as they
+   * stand, whose limbs (sitetrees.js treeLimbs, known once `siteTrees.bones` is) make their climbing frames (squirrelclimb.js). */
   constructor({ scene, camera, player, feet, crowns, ground, walkable, nutOk, onFeed, southFeet = [], road = null, nutWalls = () => [], forms = [], rnd = Math.random }) {
     Object.assign(this, { sfx, scene, camera, player, ground, onFeed, rnd, winter: true, time: 0, speed: 0, acc: [], lastX: NaN, lastZ: NaN, lure: false, net: null, cand: [], track: new Map(), markT: 0, daylight: 1, hour: 12, wasFollow: false });
     const parkPatches = new Set([...(SITE.riverPark.patches ?? []).map((q) => q.name), 'bridge-west']), // (the other `patch` names in treeFeet belong to the street/backdrop areas)
@@ -130,7 +130,7 @@ export class Squirrels {
     const crownOf = (f) => {
       let best = null, bd = 0.05; for (const c of crowns) { const d = Math.hypot(c.x - f.x, c.z - f.z); if (d < bd) { bd = d; best = c; } }
       const form = forms.find((m) => Math.abs(m.x - f.x) < 0.01 && Math.abs(m.z - f.z) < 0.01); // (#2132: the tree as built: its skeleton to climb on)
-      return { x: f.x, z: f.z, y: f.y, cy: best ? best.y : f.cy ?? f.y + 5, r: best ? best.r : f.r ?? 3, cf: form ? climbFrame(treeSkeleton(form.matrix, form.bark, { phone: lowMemory, orders: 2 }), { m: form.matrix, aspect: TREE_FORM.branch[form.bark].aspect, layout: trunkLayout(form.bark, lowMemory) }) : null };
+      return { x: f.x, z: f.z, y: f.y, cy: best ? best.y : f.cy ?? f.y + 5, r: best ? best.r : f.r ?? 3, cf: form ? climbFrame(treeLimbs(form)) : null };
     };
     // #1780: the home areas' own groves: their trees (a group each) and their ground: inside the box, on land and off every road
     const groves = Object.entries(C.areas ?? {}).filter(([, A]) => A.box), fences = groveFences(walkable, road);

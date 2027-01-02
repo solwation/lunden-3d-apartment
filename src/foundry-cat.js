@@ -660,14 +660,6 @@ function noise(x, y, z) {
   const m = (p, q, t) => p + (q - p) * t, row = (j, k) => m(hash(a, b + j, c + k), hash(a + 1, b + j, c + k), u);
   return 2 * m(m(row(0, 0), row(1, 0), v), m(row(0, 1), row(1, 1), v), w) - 1;
 }
-
-// src/realism-foundry-3d/fur.js
-var clamp2 = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-var ease2 = (x, a, b) => {
-  const t = clamp2((x - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
-var bump = (x, r) => Math.exp(-x * x / (r * r));
 function random(seed) {
   let s = seed >>> 0;
   return () => {
@@ -677,6 +669,14 @@ function random(seed) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
+
+// src/realism-foundry-3d/fur.js
+var clamp2 = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+var ease2 = (x, a, b) => {
+  const t = clamp2((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+var bump = (x, r) => Math.exp(-x * x / (r * r));
 var linear = (hex) => new Color(hex).toArray();
 function painter(coat, masks2) {
   const base = linear(coat.base), layers = coat.layers.map(([mask, colour2, amount = 1]) => [masks2[mask], linear(colour2), amount]);

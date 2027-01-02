@@ -47,6 +47,7 @@ import save_isolation  # noqa: E402  #2311: start without the player's save file
 TOLERANCE = 10.0  # cm, the issue's acceptance for position
 PACKAGE = "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage"
 LEAF = "/Game/Lunden/Vegetation/MI_LundenLeaf"
+TREE_LEAF = "/Game/Lunden/Vegetation/MI_LundenTree_"  # + species (#3585)
 VINE = "/Game/Lunden/Vegetation/MI_LundenVine"  # #2432
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 WORLD = json.loads((PROJECT.parents[1] / "tools/unreal-engine/world-levels.json").read_text(encoding="utf-8"))
@@ -447,7 +448,13 @@ def vegetation_test():
                     result.setdefault("crownMaterials", {})[mesh.get_name()] = mats
                     # #3370: crowns the web draws with a still leaf material (the south backdrop's crowns, #3199) get
                     # MI_LundenVine as on the web; every other crown keeps the wind leaf
-                    if LEAF in mats:
+                    grown = VEG["look"].get("trees", {}).get("species", {})  # #3585: a grown tree's crown wears its own species' leaves
+                    own = next((s for s, g in grown.items() if f"tree-crowns-{s}_" in mesh.get_name()), None)
+                    if own:
+                        if mats != [TREE_LEAF + own]:
+                            leaf_ok = False
+                        result.setdefault("grownCrowns", {})[own] = result.get("grownCrowns", {}).get(own, 0) + n
+                    elif LEAF in mats:
                         result["leafCrowns"] = result.get("leafCrowns", 0) + 1
                     elif not ("stillLeafKeys" in VEG["look"] and VINE in mats):
                         leaf_ok = False
@@ -477,6 +484,8 @@ def vegetation_test():
             raise RuntimeError("The still vines lost MI_LundenVine (seasonal lobe size without sway, #2432)")
         if not leaf_ok or not result.get("leafCrowns"):
             raise RuntimeError(f"The crown lobes do not use {LEAF} (or {VINE} for still crowns): {result.get('crownMaterials')}")
+        if set(result.get("grownCrowns", {})) != set(VEG["look"].get("trees", {}).get("species", {})):
+            raise RuntimeError(f"Not every tree species has its crowns (#3585): {result.get('grownCrowns')}")
         failures = []
 
         # ---------------------------------------------------------------- trees

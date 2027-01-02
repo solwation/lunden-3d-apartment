@@ -60,7 +60,7 @@ import { initHudIcons, fitChoiceLabels, setIcon, setPressed, setMenuSwitch, setW
 import {SharedFish} from './sharedfishclient.js';
 import * as THREE from 'three';
 import { sessionStartLook, keepOlofFace, fixedLookFields, resetLook, nameGetsOlofLook } from './olofname.js';
-import { POPCORN, FRIES, FISH, THING_SYNC, UNIT_TOP, SITE, COURTYARD, COLORS, LEVELS, DAY, START, PLAYER, JETPACK, DRAWING, STAIR, HOLD, LIFE, REMOTE, REST, DOOR_HEIGHT, TURBO, WEATHER, BREAK, CAR, KITCHEN, LAPTOP, NEST, AUTO_RELOAD, MIELE, CUPS, GARAGE, OLOF, CORE_A, CORE_B, CORE_C, PLAYROOM, BOULE, encodeAvatarLook, encodeAvatarWireLook, decodeAvatarLook, avatarBody, isChildLook } from './config.js';
+import { SITE_TREES, POPCORN, FRIES, FISH, THING_SYNC, UNIT_TOP, SITE, COURTYARD, COLORS, LEVELS, DAY, START, PLAYER, JETPACK, DRAWING, STAIR, HOLD, LIFE, REMOTE, REST, DOOR_HEIGHT, TURBO, WEATHER, BREAK, CAR, KITCHEN, LAPTOP, NEST, AUTO_RELOAD, MIELE, CUPS, GARAGE, OLOF, CORE_A, CORE_B, CORE_C, PLAYROOM, BOULE, encodeAvatarLook, encodeAvatarWireLook, decodeAvatarLook, avatarBody, isChildLook } from './config.js';
 import { wetEnv } from './avatarweather.js';
 import { lampHeight } from './lamplit.js';
 import { lampLight } from './avatarlight.js'; // #2039: the street lamps on the avatars
@@ -166,6 +166,9 @@ import { FrostCover } from './frost.js'; // #2195
 import { buildSnowShelter } from './snowground.js';
 import { snowCapUniform, snowCapOn } from './snowcap.js';
 import { updateInstanceLods } from './lod.js';
+import { siteTrees } from './sitetrees.js'; // #3585
+import { houseScreens, screensFrom } from './occlusion.js';
+import { husLLayout } from './exterior.js';
 import { ChristmasSeason } from './christmas.js';
 import { NewYear, glassesOut } from './newyear.js';
 import { saveResume, saveSession, takeResume } from './resume.js';
@@ -545,6 +548,7 @@ const startHour = params0.has('time') ? Number(params0.get('time')) : newYearDeb
 const month = params0.has('month') ? Number(params0.get('month')) : newYearDebug ? 12 : now.getMonth() + 1;
 const date = params0.has('day') ? Number(params0.get('day')) : newYearDebug ? 31 : params0.has('month') ? 15 : now.getDate();
 const day = new DayCycle({ scene, camera, renderer, lights: { sun, hemi, ambient, fill }, clouds: cloudTexture(), startHour, month, date, year: params0.has('year') ? Number(params0.get('year')) : now.getFullYear() }); // (&year= with &month= &day=: a date in another year, #674)
+siteTrees.setMonth(month); // #3585: the month's leaves grow beside the page while the rest is built
 const weather = new Weather(scene, camera, day, params0.get('weather')); // rain in spring and autumn, thunder in late summer (#248)
 const roofSteam = new RoofSteam({ scene, camera, weather, day, phone: lowMemory });
 const groundWet = new GroundWetness(weather, day); // #2099: wet ground in and after rain (shared uniform of the ground materials)
@@ -758,6 +762,7 @@ screwdriver.onHint = (t) => badge(t, false);
 holdables.push(screwdriver);
 // #1672: squirrels in the trees by the river and the paddock; the nuts they look for are holdables (E takes one; crouch still with it to feed)
 const squirrelWalk = (x, z) => { const r = riverAt(x, z); if (r.distance > r.width / 2 + SQUIRRELS.dry) return true; const w = waterYAt(x, z, r) + 0.3; return parkGround(x, z) > w && renderedTerrainY(x, z) > w; }; // (#1764: far from the river it is land, without the costly terrain lookup; #1780: near it the terrain itself is above the water too, so the road bridge's deck over Höje å is no place to forage nor a way across)
+await siteTrees.bones; // #3585: the limbs the squirrels climb on, grown beside the page since the site was built
 const squirrels = params0.has('nosquirrels') ? null : new Squirrels({ scene, camera, player, feet: treeFeet, southFeet: southTreeFeet, road: onVehicle, crowns: aoTrees, ground: parkGround, walkable: squirrelWalk, // (#1780: southFeet / road: the home areas' own groves)
   nutWalls: farWalls, // #1831: pathside nuts have a clear short approach, including trunks/fences
   forms: treeForms, // #2132: the trees' skeletons to climb on
@@ -4339,6 +4344,7 @@ function step(dt) {
   detail?.update(camera); // far-away small things are not drawn (#189)
   updateCarLods(camera); // phones: far parked cars coarse (#1213; no sets on desktop)
   updateInstanceLods(camera); // #1958: trees (and later others) beyond the dither zone use their far level
+  renderer.info.render.frame++; // #3585: three.js uploads instances once per frame number, and the last frame's shadow pass has already used this one: what was sorted just now would be drawn a frame late
   // Media projection must use the final camera pose, just like the following WebGL frame.
   cinema.update(player.inPlayroom, camera, renderer);
   tvMedia.update(player,camera,renderer,power.on&&world.furnitureOn!==false&&!document.hidden);
@@ -4403,6 +4409,7 @@ function showPerf() {
 // #1838: static construction is complete; no memo table survives into warm-up or ordinary play.
 const startupBuildCache = finishStartupCaches();
 if (globalThis.__lundenLoading) globalThis.__lundenLoading.buildCache = startupBuildCache;
+await Promise.race([siteTrees.ready, new Promise((go) => setTimeout(go, SITE_TREES.wait * 1000))]); // #3585: as a rule grown long ago
 await loadingStep('Förbereder grafiken', 0.75);
 const frontDoor = world.doors.find((d) => d.name === 'ytterdörren' && Math.abs(d.object.getWorldPosition(new THREE.Vector3()).z) < 0.5);
 detail = new DetailCuller(scene, { W: world.size.x, D: world.size.z, roof: world.openings.roof, floor1: LEVELS[1].floor, doorHeight: DOOR_HEIGHT }, world.openings, () => frontDoor.t > 0.02, garage); // everything is built by now (the holdables too); the open front door shows the hall (#210)
@@ -4422,6 +4429,9 @@ if (!params0.has('nocarlod')) { const n = addSceneCarLods(scene, lowMemory ? VIE
 const colorFrustum = installTightFrustum(renderer, () => detail.occluders);
 const phoneFrustum = lowMemory ? colorFrustum : null;
 // Install outside the frustum hook so original source masks are restored before every shadow pass.
+const treeScreens = houseScreens(SITE.blocks, SITE.storey, husLLayout(world.size.x), { depth: world.size.z, top: world.openings.roof });
+siteTrees.sun = sun;
+siteTrees.occluders = (eye) => [...detail.occluders, ...screensFrom(treeScreens, eye)]; // #3585: trees behind a house are not drawn
 const siteInstances = lowMemory ? null : installSiteInstanceBatch(renderer, scene, () => detail.occluders);
 const warm = new WarmUp({ renderer, scene, camera, mirrorTarget,
   compileExtras: skipWarmUp ? null : interactionOutline.warmCompiler(renderer, scene), // #1508: first-focus variants share the existing compile/readiness budget
@@ -4431,6 +4441,7 @@ const warm = new WarmUp({ renderer, scene, camera, mirrorTarget,
 catFigures.onBuilt = (body) => warm.add(body); // #3552: a cat is made when it is needed
 digging.onBuilt = hedgehogs.onBuilt = (made) => warm.add(made); // #3572
 ducks.onBuilt = (duck) => warm.add(duck); // #3554: made when somebody comes near the river
+siteTrees.onBuilt = (mesh) => warm.add(mesh); // #3585: a slow device's trees come while it is already running
 posters.onBuilt = (p) => warm.add(p.mesh); // #1514: saved drawings arrive from IndexedDB during/after the compile stages
 freeSceneGeometryCopies(scene, renderer); // normals / uv / colours leave the CPU after the first upload (#628 phones, #3320 desktops)
 detail.buildProxies(scene, things, blinds.curtains); // phone (#1540, #1545): whole furnishings, the bottles / glasses at home and each curtain seen from outside, merged; before the first upload

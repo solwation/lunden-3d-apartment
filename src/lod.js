@@ -257,10 +257,11 @@ export function updateInstanceLods(camera) {
   view.frustum.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for (const s of sets) s.update(cam, false, view);
   for (const b of batches) b.update(cam);
+  view.camera = camera;
   for (const fn of updaters) fn(cam, view);
 }
 const updaters = [];
-/** Run `fn(cameraPosition, { frustum, dir })` every updateInstanceLods (things that switch their own meshes, #1967). */
+/** Run `fn(cameraPosition, { frustum, dir, camera })` every updateInstanceLods (things that switch their own meshes, #1967). */
 export function onLodUpdate(fn) { updaters.push(fn); return fn; }
 
 /**

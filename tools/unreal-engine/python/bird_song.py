@@ -40,7 +40,6 @@ FOLDER = "/Game/Lunden/Audio/Birds"
 ATTENUATION = "/Game/Lunden/Audio/ATT_LundenBirdSong"
 SPEC_TAG = "Lunden.BirdSongSpec"
 FUNCTIONS = ("SongTimeFactor", "SongRate", "PickSongPerch", "TakeSongVoice", "PlaySong", "UpdateSong", "CallRates", "PlayCall")
-SOUTH_TREES = "mesh_south-trunks"  # build_audio.py: the south backdrop is not in the web's aoTrees
 ARR = "KismetArrayLibrary:"
 
 
@@ -181,7 +180,7 @@ def perches(measurements):
     """Every exported crown's top in Unreal cm (the web's aoTrees: not the south backdrop)."""
     out = []
     for t in measurements["vegetation"]["trees"]:
-        if t["id"].startswith(SOUTH_TREES):
+        if t.get("backdrop"):
             continue
         x, y, z = t["foot"]["unreal"]
         out.append((float(x), float(y), round(float(z) + 100.0 * (t["height"] - 0.2 * t["crownR"]), 1)))

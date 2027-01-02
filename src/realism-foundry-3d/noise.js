@@ -11,3 +11,9 @@ export function noise(x, y, z) {
   const m = (p, q, t) => p + (q - p)*t, row = (j, k) => m(hash(a, b + j, c + k), hash(a + 1, b + j, c + k), u)
   return 2*m(m(row(0, 0), row(1, 0), v), m(row(0, 1), row(1, 1), v), w) - 1
 }
+
+/** Numbers from 0 to 1 that a seed repeats. */
+export function random(seed) {
+  let s = seed >>> 0
+  return () => { s = s + 0x6d2b79f5 >>> 0; let t = Math.imul(s ^ s >>> 15, s | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0)/4294967296 }
+}

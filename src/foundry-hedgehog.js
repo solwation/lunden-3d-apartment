@@ -326,8 +326,6 @@ function noise(x, y, z) {
   const m = (p, q, t) => p + (q - p) * t, row = (j, k) => m(hash(a, b + j, c + k), hash(a + 1, b + j, c + k), u);
   return 2 * m(m(row(0, 0), row(1, 0), v), m(row(0, 1), row(1, 1), v), w) - 1;
 }
-
-// src/realism-foundry-3d/fur.js
 function random(seed) {
   let s = seed >>> 0;
   return () => {

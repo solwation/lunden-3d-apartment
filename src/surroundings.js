@@ -15,7 +15,7 @@ import { addRoadFrame } from './streetwear.js';
 import { wetGround } from './wetground.js';
 import { grassUV, grassMaterial } from './grass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { SITE as S, DECAL_OFFSET, COLORS, SEASON, COURTYARD, GARAGE, CORE_A, CORE_B, CORE_C, NEIGHBOR_OPENINGS as O, WINDOW_SCHEDULE as W2120, HUS_L, FOLIAGE, ELEVATION, TERRAIN_FAR, SOUTH_PLATEAU, PADDOCK, PARKING_SEAM, MUSSELS, RENDER_SURFACE, GLASS_PANES, ROOM_MAP } from './config.js';
+import { SITE as S, DECAL_OFFSET, COLORS, SEASON, COURTYARD, GARAGE, CORE_A, CORE_B, CORE_C, NEIGHBOR_OPENINGS as O, WINDOW_SCHEDULE as W2120, HUS_L, FOLIAGE, SITE_TREES, ELEVATION, TERRAIN_FAR, SOUTH_PLATEAU, PADDOCK, PARKING_SEAM, MUSSELS, RENDER_SURFACE, GLASS_PANES, ROOM_MAP } from './config.js';
 import { gridGround, southPointGround } from './elevation.js';
 import { glowMaterial, poolGeometry, washGeometry, fadeGlow, fadeGlowWithFog } from './groundglow.js';
 import { neighborGlass } from './neighborglass.js';
@@ -27,7 +27,8 @@ import { registerTrees, registerSnow } from './seasons.js';
 import { siteWindBounds } from './sitewind.js';
 import { lobeGeometry, leafMaterial, trunkGeometry, barkMaterial, lodLeafMaterial, lodBarkMaterial, lodFarTrunkMaterial } from './foliage.js';
 import { InstanceLod, lodRange } from './lod.js';
-import { treeForm } from './treeform.js'; // #2131
+import { treeStand } from './treeform.js'; // #2131
+import { siteTrees } from './sitetrees.js'; // #3585
 import { buildStreet } from './street.js';
 import { buildHepcat, hepcatTexture, hepcatStone } from './hepcat.js';
 import { buildStreetSigns } from './streetsigns.js';
@@ -1535,10 +1536,20 @@ export const treeFeet = [];
 export const southTreeFeet = [];
 /** Every tree's crown as built: [{ x, z, r (m), y (its centre) }] (groundao.js, #1079; flare.js, #1283). */
 export const aoTrees = [];
-/** #2131: every site tree's species form as built: [{ x, z, y (foot), kind, species, bark, matrix (its trunk instance, 16 numbers) }];
- *  treeform.js `treeSkeleton(matrix, bark)` gives its trunk axis and main branches (the squirrels' climbing, #2132). Not the
- *  weeping specimens, the understory twigs or the far woodland. */
+/** #2131: every site tree as it stands, what siteTrees.add returned: [{ x, z, y (foot), kind, species, height, r, matrix (a Matrix4) … }];
+ *  sitetrees.js `treeLimbs(tree)` gives its trunk and main limbs (the squirrels' climbing, #2132). Not the weeping specimens, the
+ *  understory twigs or the southern woodland. */
 export const treeForms = [];
+
+/** #1083: how far (m) a crown at (x, z) between the heights `low` and `high` may reach before it is FOLIAGE.wallClearance from a house. */
+function crownRoom(x, z, low, high) {
+  let room = Infinity;
+  for (const b of S.blocks) {
+    if (high < b.base || low > b.base + b.storeys * S.storey + S.storey) continue; // above the roof or below the house
+    room = Math.min(room, Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)));
+  }
+  return Math.max(room - FOLIAGE.wallClearance, 0.5);
+}
 
 /** #1083: narrow a crown lobe (centre `pos`, instance `scale`) so its cards stay FOLIAGE.wallClearance outside every
  * SITE.blocks footprint its height overlaps; the trunk's position and the crown's height stay as placed. */
@@ -1549,14 +1560,7 @@ function fitCrown(pos, scale) {
     lobeReach = { r: 0, y: 0 };
     for (let i = 0; i < p.count; i++) { lobeReach.r = Math.max(lobeReach.r, Math.hypot(p.getX(i), p.getZ(i))); lobeReach.y = Math.max(lobeReach.y, Math.abs(p.getY(i))); }
   }
-  const low = pos.y - scale.y * lobeReach.y, high = pos.y + scale.y * lobeReach.y;
-  let room = Infinity;
-  for (const b of S.blocks) {
-    if (high < b.base || low > b.base + b.storeys * S.storey + S.storey) continue; // above the roof or below the house
-    const dx = Math.max(b.x0 - pos.x, 0, pos.x - b.x1), dz = Math.max(b.z0 - pos.z, 0, pos.z - b.z1);
-    room = Math.min(room, Math.hypot(dx, dz));
-  }
-  const max = (room - FOLIAGE.wallClearance) / lobeReach.r;
+  const max = crownRoom(pos.x, pos.z, pos.y - scale.y * lobeReach.y, pos.y + scale.y * lobeReach.y) / lobeReach.r;
   if (max < scale.x) scale.x = scale.z = Math.max(max, 0.2);
   return scale;
 }
@@ -1585,30 +1589,23 @@ function trees(rand) {
   for (const [x, z, s] of S.life.trees) spots.push({ x, z, y: groundY(x, z), s, kind: 'tree' }); // the bike yard's + one by the road (#260, #435)
   treeFeet.length = 0;
   treeFeet.push(...spots.map(({ x, z, y, kind, patch, source }) => ({ x, z, y, kind, patch, source })));
-  // crowns: #2131 several lobes per tree in its species form (treeform.js), the weeping specimens as before
+  // #3585: the trees themselves are Foundry's (src/sitetrees.js); the weeping specimens and the shrubs are lobes of leaf cards as before
   const lobes = [];
   const trunkM = [], birchM = [], m = new THREE.Matrix4(), q = new THREE.Quaternion();
   aoTrees.length = 0; // each crown's radius and centre, for the distant ground shadows (#1079)
   treeForms.length = 0;
-  /** #2131: one tree's species form (treeform.js): its leaning, turned trunk into the bark or birch batch, its lobes (each kept
-   *  clear of the houses: an outer lobe that fitCrown would squeeze to under 60 % is first pulled towards the crown's centre). */
-  const placeForm = (t, seeds, tone = {}) => {
-    const f = treeForm(t, lowMemory), mm = m.clone().compose(f.trunk.pos, f.trunk.quat, f.trunk.scale), c = f.lobes[0].pos;
-    (f.bark === 'birch' ? birchM : trunkM).push(mm);
-    for (const l of f.lobes) {
-      let sc = l.scale;
-      for (let i = 0; i < 3; i++) { sc = fitCrown(l.pos, l.scale.clone()); if (sc.x >= l.scale.x * 0.6 || l === f.lobes[0]) break; l.pos.lerp(c, 0.5); }
-      lobes.push({ pos: l.pos, rot: l.rot, scale: sc, ...seeds, ...tone });
-    }
-    aoTrees.push({ x: t.x, z: t.z, r: f.crown.r, y: f.crown.y });
-    treeForms.push({ x: t.x, z: t.z, y: t.y, kind: t.kind, species: f.species, bark: f.bark, matrix: mm.toArray() });
+  /** One tree as it stands (treeform.js), handed to src/sitetrees.js; its crown is kept clear of the houses (#1083). Of the ordinary trees
+   *  those that used to bloom white or pink (r4) are cherries (#3585). */
+  const placeForm = (t, seeds) => {
+    const stand = treeStand(t, seeds.r4 < SITE_TREES.cherry), tree = siteTrees.add({ ...stand, ...seeds, room: crownRoom(t.x, t.z, t.y + stand.height * 0.3, t.y + stand.height) });
+    aoTrees.push({ x: t.x, z: t.z, r: tree.r, y: t.y + stand.height * 0.66 });
+    treeForms.push(tree);
   };
   for (const t of spots) {
     const r = { r1: rand(), r2: rand(), r3: rand(), r4: rand() }; // one tree, one colour (seasons.js)
     if (t.kind === 'big') {
-      // #2131: the species form (treeform.js) replaces the old ring of lobes and the separate angled limb instances (the shared
-      // trunk geometry now carries the branch orders); the old draws of the site's random stream are kept, so every later tree,
-      // shrub and other random layout stays exactly where it was
+      // the draws the old crowns took from the site's random stream are kept, so every later tree, shrub and other random layout stays
+      // exactly where it was
       if (t.patch) for (let k = 0; k < S.riverPark.branchCount; k++) rand();
       const n = 4 + Math.floor(rand() * 2);
       for (let k = 0; k < n; k++) { rand(); if (k) rand(); rand(); rand(); }
@@ -1628,7 +1625,7 @@ function trees(rand) {
       aoTrees.push({ x: t.x, z: t.z, r: reach + (willow ? 1.5 : 1.0) * t.s, y: crownY });
     } else if (t.kind === 'birch') { // a tall white trunk, a narrow drooping crown high up (#2131: treeform.js)
       rand(); // (the old crown turn: kept so the site's random stream is unchanged)
-      placeForm(t, r, { r1: 0.75 + r.r1 * 0.25 }); // r1 high: they go yellow in autumn
+      placeForm(t, r);
     } else { // ordinary trees (#2131: maple / lime / oak, treeform.js) and the young street maples
       rand();
       placeForm(t, r);
@@ -1690,7 +1687,7 @@ function trees(rand) {
   const farTrunks = farMesh('tree-trunks far', trunkGeometry(true), lodFarTrunkMaterial(range), [...barkSrc, ...birchSrc]);
   if (crownSrc.length) new InstanceLod(crownSrc, farCrowns, reach);
   if (barkSrc.length + birchSrc.length) new InstanceLod([...barkSrc, ...birchSrc], farTrunks, reach);
-  return meshes;
+  return [...meshes, siteTrees.start().group]; // #3585: the southern woodland is already in it (southbackdrop.js)
 }
 
 /** Sky for scene.background: vertical gradient with a few soft clouds (equirectangular). */

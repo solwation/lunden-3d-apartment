@@ -1,7 +1,6 @@
-// #2131: node --test tools/treeformtest.mjs  (species-specific tree forms, src/treeform.js): deterministic species and forms,
-// species variety and per-tree variation, the per-tree budget (lobes, trunk triangles desktop / phone), the far-LOD contract
-// (the far trunk keeps its 14 triangles on phones, 32 with three main limbs on desktop, and the lobes stay plain instances of the shared lobe geometry) and the world-space
-// skeleton helper for the squirrels' climbing (#2132). Function-level checks only; no browser.
+// #2131, #3585: node --test tools/treeformtest.mjs  (the site's trees: src/treeform.js, src/treegrow.js, src/sitetrees.js): deterministic species
+// and stands, the species mix, how high and wide the grown trees become, what the months dress them in, the packing per distance, and the
+// older trunk geometry that the weeping trees still use. Function-level checks only; no browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
@@ -10,20 +9,19 @@ const ctx = (canvas) => new Proxy({ canvas }, { get: (t, k) => k in t ? t[k] : k
   : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}, set: (t, k, v) => { t[k] = v; return true; } });
 globalThis.document ??= { createElement: () => { const c = { width: 1, height: 1 }; c.getContext = () => ctx(c); return c; } };
 
-const { TREE_FORM: TF } = await import('../src/config.js');
+const { TREE_FORM: TF, SITE_TREES: ST } = await import('../src/config.js');
 const F = await import('../src/treeform.js');
 const { trunkGeometry } = await import('../src/foliage.js');
+const { SiteTrees, dressOf, leafColour, limbChains, treeLimbs } = await import('../src/sitetrees.js');
+const { growTree, buffersOf } = await import('../src/treegrow.js');
+const { lodCamera } = await import('../src/lod.js');
 
 const grid = (kind, n = 400) => Array.from({ length: n }, (_, i) => ({ x: -200 + (i % 20) * 17.3, z: 40 + Math.floor(i / 20) * 13.1, y: -2, s: 1.4, kind }));
-const plain = (f) => JSON.stringify({ ...f, trunk: { pos: f.trunk.pos.toArray(), quat: f.trunk.quat.toArray(), scale: f.trunk.scale.toArray() },
-  lobes: f.lobes.map((l) => [l.pos.toArray(), l.rot.toArray(), l.scale.toArray()]) });
+const SPECIES = Object.keys(ST.forms);
 
-test('species and forms are deterministic and come from the position alone', () => {
-  for (const kind of ['tree', 'big', 'birch', 'young']) for (const t of grid(kind, 40)) {
-    assert.equal(F.treeSpecies(kind, t.x, t.z), F.treeSpecies(kind, t.x, t.z));
-    assert.equal(plain(F.treeForm(t)), plain(F.treeForm({ ...t })));
-    assert.equal(plain(F.treeForm(t, true)), plain(F.treeForm({ ...t }, true)));
-  }
+test('species and stands are deterministic and come from the position alone', () => {
+  for (const kind of ['tree', 'big', 'birch', 'young']) for (const t of grid(kind, 40)) assert.deepEqual(F.treeStand(t), F.treeStand({ ...t }));
+  assert.equal(F.treeStand({ ...grid('tree')[0] }, true).species, 'cherry'); assert.notEqual(F.treeStand({ ...grid('big')[0] }, true).species, 'cherry');
   assert.deepEqual(F.trunkLayout('bark'), F.trunkLayout('bark'));
 });
 
@@ -36,28 +34,75 @@ test('the species mix: every site kind draws its species, ordinary and big trees
   assert.ok(grid('young', 30).every((t) => F.treeSpecies('young', t.x, t.z) === 'youngMaple'));
 });
 
-test('species shapes differ: birches narrow and tall, oaks lean more and are less symmetric, limes domed', () => {
-  const by = {}; for (const t of grid('tree')) { const f = F.treeForm(t); (by[f.species] ??= []).push(f); }
-  for (const t of grid('birch', 100)) (by.birch ??= []).push(F.treeForm(t));
-  const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
-  const aspect = (f) => { const ys = f.lobes.flatMap((l) => [l.pos.y + l.scale.y, l.pos.y - l.scale.y]); return (Math.max(...ys) - Math.min(...ys)) / (2 * f.crown.r); };
-  const lean = (f) => new T.Vector3(0, 1, 0).applyQuaternion(f.trunk.quat).angleTo(new T.Vector3(0, 1, 0));
-  const skew = (f) => { const c = f.lobes.reduce((s, l) => s.add(l.pos.clone().multiplyScalar(l.scale.x ** 3)), new T.Vector3()).multiplyScalar(1 / f.lobes.reduce((s, l) => s + l.scale.x ** 3, 0)); return Math.hypot(c.x - f.crown.x, c.z - f.crown.z) / f.crown.r; };
-  assert.ok(mean(by.birch.map(aspect)) > mean(by.maple.map(aspect)) * 1.25, 'birch crowns are narrower for their height');
-  assert.ok(mean(by.lime.map(aspect)) > mean(by.maple.map(aspect)), 'lime crowns are taller domes than the broad maples');
-  assert.ok(mean(by.oak.map(lean)) > mean(by.maple.map(lean)) * 1.8 && mean(by.oak.map(skew)) > mean(by.maple.map(skew)), 'oaks lean and are lopsided');
-  // per-tree variation: no two trees of a species share height or lean
-  const hs = by.maple.map((f) => f.trunk.scale.y.toFixed(4)); assert.ok(new Set(hs).size > hs.length * 0.95);
-  for (const fs of Object.values(by)) for (const f of fs) assert.ok(lean(f) <= TF.species[f.species].lean + 1e-9);
+test('every tree is as high and wide as its kind and species, each a little its own, and leans no more than its species may', () => {
+  for (const kind of ['tree', 'big', 'birch', 'young']) {
+    const heights = new Set();
+    for (const t of grid(kind, 200)) {
+      const st = F.treeStand(t), [h, r] = ST.size[kind][st.species], tree = new SiteTrees({ grow: () => new Promise(() => {}) }).add({ ...st });
+      assert.ok(Math.abs(st.height / (h * t.s) - 1) <= ST.jitter && Math.abs(st.r / (r * t.s) - 1) <= ST.jitter && st.lean <= ST.lean[st.species] + 1e-9);
+      assert.ok(Math.abs(tree.r / st.r - 1) < 0.45, `${kind} ${st.species}: crown ${tree.r.toFixed(2)} of ${st.r.toFixed(2)} m`);
+      const sx = Math.hypot(...tree.matrix.elements.slice(0, 3)), sy = Math.hypot(...tree.matrix.elements.slice(4, 7));
+      assert.ok(sx / sy >= ST.squeeze[0] - 1e-9 && sx / sy <= ST.squeeze[1] + 1e-9, 'not drawn out of shape');
+      heights.add(st.height.toFixed(4));
+    }
+    assert.ok(heights.size > 190);
+  }
+  const narrow = new SiteTrees({ grow: () => new Promise(() => {}) }).add({ ...F.treeStand(grid('tree')[0]), room: 1.2 });
+  assert.ok(narrow.edge <= 1.2 + 1e-9, 'a crown keeps clear of the house beside it (#1083)');
 });
 
-test('budget per tree: lobes and trunk triangles, desktop and phone; the far trunk stays the 14-triangle LOD', () => {
-  for (const kind of ['tree', 'big', 'birch', 'young']) for (const t of grid(kind, 100)) {
-    const d = F.treeForm(t), p = F.treeForm(t, true), S = TF.species[d.species];
-    assert.ok(d.lobes.length >= 1 && d.lobes.length <= TF.budget.lobes, `${kind} ${d.species} ${d.lobes.length}`);
-    assert.ok(p.lobes.length <= S.phone[kind === 'big' ? 1 : 0] && p.lobes.length <= d.lobes.length);
-    assert.ok(d.lobes.every((l) => l.scale.x > 0 && l.scale.y > 0 && l.scale.z > 0));
+test('the grown trees: their reach and edge are what the config says, in budget per level, and the one-mesh levels keep wood and cards apart', () => {
+  const budget = { light: 9000, far: 1250, distant: 360 };
+  for (const species of SPECIES) for (const detail of ['light', 'far', 'distant']) {
+    const made = growTree({ species, form: ST.forms[species], detail, season: 'summer' }), H = ST.forms[species].height, tris = detail === 'light' ? (made.wood.index.length + made.leaves.index.length) / 3 : made.mesh.index.length / 3;
+    assert.ok(tris < budget[detail], `${species} ${detail}: ${tris}`);
+    if (detail === 'light') {
+      const p = made.leaves.position, r = []; for (let i = 0; i < p.length; i += 3) r.push(Math.hypot(p[i], p[i + 2])); r.sort((x, y) => x - y);
+      assert.ok(Math.abs(r[Math.floor(r.length * 0.9)] / H - ST.reach[species]) < 0.03, `${species}: reach ${(r[Math.floor(r.length * 0.9)] / H).toFixed(3)}`);
+      assert.ok(Math.abs(r[r.length - 1] / H - ST.edge[species]) < 0.03, `${species}: edge ${(r[r.length - 1] / H).toFixed(3)}`);
+    } else {
+      const { mesh, leafStart } = made, first = Math.min(...mesh.index.slice(leafStart));
+      assert.ok(first % 4 === 0 && Math.max(...mesh.index.slice(0, leafStart)) < first && mesh.uv[0] === -1 && mesh.uv[first * 2] >= 0);
+      assert.equal((mesh.index.length - leafStart) % 6, 0);
+    }
+    assert.ok(buffersOf(made).every((b) => b instanceof ArrayBuffer) && new Set(buffersOf(made)).size === buffersOf(made).length, 'every buffer can be handed over');
   }
+});
+
+test('the months: bare in winter, flowers on cherries only, green summers, warm autumns, each tree a little its own', () => {
+  assert.deepEqual([1, 3, 4, 7, 10, 12].map((m) => dressOf('oak', m)), ['bare', 'bud', 'spring', 'summer', 'autumn', 'bare']);
+  assert.ok(SPECIES.every((s) => (dressOf(s, 5) === 'blossom') === (s === 'cherry')));
+  const own = (v) => ({ r1: v, r2: v, r3: v, r4: v }), hsl = {};
+  for (const s of SPECIES) {
+    const h = (m, v) => leafColour(s, m, own(v)).getHSL({}).h;
+    for (const v of [0, 0.5, 1]) { assert.ok(h(7, v) > 0.22 && h(7, v) < 0.42, `${s} is green in July (${h(7, v).toFixed(2)})`); assert.ok(h(10, v) < 0.2 || h(10, v) > 0.94, `${s} is warm in October (${h(10, v).toFixed(2)})`); }
+    assert.ok(leafColour(s, 7, own(0)).getHex() !== leafColour(s, 7, own(1)).getHex());
+  }
+});
+
+test('the packing: near trees at the near level, each tree at a level that covers its distance, off-view trees only near', async () => {
+  const site = new SiteTrees({ grow: (job) => Promise.resolve(growTree({ ...job, pictures: {} })) });
+  for (const t of grid('tree', 200)) site.add({ ...F.treeStand(t), r1: 0.5, r2: 0.5, r3: 0.5, r4: 0.5 });
+  const camera = new T.PerspectiveCamera(70, 1.6, 0.05, 400); camera.position.set(-60, 0, 100); camera.updateMatrixWorld();
+  lodCamera.value.copy(camera.position);
+  site.view = { camera, dir: camera.getWorldDirection(new T.Vector3()), frustum: new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)) };
+  await site.setMonth(7); await site.ready;
+  assert.equal(site.month, 7);
+  let drawn = 0;
+  for (const s of site.species.values()) for (const t of s.trees) {
+    const d = Math.hypot(t.x + 60, t.y, t.z - 100), on = Object.entries(s.levels).filter(([, l]) => l.list.includes(t)).map(([n]) => n); drawn += on.length > 0;
+    if (on.length) assert.ok(on.includes(d < ST.zones.far[0] ? 'light' : d > ST.zones.far[1] && d < ST.zones.distant[0] ? 'far' : d > ST.zones.distant[1] ? 'distant' : on[0]), `${d.toFixed(1)} m: ${on}`);
+    for (const l of Object.values(s.levels)) if (l.only.includes(t)) assert.ok(d < ST.shade[0] + 12);
+  }
+  assert.ok(drawn > 20 && drawn < 190, `${drawn} in view`);
+  for (const s of site.species.values()) for (const l of Object.values(s.levels)) for (const m of l.meshes) { assert.equal(m.count, l.held); m.onBeforeRender(null, null, null); assert.equal(m.count, l.held); site.eye = camera; m.onBeforeRender(null, null, camera); assert.equal(m.count, l.inView); }
+  const before = site.species.get('oak').levels.light.meshes.map((m) => m.uuid);
+  await site.setMonth(11);
+  assert.deepEqual(site.species.get('oak').levels.light.meshes.map((m) => m.uuid), before, 'the meshes stay when the month changes');
+  const leaves = site.species.get('oak').levels.light.meshes[1].geometry; assert.ok(Math.abs(leaves.drawRange.count / leaves.index.count - ST.cover[11]) < 0.01, 'half the leaves have fallen in November');
+});
+
+test('the older trunk geometry (weeping trees, understory twigs): triangles on desktop and phone; the far trunk stays the 14-triangle LOD', () => {
   for (const bark of ['bark', 'birch']) {
     assert.ok(F.trunkTriangles(bark) <= TF.budget.trunk[0], `${bark} ${F.trunkTriangles(bark)}`);
     assert.ok(F.trunkTriangles(bark, true) <= TF.budget.trunk[1], `${bark} phone ${F.trunkTriangles(bark, true)}`);
@@ -76,29 +121,12 @@ test('budget per tree: lobes and trunk triangles, desktop and phone; the far tru
   assert.ok(dy('birch').every((v) => v < 0) && dy('bark').every((v) => v > 0));
 });
 
-test('lobes stay round the trunk: the crown sits over the (leaning) stem top, inside the envelope radius', () => {
-  for (const kind of ['tree', 'big', 'birch', 'young']) for (const t of grid(kind, 60)) {
-    const f = F.treeForm(t), top = new T.Vector3(0, 1, 0).applyMatrix4(new T.Matrix4().compose(f.trunk.pos, f.trunk.quat, f.trunk.scale));
-    const K = TF.kinds[kind];
-    assert.ok(f.crown.y > top.y, 'crown above the stem top');
-    assert.ok(f.crown.r < K.R * t.s * 1.45 * (K.lobe ?? 1) && f.crown.r > K.R * t.s * 0.6, `${kind} r ${f.crown.r}`);
-    assert.equal(f.crown.x, t.x); assert.equal(f.crown.z, t.z); // aoTrees x/z = the foot (squirrels/cats match crowns by it)
-  }
-});
-
-test('skeleton helper: world-space trunk axis and main branches from the trunk matrix', () => {
-  const t = { x: 12.5, y: -1, z: 140.2, s: 1.6, kind: 'tree' }, f = F.treeForm(t), M = new T.Matrix4().compose(f.trunk.pos, f.trunk.quat, f.trunk.scale);
-  const sk = F.treeSkeleton(M.toArray(), f.bark);
-  assert.ok(sk.axis.from.distanceTo(new T.Vector3(t.x, t.y, t.z)) < 1e-6, 'axis starts at the foot');
-  assert.ok(Math.abs(sk.axis.to.distanceTo(sk.axis.from) - f.trunk.scale.y) < 1e-6, 'axis as long as the stem');
-  assert.equal(sk.branches.length, TF.branch.bark.main);
-  const axis = sk.axis.to.clone().sub(sk.axis.from).normalize();
-  for (const b of sk.branches) {
-    const along = b.from.clone().sub(sk.axis.from).dot(axis), off = b.from.clone().sub(sk.axis.from).addScaledVector(axis, -along).length();
-    assert.ok(off < 1e-6 && along > 0 && along <= f.trunk.scale.y + 1e-6, 'a main branch leaves the stem');
-    assert.ok(b.to.y > b.from.y && b.r0 > b.r1 && b.r0 > 0, 'it climbs and tapers');
-    assert.ok(Math.hypot(b.to.x - t.x, b.to.z - t.z) < f.crown.r, 'it ends inside the crown');
-  }
-  assert.ok(F.treeSkeleton(M, f.bark, { orders: 3 }).branches.length > sk.branches.length);
-  assert.ok(sk.leader.to.y > sk.axis.to.y);
+test('the limbs: a trunk from the foot up and main limbs that leave it, in the world', async () => {
+  const site = new SiteTrees({ grow: (job) => Promise.resolve(growTree(job)) }), tree = site.add({ ...F.treeStand({ x: 12.5, y: -1, z: 140.2, s: 1.6, kind: 'tree' }) });
+  site.start(); await site.bones;
+  const { stem, limbs } = treeLimbs(tree, site), on = (p) => Math.min(...stem.pts.map((q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z)));
+  assert.ok(Math.hypot(stem.pts[0].x - 12.5, stem.pts[0].z - 140.2) < 1e-6 && Math.abs(stem.pts[0].y + 1 + ST.sink) < 1e-6, 'the trunk starts at the foot');
+  assert.ok(stem.pts.at(-1).y > -1 + tree.height * 0.45 && limbs.length >= 4);
+  for (const l of limbs) assert.ok(on(l.pts[0]) < 0.12 && l.r[0] > l.r.at(-1) && l.r.every((v) => v > 0), 'a limb leaves the trunk and tapers');
+  for (const s of SPECIES) assert.ok(limbChains(growTree({ species: s, form: ST.forms[s], bones: true }).skeleton).limbs.length >= (s === 'youngMaple' ? 2 : 4), s);
 });

@@ -57,7 +57,7 @@ async function run() {
   const drawnTop = (x, z, includeTrees = false) => {
     rc.set(new THREE.Vector3(x, 150, z), new THREE.Vector3(0, -1, 0));
     // Trees can overhang a building without becoming part of its roof (e.g. both west buildings in #1555).
-    const hits = rc.intersectObjects(scene.children, true).filter((h) => h.object.isMesh && h.object.visible !== false && !h.object.material?.transparent && (includeTrees || !h.object.name.startsWith('tree-crowns ')) && h.point.y < 100);
+    const hits = rc.intersectObjects(scene.children, true).filter((h) => h.object.isMesh && h.object.visible !== false && !h.object.material?.transparent && (includeTrees || !h.object.name.startsWith('tree-')) && h.point.y < 100);
     return hits.length ? hits[0].point.y : null;
   };
   const settle = async () => { for (let i = 0; i < 200 && fall.pending; i++) await wait(10); while (fall.t >= 0) step(dt); };

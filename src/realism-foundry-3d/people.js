@@ -62,7 +62,7 @@ export const humanRanges = {
   height: [1.45, 2.1, 1.75],
   figure: [0, 1, 1],      // 0 woman, 1 man
   age: [25, 90, 30],     // whole years
-  weight: [-1, 1, 0], muscle: [-1, 1, 0],
+  weight: [-1, 1, 0], muscle: [-1, 1, 0], waist: [-1, 1, 0],
   neck: [-1, 1, 0], headWidth: [-1, 1, 0], headLength: [-1, 1, 0], jaw: [-1, 1, 0], eyeSize: [-1, 1, 0],
   eyeOpening: [-1, 1, 0], noseSize: [-1, 1, 0], noseWidth: [-1, 1, 0], noseBridge: [-1, 1, 0], noseTip: [-1, 1, 0],
   ears: [-1, 1, 0], brows: [-1, 1, 0], browHeight: [-1, 1, 0], hairLength: [-1, 1, 0],
@@ -212,7 +212,7 @@ function* neckTies(spent) {
 
 // Two sexes by two ages by three weights, then the muscle of each sex.
 // For children (4–14 years): neutral mix of stored 4-year (16..18), 9-year (19..21) and young adult shapes.
-function* mixBody({ figure, age, weight, muscle }, spent, isChild = false) {
+function* mixBody({ figure, age, weight, muscle, waist = 0 }, spent, isChild = false) {
   const { shapes, marks } = load(), out = Float32Array.from(shapes[0])
   const take = (shape, w) => { if (w) for (let i = 0; i < out.length; i++) out[i] += shape[i]*w }
   const weights = [[0, 1 - Math.abs(weight)], [weight < 0 ? 1 : 2, Math.abs(weight)]]
@@ -263,6 +263,7 @@ function* mixBody({ figure, age, weight, muscle }, spent, isChild = false) {
   const joints = load().bones.map((_, i) => mark(12 + i))
   if (spent()) yield
   yield* straighten(points, joints, spent)
+  if (waist) yield* girdle(points, joints, waist, spent)
   return { points, eyes: [mark(0), mark(1)], nose: mark(2), mouth: mark(3), joints }
 }
 
@@ -271,7 +272,7 @@ function* mixBody({ figure, age, weight, muscle }, spent, isChild = false) {
 // Each level moves straight back: heights, feet and hips stay, and so do the hands beside the thighs.
 const standing = 5
 let legged
-function* straighten(points, joints, spent) {
+function* armless(points, spent) {
   const { bones, carried } = load()
   if (!legged) {
     // How much of each vertex goes with anything but an arm.
@@ -282,6 +283,11 @@ function* straighten(points, joints, spent) {
     }
     legged = share
   }
+  return legged
+}
+function* straighten(points, joints, spent) {
+  const { bones } = load()
+  yield* armless(points, spent)
   const at = name => bones.findIndex(b => b[0] === name), legs = ['left', 'right'].map(side => {
     const [hip, knee, ankle] = ['UpperLeg', 'LowerLeg', 'Foot'].map(name => joints[at(side + name)])
     // Nothing at hip and ankle, most at the knee, and round in between.
@@ -299,6 +305,29 @@ function* straighten(points, joints, spent) {
     if (y > from && y < to) points[i+2] -= far*back(y)*legged[i/3]
   }
   for (const [i, side] of ['left', 'right'].entries()) { const knee = joints[at(side + 'LowerLeg')]; knee[2] -= legs[i].far*legs[i].back(knee[1]) }
+}
+
+// A slimmer or fuller waist: the trunk drawn in or out about its own middle, most at the waist, a little at the ribs
+// and hips and nothing from the armpits up and the middle of the thighs down. The cloth is cut from the same points,
+// so it follows. Arms and joints stay where they are.
+const girth = { width: .23, depth: .2, hips: .5, ribs: .42 }
+function* girdle(points, joints, waist, spent) {
+  const { bones } = load(), share = yield* armless(points, spent), height = name => joints[bones.findIndex(b => b[0] === name)][1]
+  // 0 at the hip joints and 1 at the shoulders.
+  const hip = height('leftUpperLeg'), long = height('leftUpperArm') - hip
+  const much = t => t < .4 ? t < .05 ? girth.hips*ease(t, -.4, .05) : mixed(girth.hips, 1, ease(t, .05, .4)) : t < .7 ? mixed(1, girth.ribs, ease(t, .4, .7)) : girth.ribs*(1 - ease(t, .7, .95))
+  let front = -Infinity, back = Infinity
+  for (let i = 0; i < points.length; i += 3) {
+    if (!(i % 12288) && spent()) yield
+    if (share[i/3] > .99 && Math.abs(points[i+1] - hip - .4*long) < .03*long) { front = Math.max(front, points[i+2]); back = Math.min(back, points[i+2]) }
+  }
+  const middle = (front + back)/2
+  for (let i = 0; i < points.length; i += 3) {
+    if (!(i % 12288) && spent()) yield
+    const g = waist*share[i/3]*much((points[i+1] - hip)/long)
+    points[i] *= 1 + girth.width*g
+    points[i+2] += (points[i+2] - middle)*girth.depth*g
+  }
 }
 
 // What tells a woman's face from a man's beyond that: a higher, arched brow under a rounder
@@ -1093,7 +1122,7 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
     const kept = skirt && (yield* sewSkirt(mesh, skirt, { ...cut, ...dress ? { name: cloth.shirt.name, dye: outer, accent: o.shirtYarn, pattern: o.pattern === 'two-tone' ? 'plain' : o.pattern } : { name: 'twill', dye: clothHex(o.skirt), accent: o.skirtYarn, pattern: o.skirtPattern } }, spent))
     const panels = coat && (yield* sewSkirt(mesh, hanging, { ...cut, seat: skirt ? undefined : seat, coat, name: 'suiting', dye: clothHex(o.jacketColour), accent: o.jacketYarn, pattern: o.jacketPattern }, spent))
     const front = apron && (yield* dressApron(root, mesh, hanging, { ...outfit, ...cut, seat: skirt ? undefined : seat, dye: clothHex(o.apron),
-      neck: joints[number('neck')], picture: apronMap }, spent))
+      neck: joints[number('neck')], picture: apronMap, slim: o.waist ?? 0 }, spent))
     if (kept || panels || front) root.userData.skirt = kept || panels || front
   }
   if (spent()) yield

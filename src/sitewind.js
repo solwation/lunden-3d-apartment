@@ -112,6 +112,28 @@ const LOBE = /* glsl */`
   if (abs(swD) > 1e-9) transformed += inverse(swL) * swO;
 }
 `;
+/** #3585: a whole tree standing at its instance's origin (src/sitetrees.js): the trunk bends from its foot and the limbs sway more the
+ *  further out they reach, the wood and the leaves alike; each leaf card (four corners) flutters on its own. `vTreeWood` is 1 on wood. */
+const TREE = /* glsl */`
+{
+  #ifdef USE_INSTANCING
+  mat4 swM = modelMatrix * instanceMatrix;
+  #else
+  mat4 swM = modelMatrix;
+  #endif
+  mat3 swL = mat3(swM);
+  float swH = clamp(transformed.y * length(swL[1]) / ${num(W.tree.height)}, 0.0, 1.0);
+  float swR = min(length(transformed.xz) * length(swL[0]) / ${num(W.tree.reach)}, 1.0);
+  #ifdef SITE_WIND_FLUTTER
+  float swC = floor(float(gl_VertexID) / 4.0);
+  vec3 swO = siteWindWorld(swM[3].xyz, ${num(W.tree.amp)} * swH * swH * (0.6 + 0.4 * swR), ${num(W.crown.flutter)} * (1.0 - vTreeWood), swC * 2.399, ${num(W.crown.freq)});
+  #else
+  vec3 swO = siteWindWorld(swM[3].xyz, ${num(W.tree.amp)} * swH * swH * (0.6 + 0.4 * swR), 0.0, 0.0, ${num(W.crown.freq)});
+  #endif
+  float swD = determinant(swL);
+  if (abs(swD) > 1e-9) transformed += inverse(swL) * swO;
+}
+`;
 const BEND = /* glsl */`
 {
   mat3 swL = mat3(modelMatrix);
@@ -126,11 +148,11 @@ export function siteWindShader(shader, mode) {
   Object.assign(shader.uniforms, uniforms);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>\n${HEAD}`)
-    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${mode === 'bend' ? BEND : LOBE}`);
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${mode === 'bend' ? BEND : mode === 'tree' ? TREE : LOBE}`);
 }
 
 /**
- * Make `material` (colour or depth) sway, before its first compile. `mode`: 'lobe' | 'bend'. Chains any onBeforeCompile it
+ * Make `material` (colour or depth) sway, before its first compile. `mode`: 'lobe' | 'tree' | 'bend'. Chains any onBeforeCompile it
  * already has, extends its program key, and registers the edit as bounded by `SITE_WIND.maxDisplacement` m.
  */
 export function patchSiteWind(material, mode = 'lobe') {
@@ -141,7 +163,7 @@ export function patchSiteWind(material, mode = 'lobe') {
   if (mode === 'bend') defines.SITE_WIND_BEND = ''; else if (!lowFlutter) defines.SITE_WIND_FLUTTER = '';
   const patched = function (shader, renderer) { before.call(this, shader, renderer); siteWindShader(shader, mode); };
   material.onBeforeCompile = patched;
-  material.customProgramCacheKey = function () { return `${base.call(this)}|site-wind-${mode}${lowFlutter && mode === 'lobe' ? '-lo' : ''}-v2`; };
+  material.customProgramCacheKey = function () { return `${base.call(this)}|site-wind-${mode}${lowFlutter && mode !== 'bend' ? '-lo' : ''}-v3`; };
   rememberBoundedVertexCompile(patched, before, W.maxDisplacement);
   material.userData.siteWind = mode;
   return material;

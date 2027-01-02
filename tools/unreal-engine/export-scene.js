@@ -34,6 +34,8 @@ import { leafAtlas, leafMaterial, windLeafMaterial } from '../../src/foliage.js'
 import { skyGradientPalette, sourceAmbientContract } from '../../src/daycycle.js';
 import { sourceAmbientMaterial, recordSourceAmbientVariant } from './export-source-ambient.js';
 import { crownSeeds, registeredTrees } from '../../src/seasons.js';
+import { siteTrees } from '../../src/sitetrees.js';
+import { exportTrees, isTreeBark, treeLeafKey, treeLook } from './export-trees.js'; // #3585
 import { shelterData } from '../../src/snowground.js';
 import { weatherBoxes } from '../../src/greet.js';
 import { roadFrameAt } from '../../src/streetwear.js';
@@ -181,15 +183,10 @@ const SITE_SKIP = { test({ object: o, kind }) {
 const VEGETATION_NAME = /^(tree-crowns|tree-trunks|tree-birches|courtyard-shrubs|park-shore-growth|front-boxwood)|hedge/;
 const LEAF_VARIANTS = new Map([['foliage-leaves-wind', 'perennial'], ['foliage-leaves-lod', 'crown'], ['foliage-leaves', 'still']]);
 const BACKDROP_NAME = /^(south-|east-|west-|north-|edge-|hepcat-|school-|football)| far$/;
-/** #3199: the south backdrop's trees (src/southbackdrop.js `south-trunks`/`south-crowns`: the woodland, the big trees
- *  between the hospital pavilions and the edge rows, one instance each). The zone's box keeps those on the drawn terrain
- *  (the walkable south, where the web's squirrels climb `southTreeFeet` and src/farwalk.js blocks the walker); the edge
- *  rows beyond it stay out. The other backdrops' trees stay web-only. */
-const SOUTH_TREES_NAME = /^south-(trunks|crowns)$/;
+// #3199, #3585: the southern woodland's trees stand among the site's (src/southbackdrop.js); the zone's box keeps those on the drawn terrain.
 const VEGETATION = { test({ object: o, kind }) {
   if (kind === 'furniture') return false;
   if (o.isInstancedMesh && o.geometry?.type === 'CircleGeometry') return false; // fallen leaves
-  if (o.isInstancedMesh && SOUTH_TREES_NAME.test(o.name ?? '')) return true;
   let named = false;
   for (let q = o; q; q = q.parent) { const n = q.name ?? ''; if (BACKDROP_NAME.test(n)) return false; if (VEGETATION_NAME.test(n)) named = true; }
   if (named) return true;
@@ -905,6 +902,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       scene.attach(contents);
     }
   }
+  // #3585: every tree of the site, in place of the web's batches (they hold only what a camera sees)
+  siteTrees.group.parent?.add(await exportTrees());
+  siteTrees.group.removeFromParent();
   const visitLights = includeVisits ? await exportVisitLights(world) : null;
   const visitStorage = new Map((includeVisits ? world.units : []).map(unit => [unit, storageTargets(unit.lids)]));
   scene.updateMatrixWorld(true);
@@ -1241,6 +1241,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       || m.map?.name === 'site-opening-soldiers' // #2425: the A/B/C windows' soldier courses (openingTexture)
       || m.map?.name === 'worktop-stone' // #2813: the kitchen's and the laundry's stone worktop (interior.js M.counter)
       || m.map?.name === 'solar-cell-colour' // #2362: the roof panels' cell grid (solarsurface.js)
+      || isTreeBark(m) // #3585: the trees' bark (export-trees.js)
       || m.map?.name === 'courtyard-wood-grain'; // #3044: the courtyard timber's grain (courtyard.js woodGrain): benches, swing, slide
     // #2400: an unlit web material (MeshBasicMaterial) with a colour map is a sign, label or pictogram whose image is its whole
     // look (the flats' number signs and name plates in Hus A, B, C and L, the garage's sign plates, exit pictograms and floor
@@ -1260,7 +1261,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const trimSuffix = carTrim ? m.roughnessMap.name.replaceAll('-', '_') : null;
     const river = m.userData.riverSurface;
     const riverSuffix = river && (river.flow ? 'river_flow' : 'river_edge');
-    const originalSuffix = bulb ? 'patio_string_bulb' : riverSuffix || mapSuffix || bark || trimSuffix || LEAF_VARIANTS.get(m.name) || tex?.id;
+    const originalSuffix = bulb ? 'patio_string_bulb' : riverSuffix || mapSuffix || bark || trimSuffix || LEAF_VARIANTS.get(m.name) || treeLeafKey(m) || tex?.id;
     const suffix = [originalSuffix, garageBake ? `garage_baked_p${Math.round(powerCut * 1000000)}` : null].filter(Boolean).join('_');
     const key = suffix ? `${base}_${suffix}` : base;
     // #2460: bind a FloorLamp's actual shade, including its exported texture suffix.
@@ -1431,7 +1432,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       lightsInfo.materialNodes.get(material).add(id);
     }
   };
-  const noteSeed = (id, mesh, i) => { const sd = crownSeeds(mesh)?.[i]; if (sd) lobeSeeds.set(id, [sd.r1, sd.r2, sd.r3, sd.r4].map((v) => r4(v ?? 0))); };
+  const noteSeed = (id, mesh, i) => { const sd = (/^tree-crowns /.test(mesh.name) && mesh.userData.seeds || crownSeeds(mesh))?.[i]; if (sd) lobeSeeds.set(id, [sd.r1, sd.r2, sd.r3, sd.r4].map((v) => r4(v ?? 0))); };
   // #3409: use the web's actual ownership, before GLTF flattens it. Some loose things
   // are children of something fixed (the room signs, the oven towel).
   const boxes = [], storedNodes = new Set();
@@ -1662,7 +1663,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   for (const a of byZone.get('vegetation') ?? []) {
     const ms = [a.object.material ?? []].flat();
     for (const m of ms) {
-      if (!(/^(tree-crowns |south-crowns$)/.test(a.object.name ?? '') || m === leafMaterial() || m === windLeafMaterial().material)) continue;
+      if (!(/^tree-crowns /.test(a.object.name ?? '') || m === leafMaterial() || m === windLeafMaterial().material)) continue;
       const key = matCache.get(m)?.name;
       if (!key) continue; // the geometry may have been omitted from the GLB
       leafKeys.add(key);
@@ -2431,7 +2432,7 @@ function furnishingData(byZone, textures, worldMatrix) {
 
 /** #2281: the trees and hedges of the export, for tools/unreal-engine/tests/test_vegetation.py. A tree is a foot of
  *  src/surroundings.js `treeFeet` whose trunk instance (a `tree-trunks|birches <cell>` node, its translation the foot)
- *  is exported; its crown lobes (`tree-crowns <cell>` nodes) are those whose centre lies horizontally nearest to its foot
+ *  is exported (#3585: a grown tree's stands `SITE_TREES.sink` lower); its crown (`tree-crowns <species>`) or lobes (`tree-crowns <cell>` nodes) are those whose centre lies horizontally nearest to its foot
  *  in units of its crown radius (`aoTrees` r), within LOBE_REACH radii. Height = the highest top of the trunk's and its
  *  lobes' boxes (each node's local mesh box through its transform, as Unreal does) above the foot; heightClass =
  *  round(height / TREE_CLASS_M). A hedge is a node of any zone that `isHedge`; its class is
@@ -2450,22 +2451,21 @@ function vegetationData(roots, hedgeIds, leafKeys, stillLeafKeys, lobeSeeds, per
   for (const z of Object.values(roots)) z.root.updateMatrixWorld(true);
   const byWeb = {};
   for (const n of nodes) { const k = (n.userData.name ?? '(unnamed)').replace(/ -?\d+\|-?\d+$/, ''); byWeb[k] = (byWeb[k] ?? 0) + 1; }
-  const trunks = nodes.filter((n) => /^(tree-(trunks|birches) |south-trunks$)/.test(n.userData.name ?? ''));
-  const lobes = nodes.filter((n) => /^(tree-crowns |south-crowns$)/.test(n.userData.name ?? ''));
+  const trunks = nodes.filter((n) => /^tree-(trunks|birches) /.test(n.userData.name ?? '')), SINK = C.SITE_TREES.sink;
+  const lobes = nodes.filter((n) => /^tree-crowns /.test(n.userData.name ?? ''));
   const key = (x, z) => `${Math.round(x * 100)}|${Math.round(z * 100)}`;
   const trunkAt = new Map(trunks.map((n) => [key(n.position.x, n.position.z), n]));
   const trees = [], missing = [];
   treeFeet.forEach((f, i) => {
     const t = trunkAt.get(key(f.x, f.z));
-    if (!t || Math.abs(t.position.y - f.y) > 0.01) return missing.push(i);
+    if (!t || Math.abs(t.position.y - f.y) > SINK + 0.01) return missing.push(i);
     trees.push({ foot: f, r: aoTrees[i]?.r ?? 1, trunk: t, top: boxOf(t).max.y, lobes: 0 });
   });
-  // #3199: the south backdrop's woodland and big trees (`southTreeFeet`, crown radius `r`): their exported `south-trunks`
-  // instances; those beyond the drawn terrain are not exported (counted as missing like the site's)
+  // #3199: the south backdrop's woodland and big trees (`southTreeFeet`, crown radius `r`); those beyond the drawn terrain are not exported (counted as missing like the site's)
   southTreeFeet.forEach((f, i) => {
     const t = trunkAt.get(key(f.x, f.z));
-    if (!t || Math.abs(t.position.y - f.y) > 0.01) return missing.push(`south ${i}`);
-    trees.push({ foot: f, r: f.r ?? 1, trunk: t, top: boxOf(t).max.y, lobes: 0 });
+    if (!t || Math.abs(t.position.y - f.y) > SINK + 0.01) return missing.push(`south ${i}`);
+    trees.push({ foot: f, r: f.r ?? 1, trunk: t, top: boxOf(t).max.y, lobes: 0, backdrop: true }); // (the birds' trees are the site's own: build_audio.py, bird_song.py)
   });
   let loose = 0;
   for (const l of lobes) {
@@ -2492,7 +2492,7 @@ function vegetationData(roots, hedgeIds, leafKeys, stillLeafKeys, lobeSeeds, per
     looseLobes: loose,
     trunkCollision: trunkCollision(),
     trees: trees.map((t) => { const h = t.top - t.foot.y; return { id: t.trunk.userData.id, kind: t.foot.kind, foot: P(t.trunk.position),
-      crownR: r4(t.r), lobes: t.lobes, height: r4(h), heightClass: Math.round(h / TREE_CLASS_M), blocks: trunkBlocks(t.foot) }; }),
+      crownR: r4(t.r), lobes: t.lobes, height: r4(h), heightClass: Math.round(h / TREE_CLASS_M), blocks: trunkBlocks(t.foot), ...(t.backdrop && { backdrop: true }) }; }),
     hedges,
   };
 }
@@ -2614,6 +2614,7 @@ function vegetationLook(leafKeys, stillLeafKeys) {
   const W = C.SITE_WIND;
   return { month, leafKeys, stillLeafKeys, months: C.SEASON.trees, blossomMonths: C.SEASON.blossomMonths, leaves, leafDark: hsl(-0.02, -0.075, -0.05), leafLight: hsl(0.02, 0.075, 0.05),
     atlasTint: leafAtlasTint(), atlasMask: leafAtlasMask(),
+    trees: treeLook((pixels, size) => ({ size, hash: bytesHash(pixels), png: pngBase64(pixels, size, size, 4) })), // #3585
     source: 'src/config.js SEASON.trees, SITE_WIND, WIND.power; src/seasons.js applySeason; src/sitewind.js and windsim.js',
     wind: { power: C.WIND.power, dir: W.dir, amp: W.crown.amp, freq: W.crown.freq, flutter: W.crown.flutter, flutterFreq: W.crown.flutterFreq, flutterCap: W.crown.flutterCap,
       gustFreq: W.gust.freq, gustDepth: W.gust.depth, phase: W.phase, maxDisplacement: W.maxDisplacement } };

@@ -3,9 +3,10 @@
     run-python.ps1 tools/unreal-engine/python/build_vegetation.py [<export dir>] [--force | --check]
 
 The exporter puts the vegetation that #2280's ground zones leave out (SITE_SKIP) into its own zone, `vegetation`: the
-site's trees as one node per trunk and per crown lobe (the web's `tree-trunks|birches|crowns <cell>` InstancedMeshes),
+site's trees as one node per trunk and per crown (#3585: a grown tree of Realism Foundry 3D per species, `tree-trunks|crowns
+<species>` from export-trees.js; the weeping trees still as `tree-trunks|birches|crowns <cell>` with a node per crown lobe),
 the river park's understory, the pavement shrubs, the courtyard plantings and pergola vines, the river bank's growth and
-the entrance boxwood, and (#3199) the south backdrop's trees on the drawn terrain (`south-trunks|crowns`).
+the entrance boxwood.
 import_world.py imports it like any zone (Generated/vegetation/, one actor per node, a handful of
 shared meshes); that level belongs to the importer and is never edited here. This builder turns it into foliage:
 
@@ -19,7 +20,10 @@ shared meshes); that level belongs to the importer and is never edited here. Thi
    #2437: Two Sided Foliage shading with the leaf colour as transmission colour and `LEAF_OPTICAL_OPACITY`, so the
    sun through the cards brightens the self-shadowed crown interiors (the web lights a crown as one unshadowed volume).
    MI_LundenLeaf serves the trees, MI_LundenVine the pergola's still vines (seasonal, no sway), MI_LundenPerennial
-   stays green year-round. All use measurements.json `vegetation.look`. Built only when its spec hash changes
+   stays green year-round. #3585: M_LundenTreeLeaf is the same master for the grown trees, whose crowns are one instance each:
+   the twig picture of the tree's species (T_LundenTwigs_<species>) gives the cut-out and the leaves' own shades, the month's
+   colour comes from the species' row in `look.trees`, leaves that are not out are masked card by card instead of shrunk, and
+   the sway grows with the height above the foot. MI_LundenTree_<species> serve them. All use measurements.json `vegetation.look`. Built only when its spec hash changes
    (metadata Lunden.SpecHash, as build_materials.py).
 2. Derived assets (not versioned, /Game/Lunden/Generated/VegetationWorld/): a copy of every imported vegetation mesh
    with Nanite off (the full mesh, not the fallback, #2298), no collision, and MI_LundenLeaf / MI_LundenVine /
@@ -64,6 +68,9 @@ LEAF = MATERIALS + "/MI_LundenLeaf"
 PERENNIAL = MATERIALS + "/MI_LundenPerennial"
 VINE = MATERIALS + "/MI_LundenVine"
 ATLAS_MASK = MATERIALS + "/T_LundenLeafMask"
+TREE_MASTER = MATERIALS + "/M_LundenTreeLeaf"
+TREE_LEAF = MATERIALS + "/MI_LundenTree_"  # + species (#3585)
+TWIGS = MATERIALS + "/T_LundenTwigs_"  # + species
 ATLAS_MASK_HASH = "Lunden.TexelHash"
 CALENDAR = "/Game/Lunden/Seasons/MPC_LundenVegetation"
 FOLDER = "/Game/Lunden/Generated/VegetationWorld"
@@ -107,6 +114,9 @@ return o;
 """
 
 
+# #3585: the same wind on a whole tree: nothing moves at the foot, the top the most (src/sitewind.js TREE; the wood stands still here)
+TREE_WIND_HLSL = WIND_HLSL.replace("sin(Time * Freq + ph) * Amp", "sin(Time * Freq + ph) * Amp * pow(saturate(Local.z / (TreeHeight * 100.0)), 2)")
+
 MASK_HLSL = r"""
 // #2281 after src/foliage.js leafAtlas(): the atlas does not travel (a canvas texture), so its cut-out is drawn here in the
 // cards' own UVs. 2 x 2 cells: cell (1, 0) is the opaque core; the others are round leaf clusters (radius 0.46 of the
@@ -139,6 +149,14 @@ return best > 0.0 ? 1.0 : 0.0;
 """
 
 ATLAS_MASK_HLSL = "return Cover > 0.0 ? Alpha : 0.0;"
+
+TREE_MASK_HLSL = r"""
+// #3585: a month with fewer leaves drops whole twigs (src/sitetrees.js draws a share of the shuffled cards). The cards have no
+// number here, so a twig goes by the half-metre of the tree it hangs in.
+if (Cover <= 0.0) return 0.0;
+float3 cell = floor(Local / 50.0);
+return frac(sin(dot(cell, float3(12.9898, 78.233, 37.719)) + Rand * 6.2831853) * 43758.5453) < Cover ? Alpha : 0.0;
+"""
 
 
 def sha(path):
@@ -191,6 +209,26 @@ def level(zone):
 
 
 # ---------------------------------------------------------------- materials (versioned)
+def tree_shader(look):
+    """#3585: a tree's leaf colour this month: its species' row, between `low` and `high` by its own r1, lighter or darker by r3."""
+    rows = [look["trees"]["species"][s]["months"][str(m)] for s in tree_species(look) for m in range(1, 13)]
+    table = {end: ", ".join("float3(" + ", ".join(map(str, r[end])) + ")" for r in rows) for end in ("low", "high")}
+    return """
+const float3 low[COUNT] = { LOW };
+const float3 high[COUNT] = { HIGH };
+const float cover[COUNT] = { COVER };
+int i = clamp((int)round(Species), 0, COUNT / 12 - 1) * 12 + clamp((int)round(Month), 1, 12) - 1;
+float3 seed = frac(Rand * float3(37.17, 23.43, 71.31));
+float4 r = Seed.x >= 0 ? Seed : float4(Rand, seed);
+return float4(lerp(low[i], high[i], r.x) * (1.0 + (r.z - 0.5) * 2.0 * LIGHT), cover[i]);
+""".replace("COUNT", str(len(rows))).replace("LOW", table["low"]).replace("HIGH", table["high"]) \
+        .replace("COVER", ", ".join(str(r["cover"]) for r in rows)).replace("LIGHT", str(look["trees"]["light"]))
+
+
+def tree_species(look):
+    return sorted(look.get("trees", {}).get("species", {}))
+
+
 def crown_shader(look):
     if "months" not in look:
         return "return float4(Evergreen.rgb, 1.0);"  # #2281 export with a single palette
@@ -267,7 +305,19 @@ def material_specs(look):
     perennial = {**leaf, "scalars": {**leaf["scalars"], "Seasonal": 0.0}}
     # #2432: the pergola's vines follow the season like the crowns (colour and lobe size), but stand still in the wind
     vine = {**leaf, "scalars": {**leaf["scalars"], "Amp": 0.0, "Flutter": 0.0}}
-    return {MASTER: master, LEAF: leaf, PERENNIAL: perennial, VINE: vine}
+    specs = {MASTER: master, LEAF: leaf, PERENNIAL: perennial, VINE: vine}
+    if trees := look.get("trees"):  # #3585
+        species = tree_species(look)
+        specs[TREE_MASTER] = {**{k: v for k, v in master.items() if k not in ("tint", "shrink", "atlasMask")},
+                              "what": "two-sided leaf master of the grown trees: twig picture, monthly colour per species, sway by height",
+                              "hlsl": TREE_WIND_HLSL, "mask": TREE_MASK_HLSL, "crown": tree_shader(look), "alphaTest": trees["alphaTest"],
+                              "twigs": TWIGS + species[0], "tree": True, "source": trees["source"]}
+        for i, name in enumerate(species):
+            specs[TREE_LEAF + name] = {"parent": TREE_MASTER, "vectors": {}, "textures": {"Twigs": TWIGS + name},
+                                       "scalars": {**{k: v for k, v in leaf["scalars"].items()}, "Roughness": 0.85, "Species": i, "TreeHeight": trees["height"]},
+                                       "twigs": trees["species"][name]["twigs"]["hash"], "source": trees["source"],
+                                       "assumption": "Sway amplitude and optical opacity are visual calibration (guess)."}
+    return specs
 
 
 def spec_hash(path, spec):
@@ -307,24 +357,33 @@ def atlas_mask_settings():
             "address_x": u.TextureAddress.TA_CLAMP, "address_y": u.TextureAddress.TA_CLAMP}
 
 
-def atlas_mask_matches(texture, atlas):
+def twig_settings():  # #3585: colour and cut-out in one picture, tiled like on the web
+    return {"srgb": True, "compression_settings": u.TextureCompressionSettings.TC_DEFAULT,
+            "mip_gen_settings": u.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE, "filter": u.TextureFilter.TF_TRILINEAR,
+            "address_x": u.TextureAddress.TA_WRAP, "address_y": u.TextureAddress.TA_WRAP}
+
+
+def texture_matches(texture, picture, settings):
     return (isinstance(texture, u.Texture2D)
-            and eal.get_metadata_tag(texture, ATLAS_MASK_HASH) == atlas["hash"]
-            and all(texture.get_editor_property(key) == value for key, value in atlas_mask_settings().items()))
+            and eal.get_metadata_tag(texture, ATLAS_MASK_HASH) == picture["hash"]
+            and all(texture.get_editor_property(key) == value for key, value in settings.items()))
 
 
 def atlas_mask_texture(atlas, check):
-    if not atlas:
-        return None
-    existing = eal.load_asset(ATLAS_MASK) if eal.does_asset_exist(ATLAS_MASK) else None
-    if atlas_mask_matches(existing, atlas):
+    return picture_texture(ATLAS_MASK, atlas, atlas_mask_settings(), check) if atlas else None
+
+
+def picture_texture(path, picture, settings, check):
+    """The texture `path` with the export's picture (`png`, `hash`), imported when it is missing or stale."""
+    existing = eal.load_asset(path) if eal.does_asset_exist(path) else None
+    if texture_matches(existing, picture, settings):
         return existing
     if check:
-        raise RuntimeError(f"LUNDEN_VEGETATION_CHECK failed: {ATLAS_MASK} missing or stale")
-    folder, name = ATLAS_MASK.rsplit("/", 1)
+        raise RuntimeError(f"LUNDEN_VEGETATION_CHECK failed: {path} missing or stale")
+    folder, name = path.rsplit("/", 1)
     file = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_intermediate_dir())) / (name + ".png")
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_bytes(base64.b64decode(atlas["png"], validate=True))
+    file.write_bytes(base64.b64decode(picture["png"], validate=True))
     task = u.AssetImportTask()
     task.filename = str(file)
     task.destination_path = folder
@@ -333,14 +392,14 @@ def atlas_mask_texture(atlas, check):
     task.replace_existing = True
     task.save = False
     u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-    texture = eal.load_asset(ATLAS_MASK)
+    texture = eal.load_asset(path)
     if not isinstance(texture, u.Texture2D):
-        raise RuntimeError(f"Could not import {ATLAS_MASK}")
-    for key, value in atlas_mask_settings().items():
+        raise RuntimeError(f"Could not import {path}")
+    for key, value in settings.items():
         texture.set_editor_property(key, value)
-    eal.set_metadata_tag(texture, ATLAS_MASK_HASH, atlas["hash"])
+    eal.set_metadata_tag(texture, ATLAS_MASK_HASH, picture["hash"])
     if not eal.save_loaded_asset(texture, only_if_is_dirty=False):
-        raise RuntimeError(f"Cannot save {ATLAS_MASK}")
+        raise RuntimeError(f"Cannot save {path}")
     return texture
 
 
@@ -357,14 +416,15 @@ def material_uses_atlas_mask(master, texture, spec):
             and not any(cover.get_editor_property(channel) for channel in "rgb"))
 
 
-def build_master(spec, existing, texture):
+def build_master(path, spec, existing, texture):
+    tree = spec.get("tree", False)  # #3585: the grown trees' master; the differences are marked `tree` below
     weather = eal.load_asset(spec["weather"])
     if not weather:
         raise RuntimeError("Build the lighting weather collection before the vegetation: " + spec["weather"])
     calendar = eal.load_asset(spec["calendar"])
     if not calendar:
         raise RuntimeError("Run build_seasons.py before the vegetation: " + spec["calendar"])
-    folder, name = MASTER.rsplit("/", 1)
+    folder, name = path.rsplit("/", 1)
     m = existing or u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
     if existing:
         mel.delete_all_material_expressions(m)
@@ -374,13 +434,20 @@ def build_master(spec, existing, texture):
             mel.delete_material_expression(m, e)
     m.set_editor_property("blend_mode", u.BlendMode.BLEND_MASKED)
     m.set_editor_property("two_sided", True)
-    m.set_editor_property("opacity_mask_clip_value", spec["atlasMask"]["alphaTest"] if texture else 0.5)
+    m.set_editor_property("opacity_mask_clip_value", spec["alphaTest"] if tree else spec["atlasMask"]["alphaTest"] if texture else 0.5)
     mask = expr(m, u.MaterialExpressionCustom, -350, 250)
-    custom_inputs(mask, ("Alpha", "Cover") if texture else ("UV", "Leaves", "Cover"))
+    custom_inputs(mask, ("Alpha", "Cover", "Local", "Rand") if tree else ("Alpha", "Cover") if texture else ("UV", "Leaves", "Cover"))
     mask.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT1)
     mask.set_editor_property("description", "LundenLeafMask")
     mask.set_editor_property("code", spec["mask"].strip())
-    if texture:
+    if tree:
+        sample = expr(m, u.MaterialExpressionTextureSampleParameter2D, -600, 250)
+        sample.set_editor_property("parameter_name", "Twigs")
+        sample.set_editor_property("texture", texture)
+        sample.set_editor_property("sampler_type", u.MaterialSamplerType.SAMPLERTYPE_COLOR)
+        if not mel.connect_material_expressions(sample, "A", mask, "Alpha"):
+            raise RuntimeError("Could not connect the twig picture's alpha to the leaf mask")
+    elif texture:
         sample = expr(m, u.MaterialExpressionTextureSample, -600, 250)
         sample.set_editor_property("texture", texture)
         sample.set_editor_property("sampler_type", u.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
@@ -419,7 +486,11 @@ def build_master(spec, existing, texture):
     mel.connect_material_expressions(data[2], "", seed_xyz, "B")
     mel.connect_material_expressions(seed_xyz, "", seed, "A")
     mel.connect_material_expressions(data[3], "", seed, "B")
-    crown_inputs = {"Month": month, "Seasonal": seasonal, "Evergreen": lerp, "Rand": rand, "Seed": seed}
+    crown_inputs = {"Month": month, "Rand": rand, "Seed": seed}
+    if tree:
+        crown_inputs["Species"] = param(m, u.MaterialExpressionScalarParameter, "Species", 0.0, -900, -560)
+    else:
+        crown_inputs |= {"Seasonal": seasonal, "Evergreen": lerp}
     custom_inputs(crown, crown_inputs)
     crown.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT4)
     crown.set_editor_property("description", "LundenMonthlyCrown")
@@ -445,7 +516,19 @@ def build_master(spec, existing, texture):
     mul = expr(m, u.MaterialExpressionMultiply, -350, -50)
     mel.connect_material_expressions(color, "", mul, "A")
     mel.connect_material_expressions(vc, "", mul, "B")
-    # #2432: times the leaf atlas's mean tint (cards or core by the cell the UV lies in)
+    tinted = expr(m, u.MaterialExpressionMultiply, -200, -50)
+    mel.connect_material_expressions(mul, "", tinted, "A")
+    if tree and not mel.connect_material_expressions(sample, "RGB", tinted, "B"):  # the twig picture's own shades
+        raise RuntimeError("Could not connect the twig picture to the leaf colour")
+    if not tree:
+        atlas_tint(m, spec, tinted)
+    finish_leaf(m, tinted)
+    leaf_offset(path, m, spec, tree, rand, weather, crown, mask)
+    return m
+
+
+def atlas_tint(m, spec, tinted):
+    """#2432: times the leaf atlas's mean tint (cards or core by the cell the UV lies in)."""
     tint = expr(m, u.MaterialExpressionCustom, -350, 100)
     custom_inputs(tint, ("UV", "CardTint", "CoreTint"))
     tint.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
@@ -457,9 +540,11 @@ def build_master(spec, existing, texture):
     for key, node in tint_sources.items():
         if not mel.connect_material_expressions(node, "", tint, key):
             raise RuntimeError("Could not connect atlas tint input " + key)
-    tinted = expr(m, u.MaterialExpressionMultiply, -200, -50)
-    mel.connect_material_expressions(mul, "", tinted, "A")
     mel.connect_material_expressions(tint, "", tinted, "B")
+
+
+def finish_leaf(m, tinted):
+    """The leaf colour lit, and let through, as thin leaves are."""
     mel.connect_material_property(tinted, "", u.MaterialProperty.MP_BASE_COLOR)
     # #2437: Two Sided Foliage; light through a card takes the leaf's own colour
     m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
@@ -476,14 +561,17 @@ def build_master(spec, existing, texture):
     m.set_editor_property("tangent_space_normal", False)
     if not mel.connect_material_property(expr(m, u.MaterialExpressionVertexNormalWS, -600, 260), "", u.MaterialProperty.MP_NORMAL):
         raise RuntimeError("Could not connect the leaves' radial vertex normal")
-    # wind
+
+
+def leaf_offset(path, m, spec, tree, rand, weather, crown, mask):
+    """The wind, and the season's shrink of a lobe, as a world position offset; then compile."""
     custom = expr(m, u.MaterialExpressionCustom, -350, 400)
     names = ["Time", "WP", "Rand", "Wind", "Amp", "Freq", "Flutter", "FlutterFreq", "FlutterCap", "GustFreq", "GustDepth",
-             "FullSpeed", "Gamma", "Knee", "Top", "MaxDisp"]
+             "FullSpeed", "Gamma", "Knee", "Top", "MaxDisp"] + (["TreeHeight", "Local"] if tree else [])
     custom_inputs(custom, names)
     custom.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
     custom.set_editor_property("description", "LundenWind")
-    custom.set_editor_property("code", WIND_HLSL.strip())
+    custom.set_editor_property("code", spec["hlsl"].strip())
     wind = expr(m, u.MaterialExpressionAppendVector, -1100, 420)
     for name, pin in (("WindX", "A"), ("WindY", "B")):
         scalar = expr(m, u.MaterialExpressionCollectionParameter, -1350, 420 if pin == "A" else 500)
@@ -496,18 +584,10 @@ def build_master(spec, existing, texture):
     y = 480
     for n, v in (("Amp", 0.06), ("Freq", 0.9), ("Flutter", 0.03), ("FlutterFreq", 5.3), ("GustFreq", 0.31),
                  ("GustDepth", 0.45), ("FlutterCap", 0.6), ("FullSpeed", 13.0), ("Gamma", 0.9),
-                 ("Knee", 0.6), ("Top", 0.8), ("MaxDisp", 0.35)):
+                 ("Knee", 0.6), ("Top", 0.8), ("MaxDisp", 0.35)) + ((("TreeHeight", 9.0),) if tree else ()):
         sources[n] = param(m, u.MaterialExpressionScalarParameter, n, v, -900, y)
         y += 60
-    for n in names:
-        if not mel.connect_material_expressions(sources[n], "", custom, n):
-            raise RuntimeError("could not connect " + n)
-    # #2432: plus the season's shrink of the lobe about its instance origin (in the vertex shader, from the crown node)
-    scale = expr(m, u.MaterialExpressionComponentMask, -100, 560)
-    for channel in "rgba":
-        scale.set_editor_property(channel, channel == "a")
-    mel.connect_material_expressions(crown, "", scale, "")
-    # the vertex relative to its own instance (the lobe's centre), turned and scaled into world space by that instance
+    # the vertex relative to its own instance (a lobe's centre, a grown tree's foot), turned and scaled into world space by it
     vertex_local = expr(m, u.MaterialExpressionLocalPosition, -600, 640)
     vertex_local.set_editor_property("local_origin", u.LocalPositionOrigin.INSTANCE)
     vertex_local.set_editor_property("included_offsets", u.PositionIncludedOffsets.EXCLUDE_OFFSETS)
@@ -515,6 +595,30 @@ def build_master(spec, existing, texture):
     local.set_editor_property("transform_source_type", u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_INSTANCE)
     local.set_editor_property("transform_type", u.MaterialVectorCoordTransform.TRANSFORM_WORLD)
     mel.connect_material_expressions(vertex_local, "", local, "")
+    if tree:
+        sources["Local"] = local
+        # a card's place in its own tree, interpolated: the mask reads it per pixel, where instance data is not at hand
+        for node, pin in ((vertex_local, "Local"), (rand, "Rand")):
+            carried = expr(m, u.MaterialExpressionVertexInterpolator, -600, 320 if pin == "Local" else 380)
+            if not (mel.connect_material_expressions(node, "", carried, "") and mel.connect_material_expressions(carried, "", mask, pin)):
+                raise RuntimeError(f"Could not connect {pin} to the twig mask")
+    for n in names:
+        if not mel.connect_material_expressions(sources[n], "", custom, n):
+            raise RuntimeError("could not connect " + n)
+    offset = custom if tree else season_shrink(m, spec, crown, custom, local)
+    if not mel.connect_material_property(offset, "", u.MaterialProperty.MP_WORLD_POSITION_OFFSET):
+        raise RuntimeError("Could not connect the weather-driven foliage displacement")
+    mel.set_base_material_usage(m, u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
+    if errors := list(mel.recompile_material(m)):
+        raise RuntimeError(f"{path} failed material compilation: {errors}")
+
+
+def season_shrink(m, spec, crown, custom, local):
+    """#2432: the wind's offset plus the season's shrink of the lobe about its instance origin (in the vertex shader, from the crown node)."""
+    scale = expr(m, u.MaterialExpressionComponentMask, -100, 560)
+    for channel in "rgba":
+        scale.set_editor_property(channel, channel == "a")
+    mel.connect_material_expressions(crown, "", scale, "")
     shrink = expr(m, u.MaterialExpressionCustom, -100, 640)
     custom_inputs(shrink, ("Local", "Scale"))
     shrink.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
@@ -525,12 +629,7 @@ def build_master(spec, existing, texture):
     offset = expr(m, u.MaterialExpressionAdd, 0, 480)
     mel.connect_material_expressions(custom, "", offset, "A")
     mel.connect_material_expressions(shrink, "", offset, "B")
-    if not mel.connect_material_property(offset, "", u.MaterialProperty.MP_WORLD_POSITION_OFFSET):
-        raise RuntimeError("Could not connect the weather-driven foliage displacement")
-    mel.set_base_material_usage(m, u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
-    if errors := list(mel.recompile_material(m)):
-        raise RuntimeError(f"{MASTER} failed material compilation: {errors}")
-    return m
+    return offset
 
 
 def build_leaf(path, spec, existing):
@@ -539,7 +638,7 @@ def build_leaf(path, spec, existing):
                                                                          u.MaterialInstanceConstantFactoryNew())
     if existing:
         mel.clear_all_material_instance_parameters(mi)
-    mel.set_material_instance_parent(mi, eal.load_asset(MASTER))
+    mel.set_material_instance_parent(mi, eal.load_asset(spec["parent"]))
     scalars, vectors = [], []
     for key, value in spec["vectors"].items():
         info = u.MaterialParameterInfo()
@@ -557,6 +656,8 @@ def build_leaf(path, spec, existing):
         scalars.append(v)
     mi.set_editor_property("scalar_parameter_values", scalars)
     mi.set_editor_property("vector_parameter_values", vectors)
+    for key, value in spec.get("textures", {}).items():  # #3585
+        mel.set_material_instance_texture_parameter_value(mi, key, eal.load_asset(value))
     mel.update_material_instance(mi)
     return mi
 
@@ -565,6 +666,8 @@ def materials(look, check=False):
     """Builds (or with check only verifies) the versioned vegetation materials; returns the paths it wrote."""
     wrote, problems = [], []
     texture = atlas_mask_texture(look.get("atlasMask"), check)
+    for name in tree_species(look):  # #3585
+        picture_texture(TWIGS + name, look["trees"]["species"][name]["twigs"], twig_settings(), check)
     for path, spec in material_specs(look).items():
         existing = eal.load_asset(path) if eal.does_asset_exist(path) else None
         want = spec_hash(path, spec)
@@ -575,7 +678,8 @@ def materials(look, check=False):
         if check:
             problems.append(f"{path}: {'missing' if existing is None else 'stale spec hash'}")
             continue
-        asset = build_master(spec, existing, texture) if path == MASTER else build_leaf(path, spec, existing)
+        asset = (build_master(path, spec, existing, eal.load_asset(spec["twigs"]) if spec.get("tree") else texture) if "parent" not in spec
+                 else build_leaf(path, spec, existing))
         stamp(asset, path, spec)
         if not eal.save_loaded_asset(asset, only_if_is_dirty=False):
             raise RuntimeError("Cannot save " + path)
@@ -592,7 +696,7 @@ def package_files():
 
 
 def role_of(node_id):
-    if node_id.startswith(("mesh_tree-trunks", "mesh_tree-birches", "mesh_south-trunks")):  # #3199: the south backdrop's
+    if node_id.startswith(("mesh_tree-trunks", "mesh_tree-birches", "mesh_south-trunks")):  # (south-*: exports before #3585)
         return "trunk"
     if node_id.startswith(("mesh_tree-crowns", "mesh_south-crowns")):
         return "crown"
@@ -657,6 +761,7 @@ def build(veg, found, copied):
     tools = u.AssetToolsHelpers.get_asset_tools()
     leaf_keys = set(veg["look"]["leafKeys"])
     still_keys = set(veg["look"].get("stillLeafKeys", []))
+    grown = {look["suffix"]: eal.load_asset(TREE_LEAF + name) for name, look in veg["look"].get("trees", {}).get("species", {}).items()}
     leaf = eal.load_asset(LEAF)
     perennial = eal.load_asset(PERENNIAL)
     vine = eal.load_asset(VINE)
@@ -684,7 +789,8 @@ def build(veg, found, copied):
             mat = slot.get_editor_property("material_interface")
             if mat and mat.get_name() in leaf_keys:
                 key = mat.get_name()
-                mesh.set_material(k, perennial if key.endswith("_perennial") else vine if key in still_keys else leaf)
+                tree = next((m for suffix, m in grown.items() if key.endswith("_" + suffix)), None)
+                mesh.set_material(k, tree or (perennial if key.endswith("_perennial") else vine if key in still_keys else leaf))
                 leafed += 1
         if not eal.save_loaded_asset(mesh, only_if_is_dirty=False):
             raise RuntimeError("Cannot save " + mesh.get_path_name())

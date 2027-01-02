@@ -1,8 +1,8 @@
 import { SQUIRREL_CLIMB as K } from './config.js';
 
-// The squirrels' climbing on the trees' real skeletons (#2132), with no three.js so a node test can drive it. squirrels.js turns each
-// tree's world skeleton (treeform.js treeSkeleton(matrix, bark, { orders: 2 }), #2131) into a plain `climbFrame`: the trunk's axis (it
-// leans and tapers) and its main limbs, each carried on by its first second-order limb to the crown's edge. Every point here lies on the
+// The squirrels' climbing on the trees' real limbs (#2132), with no three.js so a node test can drive it. squirrels.js turns each tree's
+// limbs in the world (sitetrees.js treeLimbs, #3585) into a plain `climbFrame`: the trunk as it bends and tapers, and its main limbs, each
+// followed along its thickest branch to the crown's edge. Every point here lies on the
 // bark: round the trunk at `cling` m from its surface (the body pressed to it), on top of a limb. squirrelbrain.js walks the polylines
 // these build (`climbRoute` up the trunk in a loose spiral and out along a limb, its reverse down head first, `crownRoute` from limb to
 // limb through the crown) and jumps only between branch points at most `hop` m apart (`bestHop`). SQUIRREL_CLIMB in config.js (*guess*).
@@ -13,85 +13,50 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const xyz = (p) => ({ x: p.x, y: p.y, z: p.z });
 
-/**
- * The cross-section of one cylinder of the shared trunk geometry as the visitor sees it (foliage.js trunkGeometry: a `sides`-gon built
- * round in a space stretched `aspect` x in y and squeezed back, then the tree's instance matrix `m`, 16 numbers): { pts (its corners for a
- * local radius of 1, world vectors), W (the world axis) }. A limb's 3-gon and a stem's 5-gon squeezed by the instance are much flatter
- * or narrower than the skeleton's round radius in places: the squirrel's point is put on this, not on that.
- */
-export function section(m, aspect, l) {
-  let vx = l.b[0] - l.a[0], vy = (l.b[1] - l.a[1]) * aspect, vz = l.b[2] - l.a[2]; const vl = Math.hypot(vx, vy, vz); vx /= vl; vy /= vl; vz /= vl;
-  // three's Quaternion.setFromUnitVectors((0, 1, 0), v) and CylinderGeometry's ring (x = sin θ, z = cos θ)
-  let qx = vz, qy = 0, qz = -vx, qw = vy + 1; if (qw < 1e-6) { qx = 1; qy = 0; qz = 0; qw = 0; } const ql = Math.hypot(qx, qy, qz, qw); qx /= ql; qy /= ql; qz /= ql; qw /= ql;
-  const rot = (x, y, z) => { // v' = v + 2w (q x v) + 2 q x (q x v)
-    const tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
-    return [x + qw * tx + qy * tz - qz * ty, y + qw * ty + qz * tx - qx * tz, z + qw * tz + qx * ty - qy * tx];
-  };
-  const world = ([x, y, z]) => { y /= aspect; return [m[0] * x + m[4] * y + m[8] * z, m[1] * x + m[5] * y + m[9] * z, m[2] * x + m[6] * y + m[10] * z]; };
-  const W = world([vx, vy, vz]), wl = Math.hypot(...W);
-  const pts = Array.from({ length: l.sides }, (_, k) => world(rot(Math.sin(k * TAU / l.sides), 0, Math.cos(k * TAU / l.sides))));
-  return { pts, W: W.map((v) => v / wl) };
-}
-/** How far from the axis section `sec`'s boundary lies in world direction `n` (unit, square to its axis), for a local radius of 1. */
-export function sectionReach(sec, n) {
-  const W = sec.W, bx = W[1] * n.z - W[2] * n.y, by = W[2] * n.x - W[0] * n.z, bz = W[0] * n.y - W[1] * n.x; // (W x n: the section plane's other axis)
-  const P = sec.pts.map((p) => [p[0] * n.x + p[1] * n.y + p[2] * n.z, p[0] * bx + p[1] * by + p[2] * bz]);
-  let best = 0;
-  for (let k = 0; k < P.length; k++) {
-    const [x1, y1] = P[k], [x2, y2] = P[(k + 1) % P.length];
-    if ((y1 > 0) === (y2 > 0) && y1 !== 0) continue;
-    const x = Math.abs(y2 - y1) < 1e-12 ? Math.max(x1, x2) : x1 + (0 - y1) * (x2 - x1) / (y2 - y1); if (x > best) best = x;
-  }
-  return best;
+/** A polyline's length up to each point. */
+const along = (pts) => { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i - 1], pts[i])); return cum; };
+/** The piece of `c` ({ pts, r, cum }) at `s` m: its direction and the point and radius there. */
+function pieceAt(c, s) {
+  let k = 0; while (k < c.pts.length - 2 && s > c.cum[k + 1]) k++;
+  const a = c.pts[k], b = c.pts[k + 1], seg = c.cum[k + 1] - c.cum[k] || 1, t = Math.min(1, Math.max(0, (s - c.cum[k]) / seg));
+  return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t), r: lerp(c.r[k], c.r[k + 1], t), dx: (b.x - a.x) / seg, dy: (b.y - a.y) / seg, dz: (b.z - a.z) / seg };
 }
 
-/** A tree's climbing frame from its world skeleton `sk` (treeSkeleton with orders >= 2; {x, y, z} points): { foot, top, u (unit axis),
- * len, r0, r1, limbs: [{ pts (attachment on the axis, main limb's end, its continuation's end), r (radii there), cum (m along it), len,
- * h (the attachment's height on the stem, 0 … 1; `hs` level with its first bark point), s0 (m out to the bark's surface), ang (its direction round the trunk), tip }] }.
- * `shape` { m (the trunk instance matrix, 16 numbers), aspect (TREE_FORM.branch[bark].aspect), layout (treeform.js trunkLayout(bark, phone)) }:
- * the bark is the drawn geometry's own (`section`); without it the skeleton's round radii. */
-export function climbFrame(sk, shape = null) {
-  const foot = xyz(sk.axis.from), top = xyz(sk.axis.to), len = dist(foot, top);
-  const u = { x: (top.x - foot.x) / len, y: (top.y - foot.y) / len, z: (top.z - foot.z) / len }, r0 = sk.axis.r0, r1 = sk.axis.r1;
-  const w = shape ? Math.hypot(shape.m[0], shape.m[1], shape.m[2]) : 1, lay = shape ? shape.layout.filter((l) => l.order >= 1 && l.order <= 2) : null;
-  const sec = (b) => (shape ? section(shape.m, shape.aspect, lay[sk.branches.indexOf(b)]) : null);
-  const limbs = sk.branches.filter((l) => l.order === 1).map((m) => {
-    const c = sk.branches.find((l) => l.order === 2 && dist(l.from, m.to) < 1e-4); // (the second limb that carries the main one on)
-    const pts = [xyz(m.from), xyz(m.to)], r = [m.r0, c ? Math.max(m.r1, c.r0) : m.r1], secs = [sec(m)];
-    if (c) { pts.push(xyz(c.to)); r.push(c.r1); secs.push(sec(c)); }
-    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i - 1], pts[i]));
-    const total = cum[cum.length - 1], h = Math.min(1, Math.max(0, ((pts[0].x - foot.x) * u.x + (pts[0].y - foot.y) * u.y + (pts[0].z - foot.z) * u.z) / len));
-    const out = Math.hypot(pts[1].x - pts[0].x, pts[1].z - pts[0].z) / (cum[1] || 1); // (how sideways the limb leaves the stem)
-    const s0 = Math.min(total * 0.3, (lerp(r0, r1, h) + K.cling) / Math.max(0.35, out));
-    return { pts, r, cum, len: total, h, s0, ang: Math.atan2(pts[1].z - pts[0].z, pts[1].x - pts[0].x), tip: pts[pts.length - 1], secs };
-  });
-  const cf = { foot, top, u, len, r0, r1, limbs, w, sec: shape ? section(shape.m, shape.aspect, shape.layout[0]) : null };
-  for (let i = 0; i < limbs.length; i++) { // `hs`: the stem height level with the limb's first bark point (the spiral ends there, no step through the crotch)
-    const p = limbAt(cf, i, 0); limbs[i].hs = Math.min(1, Math.max(0, ((p.x - foot.x) * u.x + (p.y - foot.y) * u.y + (p.z - foot.z) * u.z) / len));
+/** A tree's climbing frame from its limbs (sitetrees.js treeLimbs: { stem: { pts, r }, limbs: [{ pts, r }] }, world metres, {x, y, z} points):
+ * { foot, top, len (m along the trunk), r0, stem, limbs: [{ pts, r (radii there), cum (m along it), len, h (where it leaves the trunk, 0 … 1 of its
+ * length; `hs` level with its first bark point), s0 (m out to the bark's surface), ang (its direction round the trunk), tip }] }. */
+export function climbFrame({ stem, limbs: given }) {
+  const S = { pts: stem.pts.map(xyz), r: [...stem.r] }; S.cum = along(S.pts);
+  const len = S.cum[S.cum.length - 1], foot = S.pts[0], cf = { foot, top: S.pts[S.pts.length - 1], len, r0: S.r[0], stem: S, limbs: [] };
+  /** The share of the trunk's length at height `y`. */
+  const level = (y) => { let k = 0; while (k < S.pts.length - 2 && y > S.pts[k + 1].y) k++; const a = S.pts[k], b = S.pts[k + 1]; return Math.min(1, Math.max(0, (S.cum[k] + (S.cum[k + 1] - S.cum[k]) * Math.min(1, Math.max(0, (y - a.y) / (b.y - a.y || 1)))) / len)); };
+  for (const l of given) {
+    const pts = l.pts.map(xyz), cum = along(pts), total = cum[cum.length - 1], h = level(pts[0].y), far = pieceAt({ pts, r: l.r, cum }, Math.min(total, 0.8)); // (the way it leaves the trunk)
+    const out = Math.hypot(far.x - pts[0].x, far.z - pts[0].z) / (dist(pts[0], far) || 1);
+    cf.limbs.push({ fine: !!l.fine, pts, r: [...l.r], cum, len: total, h, hs: h, s0: Math.min(total * 0.3, (pieceAt(S, h * len).r + K.cling) / Math.max(0.35, out)), ang: Math.atan2(far.z - pts[0].z, far.x - pts[0].x), tip: pts[pts.length - 1] });
   }
+  // `hs`: the trunk's height level with the limb's first bark point (the spiral ends there, no step through the crotch)
+  cf.limbs.forEach((L, i) => { L.hs = level(limbAt(cf, i, 0).y); });
   return cf;
 }
 
-/** The point on the trunk's bark at height `h` (0 … 1 of the stem) and angle `a` round it (x = cos a, z = sin a, as the brain's `ang`). */
+/** The point on the trunk's bark at height `h` (0 … 1 of the trunk) and angle `a` round it (x = cos a, z = sin a, as the brain's `ang`). */
 export function trunkAt(cf, h, a, o = {}) {
-  const { foot, u, len } = cf, cx = foot.x + u.x * len * h, cy = foot.y + u.y * len * h, cz = foot.z + u.z * len * h;
-  let nx = Math.cos(a), nz = Math.sin(a); const d = nx * u.x + nz * u.z; let ny = -d * u.y; nx -= d * u.x; nz -= d * u.z;
+  const c = pieceAt(cf.stem, h * cf.len);
+  let nx = Math.cos(a), nz = Math.sin(a); const d = nx * c.dx + nz * c.dz; let ny = -d * c.dy; nx -= d * c.dx; nz -= d * c.dz;
   const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-  const r = lerp(cf.r0, cf.r1, h) * (cf.sec ? sectionReach(cf.sec, { x: nx, y: ny, z: nz }) / cf.w : 1) + K.cling;
-  o.x = cx + nx * r; o.y = cy + ny * r; o.z = cz + nz * r; o.nx = nx; o.ny = ny; o.nz = nz; o.a = a; o.h = h; o.trunk = true; o.li = -1; o.f = 0; return o;
+  const r = c.r + K.cling;
+  o.x = c.x + nx * r; o.y = c.y + ny * r; o.z = c.z + nz * r; o.nx = nx; o.ny = ny; o.nz = nz; o.a = a; o.h = h; o.trunk = true; o.li = -1; o.f = 0; return o;
 }
 
 /** The point on top of limb `li` at `f` (0: where it leaves the trunk's bark, 1: its tip), with the limb's direction there (`yaw` outward,
  * `pitch` its slope). */
 export function limbAt(cf, li, f, o = {}) {
-  const L = cf.limbs[li], s = L.s0 + Math.min(1, Math.max(0, f)) * (L.len - L.s0);
-  let k = 0; while (k < L.pts.length - 2 && s > L.cum[k + 1]) k++;
-  const a = L.pts[k], b = L.pts[k + 1], seg = L.cum[k + 1] - L.cum[k] || 1, t = Math.min(1, Math.max(0, (s - L.cum[k]) / seg));
-  const dx = (b.x - a.x) / seg, dy = (b.y - a.y) / seg, dz = (b.z - a.z) / seg;
+  const L = cf.limbs[li], c = pieceAt(L, L.s0 + Math.min(1, Math.max(0, f)) * (L.len - L.s0)), { dx, dy, dz } = c;
   let ux = -dy * dx, uy = 1 - dy * dy, uz = -dy * dz; const ul = Math.hypot(ux, uy, uz); // (world up made square to the limb: its top)
   if (ul < 1e-3) { ux = 1; uy = 0; uz = 0; } else { ux /= ul; uy /= ul; uz /= ul; }
-  const sec = L.secs[k], r = lerp(L.r[k], L.r[k + 1], t) * (sec ? sectionReach(sec, { x: ux, y: uy, z: uz }) / cf.w : 1) + K.cling;
-  o.nx = ux; o.ny = uy; o.nz = uz; o.x = lerp(a.x, b.x, t) + ux * r; o.y = lerp(a.y, b.y, t) + uy * r; o.z = lerp(a.z, b.z, t) + uz * r;
+  const r = c.r + K.cling;
+  o.nx = ux; o.ny = uy; o.nz = uz; o.x = c.x + ux * r; o.y = c.y + uy * r; o.z = c.z + uz * r;
   o.yaw = Math.atan2(dx, dz); o.pitch = Math.asin(Math.max(-1, Math.min(1, dy))); o.a = L.ang; o.trunk = false; o.li = li; o.f = f; return o;
 }
 

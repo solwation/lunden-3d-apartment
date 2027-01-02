@@ -2549,3 +2549,22 @@ them: `puddles` and `detail` are off there), under `-lite` keys; same pixels, de
 on phones would need dropping the rain film and autumn tint there (~6–7 programs), or the wind-sway depth variants (2), both visible.
 #2119's rain rings and splashes follow the same rule: compiled only with the puddle code, so never into the `-lite` ground shaders
 (`tools/rainripplestest.mjs`); on desktop they add ALU only while it rains within ~22 m (no draws, textures or passes).
+
+## The site's grown trees (#3585)
+
+`tools/perfcount.html`, before and after Foundry's trees replaced the lobed ones (calls / thousand triangles, July, still air):
+
+| View | Computer before | Computer after | Phone before | Phone after |
+|---|---|---|---|---|
+| Start | 514 / 1,078 | 514 / 1,025 | 280 / 802 | 306 / 809 |
+| Living room | 329 / 930 | 344 / 1,024 | 196 / 671 | 205 / 697 |
+| Park | 452 / 1,016 | 459 / 1,057 | 172 / 645 | 181 / 682 |
+| River | 74 / 514 | 93 / 605 | 59 / 445 | 70 / 492 |
+| Patio corner | 447 / 1,055 | 456 / 1,112 | 170 / 632 | 184 / 683 |
+| Patio far | – | – | 271 / 755 | 324 / 901 |
+| Textures (estimate) | 350 MB | 368 MB | 127 MB | 145 MB |
+
+The phone stays within its budget. The computer was over the triangle and texture limits before and still is. Growing the trees takes about
+3.5 s of processor time in a worker (Node, container), while the page builds the house; the page itself waits at most `SITE_TREES.wait` s.
+Triangles are kept down by `zones` (where a tree changes level), by leaving out trees behind a house (at the start 376 distant trees became
+39) and by keeping only the off-view trees whose shadow the sun's camera reaches. These are render counts, not frame times on a device.

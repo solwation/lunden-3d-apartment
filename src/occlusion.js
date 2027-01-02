@@ -58,3 +58,15 @@ export function wholeBoxOccluded(eye, box, occluders, margin) {
   }
   return false;
 }
+
+/** #3585: the solid middles of the quarter's houses, as boxes for `wholeBoxOccluded`: what stands wholly behind one is hidden. Hus A, B, C and the
+ * other `blocks` without their loggias and recesses (`inset` m, the deepest is 2.1), Hus L's two full-depth storeys either side of its portik
+ * (`layout`: exterior.js husLLayout; `depth`, `top`: its lower storeys). Glass is taken as solid, so each counts only from `from` m away
+ * (`screensFrom`): nearer one may look through a flat's windows on both sides. */
+export function houseScreens(blocks, storey, layout, { depth, top, inset = 2.2 }) {
+  const out = [];
+  for (const b of blocks) if (b.x1 - b.x0 > inset * 3 && b.z1 - b.z0 > inset * 3) out.push({ x0: b.x0 + inset, x1: b.x1 - inset, y0: b.base - 1, y1: b.base + b.storeys * storey, z0: b.z0 + inset, z1: b.z1 - inset });
+  for (const [x0, x1] of [[layout.xw, layout.portik[0]], [layout.portik[1], layout.xe]]) out.push({ x0, x1, y0: -1, y1: top, z0: 0, z1: depth });
+  return out;
+}
+export const screensFrom = (screens, eye, from = 6) => screens.filter((b) => Math.hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.y0 - eye.y, 0, eye.y - b.y1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) > from);

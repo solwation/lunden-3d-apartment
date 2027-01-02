@@ -27,9 +27,12 @@ src/foliage.js         leaf-card crowns and branching trunks for the site's tree
                        southern woodland (#679, FOLIAGE): `lobeGeometry(level)` (core + alpha-tested cards, radial normals, AO
                        vertex colours), `leafMaterial()` (one shared, two-sided, `leafAtlas()` 512 / 256 px), `trunkGeometry()`,
                        `barkMaterial('bark' | 'birch')`; instancing and seasons.js unchanged
-src/treeform.js        species tree forms (#2131): `treeSpecies`, `treeForm` (lobes, leaning trunk, crown), `trunkLayout` / `farTrunkLayout`
-                       (branch orders of the shared trunk geometries), `treeSkeleton` (world trunk axis + main limbs for climbing, #2132)
-tools/treeformtest.mjs node test (#2131): deterministic species/forms, species shapes, per-tree budget, far-LOD contract, skeleton helper
+src/sitetrees.js       the site's broadleaf trees as grown by Realism Foundry 3D (#3585): placing, month, levels, sorting, wind, shader steps
+src/treegrow.js        growing one species, without three.js: one mesh of wood and leaves, limbs only, the pictures
+src/treeworker.js      module worker that grows them beside the page
+src/treeform.js        which species stands where (`treeSpecies`), one tree's own size, lean and seeds (`treeStand`), and `trunkLayout` /
+                       `farTrunkLayout` for the weeping trees and the edge rows that still have lobes (#2131, #3586)
+tools/treeformtest.mjs node test: species mix, sizes, limbs that follow the drawn wood, levels, months
 src/lod.js             shared distance LOD with a dithered crossfade (#1958): `InstanceLod`, `patchDitherLod`, `lodDepthMaterial`; the
                        site's trees (surroundings.js `trees()`) are its first user, see "Distance LOD of the site's trees" below
 tools/lodtest.mjs      node test (#1958): fade/zone/membership math, dither complementarity, buffer packing, seasons interplay
@@ -101,6 +104,7 @@ Edge-on leaf cards (#2133): up close a crown's leaf cards seen almost edge-on sq
 ## Distance LOD of the site's trees (#1958)
 
 `src/lod.js` is the reusable helper (API in its header comment and in [performance.md](performance.md#distance-lod-with-dithered-crossfade-1958)).
+Since #3585 this serves the weeping trees and other lobes only; the grown trees have their own levels (below).
 Trees: every `tree-crowns|trunks|birches <cell>` InstancedMesh keeps its full geometry and gets a dither-LOD material variant
 (`lodLeafMaterial`, `lodBarkMaterial`, foliage.js) plus a matching `customDepthMaterial`, so shadows fade like the trees. Two
 extra InstancedMeshes, `tree-crowns far` (the existing 36-triangle `far` lobe, #1723's look) and `tree-trunks far` (a 4-sided stem and
@@ -207,28 +211,36 @@ Power 0…1 and direction come from the weather's wind (#2117: `weather.wind`, t
 uniform objects, so shadows sway alike; the LOD dither, seasons, instancing and collision are untouched, and power 0 leaves
 positions exactly as before. Every offset is clamped to `SITE_WIND.maxDisplacement`, registered as a bounded vertex edit
 (`vertexcompile.js` `vertexCompileSlack`) that the tight frustum and site instance batch add to their boxes; the culling
-spheres grow by the same amount. Still: trunks, wall vines and the far southern woodland (`leafMaterial()`), hedges, and the
+spheres grow by the same amount. Still: the lobed trees' trunks, wall vines and the far edge rows (`leafMaterial()`), hedges, and the
 potted plants (their own window-driven `PlantWind`, #518). `&wind=power[,seconds]` pins the wind (A/B frames). `siteWind` and
 `siteWindOffset` (the shader's JS mirror) are exported for later consumers (#2110). Numbers are *guesses* in `SITE_WIND`.
 `tools/sitewindtest.mjs`, `tools/sitewind2101browser.cjs`; [verification](../verification/2101/README.md).
 
 
-## Species tree forms (#2131)
+## The site's trees from Realism Foundry 3D (#3585)
 
-`src/treeform.js` (`TREE_FORM` in config.js, all *guess*) gives every site tree of `surroundings.js` `trees()` a species from a
-deterministic draw on its position (ordinary trees: Norway maple / small-leaved lime / oak; the river park's big trees: oak / lime /
-maple; young street trees: young maples; birches stay birches; the weeping birch/willow specimens of #1531 and the understory are
-unchanged): maples broad and round (a centre lobe and four side lobes), limes domed (a top lobe over a lower ring), oaks irregular
-and lopsided (uneven, flattened side lobes, more lean, the crown pushed towards the lean), birches narrow with small lobes hanging
-low round them. Every tree also gets its own turn, a small lean and its own height/width/lobe spread. The lobes are ordinary
-instances of the shared lobe geometry in the same `tree-crowns` cells (no new draws; seasons, LOD, wind and `fitCrown` work per lobe
-as before; an outer lobe that would be squeezed against a house is first pulled in). The shared trunk geometries (`foliage.js`
-`trunkGeometry(far, kind)`, one per bark kind, so the birch batch has its own drooping one) are built from `trunkLayout`: stem and
-leader, five main limbs (each carried on by a second limb), a second side limb each and a fine twig on every second limb (166
-triangles; phones four main limbs and one second limb, 64), made in a space stretched by the kind's usual height:width (`aspect`) so
-sideways limbs stay round in the world. They replace the river park's separate angled limb instances (#533), whose random draws are
-still taken, so every later random layout is identical. The far trunk gains three thickened main limbs on desktop (32 triangles).
-`aoTrees` keeps one entry per tree with x/z at the foot (squirrels and cats match crowns by it); `treeForms` (surroundings.js) lists
-each tree's species and trunk matrix, and `treeSkeleton(matrix, bark)` returns its world trunk axis and main limbs (for #2132).
-Measured in the game (desktop, `tools/treeform2131browser.cjs`): tree instances 1922 trunks + 2244 lobes → 827 + 3129; frame triangles
--0.3 … +4.3 % in park / bridge / courtyard views, draw calls within ±1 (the frame sequence). [Before/after](../verification/2131/README.md).
+Maple, small-leaved lime, oak, birch, cherry and young maple are grown by Foundry's `tree` (parts `tree-parts`, `tree-shape`, `tree-paint`).
+Here is only what the home decides. Everything tunable is in `SITE_TREES` (config.js); sizes and zones are *guesses*.
+
+- **Where and how big.** `surroundings.js` `trees()` and `southbackdrop.js` place the trees exactly as before and hand each to
+  `siteTrees.add`. `treeSpecies` draws the species from the position (`TREE_FORM.mix`; ordinary trees: maple / lime / oak, 18 % cherries;
+  the park's big trees: oak / lime / maple; young street trees: young maple; birches stay birches). One grown tree per species is
+  turned, leaned and scaled for every place. A crown near a house is made narrower (`squeeze`).
+- **Growing.** `treeworker.js` grows them while the house is built; the page waits for the limbs (the squirrels climb them) and at
+  most `wait` seconds for the month's leaves. Without module workers they are grown in the page, one job per task. A new month is grown
+  first and put on when every species has it.
+- **Levels.** `light` (two meshes per species: wood and leaves), `far` and `distant` (one mesh, the wood at uv -1 in its vertex colours),
+  dithered into each other at `zones`. Each mesh holds only the trees in view that no house hides (`occluders`, `occlusion.js`
+  `houseScreens`) and then those that only cast a shadow into the view. `sort` runs when the camera moves or turns.
+  three uploads an instance buffer once per render-frame number, and the shadow pass has already taken the next one, so `main.js` counts
+  `renderer.info.render.frame` up after the sort; without it near trees are drawn a frame late or not at all.
+- **Months.** `months` gives the season each month wears; April and May put the cherries in blossom. `cover` is the share of the shuffled leaf
+  cards that is drawn, `green` and `deep` move the colour through spring and summer. A tree's own colour is its instance colour.
+  Bare twigs are leaf cards with a picture of twigs; far away they cover a share of the pixels.
+- **Wind.** Mode `tree` in `sitewind.js`: nothing moves at the foot, the top and the outer limbs the most, wood and leaves alike.
+- **For others.** `aoTrees` and `treeForms` list every tree as before. `treeLimbs(tree)` gives the trunk and main limbs in the world.
+- **Not yet grown by Foundry (#3586):** the weeping birches and willow, the edge rows, shrubs and understory. They keep `foliage.js` lobes.
+- **Unreal** gets one trunk and one crown per tree (`tools/unreal-engine/export-trees.js`), see [Unreal version](unreal.md).
+
+Costs: [performance](performance.md#the-sites-grown-trees-3585). Pictures: [verification](../verification/3585/README.md). The older forms
+of #2131 (lobes on a shared trunk) are in Git history.

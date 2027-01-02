@@ -1,14 +1,10 @@
 import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace } from 'three'
-export { noise } from './noise.js'
+import { random } from './noise.js'
+export { noise, random } from './noise.js'
 
 // The hair of every coat, and the painter that lays its colours. Each kind has its own coats: dog-coat.js and cat-coat.js.
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (x, a, b) => { const t = clamp((x - a)/(b - a)); return t*t*(3 - 2*t) }
 export const bump = (x, r) => Math.exp(-x*x/(r*r))
-
-export function random(seed) {
-  let s = seed >>> 0
-  return () => { s = s + 0x6d2b79f5 >>> 0; let t = Math.imul(s ^ s >>> 15, s | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0)/4294967296 }
-}
 
 const linear = hex => new Color(hex).toArray()
 /** A coat is a ground colour with layers on top, each [mask, colour, amount]. A mask gives how much of it lies at a place. */

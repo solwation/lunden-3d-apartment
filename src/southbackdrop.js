@@ -19,6 +19,8 @@ import { paddockLandParts } from './paddock.js';
 import { gardenParts } from './southgardens.js'; // #1806
 import { busStopApron } from './busstopgeo.js';
 import { edgeTreeSpots } from './edgebackdrop.js';
+import { treeStand } from './treeform.js';
+import { siteTrees } from './sitetrees.js'; // #3585
 import { cutRiverGround } from './riveredge.js';
 import { parking1442Parts, parkingLayoutParts, cellTriangles, lotTriangles, streetApron } from './parkinglot1442.js';
 const S=SITE.south;
@@ -179,6 +181,10 @@ export function* southBackdropParts(ground){
     if(!inside(x,z,g.polygon)||nearAccess(x,z,B.clearance.road)||solids.some(q=>near(x,z,q,B.clearance.building))||(S.parking??[]).some(p=>p.polygon&&near(x,z,p.polygon,B.clearance.parking))||S.fields.some(f=>inside(x,z,f.polygon))||trees.some(t=>Math.hypot(t.x-x,t.z-z)<(t.big?gap:B.clearance.forest)))continue;
     const t={x,z,y:farGround(x,z),source:g.name,big:true,h:B.height[0]+rand()*(B.height[1]-B.height[0]),r:B.radius[0]+rand()*(B.radius[1]-B.radius[0])};trees.push(t);placed.push(t);}}}
  trees.push(...edgeTreeSpots()); // #1682: the world-edge tree rows and woods, more instances of the same two batches
- const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.35,1,4).translate(0,.5,0),new THREE.MeshStandardMaterial({color:0x5a4636,roughness:1}),trees.length),crowns=new THREE.InstancedMesh(lobeGeometry('far'),leafMaterial(),trees.length),seeds=[],m=new THREE.Matrix4(),q=new THREE.Quaternion();
- trees.forEach((t,i)=>{trunks.setMatrixAt(i,m.compose(new THREE.Vector3(t.x,t.y,t.z),q,new THREE.Vector3(t.big?2.4:1,t.h*.65,t.big?2.4:1)));const sd={pos:new THREE.Vector3(t.x,t.y+t.h*.7,t.z),rot:q.clone(),scale:new THREE.Vector3(t.r,t.h*.4,t.r),r1:rand(),r2:rand(),r3:rand(),r4:1};crowns.setMatrixAt(i,m.compose(sd.pos,sd.rot,sd.scale));crowns.setColorAt(i,new THREE.Color(0x718a49));seeds.push(sd)});registerTrees(crowns,seeds);trunks.name='south-trunks';crowns.name='south-crowns';group.add(trunks,crowns);group.userData={buildings:records,trees:trees.filter(t=>!t.big&&!t.edge),bigTrees:trees.filter(t=>t.big),edgeTrees:trees.filter(t=>t.edge)};return group;
+ // #3585: the woodland and the big trees are the site's own kind of trees (src/sitetrees.js); the rows at the world's edge, far beyond where anyone walks, stay two small batches
+ const edge=[];for(const t of trees){const own={r1:rand(),r2:rand(),r3:rand(),r4:1};if(t.edge){edge.push({...t,...own});continue;}
+  siteTrees.add({...treeStand({x:t.x,y:t.y,z:t.z,s:1,kind:t.big?'big':'tree'}),...own,height:t.h,r:t.r});}
+ if(edge.length){const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.35,1,4).translate(0,.5,0),new THREE.MeshStandardMaterial({color:0x5a4636,roughness:1}),edge.length),crowns=new THREE.InstancedMesh(lobeGeometry('far'),leafMaterial(),edge.length),seeds=[],m=new THREE.Matrix4(),q=new THREE.Quaternion();
+ edge.forEach((t,i)=>{trunks.setMatrixAt(i,m.compose(new THREE.Vector3(t.x,t.y,t.z),q,new THREE.Vector3(1,t.h*.65,1)));const sd={pos:new THREE.Vector3(t.x,t.y+t.h*.7,t.z),rot:q.clone(),scale:new THREE.Vector3(t.r,t.h*.4,t.r),r1:t.r1,r2:t.r2,r3:t.r3,r4:1};crowns.setMatrixAt(i,m.compose(sd.pos,sd.rot,sd.scale));crowns.setColorAt(i,new THREE.Color(0x718a49));seeds.push(sd)});registerTrees(crowns,seeds);trunks.name='south-trunks';crowns.name='south-crowns';group.add(trunks,crowns);}
+ group.userData={buildings:records,trees:trees.filter(t=>!t.big&&!t.edge),bigTrees:trees.filter(t=>t.big),edgeTrees:trees.filter(t=>t.edge)};return group;
 }

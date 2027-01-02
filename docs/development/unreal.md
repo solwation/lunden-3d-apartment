@@ -11522,7 +11522,18 @@ the twelve crown colour and cover rows from `SEASON.trees`, the blossom months, 
 `SITE_WIND` and `WIND.power`. The GLB embeds the ordinary and birch bark colour and roughness textures, with
 the web's UV repeat. Interchange keeps these materials on the generated trunks.
 
-**South backdrop trees (#3199).** The zone also takes the south backdrop's `south-trunks`/`south-crowns` instances
+**Grown trees (#3585).** `tools/unreal-engine/export-trees.js` replaces the web's own tree batches, which hold only what a camera sees, with
+one trunk node (`tree-trunks <species>`) and one crown node (`tree-crowns <species>`) per tree: Foundry's near level in summer leaf, bark with
+colour and relief, the trees' seeds on the crowns. `vegetation.look.trees` carries each species' twig picture and twelve months of leaf
+colour (`low`, `high`, `cover`). `build_vegetation.py` makes `M_LundenTreeLeaf` and one `MI_LundenTree_<species>` with
+`T_LundenTwigs_<species>`: leaves that are not out are masked twig by twig and the sway grows with the height; the wood stands still.
+The weeping trees, shrubs and understory keep the lobes and `MI_LundenLeaf` (#3586). Same 574 trees and height rule as before; 2,102
+nodes, 3.5 million triangles when every tree is drawn (before: 344,000), so the frame time has to be measured on Windows. If it is too
+high, export the web's `far` level as a second level of detail. Without Unreal: `vegetation_material_test.py` (links, compiled code, colour
+table) and, on an export, `vegetation-look.test.mjs`.
+
+**South backdrop trees (#3199).** Since #3585 they are among the grown trees, marked `backdrop` in `vegetation.trees` (the birds' and leaf
+sounds' trees are the others). Before that the zone took the south backdrop's `south-trunks`/`south-crowns` instances
 (`src/southbackdrop.js`: a four-sided trunk and one far crown lobe per tree) whose centre lies on the drawn terrain, so
 the woodland and the big trees between the hospital pavilions that the web's squirrels climb (`southTreeFeet`, Rödpälsen's
 home area) and that `src/farwalk.js` blocks the walker at stand in Unreal too. `vegetationData` lists them among the

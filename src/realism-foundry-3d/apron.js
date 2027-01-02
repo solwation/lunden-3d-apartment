@@ -67,10 +67,12 @@ export function* dressApron(root, mesh, hanging, o, spent) {
     const z = max(front(x,y), front(.88*x,y) - 6*mm, 40*mm) + (12 + 2*sin(x/mm*.16 + y/mm*.012))*mm
     return max(front(x,y) + 6*mm, mix(depth(x), z, t))
   }
+  // A slim waist gets a narrower bib, or it stands out at the sides. Its print keeps its size.
+  const snug = 1 + .17*min(0, o.slim), wide = v => mix(146*snug, 130*mix(1, snug, .5), v)
   if (picture) bib.uv = []
   bib.patch(picture ? 0xffffff : dye, low ? 12 : 32, low ? 10 : 24, (u,v) => {
-    const x = (2*u-1)*mix(146,130,v)*mm, y = mix(bottom, top, v)
-    if (picture) bib.uv.push(u,1-v)
+    const x = (2*u-1)*wide(v)*mm, y = mix(bottom, top, v)
+    if (picture) bib.uv.push(snug < 1 ? .5 + (u-.5)*wide(v)/mix(146,130,v) : u,1-v)
     return point(x, y, surface(x,y), u === 0 || u === 1 || v === 1 ? .78 : 1)
   })
   yield* sew('Apron', bib, { ...cloth, ...picture && { map: print(picture, dye) } })
