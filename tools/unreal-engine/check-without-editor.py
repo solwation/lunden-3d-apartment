@@ -11,7 +11,8 @@ Without files it takes the .py and .hlsl files under tools/unreal-engine that di
   - HLSL (changed Custom node strings in module constants, what a module's *hlsl() functions without arguments return,
     and .hlsl files): compiled by glslangValidator when it is
     installed (apt-get install glslang-tools). A Custom node's inputs are found from the undeclared names and their
-    types guessed from the swizzles; give --type when the guess is wrong. Nodes that use Unreal's own functions are skipped.
+    types guessed from the swizzles; give --type when the guess is wrong. Nodes that use Unreal's own functions, and
+    texts that need a struct from another constant, are skipped.
 Exit 1 on a syntax error or HLSL that no input types compile; unproved names are listed, not failed.
 It does not replace a build: graph wiring, pin names and the picture still need Windows.
 """
@@ -31,6 +32,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 AREA = "tools/unreal-engine"
 CALL = re.compile(r"^[A-Z]\w+:[A-Za-z]\w+$")
+# a local of a struct that another constant declares (`WebClouds clouds;`): this text is only a part of its node
+PART = re.compile(r"^\s*(?!return\b)[A-Z]\w+ \w+;", re.M)
 ENGINE = re.compile(r"\b(View|Parameters|ResolvedView|Material\w+|Texture2DSample\w*|\w+Sampler|SceneTextureLookup|GetPrimitiveData|LWC\w+|DERIV_\w+|SvPosition\w*)\b")
 
 
@@ -126,7 +129,7 @@ def compiles(tool, source):
 
 def check_hlsl(tool, code, given):
     """'ok', 'skipped' or the compiler's message."""
-    if ENGINE.search(code) or "struct " in code or "#include" in code:
+    if ENGINE.search(code) or PART.search(code) or "struct " in code or "#include" in code:
         return "skipped"
     inputs = {}
 

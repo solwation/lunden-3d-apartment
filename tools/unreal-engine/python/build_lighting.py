@@ -667,6 +667,9 @@ def build_mpc(spec):
 # HLSL of the precipitation post process (UE units: cm). Cylinders of radius R round the eye carry the drops in their
 # own (u = arc length, v = height + fall) coordinates, so they stay put as the view turns; a sample is drawn only in
 # front of the opaque scene, outside every indoor box and above the garage deck's soffit.
+# #3096: RAIN_CUBIC and SNOW_CUBIC are the web's drops and flakes per cm3 at full strength (DROPS / (pi RADIUS^2 HEIGHT)). Each cylinder
+# stands for the air halfway to its neighbours (sqrt(1.42) = 1.1916), so a cell is filled as often as a drop hangs in its share of that air.
+# A fixed share per cell put 19 times too many drops at 1.2 m.
 PRECIP_HLSL = r"""
 float3 col = Scene.rgb;
 float3 d = WPos - Cam; float depth = length(d); float3 v = d / max(depth, 1e-3);
@@ -714,6 +717,7 @@ if (amt > 0.001 && hv > 0.02) {
     if (R > Radius * 1.1) break;
     float t = R / hv;
     if (t > depth) break;
+    float shell = min(1.1916 * R, Radius) - 0.8392 * R;  // the air between this cylinder and its neighbours, within the web's radius
     float3 p = Cam + v * t;
     if (p.z < Soffit || p.z > Cam.z + Height) continue;
     bool inside = false;
@@ -726,15 +730,16 @@ if (amt > 0.001 && hv > 0.02) {
       float slant = clamp(dot(Wind, tang) * SlantPerMs, -SlantMax, SlantMax);
       float2 uv = float2(u0 + slant * p.z + (float)i * 37.0, p.z + Speed * Time + (float)i * 113.0);
       float2 cell = float2(22.0, Length * 2.2);
+      uv.y += cell.y * frac(sin(floor(uv.x / cell.x) * 127.1 + (float)i * 4.1) * 43758.5453);  // no columns in step: they read as storeys
       float2 c = floor(uv / cell); float2 f = uv / cell - c;
       float h = frac(sin(dot(c, float2(12.9898, 78.233)) + (float)i * 4.1) * 43758.5453);
       float h2 = frac(h * 91.17 + 0.31);
-      if (h < Rain * 0.75) {
+      if (h < Rain * RAIN_CUBIC * shell * cell.x * cell.y) {
         float dx = abs(f.x - (0.15 + 0.7 * h2)) * cell.x;
         float w = max(0.25, px);
         float along = saturate((f.y - 0.1) / max(Length / cell.y, 0.01));
         float streakA = saturate(1.0 - dx / w) * step(f.y, 0.1 + Length / cell.y) * step(0.1, f.y) * (0.4 + 0.6 * along);
-        a = max(a, streakA * 0.55 * saturate(0.25 / max(px, 0.25)));
+        a = max(a, streakA * (0.18 + 0.3 * Rain));    // weather.js mat.opacity: a line one pixel wide at any distance
       }
     }
     if (Snow > 0.001) {
@@ -744,7 +749,7 @@ if (amt > 0.001 && hv > 0.02) {
       float2 c = floor(uv / cell);
       float h = frac(sin(dot(c, float2(39.346, 11.135)) + (float)i * 2.7) * 43758.5453);
       float h2 = frac(h * 57.31 + 0.17), h3 = frac(h * 13.73 + 0.71);
-      if (h < Snow * 0.6) {
+      if (h < Snow * SNOW_CUBIC * shell * cell.x * cell.y) {
         float2 centre = (c + float2(0.2 + 0.6 * h2, 0.2 + 0.6 * h3)) * cell;
         centre.x += sin(Time * (0.8 + h) + h * 6.283) * Sway;
         float r = max(Size * 0.5, px * 0.7);
@@ -764,7 +769,10 @@ SKY_CLOUD_PARAMETERS = ("CloudOffsetX", "CloudOffsetY", "SkyThreshold", "Overcas
 
 
 def precip_code(spec):
-    return sky_clouds.shader(spec["sky"]["clouds"]) + PRECIP_HLSL.strip()
+    rain, snow = spec["sky"]["rain"], spec["sky"]["snow"]
+    air = math.pi * (rain["radius"] * 100) ** 2 * rain["height"] * 100  # cm3; the flakes fall in the same cylinder
+    code = PRECIP_HLSL.strip().replace("RAIN_CUBIC", f"{rain['drops'] / air:.5e}").replace("SNOW_CUBIC", f"{snow['flakes'] / air:.5e}")
+    return sky_clouds.shader(spec["sky"]["clouds"]) + code
 
 
 def precip_matches(spec):

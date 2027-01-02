@@ -4921,7 +4921,9 @@ sky's brightness and the locked exposure.
   (10 °C, the web's `weather.temp ?? 10`, until a writer sets it), and a damp film stays round the puddles while they last.
   `UpdateSky` copies the state to `MPC_LundenWeather` (`Wet`, `WetPool`).
   `M_LundenPrecipitation`, a post-process material on the sky actor, draws the web's drop and flake numbers on eight
-  cylinders round the eye (1.2–14 m, the web's 13 m radius and 9 m height), slanted or drifting with the wind. A
+  cylinders round the eye (1.2–14 m, the web's 13 m radius and 9 m height), slanted or drifting with the wind. Each cylinder
+  carries the drops of the air halfway to its neighbours at the web's density, with the web's opacity (#3096); a fixed share
+  of its cells put 19 times too many drops at 1.2 m. A
   sample is drawn only in front of the opaque scene, above the garage deck's soffit and outside four boxes round
   Hus L (which holds L1007) and Hus A/B/C, taken from the export's measurement rays: so it rains outside and through
   windows, not in the rooms or under the portik. The pass no longer darkens wet surfaces: `M_LundenTiled` and
