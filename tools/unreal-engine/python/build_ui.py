@@ -60,6 +60,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import build_boards  # noqa: E402
 import menu_look  # noqa: E402
 import furniture_visibility  # noqa: E402
+import menu_portraits  # noqa: E402
 from build_pilot_doors import DOOR, interaction_target  # noqa: E402
 from privacy_content import windows_privacy  # noqa: E402
 
@@ -1838,7 +1839,7 @@ def menu(extensions, privacy, help_spec):
     variables(wbp, {"Hud": BP.get_object_reference_type(hud_bp.generated_class()), "IsOpen": BOOL, "IsStart": BOOL, "KeyNav": BOOL, "UpdatingResolutions": BOOL,
                     "ResolutionDesktop": BP.get_struct_type(u.IntPoint.static_struct()),
                     "LastFocus": BP.get_object_reference_type(u.Widget.static_class()), "MoreOpen": BOOL, "ReturnPage": INT, "SegmentOn": style, "SegmentOff": style,
-                    "Extension": BP.get_object_reference_type(u.UserWidget.static_class()), **build_boards.VARIABLES, **furniture_visibility.variables()})
+                    "Extension": BP.get_object_reference_type(u.UserWidget.static_class()), **build_boards.VARIABLES, **furniture_visibility.variables(), **menu_portraits.variables()})
     me = class_path(MENU)
     lib = class_path(LIBRARY)
     save_lib = class_path(SAVE_LIBRARY)
@@ -1936,6 +1937,8 @@ def menu(extensions, privacy, help_spec):
     side.x, side.y = 600, 500
     side.run("/Script/UMG.Button:SetStyle", target=p["Button"], InStyle=side.get("SegmentOff"))
 
+    menu_portraits.build(wbp, me, save_lib, menu_look.BOARD_ROWS)  # #3122
+
     # ShowBoards(Status, Tasks, Medals): the start page's top list, the launcher's lines "1. Namn  ·  12" in two columns.
     # An answer with neither rows nor a status is the web's empty list (src/welcome.js `empty`).
     g, p, _ = function(wbp, "ShowBoards", [(name, STRING) for name in ("Status", "Tasks", "Medals")])
@@ -1948,6 +1951,12 @@ def menu(extensions, privacy, help_spec):
     there = [g.pure(maths + "Greater_IntInt", A=count, B=i) for i in range(menu_look.BOARD_ROWS)]
     for i in range(menu_look.BOARD_ROWS):
         visibility(g, g.get(f"BoardRow{i}"), there[i])
+    faces = g.named("Utilities|FlowControl|Sequence")
+    g.step(faces, exec_out="then_1")
+    filled = Graph(g.g, out(faces, "then_0"))
+    filled.x, filled.y = g.x, 900
+    filled.branch(some)
+    filled.run(me + ":FillFaces")
     # #3144: the rows are filled in order and the chain ends at the first row past the list, so an empty or short
     # answer (waiting, offline, unavailable) never reads past the end of the array
     for i in range(menu_look.BOARD_ROWS):
@@ -2064,6 +2073,7 @@ def menu(extensions, privacy, help_spec):
     g.run(me + ":FitStage")
     g.run(me + ":RefreshLabels")
     g.run(me + ":RequestBoards")
+    g.run(me + ":ShowFigure")
     g.run("/Script/UMG.Widget:SetVisibility", InVisibility="Visible")
     g.run("GameplayStatics:SetGamePaused", bPaused=True)
     g.run(hud_class + ":SetPlayIndicators", target=g.get("Hud"), Show=False)
@@ -2289,6 +2299,7 @@ def menu(extensions, privacy, help_spec):
     g.branch(g.pure("KismetMathLibrary:Not_PreBool", A=g.pure("/Script/UMG.Widget:IsInViewport", target=g.get("Extension"))))
     g.step(g.g.add_set_member_variable_node("Extension"))  # (none)
     g.run("/Script/UMG.Widget:SetVisibility", target=g.get("Front"), InVisibility="SelfHitTestInvisible")
+    g.run(me + ":ShowFigure")  # (the look may be another after Utseende)
     by_keys = g.pure("KismetMathLibrary:BooleanAND", A=g.get("KeyNav"), B=g.pure("KismetSystemLibrary:IsValid", Object=g.get("LastFocus")))
     by_mouse = g.branch(by_keys)
     g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("LastFocus"))  # #3125: the button the view was opened from
@@ -2599,6 +2610,7 @@ def main(argv):
                                       "items": Path(furniture_visibility.furniture_items.__file__).read_text(encoding="utf-8"),
                                       "media": Path(furniture_visibility.furniture_media.__file__).read_text(encoding="utf-8"),
                                       "kitchen": Path(furniture_visibility.furniture_kitchen.__file__).read_text(encoding="utf-8"),
+                                      "portraits": [Path(m.__file__).read_text(encoding="utf-8") for m in (menu_portraits, menu_portraits.portraits)],
                                       "interrupt": Path(furniture_visibility.furniture_interrupt.__file__).read_text(encoding="utf-8"),
                                       "nodes": furniture_visibility.MANIFEST.read_text(encoding="utf-8"),
                                       "boards": Path(build_boards.__file__).read_text(encoding="utf-8"),

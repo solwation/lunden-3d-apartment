@@ -6,7 +6,8 @@ head-and-shoulders crop with round corners, or a neutral silhouette when the row
   UI/Boards/BP_LundenPortraits     one actor, made on first use far under the map: a BP_LundenAvatar wears each new code
                                    (BPC_LundenLook.ApplyLook) and a SceneCaptureComponent2D (base colour only, the
                                    figure and a flat backdrop alone) takes its head and shoulders into a small render
-                                   target, one code at a time, cached per code (at most PORTRAIT_CACHE). It ticks while
+                                   target, one code at a time, cached per code (at most PORTRAIT_CACHE). `Figure(Code)` is
+                                   the whole figure for the start menu (menu_portraits.py). It ticks while
                                    the game is paused (the menu pauses it) and removes the figure when the queue is empty.
   UI/Boards/M_LundenPortraitUI     the row's picture: the render target, or the web's silhouette, in a rounded square.
   UI/Boards/M_LundenPortraitBack   the backdrop's colour.
@@ -63,6 +64,9 @@ PORTRAIT_WIDTH = 50.0  # cm across the picture at the head for HeadScale 1 (*gue
 PORTRAIT_LIFT = 8.0  # cm the picture's centre sits above the head bone (*guess*, as the web's crop centre)
 PORTRAIT_FACING = 1.0  # the figure looks along the avatar's forward vector
 PORTRAIT_WAIT = 4  # frames between ApplyLook and the capture, so the pieces have their pose (Unreal only)
+FULL = "full "  # the whole figure's key in the cache and the queue: this and the code (Unreal only)
+FULL_PX = 256
+FULL_HEIGHT, FULL_CENTRE = 235.0, 105.0  # cm: src/avatarpreview.js draw(): the same frame for everyone, so a child looks small
 RETAKE_SECONDS = 3.0  # *guess*: the second take of each portrait (Unreal only)
 BACK_GAP = 60.0  # cm behind the head
 RIG_AT = "(X=0,Y=0,Z=-60000)"  # far under the map, where nothing else is (Unreal only)
@@ -110,7 +114,8 @@ def custom(m, code, inputs, x, y, kind=u.CustomMaterialOutputType.CMOT_FLOAT1):
 def ui_material():
     """The row's picture: Portrait (the render target) or, with Silhouette 1, the web's neutral silhouette
     (drawPortraitThumb: a #3a4a5c square, a #8a9bb0 head circle and shoulders), clipped to a square with round corners
-    (radius 0.2 of the side). Slate takes the linear colour to the screen."""
+    (radius 0.2 of the side). Slate takes the linear colour to the screen. Width and Radius (of the height) are for the
+    start menu's narrow picture of the whole figure: the middle of the square picture."""
     mel = u.MaterialEditingLibrary
     m = new_material(UI_MATERIAL)
     m.set_editor_property("material_domain", u.MaterialDomain.MD_UI)
@@ -123,10 +128,16 @@ def ui_material():
         f"float3 sil = lerp({hlsl(linear(SILHOUETTE_BACK))}, {hlsl(linear(SILHOUETTE_FIGURE))}, max(head, body));\n"
         "return lerp(Pic, sil, saturate(Sil));"), ("UV", "Pic", "Sil"), -400, 0, u.CustomMaterialOutputType.CMOT_FLOAT3)
     shape = custom(m, (
-        "float2 q = abs(UV - 0.5) - 0.3;\n"
-        "float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.2;\n"
+        "float2 q = abs(UV - 0.5) * float2(Width, 1.0) - 0.5 * float2(Width, 1.0) + Radius;\n"
+        "float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - Radius;\n"
         "float aa = max(fwidth(d), 1e-4);\n"
-        "return saturate(0.5 - d / aa);"), ("UV",), -400, 300)
+        "return saturate(0.5 - d / aa);"), ("UV", "Width", "Radius"), -400, 300)
+    middle = custom(m, "return float2((UV.x - 0.5) * Width + 0.5, UV.y);", ("UV", "Width"), -1100, 250, u.CustomMaterialOutputType.CMOT_FLOAT2)
+    size = {}
+    for i, (name, value) in enumerate((("Width", 1.0), ("Radius", 0.2))):
+        size[name] = mel.create_material_expression(m, u.MaterialExpressionScalarParameter, -1400, 400 + 150 * i)
+        size[name].set_editor_property("parameter_name", name)
+        size[name].set_editor_property("default_value", value)
     uv = mel.create_material_expression(m, u.MaterialExpressionTextureCoordinate, -900, 100)
     tex = mel.create_material_expression(m, u.MaterialExpressionTextureSampleParameter2D, -900, 250)
     tex.set_editor_property("parameter_name", "Portrait")
@@ -139,6 +150,11 @@ def ui_material():
     mel.connect_material_expressions(tex, "RGB", colour, "Pic")
     mel.connect_material_expressions(sil, "", colour, "Sil")
     mel.connect_material_expressions(uv, "", shape, "UV")
+    mel.connect_material_expressions(size["Width"], "", shape, "Width")
+    mel.connect_material_expressions(size["Radius"], "", shape, "Radius")
+    mel.connect_material_expressions(uv, "", middle, "UV")
+    mel.connect_material_expressions(size["Width"], "", middle, "Width")
+    mel.connect_material_expressions(middle, "", tex, "UVs")
     mel.connect_material_property(colour, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.connect_material_property(shape, "", u.MaterialProperty.MP_OPACITY)
     mel.recompile_material(m)
@@ -190,7 +206,11 @@ def rig_components(bp, back):
     plane.set_editor_property("relative_rotation", u.Rotator(pitch=90, yaw=0, roll=0))  # the plane's normal towards the lens
 
 
-RIG_FUNCTIONS = ("Portrait", "Make", "Prepare", "Shoot", "Step")
+RIG_FUNCTIONS = ("Figure", "Portrait", "Make", "Prepare", "Shoot", "Step")
+
+
+def whole(g, key):
+    return g.pure("KismetStringLibrary:StartsWith", SourceString=key, InPrefix=FULL)
 
 
 def rig():
@@ -214,7 +234,8 @@ def rig():
 
     g, p = pp.function(bp, "Make", [("Code", pp.STRING)], [("Target", target_type)])
     clear = "(R=%f,G=%f,B=%f,A=1.0)" % linear(PORTRAIT_BACK)
-    target = g.pure("KismetRenderingLibrary:CreateRenderTarget2D", Width=PORTRAIT_PX, Height=PORTRAIT_PX,
+    px = g.op("SelectInt", A=FULL_PX, B=PORTRAIT_PX, bPickA=whole(g, p["Code"]))
+    target = g.pure("KismetRenderingLibrary:CreateRenderTarget2D", Width=px, Height=px,
                     Format="RTF_RGBA8_SRGB", ClearColor=clear, bAutoGenerateMipMaps=True)
     made = local_value(g, "Made", target_type, target)
     g.run(MAPS + "Map_Add", TargetMap=g.get("Cache"), Key=p["Code"], Value=made)
@@ -232,6 +253,9 @@ def rig():
     new.ret(Target=new.pure(me + "Make", Code=p["Code"], result="Target"))
     keep.ret(Target=keep.pure(me + "Make", Code=p["Code"], result="Target"))
 
+    g, p = pp.function(bp, "Figure", [("Code", pp.STRING)], [("Target", target_type)])
+    g.ret(Target=g.pure(me + "Portrait", result="Target", Code=g.pure("KismetStringLibrary:Concat_StrStr", A=FULL, B=p["Code"])))
+
     # Prepare(): every part of the figure ticks while paused and is seen by scene captures only
     g, _ = pp.function(bp, "Prepare")
     avatar = g.get("Avatar")
@@ -244,16 +268,19 @@ def rig():
     prim = g.cast(shape, ["CastToPrimitiveComponent"], u.PrimitiveComponent.static_class())
     g.run("PrimitiveComponent:SetVisibleInSceneCaptureOnly", target=prim, bValue=True)
 
-    # Shoot(): the lens in front of the head, the backdrop behind it, capture into the queued code's target
+    # Shoot(): the lens in front of the head (or the whole figure), the backdrop behind it, capture into the queued code's target
     g, _ = pp.function(bp, "Shoot")
     look = g.get("Look", AVATAR, g.get("Avatar"))
     figure = g.get("Figure", LOOK, look)
     head = g.pure("SceneComponent:GetSocketLocation", target=figure, InSocketName="head")
     grown = g.node_of("KismetMathLibrary:BreakVector", InVec=g.get("FigureScale", LOOK, look))
     size = g.op("Multiply_DoubleDouble", A=g.get("HeadScale", LOOK, look), B=pp.out(grown, "Z"))
-    width = g.op("Multiply_DoubleDouble", A=size, B=PORTRAIT_WIDTH)
+    full = whole(g, g.item(g.get("Queue"), 0))
+    width = g.op("SelectFloat", A=FULL_HEIGHT, B=g.op("Multiply_DoubleDouble", A=size, B=PORTRAIT_WIDTH), bPickA=full)
     distance = local_value(g, "Distance", pp.REAL, g.op("Multiply_DoubleDouble", A=width, B=1 / (2 * math.tan(math.radians(PORTRAIT_FOV / 2)))))
     centre = g.op("Add_VectorVector", A=head, B=g.op("MakeVector", X=0, Y=0, Z=g.op("Multiply_DoubleDouble", A=size, B=PORTRAIT_LIFT)))
+    feet = g.pure("Actor:K2_GetActorLocation", target=g.get("Avatar"))
+    centre = g.op("SelectVector", A=g.op("Add_VectorVector", A=feet, B=g.op("MakeVector", X=0, Y=0, Z=FULL_CENTRE)), B=centre, bPickA=full)
     forward = g.op("Multiply_VectorFloat", A=g.pure("Actor:GetActorForwardVector", target=g.get("Avatar")), B=PORTRAIT_FACING)
     eye = g.op("Add_VectorVector", A=centre, B=g.op("Multiply_VectorFloat", A=forward, B=distance))
     lens = g.get("Lens")
@@ -300,7 +327,8 @@ def rig():
     missing.run(me + "Prepare")
     missing.set("Stage", 0)
     first = g.fork(g.branch(g.op("NotEqual_IntInt", A=g.get("Stage"), B=0)), 1400)
-    first.run(LOOK + ":ApplyLook", target=first.get("Look", AVATAR, first.get("Avatar")), Code=first.item(first.get("Queue"), 0))
+    first.run(LOOK + ":ApplyLook", target=first.get("Look", AVATAR, first.get("Avatar")), 
+              Code=first.pure("KismetStringLibrary:Replace", SourceString=first.item(first.get("Queue"), 0), From=FULL, To=""))
     first.run(me + "Prepare")
     first.set("Frames", 0)
     first.set("Stage", 1)
@@ -382,14 +410,11 @@ def visibility(g, widget, shown):
 PANEL_FUNCTIONS = ("Rig", "FillRow")
 
 
-def panel_functions(bp):
-    me = bb.ME
+def rig_function(bp, name="Rig"):
+    """`name`() -> Rig: the one BP_LundenPortraits, spawned far under the map on first use"""
     rig_cls = u.load_class(None, RIG_CLASS)
     rig_ref = pp.BP.get_object_reference_type(rig_cls)
-    widget = pp.BP.get_object_reference_type(u.Widget.static_class())
-
-    # Rig() -> Rig: the one BP_LundenPortraits, spawned far under the map on first use
-    g, _ = pp.function(bp, "Rig", [], [("Rig", rig_ref)])
+    g, _ = pp.function(bp, name, [], [("Rig", rig_ref)])
     found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=RIG_CLASS)
     none = g.fork(g.branch(g.pure(SYS + "IsValid", Object=found)), 400)
     g.ret(Rig=g.cast(found, ["CastToActor"], u.Actor.static_class(), rig_cls))
@@ -400,6 +425,26 @@ def panel_functions(bp):
     pp.feed(spawn, "CollisionHandlingOverride", "AlwaysSpawn")
     none.step(spawn)
     none.ret(Rig=pp.out(spawn, "ReturnValue"))
+
+
+def draw(g, image, code, rig_path, method="Portrait", **size):
+    """`image` shows `code`'s picture (M_LundenPortraitUI): "-" is the silhouette, else the rig's `method`(Code). Ends the
+    chain for a silhouette; `size` sets the material's Width and Radius."""
+    mid = local_value(g, "Mid", pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class()),
+                      g.pure(UMG + "Image:GetDynamicMaterial", target=image))
+    blank = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=code, B="-")
+    for name, value in size.items():
+        g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=mid, ParameterName=name, Value=value)
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=mid, ParameterName="Silhouette",
+          Value=g.pure("KismetMathLibrary:SelectFloat", A=1.0, B=0.0, bPickA=blank))
+    g.branch(g.pure("KismetMathLibrary:Not_PreBool", A=blank))
+    picture = g.pure(RIG_CLASS + ":" + method, target=g.pure(rig_path, result="Rig"), Code=code, result="Target")
+    g.run("MaterialInstanceDynamic:SetTextureParameterValue", target=mid, ParameterName="Portrait", Value=picture)
+
+
+def panel_functions(bp):
+    widget = pp.BP.get_object_reference_type(u.Widget.static_class())
+    rig_function(bp)
 
     # FillRow(Index, Line, Look, Ranked, Row): row Index of a ranked list ("1. …"), its face from Look (empty: no face, an
     # older launcher; "-": the silhouette; else the code's portrait). Row is [FaceBox > Face, Line]: rows added to a
@@ -422,15 +467,7 @@ def panel_functions(bp):
     visibility(g, p["Box"], has)
     g.branch(g.op("BooleanAND", A=shown, B=has))
     image = g.cast(p["Face"], ["CastToImage"], u.Image.static_class())
-    mid = local_value(g, "Mid", pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class()),
-                      g.pure(UMG + "Image:GetDynamicMaterial", target=image))
-    blank = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Look"], B="-")
-    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=mid, ParameterName="Silhouette",
-          Value=g.op("SelectFloat", A=1.0, B=0.0, bPickA=blank))
-    g.branch(g.op("Not_PreBool", A=blank))
-    rig_now = g.pure(me + "Rig", result="Rig")
-    picture = g.pure(RIG_CLASS + ":Portrait", target=rig_now, Code=p["Look"], result="Target")
-    g.run("MaterialInstanceDynamic:SetTextureParameterValue", target=mid, ParameterName="Portrait", Value=picture)
+    draw(g, image, p["Look"], bb.ME + "Rig")
 
 
 def show_boards(bp):

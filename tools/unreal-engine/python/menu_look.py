@@ -483,7 +483,7 @@ class Look:
             self.text(line, words, 12, css("#68735c"), box=f"Highlight{i}")
         # #player-badge: the name is typed here (the web asks for it in "Byt spelare")
         badge = self.row(self.panel(self.box(parent, height=74), box_brush(css("#f6f5e9", 0.753), 8, css("#c4cdbb"), 1), (13, 9, 13, 9)))
-        self.image(badge, self.picture("portrait", 34, 56), v=CENTER_V)
+        self.image(badge, self.picture("portrait", 36, 56), "PlayerFigure", v=CENTER_V)  # (menu_portraits.py puts the player's own figure there)
         info = self.column(badge, fill=1, pad=(10, 0, 10, 0), v=CENTER_V)
         self.text(self.box(info, height=15), "SPELARE", 11, GREY, "bold", spacing=0.55)
         self.name_box(info)
@@ -562,6 +562,7 @@ class Look:
         for i in range(BOARD_ROWS):
             row = self.column(self.holder(f"BoardRow{i}", rows, pad=(0, 0 if i else 8, 0, 0)))
             line = self.row(self.box(row, height=44))  # (li: 24px and 10px above and below; the line under it is the 45th, #3186)
+            self.image(line, self.picture("portrait", 22), f"BoardFace{i}", pad=(0, 0, 8, 0), v=CENTER_V)  # .lb-face, .lb-who's gap (menu_portraits.py)
             self.text(line, "", 13, css("#47533e"), box=f"BoardName{i}", fill=1, v=CENTER_V)
             self.text(line, "", 14, css("#3d6043"), "bold", box=f"BoardValue{i}", pad=(12, 0, 0, 0), v=CENTER_V)
             self.image(row, box_brush(css("#dfe2d4")), f"BoardLine{i}")

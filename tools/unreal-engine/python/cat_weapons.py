@@ -76,7 +76,7 @@ def functions(bp, me, h):
     g, p = pp.function(bp, "StopDart", [("Index", pp.INT), ("At", pp.VEC), ("Away", pp.VEC)])
     path = pp.class_path(NERF)
     nerf = typed(g, "NerfControl", NERF)
-    for name, item in (("DSpent", True), ("DPos", along(g, p["At"], p["Away"], 3.0)), ("DVel", op(g, "Multiply_VectorFloat", A=p["Away"], B=60.0))):
+    for name, item in (("DSpent", True), ("DPos", along(g, p["At"], p["Away"], 3.0)), ("DVel", op(g, "Multiply_VectorFloat", A=p["Away"], B=g.pure("KismetSystemLibrary:MakeLiteralDouble", Value=60.0)))):
         g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get(name, path, nerf), Index=p["Index"], Item=item, bSizeToFit=False)
     g.run(path + ":PlaceDart", target=nerf, Index=p["Index"], Flat=False)
 

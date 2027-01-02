@@ -4250,8 +4250,10 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   fails when the web's picture or the styles it drew from have changed (`art.json`). **Fonts:** Segoe UI and Georgia may not be shipped, so
   Selawik and Gelasio (SIL OFL, the same letter widths) stand in for them; run `build_menu_fonts.py` in the whole
   editor when a font changes. **Deviations:** the second start button is Utseende, not Touch; settings the web lacks (resolution, frame rate,
-  mouse, volumes) use the web's `.menu-btn` box; Kontroller is a dialog of its own; the player's picture is a neutral
-  portrait; icons are Noto Emoji; the top list shows "Flest klara vardagsuppdrag" (`ShowBoards`), the list the launcher has; like the web's `.lb` it holds
+  mouse, volumes) use the web's `.menu-btn` box; Kontroller is a dialog of its own; the player's picture is
+  Unreal's own figure for the look code in flat colours (`menu_portraits.py`: `ShowFigure` asks `BP_LundenPortraits.Figure(Code)` when the menu opens, when
+  Utseende closes and only for a new code), framed as src/avatarpreview.js (2.35 m, centre 1.05 m over the feet) in the web's 36 x 56 px; each row of
+  the top list has its 22 px face (`FillFaces`, the launcher's `TaskLooks`). Run `build_board_portraits.py` before `build_ui.py`, which hashes it. Icons are Noto Emoji; the top list shows "Flest klara vardagsuppdrag" (`ShowBoards`), the list the launcher has; like the web's `.lb` it holds
   all ten rows, 45 px each, in a scroll box 310 px high with the browser's thin bar (without its arrows) 12 px right of the values (#3186, `BoardScrollHolder`).
   Without rows it shows the web's status words (`src/welcome.js`: empty, unavailable, off) and fills no row past the
   list's end, so a waiting, offline or failed bridge logs no array warning (#3144).
@@ -9361,7 +9363,7 @@ code its portrait from `BP_LundenPortraits`, and an absent key (an older launche
 actor spawned on first use 600 m under the map. `Portrait(Code)` returns the code's 128 px render target at once (cached
 per code, at most 48 as the web's `THUMB_CACHE`; a full cache starts again) and queues it; its Tick, which runs while the
 menu pauses the game, spawns a `BP_LundenAvatar`, `ApplyLook`s each queued code, waits 4 frames for the pose and takes
-the head and shoulders with a 10° `SceneCaptureComponent2D` in base colour (show-only list: the figure and a flat
+the head and shoulders (`Figure(Code)`: the whole figure, 256 px, for the start menu) with a 10° `SceneCaptureComponent2D` in base colour (show-only list: the figure and a flat
 `M_LundenPortraitBack` backdrop, the web preview's #22313f), takes each portrait once more 3 s later (a look material
 still compiling in the editor, or a pipeline state not yet ready, draws a grey stand-in on the first take) and removes
 the figure when both queues are empty. Every part
