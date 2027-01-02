@@ -293,7 +293,7 @@ export function clubhouseMeasurements() {
       box('djCounter', 0x17171d, [DJ.x - DJ.w / 2, DJ.x + DJ.w / 2, PD.h, DJ.h - DJ.top, DJ.z - DJ.d / 2, DJ.z + DJ.d / 2], true),
       box('djCounterTop', 0x553b35, [DJ.x - DJ.w / 2 - .02, DJ.x + DJ.w / 2 + .02, DJ.h - DJ.top, DJ.h, DJ.z - DJ.d / 2 - .02, DJ.z + DJ.d / 2 + .02], true),
       box('djPanel', 0x17171d, [DJ.x - DJ.panel.w / 2, DJ.x + DJ.panel.w / 2, DJ.h, DJ.h + DJ.panel.top, DJ.z - DJ.panel.d / 2, DJ.z + DJ.panel.d / 2], false),
-      box('djMixer', 0x8b9099, [DJ.x - .12, DJ.x + .12, DJ.h + DJ.panel.top, DJ.h + DJ.panel.top + .01, DJ.z - .18, DJ.z + .18], false),
+      box('djMixer', 0x8b9099, [DJ.x - .12, DJ.x + .12, DJ.h + DJ.panel.top, DJ.h + DJ.panel.top + DJ.panel.mixerLift, DJ.z - .18, DJ.z + .18], false),
       box('djLed', DL.colors[0], [PD.x0, PD.x1, PD.h * .3, PD.h * .3 + DL.h, PD.z1, PD.z1 + DL.t], false, { emissive: true }),
       box('djLed', DL.colors[1], [PD.x0 - DL.t, PD.x0, PD.h * .3, PD.h * .3 + DL.h, PD.z0, PD.z1], false, { emissive: true }),
       box('djLed', DL.colors[1], [DJ.x - DJ.w / 2, DJ.x + DJ.w / 2, PD.h + .1, PD.h + .1 + DL.h, DJ.z + DJ.d / 2, DJ.z + DJ.d / 2 + DL.t], false, { emissive: true }),

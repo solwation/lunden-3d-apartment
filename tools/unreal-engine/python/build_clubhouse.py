@@ -23,8 +23,11 @@ FOLDER = "/Game/Lunden/Generated/Clubhouse"
 BLUEPRINT = FOLDER + "/BP_LundenClubhouse"
 LIT_MASTER = FOLDER + "/M_Clubhouse_Lit_Master"
 EMIT_MASTER = FOLDER + "/M_Clubhouse_Emissive_Master"
-COLOR_VERSION = "v2"
+COLOR_VERSION = "v3"  # v3: the metal colours (#3027)
 EMIT_VERSION = "v3"  # #3096: the glowing rows' master and instances
+# #3027: src/playroom.js finishFor: its brass and its steel are metal (src/config.js PLAYROOM.appearance metalness, metalRoughness);
+# the DJ booth's white handles are src/playroomdj.js's own material. Every other colour is paint: (metallic, roughness).
+METALS = {0xb8874d: (.4, .3), 0x8b9099: (.4, .3), 0xe6e7e9: (.65, .3)}
 DOOR_ID = "clubhouse-local-enter"
 EXIT_ID = "clubhouse-local-exit"
 TAG = "clubhouse:2352"
@@ -67,6 +70,11 @@ def master_material(lit=True):
         rough = MEL.create_material_expression(result, u.MaterialExpressionScalarParameter, -420, 180)
         rough.set_editor_property("parameter_name", "Roughness")
         rough.set_editor_property("default_value", .72)
+        metal = MEL.create_material_expression(result, u.MaterialExpressionScalarParameter, -420, 300)
+        metal.set_editor_property("parameter_name", "Metallic")
+        metal.set_editor_property("default_value", 0.0)
+        if not MEL.connect_material_property(metal, "", u.MaterialProperty.MP_METALLIC):
+            raise RuntimeError(f"Could not bind metallic on {path}")
         if not MEL.connect_material_property(tint, "", u.MaterialProperty.MP_BASE_COLOR):
             raise RuntimeError(f"Could not bind base colour on {path}")
         if not MEL.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS):
@@ -116,6 +124,15 @@ def material(rgb, lit=True, masters=None):
     vec.set_editor_property("parameter_info", info)
     vec.set_editor_property("parameter_value", rgb_linear(rgb))
     mi.set_editor_property("vector_parameter_values", [vec])
+    scalars = []
+    for key, value in zip(("Metallic", "Roughness"), METALS.get(rgb, ()) if lit else ()):
+        info = u.MaterialParameterInfo()
+        info.set_editor_property("name", key)
+        scalar = u.ScalarParameterValue()
+        scalar.set_editor_property("parameter_info", info)
+        scalar.set_editor_property("parameter_value", value)
+        scalars.append(scalar)
+    mi.set_editor_property("scalar_parameter_values", scalars)
     MEL.update_material_instance(mi)
     ASSETS.set_metadata_tag(mi, "Lunden.ClubhouseColor", COLOR_VERSION if lit else EMIT_VERSION)
     if not ASSETS.save_loaded_asset(mi, only_if_is_dirty=False):

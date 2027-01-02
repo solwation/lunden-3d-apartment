@@ -8510,6 +8510,11 @@ connection each 0.4 s). The game joins the same protocol:
   second, the web's +y turn as Unreal's -yaw) while that deck plays (`On`, the web's `isDeckSpinning` for the booth): a
   pivot carries the web's white cue stripe, the label's white dot and the spindle over the clubhouse export's plain vinyl
   and label (a plain disc's turn would not show). The tonearms (base and arm, steel) stand still, as on the web.
+- **The panel (#3027).** The mixer plate is 0.5 mm thick as on the web (`PLAYROOM.dj.panel.mixerLift`); at 1 cm it covered
+  the fader slots and the volume labels. The labels take the web atlas's pixel sizes (`dj-contract.json` `pixel`, 0.117 cm,
+  times `TEXT` for the sign font's line height). The sign font has no ◀ ▶, so those are flattened cones. The master knob's
+  marker turns with the volume, and every button has its bezel. `build_clubhouse.py` `METALS` gives the clubhouse's brass
+  and steel the web's metal finish (`finishFor`). `tests/dj_panel_test.py` runs `Draw` without Unreal.
 - **Lights.** The web's booth has no light that follows the music's level: its music lights are the lit PLAY buttons
   (ported in #2690) and the DANSA lamp (below). The podium's LED strips in the export are static on the web too.
 - **Dancing (#3026).** `avatar-social.mjs` writes `dance`: `DANCE`'s numbers and reference poses from the web's own

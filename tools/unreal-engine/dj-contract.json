@@ -1,17 +1,18 @@
 {
  "formatVersion": 1,
  "sources": {
-  "src/config.js": "a7e407556fda9d0c51f0c6e3c9f02055a9482c06e194e04c85a48f764f5d3f93",
+  "src/config.js": "f78a3a0959eaa325621ee5dbb2f0d1c9e6593e5bfa2d079ad5f825d2ef567eac",
   "src/djstate.js": "25e96cb13e41b577d0ba146e6f771e5279585b59e267abd835cfc9ea3ea29c96",
   "src/playroomdj.js": "6d2c65b9ca7f1544eae4c942b759cb5a1850a01872fc49d81a9f3c74617215af",
   "src/playroommusic.js": "5c3beb6120fb32740fa9ddc76b865b5fe78583bde5bb41b14d712e38eb7c80f9",
   "music/CREDITS.md": "5667599c53b782ee7a7f7abe7ab8377aabdd4db96c7768c03a582ef09757c2fe",
-  "tools/unreal-engine/audio-params.json": "bd59a610d552d5eccdad6d68fb1a7588cfcf1313bf3a1deccc8de503501073f6",
-  "tools/unreal-engine/dj-contract.mjs": "b179e17190084caea0e5e1e73bfc6f07c8db58b14a26e1a2e83b01e00e291086"
+  "tools/unreal-engine/audio-params.json": "c9c3d645f8d1c1d873660b3324937646ec071984f631e95c76193d412533b0b4",
+  "tools/unreal-engine/dj-contract.mjs": "db5db458ffd4fa8092ab28f3e65b41477d04da23b9cd70c0c62570ab6763b57e"
  },
  "transcribed": {
   "djstate": "25e96cb13e41b577d0ba146e6f771e5279585b59e267abd835cfc9ea3ea29c96",
   "setAt": "0c4e5b6ae66d2cd8053db7393cc6a9a15410b0dc735107ef8b2d99f555165f4a",
+  "labels": "da5b5273f4843eb996ba14ec7bac00244b553bad6679b82d292b8d0f2a102b6c",
   "step": "ff2b01d84ad3bbbbc4cbd9a0406686f396b1dceb79b322e910bb34819afb3ebe",
   "controls": "72ce0531530bae91af7b453e767d91d2d629626edc1164368db116d3afcb5dd5",
   "djAction": "08682c849932ad32b06cc156f5d9611f4f58bd237ef201fa247b32281f967d47",
@@ -220,6 +221,25 @@
   0,
   -20.5
  ],
+ "pixel": 0.117,
+ "knob": {
+  "at": [
+   0,
+   -17
+  ],
+  "low": 1.1,
+  "high": 3.9,
+  "diameter": 5.3,
+  "pointerZ": 3.4,
+  "pointer": [
+   0.7,
+   3.1,
+   1.4
+  ],
+  "from": 135,
+  "turn": 270
+ },
+ "bezel": 0.4,
  "stop": [
   -29,
   -20.5

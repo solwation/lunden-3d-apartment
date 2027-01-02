@@ -1,4 +1,5 @@
 [
+  {"id": 2628, "date": "2027-01-02", "platform": "unreal", "text": "DJ-båset i klubbhuset har läsbara texter, synliga reglage och en masterratt som vrids.", "issues": [3097]},
   {"id": 2627, "date": "2027-01-02", "platform": "unreal", "text": "Tomtens julklappar går att stapla på varandra, och armarna följer med när du kramar Pingping.", "issues": [3097]},
   {"id": 2626, "date": "2027-01-02", "platform": "unreal", "text": "Spaden och leksakerna i sandlådan går att ta i Windows-versionen, och i gräset kan du gräva upp mask till igelkottarna.", "issues": [3581]},
   {"id": 2625, "date": "2027-01-02", "platform": "unreal", "text": "Igelkottarna går sina rundor på gräsmattorna om natten också i Windows-versionen.", "issues": [3581]},
