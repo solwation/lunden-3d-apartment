@@ -1,7 +1,7 @@
 {
   "upstream": "https://github.com/solwation/realism-foundry-3d",
-  "version": "v0.40.0",
-  "commit": "99f2fda51d359146ded6cc948edb8f5638d88370",
+  "version": "v0.40.3",
+  "commit": "45918b128ba1d39a341435960d695c46355878c1",
   "modules": [
     "bedLinen",
     "bicycle",
@@ -109,7 +109,7 @@
     "lamp.js": "6065c29fb3e87a6b24237fbb1819dddde776a07e3658bab6189d11090f6e16e8",
     "lampshade.js": "c503d1b8ac08237a1d76c2dc98ceb1d13b63ea81b8b2860495aab2d7ccf05c5e",
     "live-grip.js": "a88cfae447f6110928b26b7d0e309aea4d2705963275bfdca48e982e1ebd953e",
-    "live-pose.js": "e96b40cdca249c4a93bfab39d1c466d8f7535ca54c907093586db59dfb39d54b",
+    "live-pose.js": "3ba7bc6dc78b05ebe58ca169e65ba59d90dc5af12219fdac866f44fd9646beaf",
     "loft-bed.js": "cbdf59a5f584e4b6567619edb1ce6fbf462feee8a6dd5d7335d07873cc96c2ae",
     "loft-desk.js": "962a74d7d752859371992aeddcd38c988f99fe272c107f3ff658618db1f31163",
     "loft-parts.js": "06faeadc8f11ccab3730e1d0a86a7578c3bc598159afc74a94b24fcf8141c3fd",
