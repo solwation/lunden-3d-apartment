@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const base = process.argv[2] || 'http://localhost:8875';
+const home = base + '/?recovery'; // any query skips the splash (#2802), which would cover the card
 const output = process.argv[3] || '/tmp/lunden-startup-recovery';
 const before = process.env.BEFORE_INDEX && fs.readFileSync(process.env.BEFORE_INDEX, 'utf8');
 fs.mkdirSync(output, { recursive: true });
@@ -22,7 +23,7 @@ fs.mkdirSync(output, { recursive: true });
         await page.clock.pauseAt(new Date());
         let blocked = true;
         let requests = 0;
-        if (before) await page.route(base + '/', route => route.fulfill({ contentType: 'text/html', body: before }));
+        if (before) await page.route(home, route => route.fulfill({ contentType: 'text/html', body: before }));
         await page.route('**/src/*.js*', route => {
           const file = new URL(route.request().url()).pathname.split('/').pop();
           if (blocked && file === `${target}.js`) {
@@ -42,7 +43,7 @@ fs.mkdirSync(output, { recursive: true });
           localStorage.setItem('lunden.recoveryTest', 'saved-home');
         });
         const requested = page.waitForRequest(r => new URL(r.url()).pathname.endsWith(`/${target}.js`));
-        await page.goto(base, { waitUntil: 'commit' });
+        await page.goto(home, { waitUntil: 'commit' });
         await page.waitForFunction(() => !!document.getElementById('loading'));
         if (mode === 'stall') assert.equal(await page.evaluate(() => document.documentElement.classList.contains('resuming')), true);
         await requested;
@@ -105,7 +106,7 @@ fs.mkdirSync(output, { recursive: true });
       await page.clock.install();
       await page.clock.pauseAt(new Date());
       await page.route('**/src/main.js*', route => route.fulfill({ contentType: 'text/javascript', body: `window.stubImported=true;${ending === 'hidden' ? "document.getElementById('loading').hidden=true;" : ending === 'done' ? "document.getElementById('loading').classList.add('done');" : ''}` }));
-      await page.goto(base, { waitUntil: 'domcontentloaded' });
+      await page.goto(home, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.stubImported);
       assert.equal(await page.evaluate(async () => {
         const { watchStartup } = await import('./src/startuprecovery.js');
@@ -125,13 +126,34 @@ fs.mkdirSync(output, { recursive: true });
       pass(`completed import ${ending}: shared watchdog and correct cancellation`);
       await context.close();
     }
+    // #3582: somebody who switches app while it loads comes back to the running start and a full budget, not to the failure card.
+    {
+      const context = await browser.newContext(), page = await context.newPage();
+      await page.addInitScript(() => {
+        let away = false;
+        Object.defineProperty(document, 'hidden', { get: () => away });
+        window.leave = (v) => { away = v; document.dispatchEvent(new Event('visibilitychange')); };
+      });
+      await page.clock.install(); await page.clock.pauseAt(new Date());
+      if (before) await page.route(home, route => route.fulfill({ contentType: 'text/html', body: before }));
+      await page.route('**/src/main.js*', route => route.fulfill({ contentType: 'text/javascript', body: 'window.stubImported=true;' }));
+      await page.goto(home, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.stubImported);
+      const cards = () => page.locator('[data-startup-retry]').count();
+      await page.clock.fastForward(22000); await page.evaluate(() => leave(true));
+      await page.clock.fastForward(430000); assert.equal(await cards(), 0, 'no failure in the background');
+      await page.evaluate(() => leave(false)); await page.clock.fastForward(119000); assert.equal(await cards(), 0, 'a full budget after coming back');
+      await page.clock.fastForward(2000); assert.equal(await cards(), 1, 'a start that hangs still says so');
+      pass('time in the background does not count towards the deadline; a visible hang still fails after 120 s');
+      await context.close();
+    }
     // #1131: a real blocking loop inside a step (real clock; only the inline stall time is shortened) freezes the
     // heartbeat, then shows "Det här tar ovanligt lång tid" while loading continues; Försök igen reloads and keeps saved data.
     if (!before) {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
       const page = await context.newPage();
       let block = true;
-      await page.route(base + '/', async route => {
+      await page.route(home, async route => {
         const body = (await (await route.fetch()).text()).replace('api.stallMs = 40000;', 'api.stallMs = 1500;');
         assert.ok(body.includes('api.stallMs = 1500;'));
         route.fulfill({ contentType: 'text/html', body });
@@ -144,7 +166,7 @@ fs.mkdirSync(output, { recursive: true });
       await page.route(seed, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
       await page.goto(seed);
       await page.evaluate(() => { localStorage.setItem('lunden.recoveryTest', 'saved-home'); sessionStorage.setItem('lunden.recoveryPlace', 'saved-place'); });
-      await page.goto(base, { waitUntil: 'commit' });
+      await page.goto(home, { waitUntil: 'commit' });
       await page.waitForFunction(() => window.blockResult);
       assert.deepEqual(await page.evaluate(() => window.blockResult), { frozen: true, hiddenDuring: true });
       await page.locator('[data-startup-slow]').waitFor({ state: 'visible', timeout: 5000 });

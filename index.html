@@ -2185,7 +2185,8 @@
       const loading = document.getElementById('loading');
       let timer;
       const finished = () => loading.hidden || loading.classList.contains('done');
-      const stop = () => { clearTimeout(timer); observer.disconnect(); };
+      const stop = () => { clearTimeout(timer); armed = false; observer.disconnect(); };
+      let armed = false, shown = 0;
       const observer = new MutationObserver(() => { if (finished()) stop(); });
       // Startup error view (#1132). Keep causeOf and the texts aligned with startupError in src/startuprecovery.js.
       const causeOf = (error) => {
@@ -2249,8 +2250,10 @@
       window.__lundenStartupRecovery = { fail };
       observer.observe(loading, { attributes: true, attributeFilter: ['hidden', 'class'] });
       // #3386: while the warm-up still makes progress the deadline moves along
-      const due = () => { const p = window.__lundenLoading?.progress, left = p ? 120000 - (performance.now() - p) : 0; if (left > 0) timer = setTimeout(due, left); else fail(); };
-      const arm = () => { if (!finished()) timer = setTimeout(due, 120000); };
+      // #3582: nothing is drawn in the background, so the warm-up stands still there: that time does not count, and coming back gives a full budget
+      const due = () => { if (document.hidden) return; const p = Math.max(window.__lundenLoading?.progress || 0, shown), left = p ? 120000 - (performance.now() - p) : 0; if (left > 0) timer = setTimeout(due, left); else fail(); };
+      const arm = () => { if (!finished()) { armed = true; timer = setTimeout(due, 120000); } };
+      document.addEventListener('visibilitychange', () => { if (document.hidden || !armed) return; clearTimeout(timer); shown = performance.now(); timer = setTimeout(due, 120000); });
       if (window.__lundenSplash) window.__lundenSplash.then(arm); else arm(); // #2802: not while the splash waits
       if (finished()) stop();
     })();
