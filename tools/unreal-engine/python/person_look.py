@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve()
 BP = u.BlueprintEditorLibrary
 M, A, MAP, SYS = "KismetMathLibrary:", "KismetArrayLibrary:", "BlueprintMapLibrary:", "KismetSystemLibrary:"
 SMC = "SkeletalMeshComponent:"
-FOLDER = "/Game/Lunden/Avatar/Person"
+FOLDER = "/Game/Lunden/Generated/AvatarPerson"
 FIGURES = ("man", "woman", "child")  # PersonFigure 0, 1, 2; -1 = the earlier figure
 MID = 4  # of the sliders' 0 .. 8
 EYE = 0.0144  # m, the earlier eye's radius: GazeX / GazeY over it is the angle (src/avatarhuman.js express)

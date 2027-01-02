@@ -1,4 +1,4 @@
-"""#3530: Foundry's shared person, /Game/Lunden/Avatar/Person/, built headless from avatar-person.json, avatar-person-pieces.json and the files that
+"""#3530: Foundry's shared person, /Game/Lunden/Generated/AvatarPerson/, built headless from avatar-person.json, avatar-person-pieces.json and the files that
 `node tools/unreal-engine/avatar-person.mjs --out unreal/Lunden/Saved/avatar-person` and the same with avatar-person-pieces.mjs write.
 
 Assets (one owner, #3530): SKM_LundenPerson_{man,woman,child}_{body,clothes} on the looks' skeleton (SK_LundenLook), their pictures T_LundenPerson*,
@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import avatar_person  # noqa: E402
 import build_avatar_looks as looks  # noqa: E402  (its GLB import and material binding; nothing of it is built)
 
-FOLDER = "/Game/Lunden/Avatar/Person"
+FOLDER = "/Game/Lunden/Generated/AvatarPerson"
 GLB_DIR = looks.PROJECT / "Saved/avatar-person"
 SKIN, EYES, PLAIN = (FOLDER + "/" + name for name in ("M_LundenPersonSkin", "M_LundenPersonEyes", "M_LundenPersonPlain"))
 TAG = "Lunden.Person"

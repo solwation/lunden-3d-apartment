@@ -19,7 +19,7 @@ import avatar_person  # noqa: E402
 import save_isolation  # noqa: E402
 
 AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"
-FOLDER, OUT = "/Game/Lunden/Avatar/Person/", PROJECT / "Saved/AvatarPersonCapture"
+FOLDER, OUT = "/Game/Lunden/Generated/AvatarPerson/", PROJECT / "Saved/AvatarPersonCapture"
 DATA, PIECES = avatar_person.load(), avatar_person.load(avatar_person.PIECES)
 CASES = {name: [c for c in PIECES["cases"] if c["wear"]["figure"] == name and "lacks" not in c["wear"]][:3] for name in DATA["figures"]}
 ROWS = [(f"{name}-{n}{way}", name, case, way) for name, cases in CASES.items() for n, case in enumerate(cases)

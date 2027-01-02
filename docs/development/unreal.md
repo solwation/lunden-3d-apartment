@@ -533,7 +533,7 @@ tools/unreal-engine/avatar-parts.mjs          writes/checks avatar-parts.json an
 tools/unreal-engine/avatar-person.mjs         writes/checks avatar-person.json and the GLBs of Foundry's shared person (Node; -bake, -rules, #3530)
 tools/unreal-engine/avatar-person-pieces.mjs  writes/checks avatar-person-pieces.json and the GLBs of its hair, beards, clothes, glasses and hats (#3530)
 tools/unreal-engine/avatar-glb.mjs            the figures' GLB writer on the rig's skeleton (avatar-parts.mjs, avatar-person.mjs)
-tools/unreal-engine/python/build_avatar_person.py  the shared person's meshes and materials in /Game/Lunden/Avatar/Person/ (rules: avatar_person.py)
+tools/unreal-engine/python/build_avatar_person.py  the shared person's meshes and materials in /Game/Lunden/Generated/AvatarPerson/ (rules: avatar_person.py)
 tools/unreal-engine/avatar-hair.mjs           the grown hairstyles as pieces (imported by avatar-parts.mjs, #3482)
 tools/unreal-engine/avatar-whiskers.mjs       the beards and brows as pieces (imported by avatar-parts.mjs, #3482)
 tools/unreal-engine/avatar-brows.mjs          the brows themselves, kept from before #3518 until #3530 replaces the figure
@@ -6455,7 +6455,7 @@ component calls the avatar's functions). Results: [docs/verification/2291/](../v
 ## Avatars: Foundry's shared person (#3530)
 
 The web draws players with Foundry's person (`src/avatarhuman.js`, #3440). Unreal has it as meshes on the looks' own skeleton, in
-`/Game/Lunden/Avatar/Person/`. `BPC_LundenLook` wears them (`python/person_look.py`) for every look they can show; the others keep the earlier figure whole.
+`/Game/Lunden/Generated/AvatarPerson/`. (417 MB, so not in Git: `sync-import.ps1` builds it, and its error says which two commands write the files it reads.) `BPC_LundenLook` wears them (`python/person_look.py`) for every look they can show; the others keep the earlier figure whole.
 
 - **One set of vertices.** Foundry builds every person from the same points, so there are three figures (man, woman, child), each with a body
   (18,800 triangles: skin, eyes, lashes, mouth) and a t-shirt, trousers and trainers (6,700). Height, build, age, the face sliders and the nose
