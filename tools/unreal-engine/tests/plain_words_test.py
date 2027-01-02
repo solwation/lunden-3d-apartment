@@ -84,6 +84,8 @@ class PlainWords(unittest.TestCase):
                 if FOUND.search(node.value):
                     wanted[node.value] = file
         web = (ROOT.parents[1] / "src/inventoryhud.js").read_text(encoding="utf-8")
+        for kind in ("earthworm", "sandSpade", "sandRake", "sandBucket", "sandMould"):  # (#3581: their rows come with the export)
+            wanted[re.search(kind + r": '([^']+)'", web).group(1)] = kind
         for text, where in wanted.items():
             name = "-".join(f"{ord(c):x}" for c in text) + ".png"
             self.assertTrue((ROOT / "inventory-icons" / name).is_file(), f"{where}: {text} needs inventory-icons/{name}")

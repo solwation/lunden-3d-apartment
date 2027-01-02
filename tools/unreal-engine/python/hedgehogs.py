@@ -9,7 +9,7 @@ still it goes on; a worm on the grass is smelt, run up to and eaten. tests/hedge
   Scheduled()    its place, turn and act on the round at `Now` (outdoorcatroute.js catAt over nightRound's legs)
   Go / TurnTo / Walk / Refuge   the web's go, turn, walk, refuge; OpenAt and HeightAt read the exported grid of the lawn
   Mind / Watch   how near somebody may come (shyOf) and who is nearest in shares of it: the player and the other players
-  Worms          the worms that lie on grass, as actors: whoever makes them keeps the list (the digging); Worm is the one it is
+  Worms          the worms that lie on grass, as actors: whoever makes them keeps the list (Yard: build_digging.py's station); Worm is the one it is
                  after, Eaten grows with each bite's worm
   Show(Delta)    the figure on the ground, tipped as it slopes, its clip (clip_fade.py), the snuffling
 Deviations: what it does at a stop (sniffs, listens, eats) is chosen by a simpler rule than the web's hash; the ten hearts of the
@@ -37,6 +37,7 @@ WEATHER = "/Game/Lunden/Lighting/MPC_LundenWeather"
 PEER = pp.class_path("/Game/Lunden/Network/BP_LundenPeer")
 REST = pp.class_path("/Game/Lunden/Player/BPC_LundenRest")
 HEARTS = "/Game/Lunden/Network/Shared/BP_LundenKissHearts"
+DIGGING = "/Game/Lunden/Generated/Digging/BP_LundenDigging"  # whoever owns the worms (build_digging.py)
 BESTIARY = "/Game/Lunden/Bestiary/BPC_LundenBestiary"
 AUDIO = "/Game/Lunden/Generated/HedgehogAudio"  # outside the zone (its import stamp)
 TRANSCRIBED = "483ba7db246b9fb50063345aa0ce23fd0708c110ba6584481611b582c2999670"  # src/audio.js snuffle(), to its closing "},"
@@ -55,7 +56,7 @@ SEEN_MAX = 32  # the remembered players are dropped above this (new arrivals sta
 DEG = 180 / math.pi
 
 VARS = {
-    "Animal": ACTOR, "Sky": ACTOR, "St": I, "StT": R, "Night": B, "Now": R, "P": V, "Yaw": R, "Act": I, "Rate": R, "Shown": I, "Calm": R, "Near": R, "WhoAt": V,
+    "Animal": ACTOR, "Sky": ACTOR, "Digging": ACTOR, "St": I, "StT": R, "Night": B, "Now": R, "P": V, "Yaw": R, "Act": I, "Rate": R, "Shown": I, "Calm": R, "Near": R, "WhoAt": V,
     "Home": V, "Size": R, "Id": I, "Mouth": R, "Period": R, "LegA": pp.array(V), "LegB": pp.array(V), "LegYaw": pp.array(R), "LegT0": pp.array(R),
     "LegWalk": pp.array(R), "Lap": I, "Leg": I, "U": R, "SchedAt": V, "SchedYaw": R, "SchedWalks": B, "SchedAct": I,
     "Trees": pp.array(V), "GridFrom": V, "GridCell": R, "GridCols": I, "GridRows": I, "GridZ": pp.array(R), "GridOpen": pp.array(B), "Col": I, "Row": I, "Fx": R, "Fy": R,
@@ -68,7 +69,7 @@ VARS = {
 STATES = {ROUND: "StRound", FREEZE: "StFreeze", FLEE: "StFlee", CURL: "StCurl", BALL: "StBall", UNCURL: "StUncurl", WAIT: "StWait", FOOD: "StFood",
           EAT: "StEat", HOME: "StHome"}
 FUNCTIONS = ("SetState", "OpenAt", "HeightAt", "Scheduled", "TurnTo", "Walk", "Go", "Refuge", "Mind", "Watch", "Unseen", "WormNear", "Follow", "Drop",
-             "Curled", *STATES.values(), "Brain", "NightFall", "Snuffle", "Show", "CountStat", "Reward", "Step")
+             "Curled", *STATES.values(), "Brain", "NightFall", "Snuffle", "Show", "CountStat", "Reward", "Yard", "Step")
 
 
 class M:
@@ -619,8 +620,32 @@ def step(bp, me):
     m = M(g)
     g.run(me + "NightFall")
     g.branch(m.either(g.get("Night"), g.op("NotEqual_IntInt", A=g.get("St"), B=IN)))
+    g.run(me + "Yard")
     g.run(me + "Brain", Dt=p["Dt"])
     g.run(me + "Show", Dt=p["Dt"])
+
+
+def yard(bp, digging):
+    """Yard: what lies on the grass (BP_LundenDigging `Lying`) is what it smells; the worm it is after stays up, and a bitten one is taken away.
+    `digging`: that Blueprint's class, or None when it is not built (then there are no worms)."""
+    g, _ = pp.function(bp, "Yard")
+    if not digging:
+        return
+    cls = pp.class_path(DIGGING)
+    there = g.branch(M(g).no(g.pure(K + "IsValid", Object=g.get("Digging"))))
+    g.set("Digging", g.pure("GameplayStatics:GetActorOfClass", ActorClass=cls))
+    onward = g.named("Utilities|FlowControl|Sequence")
+    g.step(onward, exec_out="then_0")
+    pp.link(there, pp.inp(onward, "execute"))
+    g.branch(g.pure(K + "IsValid", Object=g.get("Digging")))
+    typed = g.cast(g.get("Digging"), ("CastToActor",), u.Actor.static_class(), digging)
+    eaten, _, done = g.loop(g.get("Eaten"))
+    g.run(cls + ":EatWorm", target=typed, Thing=eaten)
+    g = g.fork(done, 500)
+    g.run(A + "Array_Clear", TargetArray=g.get("Eaten"))
+    g.set("Worms", g.get("Lying", cls, typed))
+    g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("Worms"), ItemToFind=g.get("Worm")))
+    g.run(cls + ":ClaimWorm", target=typed, Thing=g.get("Worm"))
 
 
 def install_brain(bp, me, spec, reward):
@@ -699,6 +724,7 @@ def control_class(folder, spec):
     night_fall(bp, spec, sky_class)
     snuffle(bp, spec)
     show(bp, me, spec)
+    yard(bp, u.load_class(None, pp.class_path(DIGGING)) if ASSETS.does_asset_exist(DIGGING) else None)
     step(bp, me)
     graph = pp.events(bp)
     pp.event(graph, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)

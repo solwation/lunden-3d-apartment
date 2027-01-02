@@ -12141,12 +12141,32 @@ called by `build_site.py`): per animal a skeletal actor tagged `hedgehog:<name>`
 - **Who scares it.** The player and the other players (`BP_LundenPeer`), by how fast they move and how long they have been
   still; crouching or sitting lets the player come nearest. Another player's crouch is not known, as on the web.
 - **Night.** Out April-October while the weather's `Daylight` is under 0.3 (home above 0.42).
-- **Worms.** The brain reads `Worms`, the worm actors that lie on grass, and adds each one it has bitten to `Eaten`; whoever
-  owns the worms fills the first and takes away the second. A meal gives hearts, `hedgehogFeeds` and the book's `feed`.
+- **Worms.** `Yard` reads the worms on the grass from BP_LundenDigging (below), tells it which one is being run for, and has
+  each bitten one taken away. A meal gives hearts, `hedgehogFeeds` and the book's `feed`.
 - **Differences.** What it does at a stop follows a simpler rule than the web's hash; ten hearts instead of six; the web's faint
   light of its own on a hedgehog in the dark is left out (#2952).
 - **Checks.** `tests/hedgehog_brain_test.py` plays the graph beside the web's brain over seven scripted nights (at most
   0.01 cm apart) and checks the figure on a slope. Not built in Unreal yet.
+
+### Sandbox toys, digging and worms (#3581)
+
+`export-digging.js` exports the web's digging (#3572) with `omgivning`: the zone `digging-props` (the seven toys, the worm lying
+and over a finger, the turned turf; one vertex-coloured mesh each, textures read into the vertices) and
+`measurements.interaction.digging`. `build_digging.py` makes BP_LundenDigging and `Level_Digging`; `build_hand_classes.py` runs it
+before the hand compiles, and `digging_hand.py` is the hand's side.
+
+- **Toys.** Carry items whose home is where they lie in the sand. The bucket's handle falls down when it is put down.
+- **Digging.** E with the spade where it could be put down on a lawn: three stabs in 2.4 s, the arm along with them; walking off
+  or letting go stops it. Anywhere else the spade is put down and the web's sentence says why one cannot dig there. Crouching
+  puts it down on a lawn too. Every second hole has a worm, more after rain.
+- **Holes.** Sixteen turned turfs; the grass closes over each in ten real minutes.
+- **Worms.** Fifteen pooled carry items. On grass one goes down again after about half a minute, nose first; in the hand, in the
+  inventory, on a table or on paving it stays. Near a hedgehog it is eaten.
+- **Save.** Holes and worms are in `KitchenValues` as `digging.*`; where a worm lies is the hand's own saved place.
+- **Differences.** Worms are not shared with other players, and each takes a place of its own in the inventory. The web's choice
+  list is replaced by crouching. The burrowing is a stiff worm tipping down, the wriggle a wave in the material `M_LundenWorm`.
+  Whether a worm lies on the ground or on a table is judged by the height of one's own feet.
+- **Checks.** `tests/digging_test.py` runs the whole Blueprint without Unreal, the stabs beside the web's own. Not built in Unreal yet.
 
 `baked_sound.py` makes SoundWaves from samples computed in Python (the snuffle); use it for new sounds.
 

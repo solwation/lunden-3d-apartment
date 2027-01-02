@@ -86,6 +86,13 @@ def _look(Start, Target):
     return Turn.make(0, math.degrees(math.atan2(d[2], math.hypot(d[0], d[1]))), math.degrees(math.atan2(d[1], d[0])))
 
 
+def _zx(Z, X):
+    """MakeRotFromZX: the third axis along Z, the first as near X as it can be."""
+    unit = lambda v: tuple(a / math.hypot(*v) for a in v)  # noqa: E731
+    cross = lambda a, b: (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])  # noqa: E731
+    z = unit(Z)
+    y = unit(cross(z, X))
+    return Turn((cross(y, z), y, z))
 def _rlerp(A, B, Alpha, bShortestPath=False):
     way = lambda a, b: a + (_norm(b - a) if bShortestPath else b - a) * Alpha  # noqa: E731
     return Turn.make(way(A.roll, B.roll), way(A.pitch, B.pitch), way(A.yaw, B.yaw))
@@ -127,19 +134,21 @@ OPS = {
     "Multiply_VectorVector": _vec(lambda a, b: a * b), "Multiply_VectorFloat": lambda A, B: tuple(a * B for a in _xyz(A)), "Dot_VectorVector": lambda A, B: sum(a * b for a, b in zip(A, B)),
     "Vector_Distance": lambda V1, V2: _dist(V1, V2), "GetForwardVector": lambda InRot: InRot.axes[0], "GetRightVector": lambda InRot: InRot.axes[1],
     "VLerp": lambda A, B, Alpha: tuple(a + (b - a) * Alpha for a, b in zip(A, B)), "RLerp": _rlerp, "FindLookAtRotation": _look, "Sqrt": lambda A: math.sqrt(max(0.0, A)),
-    "MakeRotFromX": lambda X: _look((0.0, 0.0, 0.0), X),
+    "MakeRotFromZX": _zx, "MakeRotFromX": lambda X: _look((0.0, 0.0, 0.0), X),
     "ComposeRotators": lambda A, B: A * B, "RotatorFromAxisAndAngle": lambda Axis, Angle: Turn(_about(Axis, Angle)),
     "BreakVector": lambda InVec: {"X": InVec[0], "Y": InVec[1], "Z": InVec[2]},
     "BreakRotator": lambda InRot: {"Roll": InRot.roll, "Pitch": InRot.pitch, "Yaw": InRot.yaw},
 }
 # the engine's own answers that need no world
 ENGINE = {
+    "KismetStringLibrary:Conv_NameToString": lambda InName: InName, "KismetStringLibrary:Conv_StringToName": lambda InString: InString,
     "KismetStringLibrary:Concat_StrStr": lambda A, B: A + B, "KismetStringLibrary:Conv_DoubleToString": lambda InDouble: repr(float(InDouble)),
     "KismetStringLibrary:Conv_IntToString": lambda InInt: str(InInt), "KismetStringLibrary:Conv_StringToInt": lambda InString: int(InString),
     "KismetStringLibrary:EqualEqual_StrStr": lambda A, B: A == B, "KismetStringLibrary:Contains": lambda SearchIn, Substring, **_: Substring in SearchIn,
     "KismetArrayLibrary:Array_Length": lambda TargetArray: len(TargetArray), "KismetSystemLibrary:IsValid": lambda Object: Object is not None,
     "KismetArrayLibrary:Array_Clear": lambda TargetArray: TargetArray.clear(), "KismetArrayLibrary:Array_Add": lambda TargetArray, NewItem: TargetArray.append(NewItem),
     "KismetArrayLibrary:Array_Find": lambda TargetArray, ItemToFind: TargetArray.index(ItemToFind) if ItemToFind in TargetArray else -1,
+    "KismetArrayLibrary:Array_AddUnique": lambda TargetArray, NewItem: TargetArray.append(NewItem) if NewItem not in TargetArray else None,
     "KismetArrayLibrary:Array_Contains": lambda TargetArray, ItemToFind: ItemToFind in TargetArray,
     "KismetArrayLibrary:Array_RemoveItem": lambda TargetArray, Item: TargetArray.remove(Item) if Item in TargetArray else None,
     "KismetArrayLibrary:Array_Set": lambda TargetArray, Index, Item, bSizeToFit=False: TargetArray.__setitem__(Index, Item) if Index < len(TargetArray) else None,
@@ -394,9 +403,10 @@ class World:
             raise RuntimeError(f"{frame.me}: {node} on nothing")
         if "/Game/" in node.name and isinstance(target, Obj) and target.bp and name in target.bp.functions:
             return self.call(target, name, **args)
-        if node.name not in self.answers and name not in self.answers:
+        known = node.name.removeprefix("/Script/Engine.")
+        if known not in self.answers and name not in self.answers:
             raise KeyError(f"no answer for {node.name}")
-        f = self.answers.get(node.name) or self.answers[name]
+        f = self.answers.get(known) or self.answers[name]
         if not node.pure:
             self.calls.append((name, target, args))
         code = getattr(f, "__code__", None)

@@ -1034,6 +1034,28 @@
             "source": { "type": "string" }
           }
         },
+        "digging": {
+          "type": "object",
+          "description": "#3581: the sandboxes' toys, the worms and digging on a lawn (src/digging.js, export-digging.js) for python/build_digging.py; cm, Unreal axes, seconds, degrees; the sandboxes and beds are [x0, y0, x1, y1]",
+          "required": ["version", "zone", "nodes", "toys", "worm", "epoch", "seconds", "stabs", "liftCm", "dipDeg", "aheadCm", "inward", "spaceCm", "besideCm", "maxHoles", "regrow", "fade", "chance", "wet", "rainMemory", "stay", "spread", "burrow", "wormTurn", "sandboxes", "beds", "say", "source"],
+          "additionalProperties": false,
+          "properties": {
+            "version": { "const": 1 }, "zone": { "const": "digging-props" },
+            "nodes": { "type": "object", "additionalProperties": false, "required": ["worm", "wormHeld", "turf"],
+              "properties": { "worm": { "type": "string" }, "wormHeld": { "type": "string" }, "turf": { "type": "string" } } },
+            "toys": { "type": "array", "minItems": 7, "items": { "type": "object", "required": ["id", "name", "pocketable", "icon", "held", "rest", "grab", "hand", "spade", "node", "heldNode", "homeCm", "home"],
+              "properties": { "id": { "type": "string" }, "spade": { "type": "boolean" }, "node": { "type": "string" }, "heldNode": { "type": "string" }, "homeCm": { "$ref": "#/$defs/vec3" } } } },
+            "worm": { "type": "object", "required": ["ids", "name", "pocketable", "icon", "held", "rest", "grab", "hand"],
+              "properties": { "ids": { "type": "array", "minItems": 1, "items": { "type": "string" } } } },
+            "epoch": { "type": "number" }, "seconds": { "type": "number", "exclusiveMinimum": 0 }, "stabs": { "type": "integer", "minimum": 1 }, "liftCm": { "type": "number", "exclusiveMinimum": 0 }, "dipDeg": { "type": "number" }, "aheadCm": { "type": "number" }, "inward": { "type": "number" }, "spaceCm": { "type": "number", "exclusiveMinimum": 0 }, "besideCm": { "type": "number", "exclusiveMinimum": 0 },
+            "maxHoles": { "type": "integer", "minimum": 1 }, "regrow": { "type": "number", "exclusiveMinimum": 0 }, "fade": { "type": "number", "exclusiveMinimum": 0 }, "chance": { "type": "number", "minimum": 0, "maximum": 1 }, "wet": { "type": "number", "minimum": 0, "maximum": 1 },
+            "rainMemory": { "type": "number", "exclusiveMinimum": 0 }, "stay": { "type": "number", "exclusiveMinimum": 0 }, "spread": { "type": "number" }, "burrow": { "type": "number", "exclusiveMinimum": 0 }, "wormTurn": { "type": "number" },
+            "sandboxes": { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } } },
+            "beds": { "type": "array", "items": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } } },
+            "say": { "type": "object", "required": ["sand", "bed", "floor", "road", "hard", "gravel", "frozen", "near", "none", "many", "found"], "additionalProperties": { "type": "string" } },
+            "source": { "type": "string" }
+          }
+        },
         "riverFishing": {
           "type": "object", "additionalProperties": false,
           "description": "#2355, #2696: the fishing props, the rod's home under the road bridge, the river's centre line for the cast, the bite rules, the species and every river fish's caught length.",

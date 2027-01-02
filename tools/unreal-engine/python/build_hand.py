@@ -58,6 +58,7 @@ import lounge_beer_hand  # noqa: E402  #3413: the lounge sofa's big beer
 import santa_hand  # noqa: E402  #3239
 import binoculars_hand  # noqa: E402
 import grill_hand  # noqa: E402  #2873
+import digging_hand  # noqa: E402
 import fishing_hand  # noqa: E402
 import tv_hand  # noqa: E402
 import waste_hand  # noqa: E402  #2898
@@ -212,11 +213,11 @@ def front_first(n, door_cls, answer):
 
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
-          microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False, saber=False, harpoon=False, rifle=False, spray=False,
+          microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, digging=False, nerf=False, saber=False, harpoon=False, rifle=False, spray=False,
           materials=None, contract=None, binoculars=None, hall=None, drawer=None, sausages=None, frozen=False, chicken=False, toaster=False, popcorn=False,
           santa=False):
     hud_class = hud.generated_class()
-    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_tops.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES, **flute_hand.VARIABLES, **hand_bite.VARIABLES, **sandwich_hand.VARIABLES,
+    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_tops.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES, **flute_hand.VARIABLES, **hand_bite.VARIABLES, **digging_hand.VARIABLES, **sandwich_hand.VARIABLES,
                       **(santa_hand.VARIABLES if santa else {}),
                       "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -757,6 +758,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     # a top, the floor indoors or the ground outdoors, turned with the view and the R / RB steps (#2623, hand_place.py)
     d.run(me + ":PlaceSpot")
     nothing = d.branch(d.get("PlaceValid"))
+    if digging:
+        d = digging_hand.use(d, acted)  # #3581: the sandbox's spade digs on a lawn instead of being put down there
     d.run(me + ":Release", Location=d.get("PlaceLocation"), Rotation=d.get("PlaceRotation"), Returned=False)
     acted(d)
     n = h.fork(nothing, 2000)
@@ -849,6 +852,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     ev = binoculars_hand.paused(ev, me)  # #2897: paused, only the scope goes down; the rest of the tick waits
     ev.run(me + ":UpdateInventoryHud")
     ev.run(me + ":TickBite")  # #2341: before the arm is posed
+    if digging:
+        ev = digging_hand.tick(ev)  # #3581: the arm goes along with the spade
     ev.run(me + ":PoseHand", Delta=pp.out(tick_ev, "DeltaSeconds"))
     ev.run(me + ":UpdatePlacement")
     ev.run(me + ":PoseGhost")
@@ -941,6 +946,10 @@ def main(argv):
     if fish:
         carry["items"].extend(fishing_hand.items(m))  # #2697: the kept catches
         inventory.EXTRA_LEVELS.append(fishing_hand.LEVEL)  # (restored once their level is visible too)
+    digging = digging_hand.present(m)
+    if digging:
+        carry["items"].extend(digging_hand.items(m))  # #3581: the sandboxes' toys and the worms
+        inventory.EXTRA_LEVELS.append(digging_hand.LEVEL)
     drinks = m["interaction"].get("drinks")
     if drinks:
         # #2641: the milk carton (a carry item whose home is its fridge shelf; it goes into a pocket, as the web's Milk)
@@ -1065,6 +1074,8 @@ def main(argv):
         sources += (Path(peer_hand.__file__),)
     if fish:
         sources += (Path(fishing_hand.__file__), fishing_hand.SHARK, fishing_hand.MUSSELS)  # (#2355: the fins' carry row; #2969: the mussels')
+    if digging:
+        sources += (Path(digging_hand.__file__),)  # #3581
     basket = basket_hand.present()  # #2685
     if basket:
         sources += (Path(basket_hand.__file__),)
@@ -1155,7 +1166,7 @@ def main(argv):
             meshes, materials, contract = hand_arm.build_assets(carry["hand"], curls)
             ghost = hand_place.ghost_material()
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, ghost, hob, handwash=handwash, dishes=dishes,
-              drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf, saber=saber, harpoon=harpoon, rifle=rifle, spray=spray,
+              drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, digging=digging, nerf=nerf, saber=saber, harpoon=harpoon, rifle=rifle, spray=spray,
               materials=materials, contract=contract, binoculars=binoculars, hall=hall, drawer=drawer, sausages=sausages, frozen=frozen, chicken=chicken, toaster=toaster,
               popcorn=popcorn, santa=santa)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)

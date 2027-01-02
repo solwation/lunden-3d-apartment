@@ -68,6 +68,7 @@ def figure(hedgehogs, rows):
     hedgehogs.night_fall(bp, rows, object())
     hedgehogs.snuffle(bp, rows)
     hedgehogs.show(bp, path, rows)
+    hedgehogs.yard(bp, None)
     hedgehogs.step(bp, path)
     assert set(hedgehogs.FUNCTIONS) - {"CountStat"} == set(bp.functions), set(hedgehogs.FUNCTIONS) ^ set(bp.functions)
     row, n = rows["animals"][2], len(hedgehogs.CLIPS)

@@ -2024,6 +2024,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const { root, triangles } = fishingProps(rows, FORMAT_VERSION, nameInteractionMaterial);
     await writeInteractionZone({ root, zone: rows.zone, triangles, what: 'the web fishing rod, float and a caught fish of each species for river fishing (#2696)' });
     measurements.interaction.riverFishing = rows;
+    { // #3581: the sandboxes' toys, the worms and the dug turf
+      const { diggingExport } = await import('./export-digging.js');
+      const digging = await diggingExport(world, renderedTerrainY, FORMAT_VERSION, nameInteractionMaterial);
+      await writeInteractionZone({ root: digging.root, zone: digging.rows.zone, triangles: digging.triangles, what: 'the sandbox toys, a worm lying and over a finger, and the turf a spade turns' });
+      measurements.interaction.digging = digging.rows;
+    }
     const { yardBicycleMeasurements } = await import('./export-yard-bicycle.js');
     measurements.interaction.yardBicycle = yardBicycleMeasurements(world.bicycles, parked);
     // #2702: the other yard, courtyard and bike-room bicycles (their parts are in omgivning, gard and kvarteret)

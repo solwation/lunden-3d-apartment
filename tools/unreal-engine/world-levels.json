@@ -252,6 +252,13 @@
       "what": "the local fishing rod, float, line and single catch on the real Höje å bank under the road bridge"
     },
     {
+      "package": "/Game/Lunden/Generated/Digging/Level_Digging",
+      "owner": "#3581",
+      "builder": "build_digging.py (after import_world.py --zones digging-props)",
+      "streaming": "always",
+      "what": "the courtyard sandboxes' toys from src/digging.js, and the turned turf and worms one digs up on a lawn with the spade"
+    },
+    {
       "package": "/Game/Lunden/Generated/OutdoorGym/Level_OutdoorGym",
       "owner": "#2686",
       "builder": "build_outdoor_gym.py (after import_world.py --zones utegym)",

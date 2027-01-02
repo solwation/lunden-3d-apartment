@@ -8,7 +8,8 @@ Copyright Twitter, Inc. and the Twemoji contributors. Licensed under
 Those PNGs are unmodified.
 
 The artist palette (spray cans), wastebasket (tied rubbish bag), hot beverage (coffee cup), cooking (fried egg), fried shrimp (fish
-finger), poultry leg (chicken piece), soft ice cream (ice cream cone), French fries and popcorn graphics (#3097) are the same
+finger), poultry leg (chicken piece), soft ice cream (ice cream cone), French fries and popcorn graphics (#3097), and the spoon (the
+sandbox's spade), broom (rake), bucket, star (mould) and worm graphics (#3581), are the same
 project's SVG files, from the npm package [@twemoji/svg 15.0.0](https://www.npmjs.com/package/@twemoji/svg/v/15.0.0), rendered
 unchanged at 72 x 72 pixels with a transparent ground. The graphics keep their CC BY 4.0 licence; the package itself is MIT.
 

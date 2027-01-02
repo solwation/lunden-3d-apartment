@@ -70,12 +70,13 @@ class Dependencies(unittest.TestCase):
         order = []
         turbo = SimpleNamespace(PROJECT=self.project, main=lambda argv: order.append("turbo"))
         fishing = SimpleNamespace(main=lambda argv: order.append("fishing"))
+        digging = SimpleNamespace(main=lambda argv: order.append("digging"))
         sound = SimpleNamespace(build=lambda project: order.append("sound"))
-        with patch.dict(sys.modules, build_turbo=turbo, build_river_fishing=fishing, dishwasher_audio=sound):
+        with patch.dict(sys.modules, build_turbo=turbo, build_river_fishing=fishing, build_digging=digging, dishwasher_audio=sound):
             import build_hand_classes
             with patch.object(deps, "ensure", lambda project: order.append(project)):
                 build_hand_classes.main()
-        self.assertEqual(order, [self.project, "fishing", "turbo", "sound"])
+        self.assertEqual(order, [self.project, "fishing", "digging", "turbo", "sound"])
 
 
 if __name__ == "__main__":

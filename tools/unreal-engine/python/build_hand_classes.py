@@ -3,8 +3,9 @@ the generated sounds an early step reads from a later one (#3339).
 
     run-python.ps1 tools/unreal-engine/python/build_hand_classes.py
 
-/Game/Lunden/Player/BPC_LundenHand (versioned) reads two generated, unversioned Blueprints:
-BP_LundenRiverFishing (UseCatch/EatCatch, build_river_fishing.py) and BP_LundenTurbo (FovHeld, build_turbo.py, #2897).
+/Game/Lunden/Player/BPC_LundenHand (versioned) reads three generated, unversioned Blueprints:
+BP_LundenRiverFishing (UseCatch/EatCatch, build_river_fishing.py) and BP_LundenTurbo (FovHeld, build_turbo.py, #2897);
+since #3581 also BP_LundenDigging (Dig, build_digging.py), by its stamp like the fishing.
 A clone whose generated copy predates a new member then fails the first sync step that loads the hand: the editor logs
 the hand's compile error, and run-python.ps1's #2867 recheck of the hand fails as well while either class is still old.
 Both are rebuilt here, in one editor, so that recheck sees both current. Each skips itself when unchanged:
@@ -23,6 +24,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_digging  # noqa: E402
 import build_river_fishing  # noqa: E402
 import build_turbo  # noqa: E402
 import dishwasher_audio  # noqa: E402
@@ -33,6 +35,7 @@ def main():
     # #3405: restore packages before any generated class can load the hand, even on a warm sync.
     generated_dependencies.ensure(build_turbo.PROJECT)
     build_river_fishing.main([])
+    build_digging.main([])
     build_turbo.main(["--class-only"])
     dishwasher_audio.build(build_turbo.PROJECT)
     u.log("LUNDEN_HAND_CLASSES_OK")
