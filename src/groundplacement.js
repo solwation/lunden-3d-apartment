@@ -1,4 +1,59 @@
 import * as T from 'three';
+import { LIFE } from './config.js';
+
+// #3592: a few merged surfaces cover the entire neighbourhood. Test only runs
+// of triangles whose local bounds overlap the short placement ray. Use the same
+// Three.js raycast, face order and materials, without changing the drawn mesh.
+function ranges(mesh,stride) {
+ const g=mesh.geometry, pos=g.attributes.position, index=g.index;
+ const count=index?.count??pos.count;
+ const boxes=[], point=new T.Vector3();
+ for(let start=0;start<count;start+=stride){
+  const box=new T.Box3(), end=Math.min(start+stride,count);
+  for(let i=start;i<end;i++) box.expandByPoint(point.fromBufferAttribute(pos,index?index.getX(i):i));
+  boxes.push(box);
+ }
+ const proxy=Object.create(mesh);
+ proxy.geometry=Object.create(g);
+ proxy.geometry.drawRange={start:0,count:0};
+ return {g,pos,index,version:pos.version,indexVersion:index?.version,boxes,proxy};
+}
+
+const inverse=new T.Matrix4(), end=new T.Vector3(), segment=new T.Box3(), local=new T.Ray();
+function nearby(entry,r,hits){
+ const mesh=entry.mesh, g=mesh.geometry, pos=g.attributes.position, index=g.index;
+ if(!mesh.layers.test(r.layers)) return 0;
+ const count=index?.count??pos.count, stride=LIFE.place.batchTriangles*3;
+ // Keep custom picks (including the disabled terrain splits), animated vertices
+ // and material groups in their own raycast, even if a mesh changed since last use.
+ if(count<=stride || mesh.raycast!==T.Mesh.prototype.raycast || mesh.getVertexPosition!==T.Mesh.prototype.getVertexPosition ||
+    mesh.morphTargetInfluences?.length || pos.isInterleavedBufferAttribute || Array.isArray(mesh.material) || g.drawRange.start%3){
+  r.intersectObject(mesh,false,hits);
+  return count/3;
+ }
+ let batch=entry.batch;
+ if(!batch || batch.g!==g || batch.pos!==pos || batch.index!==index || batch.version!==pos.version || batch.indexVersion!==index?.version)
+  batch=entry.batch=ranges(mesh,stride);
+ inverse.copy(mesh.matrixWorld).invert();
+ local.copy(r.ray).applyMatrix4(inverse);
+ r.ray.at(r.far,end).applyMatrix4(inverse);
+ segment.makeEmpty().expandByPoint(local.origin).expandByPoint(end);
+ const {proxy,boxes}=batch, range=proxy.geometry.drawRange;
+ const stop=Math.min(count,g.drawRange.start+g.drawRange.count), first=hits.length;
+ let tested=0;
+ for(let i=0;i<boxes.length;i++){
+  const box=boxes[i];
+  if(!segment.intersectsBox(box)||!local.intersectsBox(box))continue;
+  range.start=Math.max(i*stride,g.drawRange.start);
+  range.count=Math.min((i+1)*stride,stop)-range.start;
+  if(range.count<=0)continue;
+  tested+=range.count/3;
+  proxy.raycast(r,hits);
+ }
+ for(let i=first;i<hits.length;i++)hits[i].object=mesh;
+ return tested;
+}
+
 
 // #1862: actual opaque support, not the home's y=0 plane. Static world meshes are
 // collected once; distance boxes cull each local ray before triangle intersection.
@@ -27,8 +82,7 @@ export class GroundPlacement {
    mesh.updateWorldMatrix(true,false);
    if(!matrix.equals(mesh.matrixWorld)){box.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);matrix.copy(mesh.matrixWorld);if(box.distanceToPoint(ray.origin)>far||!ray.intersectsBox(box))continue;}
    if(!this.visible(mesh))continue;
-   this.lastCost.candidates++;this.lastCost.triangles+=(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3;
-   r.intersectObject(mesh,false,hits);
+   this.lastCost.candidates++;this.lastCost.triangles+=nearby(entry,r,hits);
   }
   return hits.sort((a,b)=>a.distance-b.distance)[0]??null;
  }
@@ -48,7 +102,8 @@ export class GroundPlacement {
   if(pl.unit||pl.inCore||pl.flying||pl.fall||!pl.outdoors||ray.direction.y>=0)return null;
   const c=this.cache;
   c?.hit.object.updateWorldMatrix(true,false);
-  if(c&&c.ray.equals(ray)&&c.matrix.equals(c.hit.object.matrixWorld)&&c.geometry===c.hit.object.geometry&&c.version===c.geometry.attributes.position.version&&c.count===c.geometry.drawRange.count&&this.visible(c.hit.object)&&this.valid(c.hit)){
+  if(c&&c.ray.equals(ray)&&c.matrix.equals(c.hit.object.matrixWorld)&&c.geometry===c.hit.object.geometry&&c.pos===c.geometry.attributes.position&&c.version===c.pos.version
+    &&c.index===c.geometry.index&&c.indexVersion===c.index?.version&&c.start===c.geometry.drawRange.start&&c.count===c.geometry.drawRange.count&&this.visible(c.hit.object)&&this.valid(c.hit)){
    this.lastCost={candidates:0,triangles:0,cached:true};return{point:c.hit.point.clone(),distance:c.hit.point.distanceTo(this.camera.position),outdoor:true,snapped:true};
   }
   this.cache=null;
@@ -57,7 +112,9 @@ export class GroundPlacement {
   // Snapping must recheck the real support: no grid drift off an edge or into a wall.
   const down=new T.Ray(p.clone().add(new T.Vector3(0,this.tolerance,0)),new T.Vector3(0,-1,0));
   const snapped=this.hit(down,2*this.tolerance);if(!this.valid(snapped)||Math.abs(snapped.point.y-p.y)>this.tolerance)return null;
-  this.cache={ray:ray.clone(),hit:snapped,matrix:snapped.object.matrixWorld.clone(),geometry:snapped.object.geometry,version:snapped.object.geometry.attributes.position.version,count:snapped.object.geometry.drawRange.count};
+  const geometry=snapped.object.geometry, pos=geometry.attributes.position, index=geometry.index;
+  this.cache={ray:ray.clone(),hit:snapped,matrix:snapped.object.matrixWorld.clone(),geometry,pos,version:pos.version,
+   index,indexVersion:index?.version,start:geometry.drawRange.start,count:geometry.drawRange.count};
   return{point:snapped.point.clone(),distance:snapped.point.distanceTo(this.camera.position),outdoor:true,snapped:true};
  }
 }

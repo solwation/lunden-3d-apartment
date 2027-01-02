@@ -35,3 +35,61 @@ test('desktop terrain query master remains valid only with its visible render sp
 test('unchanged aim reuses support but revalidates walls, visibility and moved surfaces',()=>{const f=setup();assert(f.picker.spot(f.aim()));assert(f.picker.spot(f.aim()));assert(f.picker.lastCost.cached);f.picker.blocked=()=>true;assert.equal(f.picker.spot(f.aim()),null);f.picker.blocked=()=>false;assert(f.picker.spot(f.aim()));f.floor.position.y+=1;assert.equal(f.picker.spot(f.aim()),null);});
 
 test('existing registered walkable roofs retain their own slopes instead of the terrain slope ceiling',()=>{const f=setup({slope:1});f.player.world={roofs:new Roofs([{id:'existing-steep-roof',x0:-6,x1:6,z0:-6,z1:6,y:(x,z)=>7+Math.tan(1)*x}])};assert(f.picker.spot(f.aim()));});
+
+test('moving aim with a tool tests nearby triangles and matches native hits on large surfaces (#3592)',()=>{
+ for(const indexed of [true,false]){
+  const f=setup(), plane=new T.PlaneGeometry(80,80,160,160).rotateX(-Math.PI/2);
+  const g=f.floor.geometry=indexed?plane:plane.toNonIndexed();
+  f.floor.rotation.y=.27;
+  const picker=new GroundPlacement({...f.picker,roots:[f.root]});
+  const native=new T.Raycaster(), draw={...g.drawRange};
+  for(let i=0;i<10;i++){
+   const ray=f.aim(.025*i-.1,.01*i);
+   native.ray.copy(ray);native.far=2;
+   const hit=picker.hit(ray,2), expected=native.intersectObject(f.floor,false)[0];
+   assert.equal(hit.object,f.floor);
+   assert.equal(hit.faceIndex,expected.faceIndex);
+   assert.deepEqual(hit.point,expected.point);
+   assert.deepEqual(hit.face.normal,expected.face.normal);
+   assert.deepEqual(g.drawRange,draw);
+   assert.ok(picker.lastCost.triangles<1000,picker.lastCost.triangles);
+   assert.ok(picker.spot(ray)?.snapped);
+  }
+  g.setDrawRange(0,192);
+  assert.equal(picker.hit(f.aim(),2),null);
+  g.setDrawRange(0,Infinity);
+  assert.ok(picker.hit(f.aim(),2));
+  g.translate(0,.15,0);
+  assert.ok(Math.abs(picker.hit(f.aim(),2).point.y-7.15)<1e-5);
+ }
+});
+
+test('large custom raycasts and disabled layers keep their own placement rules (#3592)',()=>{
+ const f=setup();
+ f.floor.geometry=new T.PlaneGeometry(12,12,16,16).rotateX(-Math.PI/2);
+ const picker=new GroundPlacement({...f.picker,roots:[f.root]});
+ assert.ok(picker.hit(f.aim(),2));
+ f.floor.layers.set(1);
+ assert.equal(picker.hit(f.aim(),2),null);
+ f.floor.layers.set(0);
+ f.floor.raycast=()=>{};
+ assert.equal(picker.hit(f.aim(),2),null);
+});
+
+test('stationary aim follows a changed range or index on the same geometry (#3592)',()=>{
+ const f=setup(), g=f.floor.geometry=new T.PlaneGeometry(12,12,16,16).rotateX(-Math.PI/2);
+ const picker=new GroundPlacement({...f.picker,roots:[f.root]});
+ const ray=f.aim(-.2,.9);
+ const first=picker.hit(ray,2).faceIndex*3;
+ g.setDrawRange(first,3);
+ assert.ok(picker.spot(ray));
+ assert.ok(picker.spot(ray));
+ assert.ok(picker.lastCost.cached);
+ g.setDrawRange(0,3);
+ assert.equal(picker.spot(ray),null);
+ g.setDrawRange(first,3);
+ assert.ok(picker.spot(ray));
+ g.index.array.copyWithin(first,0,3);
+ g.index.needsUpdate=true;
+ assert.equal(picker.spot(ray),null);
+});

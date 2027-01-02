@@ -982,6 +982,8 @@ function outdoorSpot(item) {
 }
 let groundPlacement;
 function groundPlaceSpot() {
+  // #3592: defer the outdoor mesh scan until a downward look outside can use it.
+  if (!player.outdoors || raycaster.ray.direction.y >= 0) return null;
   groundPlacement ??= new GroundPlacement({roots:[world.object,roofPicnic.object],camera,player,reach:HOLD.reach,grid:LIFE.place.floorGrid,tolerance:LIFE.place.supportTolerance,maxSlope:WALK.maxSlope,
     allowed:p=>p.x>WALK.x0&&p.x<WALK.x1&&p.z>WALK.z0&&p.z<WALK.z1,
     blocked:p=>player.segments().some(list=>list.some(s=>crosses(player.pos.x,player.pos.z,p.x,p.z,s))),
