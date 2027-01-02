@@ -544,7 +544,7 @@ tools/unreal-engine/python/menu_look.py       the web menu's look in UMG: fonts,
 tools/unreal-engine/python/build_menu_fonts.py   the menu's fonts from ui-art/fonts (the whole editor: it needs Slate, #3122)
 tools/unreal-engine/python/build_task_card_font.py the task note's font F_LundenTaskCard (Selawik + DejaVu Sans Bold fallback; the whole editor, #3158)
 tools/unreal-engine/python/build_menu_views.py   the same look for the views the menu opens (#3122)
-tools/unreal-engine/python/menu_dialog.py      the web's dialog card as a view of its own: Byt spelare and Återställ hemmet (#3122)
+tools/unreal-engine/python/menu_dialog.py      the web's dialog card as a view of its own: Byt spelare, Återställ hemmet and Topplistor (#3122)
 tools/unreal-engine/tests/widget_html.py       draws a builder's widget tree as a web page, without Unreal (#3122)
 tools/unreal-engine/ui-art/                   the menu's fonts, icons and pictures; menu-art.cjs draws the pictures from the web's files (#3122)
 tools/unreal-engine/ui-extensions.json        menu buttons (#2291) and volume rows with sound classes (#2287) the UI builds from
@@ -4255,15 +4255,15 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   mouse, volumes) use the web's `.menu-btn` box; Kontroller is a dialog of its own; the player's picture is
   Unreal's own figure for the look code in flat colours (`menu_portraits.py`: `ShowFigure` asks `BP_LundenPortraits.Figure(Code)` when the menu opens, when
   Utseende closes and only for a new code), framed as src/avatarpreview.js (2.35 m, centre 1.05 m over the feet) in the web's 36 x 56 px; each row of
-  the top list has its 22 px face (`FillFaces`, the launcher's `TaskLooks`). Run `build_board_portraits.py` before `build_ui.py`, which hashes it. Icons are Noto Emoji; the top list shows "Flest klara vardagsuppdrag" (`ShowBoards`), the list the launcher has; like the web's `.lb` it holds
+  the top list has its 22 px face (`FillFaces`, the launcher's `ScoreLooks`). Run `build_board_portraits.py` before `build_ui.py`, which hashes it. Icons are Noto Emoji; the top list shows Totalpoäng (`ShowBoards`; "Flest klara vardagsuppdrag" when only that list could be read); like the web's `.lb` it holds
   all ten rows, 45 px each, in a scroll box 310 px high with the browser's thin bar (without its arrows) 12 px right of the values (#3186, `BoardScrollHolder`).
   Without rows it shows the web's status words (`src/welcome.js`: empty, unavailable, off) and fills no row past the
   list's end, so a waiting, offline or failed bridge logs no array warning (#3144).
   **Views opened from the menu** keep their own builders and layouts; `build_menu_views.py [--check]` gives them the same typeface,
   card, buttons and inputs. Run it after a builder that has made its widget anew.
-  **Byt spelare and Återställ hemmet** have the web's own layout too (#3122): `menu_dialog.py` puts the start menu's card (`menu_look.Look.dialog_card`:
-  ×, kicker, title, 420 px wide) over the dimmed page, and their builders add the web's rows and its two equal buttons. `FitStage` gives them the menu's scale
-  and the player list its `32vh`. Their trees cannot be changed in place: after a new `LAYOUT` run the builder with `--fresh`, then without.
+  **Byt spelare, Återställ hemmet and Topplistor** have the web's own layout too (#3122): `menu_dialog.py` puts the start menu's card (`menu_look.Look.dialog_card`:
+  ×, kicker, title, 420 px wide) over the dimmed page, and their builders add the web's rows, picker and two equal buttons. `FitStage` gives them the menu's scale
+  and the lists their `32vh` and `min(340px, 60vh)`. Their trees cannot be changed in place: after a new `LAYOUT` run the builder with `--fresh`, then without.
   `tests/menu_dialog_test.py` holds the words against `index.html` and runs the list's graphs; `tests/widget_html.py <builder> <file.html>` draws a builder's
   tree with the game's own letters, which a browser can measure and show beside the web's dialog ([pictures](../verification/3122/dialogs.png)).
 - **Menu** (`WBP_LundenMenu`). `Open(Start)` shows the web's introduction (#2716: kicker, "Välkommen till Lunden.",
@@ -9354,19 +9354,24 @@ leaderboards, the changelog (`ChangelogBridge`), the fridge's issue post-its (`T
 cache; see [Lighting, sky and weather](#lighting-sky-and-weather-2283)) and the BIO's film choice (`CinemaBridge`, #2677;
 see [The BIO's film choice](#the-bios-film-choice-2677)).
 
-For leaderboard portraits (#2836) the transient `BoardsBridge` result keeps the original three fields in
-`Packet`. On success, two more string-table keys, `TaskLooks` and `MedalLooks`, list the corresponding
-appearance codes in each board's displayed rank order, one per line. A dash means a neutral silhouette
-(missing or invalid code) or an empty list. Ignore absent keys on older launchers. These codes come from
-the same public board response, without another request or player ids. `BoardsBridgeTests` checks the web's validator
-and both rankings with a local Worker.
+**The top lists** (#2343, #3122). The transient `BoardsBridge` result is a string table. `Packet` keeps its original three fields
+for older games. The start page shows `Scores` (Totalpoäng from `GET /scores`, as "1. Namn  ·  12" lines) with the appearance
+codes `ScoreLooks`, one per line in the same order, or without them `Packet`'s first list and `TaskLooks`. Topplistor shows every
+list of the web's picker: `Boards` has a line per list (`id`, title and hint, tabs between) and `Board.<id>` its rows (name with its
+place, day, value with its unit, look code, 1 for the own row) or the words for an empty list. `BoardLists.cs` writes them as
+`src/boards.js` and `src/leaderboard.js` do, from `boards-contract.json` (`boards-contract.mjs [--check]`, embedded in the launcher), so a
+new list on the web needs a new launcher and no new view. A code's dash is the neutral silhouette. The own row is the one of the
+player in the last statistics sync. No player ids reach the game. `BoardsBridgeTests` runs the web's own code on the same
+answers and compares every list.
 
-`WBP_LundenBoards` draws them (#2836, `python/build_board_portraits.py`, which builds the whole panel from
-`build_boards.py`'s pieces; `build_boards.py` itself is left unchanged because `build_ui.py` hashes its text, and alone it
-still makes the panel without portraits). A list that starts "1. " is shown as up to ten rows, each a 22 px face and the
-line, as the web's `.lb-who`; anything else (waiting, offline, "Inga resultat ännu.") stays the old text. A row's face is
-`M_LundenPortraitUI` (a square with round corners, `drawPortraitThumb`): a dash gives the web's neutral silhouette, a
-code its portrait from `BP_LundenPortraits`, and an absent key (an older launcher) no face. `BP_LundenPortraits` is one
+`WBP_LundenBoards` (`python/build_boards.py`) is the web's `#leaderboard-dialog` in `menu_dialog.py`'s card, asked for anew each time it
+opens. `boards_bridge.py` is the request and the polling, shared with the start menu. Another choice in the picker reads only the
+table. The chosen list is kept on `BP_LundenPortraits` while the map is open (**deviation:** the web keeps it between visits, and
+groups the picker). Build `build_board_portraits.py`, `build_boards.py` (after a new `LAYOUT` first with `--fresh`), `build_menu_views.py`.
+
+`build_board_portraits.py` makes the faces (#2836). A row's face is
+`M_LundenPortraitUI` (a square with round corners, `drawPortraitThumb`): a dash gives the web's neutral silhouette and a
+code its portrait from `BP_LundenPortraits`. `BP_LundenPortraits` is one
 actor spawned on first use 600 m under the map. `Portrait(Code)` returns the code's 128 px render target at once (cached
 per code, at most 48 as the web's `THUMB_CACHE`; a full cache starts again) and queues it; its Tick, which runs while the
 menu pauses the game, spawns a `BP_LundenAvatar`, `ApplyLook`s each queued code, waits 4 frames for the pose and takes
@@ -9375,10 +9380,8 @@ the head and shoulders (`Figure(Code)`: the whole figure, 256 px, for the start 
 still compiling in the editor, or a pipeline state not yet ready, draws a grey stand-in on the first take) and removes
 the figure when both queues are empty. Every part
 of that figure is visible to scene captures only. **Deviation:** the web's portrait is its look editor's 2D drawing;
-Unreal shows its own figure for the same code, unlit, so it matches what players see in the game. Rows added to a kept
-widget tree from Python are no Blueprint variables, so `FillRow` reaches each row through the tree, and a panel without
-rows is made anew with `build_board_portraits.py --fresh` and a second run. After the builder run
-`build_menu_views.py --force Boards`. `tests/test_board_portraits.py` (`-WithRhi -ExtraArgs "-LundenBoardsBridge=<empty
+Unreal shows its own figure for the same code, unlit, so it matches what players see in the game.
+`tests/test_board_portraits.py` (`-WithRhi -ExtraArgs "-LundenBoardsBridge=<empty
 dir>"`, `LUNDEN_TEST_PORTRAITS_EVIDENCE=<dir>`) answers the bridge itself with `BoardsBridgeTests`' two profiles and checks
 the rows, the shared cached portrait, the silhouettes, the pause and the rendered picture;
 `tests/capture-board-portraits-web.cjs` draws the web side. Results: [docs/verification/2836/](../verification/2836/).

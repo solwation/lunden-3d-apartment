@@ -1,9 +1,10 @@
-"""#3122: Byt spelare and Återställ hemmet (menu_dialog.py, build_players.py, build_reset.py) without Unreal: the web's words, and
-the graphs of the player list (graph_sim.py). widget_html.py draws the same trees for the eye.
+"""#3122: Byt spelare, Återställ hemmet and Topplistor (menu_dialog.py, build_players.py, build_reset.py, build_boards.py) without
+Unreal: the web's words, and the graphs of the player list and the top lists (graph_sim.py). widget_html.py draws the same trees for the eye.
 
     python3 tools/unreal-engine/tests/menu_dialog_test.py
 """
 import html
+import json
 import re
 import sys
 from pathlib import Path
@@ -49,6 +50,18 @@ def test_player_words_and_sizes():
     assert page.module.LIST_SHARE == int(re.search(r"#saved-players \{[^}]*max-height: (\d+)vh", WEB).group(1)) / 100
     width = re.search(r"\.card \{[^}]*max-width: (\d+)px", WEB)
     assert sys.modules["menu_dialog"].WIDTH == int(width.group(1))
+
+
+def test_board_words_and_sizes():
+    page, words = drawn("build_boards")
+    web = part("leaderboard-dialog")
+    want = {*re.findall(r"<(?:h1|p)[^>]*>([^<]+)<", web), *re.findall(r'class="kicker">([^<]+)<', web), *(w.strip() for w in re.findall(r"<label[^>]*>([^<]+)<", web)), ""}
+    assert words == want, words ^ want
+    boards, lists = page.module, json.loads((ROOT / "tools/unreal-engine/boards-contract.json").read_text(encoding="utf-8"))
+    assert boards.FIRST_LIST == lists["lists"][0]["title"] and boards.FIRST_LIST in web and boards.ROWS == lists["rows"]
+    assert f"min({boards.LIST_MOST}px, calc({round(100 * boards.LIST_SHARE)}vh))" in WEB
+    assert re.search(r"\.lb-face \{ width: (\d+)px", WEB).group(1) == str(boards.FACE)
+    assert re.search(r"ol\.lb li\.me \{[^}]*color: (#\w+)", WEB).group(1) == boards.OWN
 
 
 PEOPLE = {  # id: name, look, the face choice's name and look
@@ -140,6 +153,71 @@ def test_scale():
         state["dpi"], state["high"] = dpi, high
         world.call(me, "FitStage")
         assert abs(state["shown"]["stage"] - scale) < 1e-6 and abs(state["shown"]["size"] - most) < 1e-6, state["shown"]
+
+
+BOARDS = {"Boards": "score\tTotalpoäng\t\nsteps\tFlest steg\t\nfirst\tFörst i mål\tDen som först nådde det här.",
+          "Board.score": "1. Åva\t2027-01-02\t2600\t120310101175u1\t1\n2. Bo\t2027-01-01\t12\t-\t",
+          "Board.steps": "1. Bo\t\t1\u00a0234 steg\t-\t", "Board.first": "Ingen har hamnat på den här listan ännu"}
+
+
+def boards(table, last=""):
+    module = sim.load("build_boards")
+    bp = sim.Blueprint(module.WIDGET)
+    widgets = [f"{key}{i}" for key in module.PARTS for i in range(module.ROWS)] + ["Hint", "Picker", "ListHolder", "DialogDim", "BtnCross"]
+    bp.kinds.update({**module.variables(), **dict.fromkeys(widgets, "string")})
+    module.functions(bp)
+    rig = sim.Obj("rig", List=last)
+    state = sim.Obj("state", shown={}, words={}, look={}, asked=[], options=[], at=-1, rig=rig, table=table)
+    put = lambda key: lambda target, /, **k: state[key].__setitem__(target.name, next(iter(k.values())))  # noqa: E731
+
+    def select(target, /, Index):
+        state["at"] = Index
+        world.call(me, "ChooseList")  # (the combo box tells of its own changes too)
+
+    def clear(target, /):
+        state["options"].clear()
+        select(target, Index=-1)
+    world = sim.World({
+        "Array_Resize": lambda TargetArray, Size: TargetArray.extend([""] * (Size - len(TargetArray))) if Size > len(TargetArray) else TargetArray.__delitem__(slice(Size, None)),
+        "GetTableEntrySourceString": lambda TableId, Key: state["table"].get(Key, ""), "GetActorOfClass": lambda ActorClass: rig,
+        "ClearOptions": clear, "AddOption": lambda target, /, Option: state["options"].append(Option), "SetSelectedIndex": select,
+        "GetSelectedIndex": lambda target, /: state["at"], "SetText": put("words"), "SetVisibility": put("shown"), "SetFont": put("look"),
+        "SetColorAndOpacity": lambda target, /, InColorAndOpacity: None, "GetContent": lambda target, /: target,
+        "Conv_StringToText": lambda InString: InString, "SelectInt": lambda A, B, bPickA: A if bPickA else B, "Conv_IntToByte": lambda InInt: InInt,
+        "SelectFloat": lambda A, B, bPickA: A if bPickA else B, "SetBrushFromMaterial": lambda target, /, Material: None,
+        "GetDynamicMaterial": lambda target, /: target, "SetScalarParameterValue": lambda target, /, ParameterName, Value: None,
+        "SetTextureParameterValue": lambda target, /, ParameterName, Value: None,
+        "Portrait": lambda target, /, Code: (state["asked"].append(Code), {"Target": Code})[1]})
+    me = sim.Obj(bp, TableId="T", FontRow="row", FontOwn="own", **{n: sim.Obj(n) for n in widgets})
+    return world, me, state
+
+
+def rows(state):
+    return [tuple(state["words"].get(f"{key}{i}", "") for key in ("Name", "Day", "Value")) for i in range(10) if state["shown"].get(f"Row{i}") == 0]
+
+
+def test_lists():
+    world, me, state = boards({})
+    world.call(me, "ShowBoards", Status="Hämtar listan…", Tasks="", Medals="")
+    assert rows(state) == [("Hämtar listan…", "", "")] and state["shown"]["Face0"] == 1
+    world.call(me, "ShowBoards", Status="", Tasks="1. Bo  ·  2", Medals="")  # a launcher without the lists
+    assert rows(state) == [("Topplistor kunde inte hämtas.", "", "")]
+    state["table"] = BOARDS
+    world.call(me, "ShowBoards", Status="", Tasks="", Medals="")
+    assert state["options"] == ["Totalpoäng", "Flest steg", "Först i mål"] and state["at"] == 0 and state["rig"]["List"] == ""
+    assert rows(state) == [("1. Åva", "2027-01-02", "2600"), ("2. Bo", "2027-01-01", "12")], rows(state)
+    assert state["asked"] == ["120310101175u1"] and (state["look"]["Name0"], state["look"]["Name1"]) == ("own", "row")
+    assert [state["shown"][k] for k in ("Face0", "Face1", "Row2", "Hint")] == [3, 3, 1, 1]
+    state["at"] = 2
+    world.call(me, "ChooseList")
+    assert rows(state) == [("Ingen har hamnat på den här listan ännu", "", "")] and state["rig"]["List"] == "first"
+    assert state["words"]["Hint"] == "Den som först nådde det här." and state["shown"]["Hint"] == 3
+
+
+def test_last_list():
+    world, me, state = boards(BOARDS, "steps")
+    world.call(me, "ShowBoards", Status="", Tasks="", Medals="")
+    assert state["at"] == 1 and rows(state) == [("1. Bo", "", "1\u00a0234 steg")] and state["rig"]["List"] == "steps"
 
 
 if __name__ == "__main__":

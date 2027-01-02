@@ -155,6 +155,8 @@ public sealed class BoardsBridgeTests
                 Assert.Equal(expected, await GameRequest(populated, ct));
                 Assert.Equal("120310101175u1\n-", await GameRequest(populated, ct, "TaskLooks"));
                 Assert.Equal("-\n120310101175u1", await GameRequest(populated, ct, "MedalLooks"));
+                Assert.Equal("Inga resultat ännu", await GameRequest(populated, ct, "Board.score"));
+                Assert.Null(await GameRequest(populated, ct, "Scores"));
                 if (engine != null)
                     await VerifyStockMenu(engine, evidence!, Path.Combine(profile.FullName, "online"),
                         "online", populated.GameArgument, ct);
@@ -265,5 +267,44 @@ public sealed class BoardsBridgeTests
     public void RefusesANonFixtureEndpoint(string endpoint)
     {
         Assert.Throws<ArgumentException>(() => BoardsBridge.Open(Path.GetTempPath(), new Uri(endpoint)));
+    }
+
+    /// <summary>#3122: the same lists, words, order, days and own row as the web's picker shows for the same answers.</summary>
+    [Theory]
+    [InlineData("board-test-ava", "Åva")]
+    [InlineData("board-test-nobody", "")]
+    public async Task ListsAreTheWebs(string id, string name)
+    {
+        string key = BoardLists.RowKey(id);
+        object Row(string who, long value, string? medal = null, string? rowKey = null) => new { key = rowKey ?? "0011223344556677", name = who, value, score = value, updated = 1797000000000 + value, medal };
+        var boards = new Dictionary<string, object[]>
+        {
+            ["flest-steps"] = [Row("åva", 1234567), Row("", 900, rowKey: key), Row("Bo", 12)], ["medaljer-hogsta"] = [Row("Bo", 3, "ducks")],
+            ["forst-tasks"] = [Row("Cia", 1796990000000)], ["medaljer-total"] = [Row("Åva", 7)]
+        };
+        object[] scores = [Row("Bo", 26321), Row("Åva", 120), Row("", 0, rowKey: key)];
+        string answer = JsonSerializer.Serialize(new { boards, scores, me = new { id, name } });
+        var info = new ProcessStartInfo("node") { WorkingDirectory = WorkerRoot(), UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true };
+        info.ArgumentList.Add("unreal/Launcher.Tests/board-lists.mjs");
+        using var js = Process.Start(info)!;
+        await using (var input = js.StandardInput.BaseStream) await input.WriteAsync(System.Text.Encoding.UTF8.GetBytes(answer));
+        string said = await js.StandardOutput.ReadToEndAsync();
+        await js.WaitForExitAsync();
+        Assert.Equal(0, js.ExitCode);
+        var web = JsonSerializer.Deserialize<Dictionary<string, string>>(said)!;
+
+        using var json = JsonDocument.Parse(answer);
+        var root = json.RootElement;
+        string table = "Key,SourceString\n" + BoardLists.Web.Table(BoardLists.Read(root.GetProperty("scores"), "score"),
+            list => root.GetProperty("boards").TryGetProperty(list, out var rows) ? BoardLists.Read(rows, "value") : [], id, name);
+        string Said(string tableKey)
+        {
+            using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(table));
+            return PresencePacket.Read(stream, tableKey)!;
+        }
+        Assert.Equal(web["menu"], Said("Boards").Replace('\t', '|'));
+        foreach (string list in web.Keys.Where(k => k != "menu"))
+            Assert.Equal((list, web[list]), (list, string.Join('\n', Said("Board." + list).Split('\n').Select(line => line.Split('\t'))
+                .Select(f => f.Length == 1 ? f[0] : string.Join('|', f[0], f[1], f[2], f[4])))));
     }
 }

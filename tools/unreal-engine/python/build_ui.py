@@ -57,7 +57,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
-import build_boards  # noqa: E402
+import boards_bridge  # noqa: E402
 import menu_look  # noqa: E402
 import furniture_visibility  # noqa: E402
 import menu_portraits  # noqa: E402
@@ -1839,7 +1839,7 @@ def menu(extensions, privacy, help_spec):
     variables(wbp, {"Hud": BP.get_object_reference_type(hud_bp.generated_class()), "IsOpen": BOOL, "IsStart": BOOL, "KeyNav": BOOL, "UpdatingResolutions": BOOL,
                     "ResolutionDesktop": BP.get_struct_type(u.IntPoint.static_struct()),
                     "LastFocus": BP.get_object_reference_type(u.Widget.static_class()), "MoreOpen": BOOL, "ReturnPage": INT, "SegmentOn": style, "SegmentOff": style,
-                    "Extension": BP.get_object_reference_type(u.UserWidget.static_class()), **build_boards.VARIABLES, **furniture_visibility.variables(), **menu_portraits.variables()})
+                    "Extension": BP.get_object_reference_type(u.UserWidget.static_class()), **boards_bridge.VARIABLES, **furniture_visibility.variables(), **menu_portraits.variables()})
     me = class_path(MENU)
     lib = class_path(LIBRARY)
     save_lib = class_path(SAVE_LIBRARY)
@@ -1939,14 +1939,20 @@ def menu(extensions, privacy, help_spec):
 
     menu_portraits.build(wbp, me, save_lib, menu_look.BOARD_ROWS)  # #3122
 
-    # ShowBoards(Status, Tasks, Medals): the start page's top list, the launcher's lines "1. Namn  ·  12" in two columns.
+    # ShowBoards(Status, Tasks, Medals): the start page's top list, the launcher's lines "1. Namn  ·  12" in two columns. It is the web's
+    # Totalpoäng (the string table's Scores); Tasks stands in, under its own title, when the launcher could not read that one.
     # An answer with neither rows nor a status is the web's empty list (src/welcome.js `empty`).
     g, p, _ = function(wbp, "ShowBoards", [(name, STRING) for name in ("Status", "Tasks", "Medals")])
-    some = g.pure(maths + "Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=p["Tasks"]))
+    scores = g.pure(boards_bridge.TABLE + "GetTableEntrySourceString", TableId=g.get("TableId"), Key="Scores")
+    total = g.pure(maths + "BooleanAND", A=g.pure("KismetStringLibrary:IsEmpty", InString=p["Status"]),
+                   B=g.pure(maths + "Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=scores)))
+    listed = select_string(g, total, scores, p["Tasks"])
+    some = g.pure(maths + "Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=listed))
     status = select_string(g, g.pure("KismetStringLibrary:IsEmpty", InString=p["Status"]),
                            "Inga resultat ännu. Bli en av de första!", p["Status"])
     set_label(g, "BoardStatus", select_string(g, some, "Flest klara vardagsuppdrag", status))
-    lines = g.pure("KismetStringLibrary:ParseIntoArray", SourceString=p["Tasks"], Delimiter="\n", CullEmptyStrings=True)
+    visibility(g, g.get("BoardStatus"), g.pure(maths + "Not_PreBool", A=total))
+    lines = g.pure("KismetStringLibrary:ParseIntoArray", SourceString=listed, Delimiter="\n", CullEmptyStrings=True)
     count = g.pure("KismetArrayLibrary:Array_Length", TargetArray=lines)
     there = [g.pure(maths + "Greater_IntInt", A=count, B=i) for i in range(menu_look.BOARD_ROWS)]
     for i in range(menu_look.BOARD_ROWS):
@@ -1956,7 +1962,7 @@ def menu(extensions, privacy, help_spec):
     filled = Graph(g.g, out(faces, "then_0"))
     filled.x, filled.y = g.x, 900
     filled.branch(some)
-    filled.run(me + ":FillFaces")
+    filled.run(me + ":FillFaces", Looks=select_string(filled, total, "ScoreLooks", "TaskLooks"))
     # #3144: the rows are filled in order and the chain ends at the first row past the list, so an empty or short
     # answer (waiting, offline, unavailable) never reads past the end of the array
     for i in range(menu_look.BOARD_ROWS):
@@ -1970,7 +1976,7 @@ def menu(extensions, privacy, help_spec):
         split = out(parts, "ReturnValue")
         set_label(g, f"BoardName{i}", select_string(g, split, out(parts, "LeftS"), out(item, "Item")))
         set_label(g, f"BoardValue{i}", select_string(g, split, out(parts, "RightS"), ""))
-    build_boards.bridge_functions(wbp, me + ":", {"waiting": "Hämtar topplistan …",
+    boards_bridge.bridge_functions(wbp, me + ":", {"waiting": "Hämtar topplistan …",
                                                   "failed": "Topplistan kan inte hämtas just nu. Du kan besöka Lunden ändå.",
                                                   "offline": "Topplistan är avstängd för det här besöket."})  # (src/welcome.js)
 
@@ -2440,7 +2446,7 @@ def menu(extensions, privacy, help_spec):
     for name, value_ in zip(("SegmentOn", "SegmentOff"), menu_look.segment_styles(), strict=True):
         default.set_editor_property(name, value_)
     furniture_visibility.defaults(default)
-    build_boards.use_table(wbp)
+    boards_bridge.use_table(wbp)
     return wbp
 
 
@@ -2613,7 +2619,7 @@ def main(argv):
                                       "portraits": [Path(m.__file__).read_text(encoding="utf-8") for m in (menu_portraits, menu_portraits.portraits)],
                                       "interrupt": Path(furniture_visibility.furniture_interrupt.__file__).read_text(encoding="utf-8"),
                                       "nodes": furniture_visibility.MANIFEST.read_text(encoding="utf-8"),
-                                      "boards": Path(build_boards.__file__).read_text(encoding="utf-8"),
+                                      "boards": Path(boards_bridge.__file__).read_text(encoding="utf-8"),
                                       "look": {f.name: hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for f in menu_look.files()}
                                       }, sort_keys=True).encode()).hexdigest()
     stamp = json.loads(STAMP.read_text(encoding="utf-8")).get("spec", "") if STAMP.exists() else ""

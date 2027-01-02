@@ -5,8 +5,8 @@ using System.Text.RegularExpressions;
 
 namespace Lunden.Launcher;
 
-// The pause menu requests the two existing public /boards rankings. Only the local, transient
-// string table returns to the game. Since #2877 the game's statistics also send sync-<guid>.csv:
+// The menu requests the public /boards and /scores rankings: two lists in Packet for the start page, every list of the web's
+// picker for Topplistor (BoardLists.cs, #3122). Only the local, transient string table returns to the game. Since #2877 the game's statistics also send sync-<guid>.csv:
 // the player id, name, look code and board counters, posted as src/boards.js does (body(), or
 // restore() when there are no counters yet); the Worker's medal levels go back to the game. The game writes a last
 // sync as it quits (the web's sendBeacon on pagehide): DisposeAsync, after the game has exited, still posts it.
@@ -23,6 +23,7 @@ internal sealed class BoardsBridge : IAsyncDisposable
     };
     readonly Uri endpoint;
     readonly Task exchange;
+    (string Id, string Name) player = ("", ""); // who the game last synced: that player's own rows are marked
 
     internal string DirectoryPath { get; }
     internal string GameArgument => "-LundenBoardsBridge=" + DirectoryPath.Replace("%", "%25")
@@ -105,6 +106,7 @@ internal sealed class BoardsBridge : IAsyncDisposable
     {
         try
         {
+            var reading = Scores(ct);
             using var response = await http.GetAsync(endpoint, ct);
             response.EnsureSuccessStatusCode();
             using var json = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(ct));
@@ -114,13 +116,34 @@ internal sealed class BoardsBridge : IAsyncDisposable
             // #2836: keep Packet at exactly three fields for existing games. Each optional key follows its own ranking.
             var tasks = Lines(lists, "flest-tasks");
             var medals = Lines(lists, "medaljer-total");
+            var scores = await reading;
+            var total = Lines(scores ?? []); // the start page's list; absent keys: it shows the tasks
+            string all = scores is not { Length: > 0 } ? "" : PresencePacket.Row("Scores", total.Text) + PresencePacket.Row("ScoreLooks", total.Looks);
+            all += BoardLists.Web.Table(scores, id => lists.TryGetProperty(id, out var rows) ? BoardLists.Read(rows, "value") : [], player.Id, player.Name);
             return PresencePacket.Write(string.Join('\t', "ok", tasks.Text, medals.Text)) +
-                PresencePacket.Row("TaskLooks", tasks.Looks) + PresencePacket.Row("MedalLooks", medals.Looks);
+                PresencePacket.Row("TaskLooks", tasks.Looks) + PresencePacket.Row("MedalLooks", medals.Looks) + all;
         }
         catch (Exception ex) when (!ct.IsCancellationRequested &&
             ex is HttpRequestException or JsonException or InvalidDataException or OperationCanceledException)
         {
             return PresencePacket.Write("unavailable");
+        }
+    }
+
+    /// <summary>Totalpoäng (GET /scores beside /boards), or null: the other lists are shown without it.</summary>
+    async Task<BoardLists.Entry[]?> Scores(CancellationToken ct)
+    {
+        try
+        {
+            using var response = await http.GetAsync(new Uri(endpoint, "scores"), ct);
+            response.EnsureSuccessStatusCode();
+            using var json = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(ct));
+            return BoardLists.Read(json.RootElement, "score");
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested &&
+            ex is HttpRequestException or JsonException or InvalidDataException or OperationCanceledException)
+        {
+            return null;
         }
     }
 
@@ -143,6 +166,7 @@ internal sealed class BoardsBridge : IAsyncDisposable
                 long.TryParse(kv[1], NumberStyles.None, CultureInfo.InvariantCulture, out long v) && v > 0)
                 counters[kv[0]] = v;
         }
+        player = (f[1], f[2]);
         string name = string.Concat(f[2].Where(ch => !char.IsControl(ch) && ch is not ('<' or '>' or '&' or '"'))).Trim();
         string look = f[3].Trim();
         object body = counters.Count == 0 ? new { id = f[1], restore = true } // src/boards.js restore(): reads only
@@ -183,23 +207,14 @@ internal sealed class BoardsBridge : IAsyncDisposable
 
     static (string Text, string Looks) Lines(JsonElement lists, string key)
     {
-        if (!lists.TryGetProperty(key, out var rows) || rows.ValueKind != JsonValueKind.Array || rows.GetArrayLength() > 10)
-            throw new InvalidDataException("Invalid board list.");
-        var lines = new List<string>();
-        var looks = new List<string>();
-        foreach (var row in rows.EnumerateArray())
-        {
-            if (row.ValueKind != JsonValueKind.Object || !row.TryGetProperty("name", out var name) ||
-                name.ValueKind != JsonValueKind.String || !row.TryGetProperty("value", out var value) ||
-                value.ValueKind != JsonValueKind.Number || !value.TryGetInt64(out long count) || count < 1)
-                throw new InvalidDataException("Invalid board row.");
-            string label = string.Concat(name.GetString()!.Take(20)
-                .Select(ch => char.IsControl(ch) || ch is '\u2028' or '\u2029' ? ' ' : ch)).Trim();
-            if (label.Length == 0) label = "Anonym";
-            looks.Add(Portrait(row.TryGetProperty("avatar", out var av) && av.ValueKind == JsonValueKind.String ? av.GetString() : null));
-            lines.Add($"{lines.Count + 1}. {label}  ·  {count.ToString(CultureInfo.InvariantCulture)}");
-        }
-        return lines.Count == 0 ? ("Inga resultat ännu.", "-") : (string.Join('\n', lines), string.Join('\n', looks));
+        if (!lists.TryGetProperty(key, out var list)) throw new InvalidDataException("Invalid board list.");
+        return Lines(BoardLists.Read(list, "value"));
+    }
+
+    static (string Text, string Looks) Lines(BoardLists.Entry[] rows)
+    {
+        return rows.Length == 0 ? ("Inga resultat ännu.", "-") : (string.Join('\n', rows.Select((row, i) =>
+            $"{i + 1}. {row.Label}  ·  {row.Value.ToString(CultureInfo.InvariantCulture)}")), string.Join('\n', rows.Select(row => row.Look)));
     }
 
     public async ValueTask DisposeAsync()

@@ -340,6 +340,30 @@ class Look:
         self.text(name, words, 14, face="semibold", box=name + "Label", inherit=True)
         self.fit(name + "Label")
 
+    def combo_look(self, combo, px, closed):
+        """A select: `closed` is its button's style, and its list has the menu's colours."""
+        combo.set_editor_property("max_list_height", 260.0)
+        combo.set_editor_property("font", self.font("semibold", px))
+        combo.set_editor_property("content_padding", u.Margin(12, 6, 12, 6))
+        combo.set_editor_property("foreground_color", slate(INK))
+        style = combo.get_editor_property("widget_style")
+        button = style.get_editor_property("combo_button_style")
+        button.set_editor_property("button_style", closed)
+        button.set_editor_property("menu_border_brush", box_brush(WHITE, 7, css("#b0c6d3"), 1))
+        button.set_editor_property("menu_border_padding", u.Margin(6, 6, 6, 6))
+        style.set_editor_property("combo_button_style", button)
+        style.set_editor_property("menu_row_padding", u.Margin(9, 6, 9, 6))
+        combo.set_editor_property("widget_style", style)
+        row = combo.get_editor_property("item_style")
+        row.set_editor_property("text_color", slate(INK))
+        row.set_editor_property("selected_text_color", slate(INK))
+        for state in ("even_row_background", "odd_row_background"):
+            row.set_editor_property(state + "_brush", box_brush(WHITE))
+            row.set_editor_property(state + "_hovered_brush", box_brush(css("#e2ecf2"), 4))
+        for state in ("active", "active_hovered", "inactive", "inactive_hovered"):
+            row.set_editor_property(state + "_brush", box_brush(css("#c6e7f5"), 4, ACCENT, 1))
+        combo.set_editor_property("item_style", row)
+
     def menu_button(self, name, parent, label, desc, icon=None, danger=False, pad=(0, 0, 0, 6)):
         """.menu-btn: a label, a line of description and a sign at the right"""
         red = danger and (box_brush(css("#faeded"), 8, css("#e8b0b0"), 1),)
@@ -595,27 +619,7 @@ class Look:
         self.section(options, "Upplösning", (0, 6, 0, 4))
         combo = self.add(u.ComboBoxString, "ResolutionCombo", self.box(options, height=42, pad=(0, 0, 0, 6)))
         combo.set_editor_property("enable_gamepad_navigation_mode", True)
-        combo.set_editor_property("max_list_height", 260.0)
-        combo.set_editor_property("font", self.font("semibold", 14))
-        combo.set_editor_property("content_padding", u.Margin(12, 6, 12, 6))
-        combo.set_editor_property("foreground_color", slate(INK))
-        style = combo.get_editor_property("widget_style")
-        button = style.get_editor_property("combo_button_style")
-        button.set_editor_property("button_style", segment_styles()[1])
-        button.set_editor_property("menu_border_brush", box_brush(WHITE, 7, css("#b0c6d3"), 1))
-        button.set_editor_property("menu_border_padding", u.Margin(6, 6, 6, 6))
-        style.set_editor_property("combo_button_style", button)
-        style.set_editor_property("menu_row_padding", u.Margin(9, 6, 9, 6))
-        combo.set_editor_property("widget_style", style)
-        row = combo.get_editor_property("item_style")
-        row.set_editor_property("text_color", slate(INK))
-        row.set_editor_property("selected_text_color", slate(INK))
-        for state in ("even_row_background", "odd_row_background"):
-            row.set_editor_property(state + "_brush", box_brush(WHITE))
-            row.set_editor_property(state + "_hovered_brush", box_brush(css("#e2ecf2"), 4))
-        for state in ("active", "active_hovered", "inactive", "inactive_hovered"):
-            row.set_editor_property(state + "_brush", box_brush(css("#c6e7f5"), 4, ACCENT, 1))
-        combo.set_editor_property("item_style", row)
+        self.combo_look(combo, 14, segment_styles()[1])
         self.menu_button("BtnFps", options, "Visa bildfrekvens", "Antal bilder per sekund uppe till vänster")
         self.section(options, "Mus", (0, 12, 0, 2))
         self.slider("SensSlider", "SensLabel", "Musens känslighet", options, *sensitivity)

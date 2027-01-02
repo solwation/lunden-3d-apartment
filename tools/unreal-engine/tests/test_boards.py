@@ -78,11 +78,13 @@ def run():
         yield from wait_for(lambda: front() == listed, 10, f"the menu's own top list (now {front()!r})")
 
         panel = yield from open_panel()
-        expected = ("", "1. Åva  ·  26\n2. Bosse  ·  21", "1. Bosse  ·  3\n2. Åva  ·  1") if MODE == "online" else (
-            "Topplistor är inte tillgängliga offline.", "", "")
+        # the picker's first list (nobody has points here), then the one chosen, which the view remembers
+        first = [("Inga resultat ännu", "")] if MODE == "online" else [("Topplistor är inte tillgängliga offline.", "")]
+        expected = [("1. Åva", "26 uppdrag"), ("2. Bosse", "21 uppdrag")] if MODE == "online" else first
 
         def rendered():
-            return tuple(read(panel, field) for field in ("Status", "Tasks", "Medals"))
+            shown = [i for i in range(10) if "COLLAPSED" not in str(panel.get_editor_property(f"Row{i}").get_visibility()).upper()]
+            return [(read(panel, f"Name{i}"), read(panel, f"Value{i}")) for i in shown]
 
         def wait_for_result(description):
             try:
@@ -90,12 +92,16 @@ def run():
             except RuntimeError as err:
                 raise RuntimeError(f"{err}: visible labels {rendered()!r}") from err
 
+        yield from wait_for(lambda: rendered() == first, 10, f"{MODE} Totalpoäng (now {rendered()!r})")
+        picker = panel.get_editor_property("Picker")
+        if MODE == "online":
+            if picker.get_option_count() < 25:
+                raise RuntimeError(f"The picker has {picker.get_option_count()} lists")
+            picker.set_selected_option("Flest klara vardagsuppdrag")
         yield from wait_for_result(MODE + " topplistor")
         if not u.GameplayStatics.is_game_paused(world):
             raise RuntimeError("The boards extension released the underlying menu pause.")
-        click(panel, "RefreshButton")
-        yield from wait_for_result(MODE + " updated topplistor")
-        click(panel, "CloseButton")
+        click(panel, "BtnCross")
         yield from wait_for(lambda: not find(), 5, "closed Topplistor")
         if not menu.get_editor_property("IsOpen") or not u.GameplayStatics.is_game_paused(world):
             raise RuntimeError("Close must return the player to the pause menu.")
@@ -112,8 +118,8 @@ def run():
         output = Path(EVIDENCE)
         shutil.copyfile(capture, output / f"topplistor-{MODE}.png")
         (output / f"topplistor-{MODE}.json").write_text(json.dumps({
-            "mode": MODE, "status": expected[0], "tasks": expected[1], "medals": expected[2],
-            "openedFromPause": True, "refreshed": True, "closedToPause": True, "reopened": True,
+            "mode": MODE, "first": first, "rows": expected,
+            "openedFromPause": True, "closedToPause": True, "reopened": True,
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_BOARDS_PIE_OK " + MODE)
     finally:

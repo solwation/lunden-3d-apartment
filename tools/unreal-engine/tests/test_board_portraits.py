@@ -28,7 +28,9 @@ AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"
 EVIDENCE = os.environ.get("LUNDEN_TEST_PORTRAITS_EVIDENCE", "")
 AVA = "120310101175u1"
 PACKET = "ok\t1. Åva  ·  26\n2. Bosse  ·  21\t1. Bosse  ·  3\n2. Åva  ·  1"
-LOOKS = {"TaskLooks": f"{AVA}\n-", "MedalLooks": f"-\n{AVA}"}
+TABLE = {"TaskLooks": f"{AVA}\n-", "MedalLooks": f"-\n{AVA}", "Boards": "flest-tasks\tFlest klara vardagsuppdrag\t\nmedaljer-total\tFlest utmärkelser\t",
+         "Board.flest-tasks": f"1. Åva\t\t26 uppdrag\t{AVA}\t1\n2. Bosse\t\t21 uppdrag\t-\t",  # BoardLists.cs Table
+         "Board.medaljer-total": f"1. Bosse\t\t3 utmärkelser\t-\t\n2. Åva\t\t1 utmärkelser\t{AVA}\t1"}
 ESCAPES = (("\\", "\\\\"), ("\n", "\\n"), ("\r", "\\r"), ("\t", "\\t"), ("'", "\\'"), ("\"", "\\\""))
 BACK = (0x22, 0x31, 0x3f)  # build_board_portraits.py PORTRAIT_BACK
 
@@ -51,7 +53,7 @@ def answer(folder):
     """Answer every waiting boards-<id>.csv (the launcher's BoardsBridge)."""
     for request in folder.glob("boards-*.csv"):
         key = request.stem[len("boards-"):]
-        text = "Key,SourceString\n" + row("Packet", PACKET) + "".join(row(k, v) for k, v in LOOKS.items())
+        text = "Key,SourceString\n" + row("Packet", PACKET) + "".join(row(k, v) for k, v in TABLE.items())
         part = folder / f"result-{key}.tmp"
         part.write_text(text, encoding="utf-8")
         part.replace(folder / f"result-{key}.csv")
@@ -95,13 +97,8 @@ def visible(widget):
     return widget.get_visibility() not in (u.SlateVisibility.COLLAPSED, u.SlateVisibility.HIDDEN)
 
 
-def row_of(panel, column, i):
-    """[FaceBox > Face, Line] (the rows are reached through the tree: they are no Blueprint variables)."""
-    return panel.get_editor_property(column).get_parent().get_child_at(2).get_content().get_child_at(i)
-
-
-def face(panel, column, i):
-    mid = row_of(panel, column, i).get_child_at(0).get_content().get_dynamic_material()
+def face(panel, i):
+    mid = panel.get_editor_property(f"Face{i}").get_dynamic_material()
     def call(name, key):
         for method in (name, "k2_" + name):
             if hasattr(mid, method):
@@ -141,15 +138,13 @@ def run():
                                                   if w.get_world() == world and w.is_in_viewport()), None), 6, "Topplistor", folder)
 
         def listed():
-            return [[str(row_of(panel, c, i).get_child_at(1).get_text()) for i in range(2)
-                     if visible(row_of(panel, c, i))] for c in ("Tasks", "Medals")]
-        want = [["1. Åva  ·  26", "2. Bosse  ·  21"], ["1. Bosse  ·  3", "2. Åva  ·  1"]]
+            return [tuple(str(panel.get_editor_property(f"{part}{i}").get_content().get_text()) for part in ("Name", "Value"))
+                    for i in range(10) if visible(panel.get_editor_property(f"Row{i}"))]
+        want = [("1. Åva", "26 uppdrag"), ("2. Bosse", "21 uppdrag")]
         try:
             yield from wait_for(lambda: listed() == want, 12, "the rows", folder)
         except RuntimeError as err:
             raise RuntimeError(f"{err}: {listed()!r}") from err
-        if visible(row_of(panel, "Tasks", 2)) or visible(panel.get_editor_property("Tasks")):
-            raise RuntimeError("Only the two ranked rows may show")
         if not u.GameplayStatics.is_game_paused(world):
             raise RuntimeError("The panel must keep the menu's pause")
         rigs = [a for a in u.GameplayStatics.get_all_actors_of_class(world, rig_class)]
@@ -164,22 +159,28 @@ def run():
         # has them): until the portrait has colour, empty the cache and refresh, as a new code would be taken.
         until = time.monotonic() + 240
         while True:
-            _, picture = face(panel, "Tasks", 0)
+            _, picture = face(panel, 0)
             c = u.RenderingLibrary.read_render_target_pixel(world, picture, picture.get_editor_property("size_x") // 2,
                                                              picture.get_editor_property("size_x") // 2)
             if max(c.r, c.g, c.b) - min(c.r, c.g, c.b) > 25 or time.monotonic() > until:
                 break
             u.log(f"LUNDEN_BOARD_PORTRAITS waiting for shaders, middle {(c.r, c.g, c.b)}")
             rig.set_editor_property("Cache", {})
-            click(panel, "RefreshButton")
+            panel.call_method("RequestBoards")
             yield from wait_for(lambda: rig.get_editor_property("Queue") or rig.get_editor_property("Avatar"), 15, "a new take", folder)
             yield from wait_for(settled, 30, "the new take", folder)
         avatars = u.GameplayStatics.get_all_actors_of_class(world, u.load_class(None, AVATAR))
         if any(a.get_actor_location().z < -50000 for a in avatars):
             raise RuntimeError("The portrait figure must be gone once the queue is empty")
-        faces = {(c, i): face(panel, c, i) for c in ("Tasks", "Medals") for i in range(2)}
-        ava = [faces[("Tasks", 0)], faces[("Medals", 1)]]
-        bosse = [faces[("Tasks", 1)], faces[("Medals", 0)]]
+        tasks = [face(panel, i) for i in range(2)]
+        picker = panel.get_editor_property("Picker")
+        picker.set_selected_option("Flest utmärkelser")
+        other = [("1. Bosse", "3 utmärkelser"), ("2. Åva", "1 utmärkelser")]
+        yield from wait_for(lambda: listed() == other, 5, "the other list", folder)
+        medals = [face(panel, i) for i in range(2)]
+        picker.set_selected_option("Flest klara vardagsuppdrag")
+        yield from wait_for(lambda: listed() == want, 5, "the first list again", folder)
+        ava, bosse = [tasks[0], medals[1]], [tasks[1], medals[0]]
         if any(s != 0 or not isinstance(t, u.TextureRenderTarget2D) for s, t in ava):
             raise RuntimeError(f"Åva's rows need her portrait: {ava}")
         if ava[0][1] != ava[1][1]:
@@ -206,7 +207,7 @@ def run():
         yield
         shutil.copyfile(capture, output / "topplistor-portraits.png")
         (output / "board-portraits.json").write_text(json.dumps({
-            "tasks": want[0], "medals": want[1], "ava": AVA, "corner": rgb(corner), "middle": rgb(middle),
+            "tasks": want, "medals": other, "ava": AVA, "corner": rgb(corner), "middle": rgb(middle),
             "portraitPx": size, "paused": True}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_BOARD_PORTRAITS_PIE_OK")
     finally:

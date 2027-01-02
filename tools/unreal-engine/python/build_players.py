@@ -126,11 +126,6 @@ def functions(wbp):
     menu_portraits.material(g, p["Figure"])
     portraits.draw(g, p["Figure"], code, me + "PortraitRig", "Figure", Width=FIGURE[0] / FIGURE[1], Radius=0.0)
 
-    def show(g, widget, condition, yes, no):
-        """SetVisibility(`yes` when `condition`, else `no`), ESlateVisibility: 0 Visible, 1 Collapsed, 2 Hidden."""
-        number = g.op("SelectInt", A=yes, B=no, bPickA=condition)
-        g.run(UMG + "Widget:SetVisibility", target=widget, InVisibility=g.op("Conv_IntToByte", InInt=number))
-
     # Refresh(): one row per player, the active one marked and without Ta bort (hidden: it keeps its width)
     g, _ = pp.function(wbp, "Refresh")
     lst = g.node_of(LIB + ":ListPlayers")
@@ -139,14 +134,14 @@ def functions(wbp):
     g.set("Active", pp.out(lst, "Active"))
     for i in range(ROWS):
         here = g.op("Less_IntInt", A=i, B=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Ids")))
-        show(g, g.get(f"PlayerRow{i}"), here, 0, 1)
+        menu_dialog.show(g, g.get(f"PlayerRow{i}"), here, 0, 1)
         skip = g.branch(here)
         ident, nm = g.item(g.get("Ids"), i), g.item(g.get("Names"), i)
         shown = g.op("SelectString", A="Anonym", B=nm, bPickA=g.pure("KismetStringLibrary:IsEmpty", InString=nm))
         me_now = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=ident, B=g.get("Active"))
         marked = g.op("SelectString", A=g.pure("KismetStringLibrary:Concat_StrStr", A=shown, B=" (du)"), B=shown, bPickA=me_now)
         g.run(UMG + "TextBlock:SetText", target=menu_dialog.label(g, f"PickLabel{i}"), InText=text_of(g, marked))
-        show(g, g.get(f"BtnRemove{i}"), me_now, 2, 0)
+        menu_dialog.show(g, g.get(f"BtnRemove{i}"), me_now, 2, 0)
         asked = g.op("EqualEqual_IntInt", A=g.get("Confirm"), B=i)
         g.run(UMG + "TextBlock:SetText", target=menu_dialog.label(g, f"RemoveLabel{i}"),
               InText=text_of(g, g.op("SelectString", A="Säker? Klicka igen", B="Ta bort", bPickA=asked)))

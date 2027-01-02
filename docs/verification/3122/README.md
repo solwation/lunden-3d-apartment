@@ -6,6 +6,8 @@ Vänster halva är webben (Chrome), höger halva Unreal, båda i 1280×720. Inst
 - `views.jpg`: vyerna som menyn öppnar (Utseende, Byt spelare, Topplistor, Statistik, Vardagsuppdrag, Djurbok, Återställ, Felanmälan).
 - `dialogs.png`: Byt spelare och Återställ hemmet, webben till vänster i varje par. Den högra är inte en bild från Unreal, utan byggarens
   widgetträd ritat som webbsida med spelets typsnitt (`tests/widget_html.py`); figuren ritas först i spelet.
+- `boards.png`: Topplistor på samma sätt (Totalpoäng och en lista i gruppen Först), med påhittade namn. Ansiktena ritas först i spelet, och den
+  egna raden blir blå och fet där som i webben.
 - `start-1920.jpg`: det okokade spelet (`-game`) i 1920×1080.
 
 Bilderna tas om med `tools/unreal-engine/tests/menu-web.cjs` och `tools/unreal-engine/tests/capture_menu.py`.

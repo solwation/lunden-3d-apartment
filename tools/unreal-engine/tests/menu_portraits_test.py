@@ -39,7 +39,7 @@ def screen(code, looks=""):
     player = {"code": code}
     world = sim.World({
         "GetLookCode": lambda target=None, /: {"LookCode": player["code"]}, "GetActorOfClass": lambda ActorClass: one, "IsValid": lambda Object: Object is not None,
-        "Figure": picture("figure"), "Portrait": picture("face"), "GetTableEntrySourceString": lambda TableId, Key: looks if Key == "TaskLooks" else "",
+        "Figure": picture("figure"), "Portrait": picture("face"), "GetTableEntrySourceString": lambda TableId, Key: looks if Key == "ScoreLooks" else "",
         "GetDynamicMaterial": lambda target, /: {"ReturnValue": mids.setdefault(target.name, {})}, "SetBrushFromMaterial": lambda target, /, Material: None,
         "Array_Resize": lambda TargetArray, Size: TargetArray.extend([""] * (Size - len(TargetArray))),
         "SetVisibility": lambda target, /, InVisibility: shown.__setitem__(target.name, InVisibility),
@@ -69,12 +69,12 @@ def test_own_figure():
 
 def test_faces():
     world, me, _, asked, mids, shown = screen("1", "120310101175u1\n-")
-    world.call(me, "FillFaces")
+    world.call(me, "FillFaces", Looks="ScoreLooks")
     assert asked == [("face", "120310101175u1")], asked
     assert mids["BoardFace0"] == {"Silhouette": 0, "Portrait": "face:120310101175u1"} and mids["BoardFace1"] == {"Silhouette": 1}
     assert [shown[f"BoardFace{i}"] for i in range(3)] == ["SelfHitTestInvisible", "SelfHitTestInvisible", "Collapsed"]
     world, me, _, asked, _, shown = screen("1")
-    world.call(me, "FillFaces")  # an older launcher sends no looks
+    world.call(me, "FillFaces", Looks="ScoreLooks")  # an older launcher sends no looks
     assert not asked and set(shown.values()) == {"Collapsed"}
 
 

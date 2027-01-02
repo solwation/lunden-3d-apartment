@@ -47,7 +47,7 @@ SLOTS = {"SizeBox": (), "Border": (), "Button": (), "VerticalBox": ("size",), "H
          "InvalidationBox": None, "ScaleBox": (), "CanvasPanel": ("anchors", "offsets"), "WidgetSwitcher": ()}
 
 
-KINDS = (*SLOTS, "TextBlock", "Image", "EditableTextBox", "Spacer", "Slider")
+KINDS = (*SLOTS, "TextBlock", "Image", "EditableTextBox", "ComboBoxString", "Spacer", "Slider")
 
 
 class Slot(Rec):
@@ -164,6 +164,11 @@ class Page:
             css += self.brush(look.get("background_image_normal")) + f"padding:{self.margin(look.get('padding'))};{self.letters(look.get('text_style').get('font'))}"
             css += "color:#757575;align-items:center;"
             inside = html.escape(w.get("hint_text", ""))
+        elif w.kind == "ComboBoxString":
+            closed = w.get("widget_style").get("combo_button_style").get("button_style").get("normal")
+            css += self.brush(closed) + f"padding:{self.margin(w.get('content_padding'))};{self.letters(w.get('font'))}align-items:center;"
+            css += f"color:{self.colour(w.get('foreground_color'))};"
+            inside = f"<span>{html.escape(self.words.get(w.name, w.get('selected_option', '')))}<span style='float:right'>▾</span></span>"
         elif w.kind == "TextBlock":
             font, tint = w.get("font"), w.get("color_and_opacity")
             inside = html.escape(self.words.get(w.name.removesuffix("Text"), w.get("text", "")))

@@ -12,14 +12,11 @@ head-and-shoulders crop with round corners, or a neutral silhouette when the row
   UI/Boards/M_LundenPortraitUI     the row's picture: the render target, or the web's silhouette, in a rounded square.
   UI/Boards/M_LundenPortraitBack   the backdrop's colour.
 
-The launcher's string table carries the codes (BoardsBridge.cs: TaskLooks, MedalLooks; a dash is the silhouette). This
-script builds the whole panel: build_boards.py's tree, bridge and keys, plus the rows with portraits and a ShowBoards
-that fills them. build_boards.py alone still builds a working panel without portraits (its tree is kept), and its text is
-hashed into build_ui.py's spec, so it is left unchanged. Run build_menu_views.py --force Boards afterwards (#3122).
+The launcher's string table carries the codes (BoardsBridge.cs, BoardLists.cs; a dash is the silhouette). `rig_function` and
+`draw` put the pictures in a view: Topplistor (build_boards.py), the start menu (menu_portraits.py), Byt spelare
+(build_players.py). Those builders run after this one.
 
-    run-python.ps1 tools/unreal-engine/python/build_board_portraits.py [--fresh | --check]
-
---fresh removes the panel's package (rows added to a kept tree are no variables); then run it again without flags.
+    run-python.ps1 tools/unreal-engine/python/build_board_portraits.py [--check]
 
 Deviation: the web's portrait is its 2D editor drawing; Unreal shows its own 3D figure for the same code, unlit (base
 colour), so the colours, hair, face and accessories match the figure players see in the game.
@@ -32,14 +29,12 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import build_boards as bb  # noqa: E402
-import menu_look  # noqa: E402
 import player_parts as pp  # noqa: E402
 from build_drawings import ensure_asset, save  # noqa: E402
-from build_network_peers import local_value, split  # noqa: E402
+from build_network_peers import local_value  # noqa: E402
 from drawing_hand import typed_literals  # noqa: E402
 
-FOLDER = bb.FOLDER
+FOLDER = "/Game/Lunden/UI/Boards"
 RIG = FOLDER + "/BP_LundenPortraits"
 RIG_CLASS = pp.class_path(RIG)
 UI_MATERIAL = FOLDER + "/M_LundenPortraitUI"
@@ -51,12 +46,6 @@ SYS = "KismetSystemLibrary:"
 MAPS = "BlueprintMapLibrary:"
 ARR = "KismetArrayLibrary:"
 TAG = "Lunden.BoardPortraits"
-ROWS = 10  # BoardsBridge.cs Lines: at most ten rows a list
-COLUMNS = (("Tasks", "TaskLooks"), ("Medals", "MedalLooks"))
-FACE_PX = 22  # src/playerportraits.js portraitThumb's default px (the boards' .lb-face)
-FACE_GAP = 8  # *guess*: the web's .lb-who gap
-ROW_GAP = 4  # *guess*: space under a row
-COLUMN_HEIGHT = 300  # build_boards.py's 276 px column, grown for ten rows with faces
 PORTRAIT_CACHE = 48  # src/playerportraits.js THUMB_CACHE
 PORTRAIT_PX = 128  # render target side; mips make the 22 px picture smooth (Unreal only)
 PORTRAIT_FOV = 10.0  # degrees: a long lens, almost flat as the web's 2D drawing (Unreal only)
@@ -227,7 +216,8 @@ def rig():
     rig_components(bp, pp.ASSETS.load_asset(BACK_MATERIAL))
     target_type = pp.BP.get_object_reference_type(u.TextureRenderTarget2D.static_class())
     avatar_cls = u.load_class(None, AVATAR)
-    pp.variables(bp, {"Cache": pp.BP.get_map_type(pp.STRING, target_type), "Queue": pp.array(pp.STRING),
+    pp.variables(bp, {"Cache": pp.BP.get_map_type(pp.STRING, target_type), "Queue": pp.array(pp.STRING), "List": pp.STRING,  # (List: Topplistor's choice, build_boards.py)
+                     
                       "Avatar": pp.BP.get_object_reference_type(avatar_cls), "Stage": pp.INT, "Frames": pp.INT,
                       "Retakes": pp.array(pp.STRING), "RetakeAt": pp.REAL, "Second": pp.BOOL})
     me = RIG_CLASS + ":"
@@ -355,45 +345,7 @@ def rig():
     return bp
 
 
-# The panel -------------------------------------------------------------------------------------------------------------
-
-def rows_tree(bp):
-    """Under each column's text: ROWS rows of a face (22 px) and a line, collapsed until ShowBoards fills them."""
-    find = lambda key: u.EditorUtilityLibrary.find_source_widget_by_name(bp, key)  # noqa: E731
-    ui = pp.ASSETS.load_asset(UI_MATERIAL)
-
-    def add(cls, key, parent):
-        widget = find(key) or u.EditorUtilityLibrary.add_source_widget(bp, cls, key, parent)
-        if not widget:
-            raise RuntimeError("Could not create " + key)
-        return widget
-
-    for key, _ in COLUMNS:
-        find(key + "Size").set_height_override(COLUMN_HEIGHT)
-        model = find(key + "Text")
-        holder = add(u.InvalidationBox, key + "RowsHolder", key + "Column")
-        holder.set_editor_property("can_cache", False)
-        add(u.VerticalBox, key + "Rows", key + "RowsHolder")
-        for i in range(ROWS):
-            row = add(u.HorizontalBox, f"{key}Row{i}", key + "Rows")
-            row.get_editor_property("slot").set_padding(u.Margin(0, 0, 0, ROW_GAP))
-            row.set_visibility(u.SlateVisibility.COLLAPSED)
-            box = add(u.SizeBox, f"{key}FaceBox{i}", f"{key}Row{i}")
-            box.set_width_override(FACE_PX)
-            box.set_height_override(FACE_PX)
-            slot = box.get_editor_property("slot")
-            slot.set_padding(u.Margin(0, 0, FACE_GAP, 0))
-            slot.set_vertical_alignment(u.VerticalAlignment.V_ALIGN_CENTER)
-            face = add(u.Image, f"{key}Face{i}", f"{key}FaceBox{i}")
-            brush = u.SlateBrush()
-            brush.set_editor_property("resource_object", ui)
-            brush.set_editor_property("image_size", menu_look.vector(FACE_PX, FACE_PX))
-            face.set_editor_property("brush", brush)
-            line = add(u.TextBlock, f"{key}Line{i}", f"{key}Row{i}")
-            line.set_editor_property("font", model.get_editor_property("font"))
-            line.set_editor_property("color_and_opacity", model.get_editor_property("color_and_opacity"))
-            line.get_editor_property("slot").set_vertical_alignment(u.VerticalAlignment.V_ALIGN_CENTER)
-
+# In a view -----------------------------------------------------------------------------------------------------------
 
 def visibility(g, widget, shown):
     """SetVisibility(SelfHitTestInvisible) when `shown`, else Collapsed; continues after both (as build_ui.py)."""
@@ -405,9 +357,6 @@ def visibility(g, widget, shown):
     seq = g.named("Utilities|FlowControl|Sequence")
     g.step(seq, exec_out="then_0")
     pp.link(side.exec, pp.inp(seq, "execute"))
-
-
-PANEL_FUNCTIONS = ("Rig", "FillRow")
 
 
 def rig_function(bp, name="Rig"):
@@ -442,108 +391,21 @@ def draw(g, image, code, rig_path, method="Portrait", **size):
     g.run("MaterialInstanceDynamic:SetTextureParameterValue", target=mid, ParameterName="Portrait", Value=picture)
 
 
-def panel_functions(bp):
-    widget = pp.BP.get_object_reference_type(u.Widget.static_class())
-    rig_function(bp)
-
-    # FillRow(Index, Line, Look, Ranked, Row): row Index of a ranked list ("1. …"), its face from Look (empty: no face, an
-    # older launcher; "-": the silhouette; else the code's portrait). Row is [FaceBox > Face, Line]: rows added to a
-    # widget tree from Python are no Blueprint variables, so they are reached through the tree.
-    g, p = pp.function(bp, "FillRow", [("Index", pp.INT), ("Line", pp.STRING), ("Look", pp.STRING), ("Ranked", pp.BOOL),
-                                       ("Row", widget)])
-    row = g.cast(p["Row"], ["CastToPanelWidget"], u.PanelWidget.static_class())
-    box = g.pure(UMG + "PanelWidget:GetChildAt", target=row, Index=0)
-    p["Box"] = box
-    p["Label"] = g.pure(UMG + "PanelWidget:GetChildAt", target=row, Index=1)
-    holder = g.cast(box, ["CastToContentWidget"], u.ContentWidget.static_class())
-    p["Face"] = g.pure(UMG + "ContentWidget:GetContent", target=holder)
-    prefix = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Conv_IntToString",
-                                                                   InInt=g.op("Add_IntInt", A=p["Index"], B=1)), B=". ")
-    shown = g.op("BooleanAND", A=p["Ranked"], B=g.pure("KismetStringLibrary:StartsWith", SourceString=p["Line"], InPrefix=prefix))
-    visibility(g, p["Row"], shown)
-    label = g.cast(p["Label"], ["CastToTextBlock"], u.TextBlock.static_class())
-    g.run(UMG + "TextBlock:SetText", target=label, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p["Line"]))
-    has = g.op("Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=p["Look"]))
-    visibility(g, p["Box"], has)
-    g.branch(g.op("BooleanAND", A=shown, B=has))
-    image = g.cast(p["Face"], ["CastToImage"], u.Image.static_class())
-    draw(g, image, p["Look"], bb.ME + "Rig")
-
-
-def show_boards(bp):
-    """build_boards.py's ShowBoards(Status, Tasks, Medals), plus the rows: a list that starts "1. " is shown as rows with
-    the launcher's codes (the string table's TaskLooks / MedalLooks), anything else (waiting, offline, none yet) as text."""
-    me = bb.ME
-    g, p = pp.function(bp, "ShowBoards", [(key, pp.STRING) for key in ("Status", "Tasks", "Medals")])
-    for key in ("Status", "Tasks", "Medals"):
-        bb.write_label(g, key, p[key])
-    for key, looks_key in COLUMNS:
-        ranked = g.pure("KismetStringLibrary:StartsWith", SourceString=p[key], InPrefix="1. ")
-        visibility(g, g.get(key), g.op("Not_PreBool", A=ranked))
-        lines = local_value(g, key + "Lines", pp.array(pp.STRING), split(g, p[key], "\n"))
-        codes = g.pure(bb.TABLE + "GetTableEntrySourceString", TableId=g.get("TableId"), Key=looks_key)
-        looks = local_value(g, key + "Codes", pp.array(pp.STRING), split(g, codes, "\n"))
-        g.run(ARR + "Array_Resize", TargetArray=lines, Size=ROWS)
-        g.run(ARR + "Array_Resize", TargetArray=looks, Size=ROWS)
-        column = g.cast(g.pure(UMG + "Widget:GetParent", target=g.get(key)), ["CastToPanelWidget"], u.PanelWidget.static_class())
-        holder = g.cast(g.pure(UMG + "PanelWidget:GetChildAt", target=column, Index=2), ["CastToContentWidget"], u.ContentWidget.static_class())
-        rows = g.cast(g.pure(UMG + "ContentWidget:GetContent", target=holder), ["CastToPanelWidget"], u.PanelWidget.static_class())
-        for i in range(ROWS):
-            g.run(me + "FillRow", Index=i, Line=g.item(lines, i), Look=g.item(looks, i), Ranked=ranked,
-                  Row=g.pure(UMG + "PanelWidget:GetChildAt", target=rows, Index=i))
-
-
-def spec():
-    files = [Path(__file__), Path(bb.__file__)]
-    return hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in files)).hexdigest()
-
-
 def main(argv):
-    want = spec()
+    want = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     if "--check" in argv:
         for path in (RIG, UI_MATERIAL, BACK_MATERIAL):
             if not pp.ASSETS.does_asset_exist(path):
                 raise RuntimeError(path + " is missing: run build_board_portraits.py")
-        stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(bb.WIDGET), TAG)
+        stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(RIG), TAG)
         if stored != want:
-            raise RuntimeError(f"{bb.WIDGET} has no portraits from these scripts (stored {stored[:16]}, want {want[:16]})")
+            raise RuntimeError(f"{RIG} is not built from this script (stored {stored[:16]}, want {want[:16]})")
         u.log("LUNDEN_BOARD_PORTRAITS_OK check")
         return
     pp.Graph.op = typed_literals(pp.Graph.op)  # a promotable operator drops number literals (drawing_hand.py)
-    # Rows added to a kept widget tree do not become variables, so a panel without them is made anew (as build_ui.py):
-    # --fresh deletes the unloaded package and the next run starts from nothing.
-    package = Path(__file__).resolve().parents[3] / "unreal/Lunden/Content" / (bb.WIDGET.removeprefix("/Game/") + ".uasset")
-    if "--fresh" in argv:
-        package.unlink(missing_ok=True)
-        u.log("LUNDEN_BOARD_PORTRAITS_OK fresh: run build_board_portraits.py again")
-        return
     ui_material()
     back_material()
-    rig()
-    fresh = not pp.ASSETS.does_asset_exist(bb.WIDGET)
-    bp = ensure_asset(bb.WIDGET, u.WidgetBlueprint, u.WidgetBlueprintFactory())
-    if fresh:
-        bb.tree(bp)
-    elif not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "TasksRows"):
-        raise RuntimeError(bb.WIDGET + " has no rows: run build_board_portraits.py --fresh first")
-    else:
-        editor = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
-        editor.remove_nodes(list(editor.list_all_nodes()))
-        for method in ("OnPreviewKeyDown", *reversed(bb.METHODS), *PANEL_FUNCTIONS):
-            if pp.BP.find_graph(bp, method):
-                pp.BP.remove_function_graph(bp, method)
-    rows_tree(bp)
-    pp.variables(bp, bb.VARIABLES)
-    panel_functions(bp)
-    show_boards(bp)
-    bb.bridge_functions(bp, bb.ME, bb.WORDS)
-    g, _ = pp.function(bp, "CloseBoards")
-    g.run(UMG + "Widget:RemoveFromParent")
-    bb.events(bp)
-    pp.compiled(bp)
-    if not pp.ASSETS.does_asset_exist(bb.TABLE_ASSET):  # (a kept table is not saved: it is versioned and unchanged)
-        save(ensure_asset(bb.TABLE_ASSET, u.StringTable, u.StringTableFactory()))
-    bb.use_table(bp)
+    bp = rig()
     pp.ASSETS.set_metadata_tag(bp, TAG, want)
     save(bp)
     u.log("LUNDEN_BOARD_PORTRAITS_OK")

@@ -35,7 +35,7 @@
       "desc": "Se de bästa resultaten och topplistan",
       "widget": "/Game/Lunden/UI/Boards/WBP_LundenBoards.WBP_LundenBoards_C",
       "owner": "#2343",
-      "what": "the shared rankings for completed everyday tasks and total medals (build_boards.py)"
+      "what": "every shared ranking of the web in one picker, Totalpoäng first (build_boards.py)"
     },
     {
       "name": "Stats",

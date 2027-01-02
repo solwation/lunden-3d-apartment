@@ -8,7 +8,7 @@ before build_ui.py, which calls `build` and hashes both files.
 import unreal as u
 
 import build_board_portraits as portraits
-import build_boards
+import boards_bridge
 import player_parts as pp
 from build_network_peers import local_value, split
 
@@ -49,10 +49,10 @@ def build(bp, me, save, rows):
     material(g, p["Face"])
     portraits.draw(g, p["Face"], p["Look"], rig)
 
-    # FillFaces(): the top list's faces from the launcher's string table (BoardsBridge.cs TaskLooks)
-    g, _ = pp.function(bp, "FillFaces")
-    codes = g.pure(build_boards.TABLE + "GetTableEntrySourceString", TableId=g.get("TableId"), Key="TaskLooks")
-    looks = local_value(g, "Looks", pp.array(pp.STRING), split(g, codes, "\n"))
+    # FillFaces(Looks): the top list's faces from the launcher's string table (BoardsBridge.cs ScoreLooks, TaskLooks)
+    g, p = pp.function(bp, "FillFaces", [("Looks", pp.STRING)])
+    codes = g.pure(boards_bridge.TABLE + "GetTableEntrySourceString", TableId=g.get("TableId"), Key=p["Looks"])
+    looks = local_value(g, "Codes", pp.array(pp.STRING), split(g, codes, "\n"))
     g.run("KismetArrayLibrary:Array_Resize", TargetArray=looks, Size=rows)
     for i in range(rows):
         g.run(me + ":FillFace", Face=g.get(f"BoardFace{i}"), Look=g.item(looks, i))

@@ -1,6 +1,6 @@
 """#3122: one of the web's dialogs (index.html `.card.dialog-card`) as a view of its own that the menu opens: the card, its × and
-its two equal `.go` buttons from menu_look.py over the dimmed page. build_players.py and build_reset.py put their content in
-the column `card` returns. Lengths are CSS pixels, scaled on opening as build_ui.py's FitStage does.
+its two equal `.go` buttons from menu_look.py over the dimmed page. build_players.py, build_reset.py and build_boards.py put
+their content in the column `card` returns. Lengths are CSS pixels, scaled on opening as build_ui.py's FitStage does.
 
 Python cannot clear a widget tree, so a view whose tree is older than this layout is made anew: `--fresh` removes the
 package before an editor has loaded it, and the next run builds it (as build_board_portraits.py).
@@ -97,6 +97,12 @@ def label(g, name):
     return g.cast(g.pure(UMG + "ContentWidget:GetContent", target=g.get(name)), ["CastToTextBlock"], u.TextBlock.static_class())
 
 
+def show(g, widget, condition, yes, no):
+    """SetVisibility(`yes` when `condition`, else `no`), ESlateVisibility: 0 Visible, 1 Collapsed, 2 Hidden."""
+    number = g.op("SelectInt", A=yes, B=no, bPickA=condition)
+    g.run(UMG + "Widget:SetVisibility", target=widget, InVisibility=g.op("Conv_IntToByte", InInt=number))
+
+
 def assign(wbp, ed, chain, name, action, y):
     """Binds the widget's event (On Clicked, On Text Committed) after `chain`; returns the chain after it and the event's node."""
     widget = pp.out(ed.add_get_member_variable_node(name, ""), name)
@@ -114,9 +120,9 @@ def assign(wbp, ed, chain, name, action, y):
     return pp.BP.find_then_pin(node), handler[0]
 
 
-def construct(wbp, clicks, enter=None):
-    """Construct with an On Clicked per (button, function, inputs) of `clicks`, and `enter`'s (text box, function) for the
-    Enter key in it; returns the Graph after them."""
+def construct(wbp, clicks, enter=None, changed=None):
+    """Construct with an On Clicked per (button, function, inputs) of `clicks`, `enter`'s (text box, function) for the Enter key
+    in it and `changed`'s (combo box, function) for a new choice; returns the Graph after them."""
     me = wbp.generated_class().get_path_name() + ":"
     ed = pp.GRAPH.get_graph_editor_by_name(wbp, "EventGraph")
     start = pp.BP.add_event_override(wbp, "Construct", u.IntPoint(0, 0))
@@ -135,6 +141,12 @@ def construct(wbp, clicks, enter=None):
         h.x, h.y = 300, y
         h.branch(h.op("EqualEqual_ByteByte", A=pp.out(event, "CommitMethod"), B=1))  # ETextCommit::OnEnter
         h.run(me + enter[1])
+        pp.BP.compile_blueprint(wbp)
+    if changed:
+        chain, event = assign(wbp, ed, chain, changed[0], "OnSelectionChanged", y)
+        h = pp.Graph(ed, pp.BP.find_then_pin(event), wbp)
+        h.x, h.y = 300, y
+        h.run(me + changed[1])
         pp.BP.compile_blueprint(wbp)
     g = pp.Graph(ed, chain, wbp)
     g.x, g.y = 4000, 0
