@@ -1,4 +1,5 @@
 [
+  {"id": 2632, "date": "2027-01-01", "text": "Olof syns på sitt kort i Djurpärmen igen.", "issues": [3583]},
   {"id": 2631, "date": "2027-01-02", "platform": "unreal", "text": "Felanmälan visar skärmbilden innan du skickar den, och fönstret ser ut som på webben.", "issues": [3097]},
   {"id": 2630, "date": "2027-01-01", "text": "Starten fortsätter där den var om man byter app medan Lunden laddar, i stället för att ge upp.", "issues": [3582]},
   {"id": 2629, "date": "2027-01-02", "text": "Din egen rad i topplistan går att läsa: den är blå och fet i stället för ljusgul på vitt.", "issues": [3097]},

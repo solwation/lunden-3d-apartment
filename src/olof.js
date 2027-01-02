@@ -345,4 +345,4 @@ export class OlofDriver {
   }
 }
 
-creature({id:'figure:olof',no:64,name:'Olof',family:'figures',model:{kind:'olof'},info:{size:'Vuxen förare',weight:'Ej uppmätt',where:'Vid familjens bil',when:'När bilen kommer',likes:'En vänlig hälsning'},facts:['Kör familjens bil.','Andra spelares avatarer är inte nya arter i samlingen.']});
+creature({id:'figure:olof',no:64,name:'Olof',family:'figures',modelVersion:2,model:{kind:'olof'},info:{size:'Vuxen förare',weight:'Ej uppmätt',where:'Vid familjens bil',when:'När bilen kommer',likes:'En vänlig hälsning'},facts:['Kör familjens bil.','Andra spelares avatarer är inte nya arter i samlingen.']});
