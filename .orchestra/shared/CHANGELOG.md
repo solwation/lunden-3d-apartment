@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.23.2 — 2027-01-02
+
+- Automatic checkpoints preserve the Git index timestamp so that a rapid edit of
+  the same size as the previous version is saved too (#136).
+- Automatic checkpoints save new files only at exact paths written under the current
+  claim. Replacing a file with a directory, using a multiline filename or changing
+  claims no longer pulls unrelated files into the issue branch. After upgrading,
+  explicitly save any still-untracked files written by the old hook with
+  `scripts/checkpoint.sh` after reviewing them (#135).
+
 ## 0.23.1 — 2027-01-01
 
 - `scripts/checkpoint-hook.py` leaves out files whose names look like secrets everywhere, not
