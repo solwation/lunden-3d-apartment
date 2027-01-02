@@ -49,8 +49,12 @@ def run(root, *args, index=None, stdin=""):
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0")
     if index:
         env["GIT_INDEX_FILE"] = str(index)
-    return subprocess.run(["git", "-C", str(root), *args], env=env, capture_output=True,
-                          encoding="utf-8", errors="surrogateescape", input=stdin)
+    # Text mode would translate carriage returns inside NUL-delimited paths.
+    done = subprocess.run(["git", "-C", str(root), *args], env=env, capture_output=True,
+                          input=stdin.encode("utf-8", "surrogateescape"))
+    done.stdout = done.stdout.decode("utf-8", "surrogateescape")
+    done.stderr = done.stderr.decode("utf-8", "surrogateescape")
+    return done
 
 
 def git(root, *args, **kwargs):
@@ -107,7 +111,7 @@ class Checkout:
         self.number = fields.get("issue", "").rpartition("#")[2].strip()
         self.branch = fields.get("branch", "").strip() or f"orkester/issue-{self.number}"
         self.state_file = self.dir / "orchestra-hook.json"
-        self.files = self.dir / "orchestra-hook-files"
+        self.files = self.dir / "orchestra-hook-files.jsonl"
         self.lock = self.dir / "orchestra-hook.lock"
 
     def load(self):
@@ -145,13 +149,22 @@ class Checkout:
         """New files from the file tools that Git neither tracks nor ignores."""
         if not self.files.is_file():
             return []
-        names = sorted(set(self.files.read_text(encoding="utf-8").splitlines()))
-        return split(must(self.root, "--literal-pathspecs", "ls-files", "-z", "--others",
-                          "--exclude-standard", "--", *names)) if names else []
+        names = set()
+        for line in self.files.read_text(encoding="utf-8").splitlines():
+            claim, name = json.loads(line)
+            if claim == self.claim:
+                names.add(name)
+        if not names:
+            return []
+        # Even literal Git pathspecs match children of a replacement directory.
+        others = split(must(self.root, "ls-files", "-z", "--others", "--exclude-standard"))
+        return [name for name in others if name in names]
 
     def prepare(self, index):
         """Put what to save in a copy of the index. Return the changed paths and those left out."""
-        shutil.copyfile(self.dir / "index", index)
+        # Git rechecks same-size edits as new as the index. A fresh timestamp
+        # on the copy would make those edits look older and safe to skip.
+        shutil.copy2(self.dir / "index", index)
         paths = ("--pathspec-from-file=-", "--pathspec-file-nul")
         must(self.root, "add", "-u", ":/", index=index)
         new = [name for name in self.written_files() if not secret(name)]
@@ -304,7 +317,8 @@ def handle(event, minutes):
         if how == EDITED and event.get("tool_name") == "Write":
             path = os.path.realpath(Path(event.get("cwd") or project, event["tool_input"]["file_path"]))
             with open(box.files, "a", encoding="utf-8", newline="\n") as out:
-                out.write(Path(path).relative_to(os.path.realpath(root)).as_posix() + "\n")
+                relative = Path(path).relative_to(os.path.realpath(root)).as_posix()
+                out.write(json.dumps([box.claim, relative]) + "\n")
         lock = box.acquire(0 if name == "PostToolUse" else 10)
         if not lock:
             continue

@@ -75,6 +75,24 @@ class HookTests(unittest.TestCase):
         self.assertIn("Orchestra-Session: first\nOrchestra-Save: automatic",
                       self.remote("log", "-1", "--format=%B", BRANCH))
 
+    def test_same_size_edit_with_the_index_timestamp(self):
+        # Simulate a filesystem where the index and successive edits share a tick.
+        self.git("config", "core.trustctime", "false")
+        path = self.work / "file.txt"
+        index = Path(self.git("rev-parse", "--absolute-git-dir")) / "index"
+        tick = int(time.time()) - 10
+        path.write_text("first\n")
+        os.utime(path, (tick, tick))
+        self.git("add", "file.txt")
+        self.git("commit", "-qm", "first")
+        self.hook()
+        for version in ("other", "third"):
+            os.utime(index, (tick, tick))
+            path.write_text(version + "\n")
+            os.utime(path, (tick, tick))
+            self.hook("Stop")
+            self.assertEqual(self.remote("show", f"{BRANCH}:file.txt"), version)
+
     def test_every_end_of_a_turn_saves_and_the_agent_hears_it_later(self):
         for number, name in enumerate(("Stop", "StopFailure", "SessionEnd")):
             with self.subTest(name):
@@ -99,6 +117,33 @@ class HookTests(unittest.TestCase):
         self.assertEqual(self.remote("log", "-2", "--format=%s", BRANCH).splitlines(), [
             "WIP #57: parser done; next: tests",
             "WIP #57: saved automatically, possibly in the middle of a step"])
+
+    def test_written_path_is_not_a_directory_pattern(self):
+        self.write("notes")
+        notes = self.work / "notes"
+        notes.unlink()
+        notes.mkdir()
+        (notes / "local.txt").write_text("unrelated")
+        self.write("ok.txt")
+        self.hook("Stop")
+        self.assertEqual(self.remote("ls-tree", "--name-only", BRANCH, "notes", "ok.txt"), "ok.txt")
+
+    def test_written_paths_belong_to_one_claim(self):
+        self.write("previous.txt")
+        marker = Path(self.git("rev-parse", "--absolute-git-dir")) / "orchestra-claim"
+        marker.write_text("issue=owner/repo#58\nsession=second\n")
+        self.write("current.txt", session="claude-2")
+        self.hook("Stop", session="claude-2")
+        self.assertEqual(self.remote("ls-tree", "--name-only", "orkester/issue-58",
+                                     "previous.txt", "current.txt"), "current.txt")
+
+    @unittest.skipIf(os.name == "nt", "Windows forbids newlines in filenames")
+    def test_multiline_name_is_one_path(self):
+        (self.work / "local.txt").write_text("unrelated")
+        self.write("notes\r\nlocal.txt")
+        self.hook("Stop")
+        self.assertEqual(self.remote("show", f"{BRANCH}:notes\r\nlocal.txt"), "new")
+        self.assertEqual(self.remote("ls-tree", "--name-only", BRANCH, "local.txt"), "")
 
     def test_secrets_and_ignored_files_are_never_saved(self):
         (self.work / ".gitignore").write_text("*.log\n")
