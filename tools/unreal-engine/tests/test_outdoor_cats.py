@@ -370,8 +370,8 @@ def outdoor_cats():
             walked = {n: round(flat(start[n], c.get_actor_location())) for n, c in ((lead_name, lead_cat), (peer_name, peer_cat))}
             if lead_day.get_editor_property("Nuzzles") != 1 or gap > 8 or not hearts or not hearts.get_editor_property("HeartsLive") \
                     or abs(hearts.get_editor_property("HeartScale") - lead_day.get_editor_property("NzHeartScale")) > 1e-3 \
-                    or peer_day.get_editor_property("ActiveClip") != clip_names.index("Sniff") or min(walked.values()) < 20:
-                raise RuntimeError(f"The pair must meet nose to nose (within 8 cm) with the Sniff clip and the hearts: {states}, nose gap "
+                    or peer_day.get_editor_property("ActiveClip") != clip_names.index("Nuzzle") or min(walked.values()) < 20:
+                raise RuntimeError(f"The pair must meet nose to nose (within 8 cm) with the Nuzzle clip and the hearts: {states}, nose gap "
                                    f"{gap:.1f} cm, walked {walked}, hearts {bool(hearts)}")
             shot = None
             if RHI:
@@ -449,9 +449,9 @@ def outdoor_cats():
             want = -math.degrees(math.atan2(bird_at.x - here.x, bird_at.y - here.y))
             off = abs((cat.get_actor_rotation().yaw - want + 180) % 360 - 180)
             chatters = day.get_editor_property("Chatters")
-            if off > 15 or chatters < 2 or day.get_editor_property("ActiveClip") != clip_names.index("Look") \
+            if off > 15 or chatters < 2 or day.get_editor_property("ActiveClip") != clip_names.index("Chatter") \
                     or names[day.get_editor_property("State")] != "chatter":
-                raise RuntimeError(f"{name} must sit turned to the bird and chatter in bursts: {off:.0f} deg off, {chatters} bursts")
+                raise RuntimeError(f"{name} must stand low, turned to the bird, and chatter in bursts: {off:.0f} deg off, {chatters} bursts")
             shot = yield from photograph("chatter", cat, None, move=False)
             bird.set_actor_location(bird_at + u.Vector(400, 0, 300), False, True)  # (it flies off)
             seen += yield from watch(day, 30, lambda st: st == "route")
@@ -559,15 +559,15 @@ def outdoor_cats():
                 if not clips or clips[-1] != c:
                     clips.append(c)
                 gap = flat(cat.get_actor_location(), squirrel.get_actor_location())
-                if c == "Creep" and gap < 200 and not day.get_editor_property("Walking"):
+                if c == "Crouch" and gap < 200 and not day.get_editor_property("Walking"):
                     break
                 yield from frames(0.05)
             yield from frames(0.5)
             gap = flat(cat.get_actor_location(), squirrel.get_actor_location())
             rate = cat.skeletal_mesh_component.get_play_rate()
-            if clips[-1] != "Creep" or "Pounce" in clips or day.get_editor_property("Walking") or rate != 0.0 or abs(gap - 180) > 15 \
+            if clips[-2:] != ["Creep", "Crouch"] or "Pounce" in clips or day.get_editor_property("Walking") or rate != 1.0 or abs(gap - 180) > 15 \
                     or STATE_NAMES[day.get_editor_property("State")] != "prey":
-                raise RuntimeError(f"{name} must creep up to 1.8 m of the squirrel and crouch there (the Creep clip held): {clips}, "
+                raise RuntimeError(f"{name} must creep up to 1.8 m of the squirrel and crouch there (the Crouch clip): {clips}, "
                                    f"{gap:.0f} cm, rate {rate}")
             crept = round(game_time() - began, 2)
             # the picture: from the side, both in view
@@ -632,7 +632,7 @@ def outdoor_cats():
                 c = clip_names[day.get_editor_property("ActiveClip")]
                 if not clips or clips[-1] != c:
                     clips.append(c)
-                if c == "Creep" and not day.get_editor_property("Walking") and crouched is None:
+                if c == "Crouch" and crouched is None:
                     crouched = game_time()
                 gap = flat(cat.get_actor_location(), b_at)
                 yield from frames(0.02)
@@ -640,7 +640,7 @@ def outdoor_cats():
             seen.append(STATE_NAMES[day.get_editor_property("State")])
             stop = day.get_editor_property("PreyStopCm")
             start = day.get_editor_property("LeapFrom")
-            if seen[-1] != "leap" or clips[-1] != "Creep" or "Pounce" in clips or crouched is None or not stop - 10 <= gap <= stop + 15 \
+            if seen[-1] != "leap" or clips[-2:] != ["Creep", "Crouch"] or "Pounce" in clips or crouched is None or not stop - 10 <= gap <= stop + 15 \
                     or day.get_editor_property("PreyWait") < day.get_editor_property("PreyWaitSecs") \
                     or not 0.25 <= leapt - crouched <= day.get_editor_property("PreyWaitSecs") + 0.3:  # (the wait starts 12 cm out)
                 raise RuntimeError(f"{name} must creep to {stop:.0f} cm of the bird, crouch for `wait` s and leap: {seen}, {clips}, "
@@ -651,10 +651,12 @@ def outdoor_cats():
             jump = flat(cat.get_actor_location(), start)
             want = min(day.get_editor_property("LeapLenCm"), 0.85 * flat(start, b_at))
             rose = bird.get_actor_location().z - b_at.z
+            after_clip = clip_names[day.get_editor_property("ActiveClip")]  # (#3097: 0.9 s after it landed: the head up after the bird)
             if day.get_editor_property("PreyFlushes") != 1 or flock.get_editor_property("Flushes") != flushes + 1 or rose < 50 \
-                    or abs(jump - want) > 10 or day.get_editor_property("Leaps") < 1 or leap_clip != "Pounce":
+                    or abs(jump - want) > 10 or day.get_editor_property("Leaps") < 1 \
+                    or (leap_clip, after_clip) != ("Pounce", "LookUp"):
                 raise RuntimeError(f"{name}'s leap must land {want:.0f} cm on and the bird's flock fly off: leapt {jump:.0f} cm, "
-                                   f"the bird {rose:.0f} cm up, flushes {day.get_editor_property('PreyFlushes')}")
+                                   f"the bird {rose:.0f} cm up, flushes {day.get_editor_property('PreyFlushes')}, clips {leap_clip}, {after_clip}")
             seen += yield from watch(day, 20, lambda st: st == "route")
             cool = day.get_editor_property("PreyCool")
             sky.set_editor_property("TimeScale", 0.0)

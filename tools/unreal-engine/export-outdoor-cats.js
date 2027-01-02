@@ -8,6 +8,7 @@ import { BUTTERFLY, CAT_FISH, FOOTPRINTS, OUTDOOR_CATS, SEASON } from '../../src
 import { BREEDS, shapeOf } from '../../src/cat.js';
 import { MAX_LEVEL } from '../../src/medalcatalog.js';
 import { huntNames } from '../../src/outdoorcathunt.js';
+import { chatterAt } from '../../src/outdoorcatprey.js';
 import { catOut } from '../../src/footprinttrail.js';
 import { butterflyMesh, foldButterfly } from '../../src/butterflymodel.js';
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
@@ -39,8 +40,18 @@ export const CAT_CLIPS = [
   { name: 'Eat', walk: false, activity: 'eat', eatT: 1, seconds: 2 * Math.PI * 6 / 14 },
   // #3552: down a trunk head first, on all four (the way up is Climb: upright, the belly to the trunk)
   { name: 'Descend', walk: true, activity: 'climb', speed: B.climb },
+  // #3097: poses only the visitor layer plays (never in a baked day). Nose to nose with another cat: the head rub of the pair's
+  // second cat (catnuzzlepose.js poseCatNuzzle; the first is its mirror, the same clip read backwards), one turn of both its waves
+  { name: 'Nuzzle', walk: false, activity: 'nuzzle', up: true, seconds: 2 * Math.PI, rub: C.nuzzle },
+  // at a bird out of reach: low on its feet, the head raised (`lookUp`, outdoorcats.js's own where the bird's height is not known),
+  // jaw and tail in the brain's bursts: four of them, when the tail's beat is almost round too
+  { name: 'Chatter', walk: false, activity: 'chatter', up: true, seconds: 4 * B.hunt.burstEvery, chatter: chatterAt, lookUp: 0.5 },
+  // stopped at its prey: low on all four, the bottom wiggle (eight of its beats, 25 rad/s)
+  { name: 'Crouch', walk: false, activity: 'crouch', up: true, seconds: 2 * Math.PI * 8 / 25 },
+  // after the leap: sitting, the head up after the bird (outdoorcatbrain.js 'leap')
+  { name: 'LookUp', walk: false, activity: 'look', st: 'leap', lookUp: 0.5 },
 ];
-const DESCEND = CAT_CLIPS.length - 1, UPRIGHT = -0.35; // (outdoorcats.js step: steeper than this it climbs upright)
+const DESCEND = CAT_CLIPS.findIndex((c) => c.name === 'Descend'), UPRIGHT = -0.35; // (outdoorcats.js step: steeper than this it climbs upright)
 // #2928: src/audio.js meow's voices (export-indoor-cats.js VOICES: src/cat.js voice, a rare breed has its own)
 const VOICES = ['ordinary', 'rasp', 'trill', 'kitten'];
 const GAITS = ['creep', 'chase', 'climb'], SITS = ['wash', 'sleep', 'sniff', 'pounce'];

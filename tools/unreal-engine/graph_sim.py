@@ -104,6 +104,9 @@ OPS = {
     "TransformRotation": lambda T, Rotation: (Turn.make(*(_xyz(Rotation)[i] for i in (2, 0, 1))) if isinstance(Rotation, str) else Rotation) * T["Rotation"],
     "MakeRelativeTransform": lambda A, RelativeTo: Place(OPS["InverseTransformLocation"](RelativeTo, A["Location"]), A["Rotation"] * RelativeTo["Rotation"].inverse()),
     "BreakTransform": lambda InTransform: dict(InTransform), "RotateAngleAxis": lambda InVect, AngleDeg, Axis: Turn(_about(_xyz(Axis), AngleDeg)).apply(InVect),
+    "FFloor": lambda A: math.floor(A), "NegateVector": lambda A: tuple(-a for a in A), "Divide_VectorFloat": lambda A, B: tuple(a / B for a in A),
+    "Normal": lambda A, Tolerance=1e-4: tuple(a / math.hypot(*A) for a in A) if math.hypot(*A) ** 2 > Tolerance else (0.0, 0.0, 0.0),
+    "FixedTurn": lambda InCurrent, InDesired, InDeltaRate: InCurrent + max(-InDeltaRate, min(InDeltaRate, _norm(InDesired - InCurrent))),
     "VSize": lambda A: math.hypot(*A), "DegCos": lambda A: math.cos(math.radians(A)), "DegSin": lambda A: math.sin(math.radians(A)), "Atan": lambda A: math.atan(A), "EqualEqual_NameName": lambda A, B: A == B,
     "SelectFloat": lambda A, B, bPickA: A if bPickA else B, "SelectInt": lambda A, B, bPickA: A if bPickA else B,
     "SelectString": lambda A, B, bPickA: A if bPickA else B, "SelectVector": lambda A, B, bPickA: A if bPickA else B,
@@ -205,7 +208,7 @@ class Graph:
 
     def __init__(self, bp, exec_pin):
         self.bp, self.exec, self.x, self.y = bp, exec_pin, 0, 0
-        self.g = types.SimpleNamespace(add_branch_node=lambda: Node("branch"), add_local_variable=lambda name, kind=None, *_: bp.locals.__setitem__(name, kind) is None,
+        self.g = types.SimpleNamespace(list_available_nodes=lambda _: ["SpawnActorFromClass"], add_branch_node=lambda: Node("branch"), add_local_variable=lambda name, kind=None, *_: bp.locals.__setitem__(name, kind) is None,
                                        add_set_local_variable_node=lambda name: Node("local", name),
                                        add_set_member_variable_node=lambda name: Node("set", name, {name: None}),  # (its value pin left empty)
                                        add_get_local_variable_node=lambda name: Node("local value", name, pure=True, owner=bp.locals.get(name)))
@@ -287,6 +290,7 @@ def function(bp, name, inputs=(), outputs=(), pure=False):
 def parts():
     """The stand-in player_parts module."""
     m = types.ModuleType("player_parts")
+    m.__file__ = str(PYTHON / "player_parts.py")  # (some builders hash it)
     m.REAL, m.INT, m.BOOL, m.STRING, m.VEC, m.ROT, m.NAME = "real", "int", "bool", "string", "vector", "rotator", "name"
     m.HAND = "/Game/Lunden/Player/BPC_LundenHand"
     m.array = lambda kind: ("array", kind)

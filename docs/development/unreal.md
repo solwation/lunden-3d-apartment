@@ -11639,8 +11639,9 @@ tag `courtyard-cat:Kanel`, by which Djurboken and the world clock find it; `expo
 is still exported and imported for `catRig`, the coat master and Djurboken's card, but no longer placed):
 
 - **Models:** one zone per cat, `utekatt-<name>` (ASCII: `snoboll`), with the production puppet (`src/cat.js`
-  createCatPuppet, the cat's breed and coat) as one skinned mesh (#3552: `catRig` in `export-courtyard-cat.js`, below) and eleven clips
-  sampled from `src/outdoorcats.js` animate: Walk, Creep, Chase, Climb, Look, Wash, Sleep, Sniff, Pounce, Eat, Descend. The
+  createCatPuppet, the cat's breed and coat) as one skinned mesh (#3552: `catRig` in `export-courtyard-cat.js`, below) and fifteen clips
+  sampled from `src/outdoorcats.js` animate: Walk, Creep, Chase, Climb, Look, Wash, Sleep, Sniff, Pounce, Eat, Descend, and for
+  the visitor layer alone (#3097) Nuzzle, Chatter, Crouch and LookUp. The
   importer runs them through `import_courtyard_cat.py` with the coat master `M_OutdoorCatCoat` (vertex colours).
 - **Routines:** the web brain is a pure function of the wall clock, so the export samples `OutdoorCatBrain.schedulePose`
   every 0.5 s for whole days per season (a butterfly month, July, and a month without butterflies, April; local
@@ -11742,27 +11743,28 @@ is still exported and imported for `catRig`, the coat master and Djurboken's car
   `catNoseShape` measures the model) together on the line between them, on clear ways (`Clear` on each cat's own grid)
   and with the noses' heights within `maxHeadShift`; then the chance `chance` × (0.6 + 0.4 × their mean `social`). Both
   enter `social` (`NzJoin`) and walk there (`NzBehave`): each turns toward its goal's heading at `turn` and, once facing it
-  within `face`, walks at `speed` (Walk clip); arrived, it stands nose to nose with the **Sniff** clip and leans up to 15 cm
+  within `face`, walks at `speed` (Walk clip); arrived, it stands nose to nose with the **Nuzzle** clip (#3097: the web's
+  head rub, `rub` and `rubHz`; both cats read it at the same game time, the lead backwards, so both heads go to the same side) and leans up to 15 cm
   along its heading so the nose bones touch (the web moves the head: `poseCatNuzzle`). After `settle` s of both arrived the
   lead bursts the kiss's hearts (`BP_LundenKissHearts`, as the squirrels', at `heartScale`, `heartLift` above the noses);
   after `settle` + `duration` (or `timeout`, a cat no longer available or seen, a blocked way) both get the `cooldown`
   (`NzStop` / `NzLeave`) and walk `home` onto their days. The numbers are read from `src/config.js` `OUTDOOR_CATS.nuzzle`
   (`web_social`: the export does not carry them). Sotis and Kanel share the courtyard, Findus and Smulan theirs. The other cat's
   state, nose and ground are read through `NzInfo` (impure: Blueprint gives neither a get nor a pure call of another
-  instance of its own class a target pin). *Differences:* no head rub (`rub`, `rubHz`: a single-node clip has no head control) and the Sniff clip lowers the head a little where
-  the web keeps it level; ten hearts (`KISS.hearts`) instead of the web's five, as the squirrels'.
+  instance of its own class a target pin). *Differences:* each cat's rub starts as it arrives (the web: after `settle` s of contact); ten hearts (`KISS.hearts`) instead of the web's five, as the squirrels'.
 - **Chattering at birds (#2928):** as the brain's `chatter` (`outdoorcatbrain.js`, `outdoorcatprey.js`): each stop of the
   day (its clip leaving Walk, Creep, Chase or Climb) gets one chance, `chatterChance` × (0.4 + `curious`) (`ChatScan`);
   resting there (Look, Wash or Sniff) on the ground and off `chatterCool`, every 0.5 s it looks for the nearest small bird
   (`small_birds.py`'s `small-birds:bird` actors, refreshed every 5 s) that is perched (still since the last look and drawn
   within the last second) at least `chatterUp` above its ground and 1 m … `chatterRange` away (`pickPerched`), and
-  chatters (`chatter`, `ChatBehave`) for `chatterSecs` s: turned to it on the spot (3 rad/s) with the Look clip, a burst of
+  chatters (`chatter`, `ChatBehave`) for `chatterSecs` s: turned to it on the spot (3 rad/s) with the Chatter clip (#3097: low on its feet, the head
+  raised, jaw and tail trembling in the same bursts), a burst of
   clicks every `burstEvery` s (`SW_LundenCatChatter`, `sfx.catChatter` baked once: 8 band-passed clicks, at `level`).
   The bird moving more than 1.5 m (flown) or no longer drawn, the visitor within `notice` + 0.5 m, or its time up ends it:
   `chatterCool`, then it notices the visitor or goes home. *Differences:* the web's chance is a hash of the cat and the
   stop (the same on every visit), Unreal draws it per stop; a bird the visitor's camera does not draw does not count
-  (Blueprint cannot read another actor's hidden flag, so "shown" is `WasRecentlyRendered`); the web sits up with the head
-  raised at the bird and the jaw and tail tip trembling, Unreal sits with the Look clip (no head, jaw or tail control);
+  (Blueprint cannot read another actor's hidden flag, so "shown" is `WasRecentlyRendered`); the web raises the head
+  by the bird's height, Unreal always by 26° (a single-node clip has no head control);
   the baked clicks are the same each burst (the web draws 7–10 anew) and use the storage attenuation (1.2 m) where the web's
   is 1.5 m. The small birds react to a cat as to the visitor (#2344, below in [Small birds](#small-birds-corvids-and-gulls-2945)).
 - **Hunting prey (#2928):** as the brain's `prey` and `leap` (`outdoorcatbrain.js`, `outdoorcatprey.js` pickPrey / leapTo /
@@ -11773,23 +11775,24 @@ is still exported and imported for `catRig`, the coat master and Djurboken's car
   way (a bird's distance × `birdBias`): a squirrel (`lunden:squirrel`, `squirrels.py`) or a small bird whose loop is shown
   (`small-birds:loop`, `small_birds.py`), either within 40 cm of the cat's walk grid's ground (the web: on the ground).
   `PreyBehave` creeps up to it (the Creep clip at `brain.creep`, following it while it moves less than 1.5 m between
-  ticks), a squirrel to 1.8 m, a bird to `stop`, and crouches (`Crouch`: the Creep clip held still where it stopped, the low body of the web's crouch, frozen mid-step). A squirrel is
+  ticks), a squirrel to 1.8 m, a bird to `stop`, and crouches with the web's bottom wiggle (`Settle`: the Crouch clip, #3097). A squirrel is
   watched until it is gone, the stalk ends or after 25 s; a bird, once within `stop` + 0.12 m for `wait` s, gets the leap
   (`StartLeap`: `leapLen` or 85 % of the way, on a clear way; the Pounce clip from its hop, `leapPose`'s way forward over
   `leapSecs`), the bird's flock flies off (`FlushPrey`: the flock's clock jumps to the stay's departure, as for the eye) and
-  the cat looks `after` s, then `huntCool`. A bird gone close by within `giveUp` still gets the leap at the empty spot. Then
+  the cat looks up after it for `after` s (the LookUp clip, #3097), then `huntCool`. A bird gone close by within `giveUp` still gets the leap at the empty spot. Then
   it walks home onto its day. Nothing is caught. The numbers are `src/config.js` `OUTDOOR_CATS.brain` (`preyRange`,
   `creep`) and `brain.hunt` (`web_social`); the squirrel's 1.8 m and 25 s are the brain's literals. *Differences:* the
   stalk is read from the clips (the walk back from the pounce spot is no longer a stalk); a squirrel is on the ground by
   height above the walk grid (the web: by its brain's height), a bird by the same test and its flock shown (the web: a
   sitting bird of a ground group; Unreal may count one still landing); a chatter chosen in the same scan wins over prey (the web
   checks prey first); the web's flock already lifts for a creeping cat within `stalkFlush` × its flush distance (Unreal
-  flushes only at the leap; a creeping cat stops beyond that distance anyway) and the cat looks up after it (`lookUp`;
-  Unreal: the Look clip); no crouch clip: the held creep has no bottom wiggle and its legs stay mid-step; the squirrels do not react to a cat, as on the web; as on the web a squirrel hunt has no
+  flushes only at the leap; a creeping cat stops beyond that distance anyway);
+  the squirrels do not react to a cat, as on the web; as on the web a squirrel hunt has no
   cooldown, so a cat back on a stalk may go for the same squirrel again.
 - **Test:** `tests/test_outdoor_cats.py` (PIE) with the scenes in `tests/outdoor-cats-scenes.json`; the matching web
   pictures come from `tests/outdoor-cats-web.cjs`. `LUNDEN_OUTDOOR_CATS_ONLY=social` (through `WSLENV` from WSL) runs only
-  the nuzzle and chatter steps, `=prey` only the hunt's.
+  the nuzzle and chatter steps, `=prey` only the hunt's. Without the editor: `tests/outdoor_cats_clips_test.py` (which clip each pose plays) and
+  `tests/cat-rig-web.cjs` (the clips, drawn).
 - **Not ported (#2654, #2928):** the far LOD (the web draws two baked poses beyond `near`;
   Unreal keeps the skeletal mesh to the cull distance, an intended difference: it costs little and looks better).
 - **Foundry's cat (#3552):** `catRig` builds the web's own puppet (Foundry's cat in `full` detail), merges its body to one skinned mesh

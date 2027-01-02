@@ -37,10 +37,13 @@ function preview(puppet, spec, seed = 'Kanel') {
   // (the head tipped up into the hand, rubbing side to side), `held` heldBehave (in the arms, the front paws over the arm,
   // looking up), `stand` releasedBehave's wantStand (up on its feet, looking ahead), `shut` the eyes shut the whole clip or 'blink'
   // (heldBehave's, t % 4 < 0.15). `climbing` (#3552): upright against a wall, as outdoorcats.js shows a cat on its way up a trunk.
+  // #3097 (the outdoor cats' visitor layer): `lookUp` the head raised at a bird (chattering, after the leap), `chatter(t)` the brain's
+  // bursts (outdoorcatprey.js chatterAt), `rub` the nose-to-nose head rub (catnuzzlepose.js poseCatNuzzle, its numbers).
   const { walk, activity, st = 'route', speed = 0, clock = false, hop = null, up = false, play = null, stretch = false, wrap = false,
-    tailUp = false, flank = false, pet = false, held = false, stand = false, shut = false, climbing = 0 } = spec;
+    tailUp = false, flank = false, pet = false, held = false, stand = false, shut = false, climbing = 0,
+    lookUp, chatter = null, rub = null } = spec;
   const lead = leadOf(spec, puppet); // s already gone when the clip starts: one that goes round starts as it ends
-  const cat = { puppet, t: -lead, st, h: 0, restLeft: 70, restDone: 0, eatT: spec.eatT ?? 0, climbing }; // (#2938 `eatT`: the head down to the fish)
+  const cat = { puppet, t: -lead, st, h: 0, restLeft: 70, restDone: 0, eatT: spec.eatT ?? 0, climbing, lookUp }; // (#2938 `eatT`: the head down to the fish)
   puppet.initLife(seedOf(seed));
   let from = 0;
   if (clock) { from = 6; while ((groomKind(puppet.lifeSeed, from + 1) === 'flank') !== flank) from += 6; }
@@ -88,8 +91,14 @@ function preview(puppet, spec, seed = 'Kanel') {
       pose.call(this, dt);
     };
   }
+  if (rub) {
+    const pose = puppet.pose;
+    let t = -lead;
+    puppet.pose = function (dt) { t += dt; this.head.rotation.set(0, rub.rub * Math.sin(t * rub.rubHz[0]), rub.rub * Math.sin(t * rub.rubHz[1])); pose.call(this, dt); };
+  }
   return dt => {
     if (hop) cat.hop = hop(cat.t + dt);
+    if (chatter) cat.chatterK = chatter(cat.t + dt + lead).k; // (from the lead's start, a whole number of loops before the clip)
     if (stretch) Object.assign(cat, { st: 'route', h: 0, restDone: CAT_LIFE.stretch.after, restLeft: Math.max(0, CAT_LIFE.stretch.secs - cat.t - dt) });
     OutdoorCats.prototype.animate.call(scene, cat, dt, walk, dt * speed, activity);
     puppet.object.updateMatrixWorld(true);
