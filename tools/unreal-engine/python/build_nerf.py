@@ -87,8 +87,7 @@ ARROW_MESH = "/Game/Lunden/Generated/l1007/StaticMeshes/furn_bow_arrow"  # (expo
 STAR_TEXTURE = FOLDER + "/T_LundenWandStar"
 STAR_MATERIAL = FOLDER + "/M_LundenWandStar"
 SPARK_MATERIAL = FOLDER + "/M_LundenWandSpark"
-FLY_TEXTURE = FOLDER + "/T_LundenWandButterfly"  # #3245: the magic butterflies (wand_magic.py)
-FLY_MATERIAL = FOLDER + "/M_LundenWandButterfly"
+FLY_MATERIAL = FOLDER + "/M_LundenWandButterfly"  # #3245: the magic butterflies (wand_magic.py)
 FLY_MESH = FOLDER + "/SM_LundenWandButterfly"
 SLOT = "LundenNerfTarget"
 BADGE_SECONDS = 2.6  # (stats.js badge, as the basketball's)
@@ -1315,9 +1314,9 @@ def build(check):
         staging.mkdir(parents=True, exist_ok=True)
         wand_mats = (wand_magic.star_material(STAR_MATERIAL, STAR_TEXTURE, staging, import_file, save, FLAG, wand),
                      wand_magic.spark_material(SPARK_MATERIAL, save, FLAG, wand))
-        size = P["wands"]["magic"]["flutter"]["size"] * 100  # cm (Flutter's scale on the unit quad)
-        fly_mat = wand_magic.fly_material(FLY_MATERIAL, FLY_TEXTURE, staging, import_file, save, FLAG, wand, wand_magic.FLY_HINGE * size)
-        wand_mats += (wand_magic.fly_mesh(FLY_MESH, size, fly_mat, save, FLAG, wand),)
+        fly = P["wands"]["butterfly"]  # (#3559: Foundry's tortoiseshell at Flutter's size)
+        fly_mat = wand_magic.fly_material(FLY_MATERIAL, fly, save, FLAG, wand)
+        wand_mats += (wand_magic.fly_mesh(FLY_MESH, fly, fly_mat, save, FLAG, wand),)
         install(world, actors, P, cls, sounds(audio), face_material(P, face), splash_material(splash), wand_mats)
     validate(actors, P, cls)
 

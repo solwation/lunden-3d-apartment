@@ -31,10 +31,10 @@ test('the wand\'s are greys in one draw, each with its own fold, the size they h
 });
 
 test('Unreal\'s hinge (cat_butterflies.py) turns the exported wings as the web does', async () => {
-  const { butterflyHinge } = await import('./unreal-engine/export-outdoor-cats.js'), { hingeCm, fold } = butterflyHinge(), m = butterflyMesh('yellow'), wings = m.geometry.morphAttributes.position[0];
+  const { butterflyHinge } = await import('./unreal-engine/export-outdoor-cats.js'), { hingeCm, riseCm, fold } = butterflyHinge(), m = butterflyMesh('yellow'), wings = m.geometry.morphAttributes.position[0];
   for (const [amount, angle] of [[BUTTERFLY.fold.min, fold.min], [BUTTERFLY.fold.max, fold.max]]) {
-    const flat = shown(foldButterfly(m, 0)), web = shown(foldButterfly(m, amount)), h = hingeCm / 100;
-    flat.forEach((v, i) => { if (!wings.getX(i) && !wings.getY(i)) return; const s = Math.sign(v.x) || 1, a = s * angle, x = v.x - s * h; // HINGE
-      assert.ok(Math.hypot(Math.cos(a) * x - Math.sin(a) * v.y + s * h - web[i].x, Math.sin(a) * x + Math.cos(a) * v.y - web[i].y) < .006, `${i}`); });
+    const flat = shown(foldButterfly(m, 0)), web = shown(foldButterfly(m, amount)), h = hingeCm / 100, r = riseCm / 100;
+    flat.forEach((v, i) => { if (!wings.getX(i) && !wings.getY(i)) return; const s = Math.sign(v.x) || 1, a = s * angle, x = v.x - s * h, y = v.y - r; // HINGE
+      assert.ok(Math.hypot(Math.cos(a) * x - Math.sin(a) * y + s * h - web[i].x, Math.sin(a) * x + Math.cos(a) * y + r - web[i].y) < 1e-4, `${i}`); });
   }
 });

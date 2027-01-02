@@ -33,12 +33,13 @@ globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: () => n
 const src = (f) => pathToFileURL(path.join(root, 'src', f)).href;
 const text = (f) => fs.readFileSync(path.join(root, 'src', f), 'utf8').replace(/\r\n/g, '\n'); // (a Windows checkout has CRLF)
 const THREE = await import('three');
-const { TOYS, LEVELS, TARGET, TARGET_SCORE, COMBAT, MARKS, BOW } = await import(src('config.js'));
+const { TOYS, LEVELS, TARGET, TARGET_SCORE, COMBAT, MARKS, BOW, BUTTERFLY } = await import(src('config.js'));
 const { stepArrow } = await import(src('bowflight.js'));
 const { stepNerf, nerfFloor } = await import(src('nerf.js'));
 const { groundY } = await import(src('surroundings.js'));
 const { chooseTargetSpot, advanceTarget, initialTarget } = await import(src('targetmove.js'));
 const { creditTarget } = await import(src('targetscore.js'));
+const { magicButterflies, magicScale, foldButterfly } = await import(src('butterflymodel.js'));
 
 const fail = (what) => { console.error(`export-nerf: ${what} not found`); process.exit(3); };
 const need = (re, file, what) => re.exec(text(file)) ?? fail(`${file} ${what}`);
@@ -153,6 +154,24 @@ const credits = [];
     credits.push({ day, pts, gain: creditTarget(s, pts, day), targetScore: s.targetScore, dayPts: s.targetDay.pts });
 }
 
+/** The wand's butterfly (#3559: src/butterflymodel.js magicButterflies, Foundry's tortoiseshell in greys) at Flutter's size, head along +z: its
+ *  corners once each as `x y z grey wing` (1e-5 m, 1/1000 linear grey, 1 where the wing shapes move it), three indices a triangle, the hinge's
+ *  distance from the middle and its height (m) and the beat's two angles (radians). One string each: a number a line would make the file four times as long. */
+function wandButterfly() {
+  const mesh = magicButterflies(new THREE.MeshBasicMaterial(), 0), g = mesh.geometry, k = magicScale(MARKS.magic.flutter.size);
+  const at = g.attributes.position, grey = g.attributes.color, wings = g.morphAttributes.position[0], seen = new Map(), triangles = [];
+  let hinge = 0, rise = 0;
+  for (let i = 0; i < at.count; i++) {
+    const wing = wings.getX(i) || wings.getY(i) ? 1 : 0;
+    if (wings.getX(i)) [hinge, rise] = [Math.abs(at.getX(i) - wings.getX(i)) * k, (at.getY(i) - wings.getY(i)) * k];
+    const key = [...[at.getX(i), at.getY(i), at.getZ(i)].map((v) => Math.round(v * k * 1e5) || 0), Math.round(grey.getX(i) * 1e3), wing].join(' ');
+    if (!seen.has(key)) seen.set(key, seen.size);
+    triangles.push(seen.get(key));
+  }
+  const angle = (amount) => { const [c, sn] = foldButterfly(mesh, amount).morphTargetInfluences; return Math.atan2(sn, 1 + c); };
+  return { corners: [...seen.keys()].join(','), triangles: triangles.join(' '), hinge, rise, fold: { min: angle(BUTTERFLY.fold.min), max: angle(BUTTERFLY.fold.max), hz: BUTTERFLY.fold.hz } };
+}
+
 const data = {
   formatVersion: 1,
   kind: 'lunden-nerf-params',
@@ -170,7 +189,7 @@ const data = {
   // #3061: the darts' paint splashes (src/marks.js Marks.add / update, the 'splash' kind): size (m), life and fade (s), the pool
   marks: { splash: MARKS.kinds.splash, targetSize: Number(targetSplash[1]), fade: MARKS.fade, max: MARKS.max },
   // #3063: the wands (TOYS.wands, the Wand's swing / cooldown / use word) and their magic marks (MARKS.kinds.star, MARKS.magic)
-  wands: { ...TOYS.wands, swing: Number(wandUse[1]), cooldown: Number(wandUse[2]), useLabel: wandUse[3], star: MARKS.kinds.star, magic: MARKS.magic },
+  wands: { ...TOYS.wands, swing: Number(wandUse[1]), cooldown: Number(wandUse[2]), useLabel: wandUse[3], star: MARKS.kinds.star, magic: MARKS.magic, butterfly: wandButterfly() },
   // #3065: the bow and its arrows (src/config.js BOW; Bow.loose's origin, Arrows.update's stuck depth, Bow.use's guard, #2356 Bow.setString's towards the eye) and
   // stepArrow's answer for one shot at full draw, 20 ms steps over a second (bow_archery.py; test_bow.py)
   bow: { ...BOW, loose: { ahead: Number(bowLoose[1]), down: Number(bowLoose[2]) }, depth: Number(bowDepth[1]), tapGuard: Number(bowTap[1]) / 1000, toEye: Number(bowToEye[1]),

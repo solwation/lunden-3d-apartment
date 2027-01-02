@@ -237,6 +237,7 @@ tools/unreal-engine/python/wand_magic.py      (#3063) the star wands' magic in B
                                    Burst of sparkles from the star, the pling at 1-1.6, Wand.tick's turn, Magic: the view's ray, star
                                    decals, `magic`, the target), WandFrame (sparkles, a fast look, take / put plings)
 tools/unreal-engine/tests/wand_spark_test.py  (#3247) the sparkles against a wall: the web's sum and Unreal's, calculated without the editor
+tools/unreal-engine/tests/wand_butterfly_test.py  (#3096) the wand's butterfly: Unreal's corners and wing beat against the web's, without the editor
 tools/unreal-engine/graph_sim.py              (#3486) runs a builder's Blueprint functions in Python, without Unreal
 tools/unreal-engine/check-without-editor.py   (#3467) syntax, unproved engine names and changed HLSL of the builders, without Unreal
 tools/unreal-engine/check-graphs.py           (#3496) runs a builder's graph code against stand-ins, without Unreal
@@ -13707,13 +13708,13 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   edge from 1 − Fresnel, glow 4, one dynamic material each, hidden when dead; they stay pinker than the web's, #3247).
   Results: [#3063 verification](../verification/3063/README.md). The magic butterflies (#3245): `Magic` sends 2–3
   in random magic colours to the hit (`Flutter`, `src/marks.js` `Flutter.spawn`), from a pool of
-  `MARKS.magic.flutter.n` hidden actors of `SM_LundenWandButterfly` (`butterflyGeometry({ magic: true })`: three strips
-  of a 9 cm quad) with `M_LundenWandButterfly` (unlit, translucent, two-sided: `T_LundenWandButterfly`, the web's
-  `paintButterfly` atlas painted in Python, times `Color`, alpha times `Fade`; the wings' hinge as a World Position
-  Offset with the phase in custom primitive data 0). `FlyStep` circles each at 8–20 cm round the spot, bobs it 6 ± 4 cm
+  `MARKS.magic.flutter.n` hidden actors of `SM_LundenWandButterfly` (Foundry's small tortoiseshell in greys at 9 cm, #3559:
+  `src/butterflymodel.js` `magicButterflies`, whose corners `export-nerf.mjs` writes to `nerf-params.json` `wands.butterfly`)
+  with `M_LundenWandButterfly` (unlit, masked, two-sided: the grey in UV0.y times `Color`, `Fade` as the cats' dither; the wings'
+  hinge, `hinge` out and `rise` up, as a World Position Offset with the phase in custom primitive data 0). `FlyStep` circles each at 8–20 cm round the spot, bobs it 6 ± 4 cm
   off the surface, turns it along its circle and fades it in over 1/3 s and out over `MARKS.fade` s of its life;
-  `DropTargetMarks` ends the ones at the target as it sinks (`DropFlies`). The surface's fold and atlas numbers are
-  written in `wand_magic.py` (#1925's). The web's are Foundry's butterflies since #3559; Unreal still draws the painted ones. A successful spell finds the magic butterfly card (#3293).
+  `DropTargetMarks` ends the ones at the target as it sinks (`DropFlies`). The sums are checked against the web's
+  wings in `tests/wand_butterfly_test.py`. A successful spell finds the magic butterfly card (#3293).
   Magic breaks a coffee cup, a glass, a bottle or the coffee jug (#3240, "Darts break cups"); the cat's hiss is pending.
 - **Lightsaber (#3064).** `saber-contract.mjs` (`--check`; `tests/saber-contract.test.mjs`) builds the web's own `Saber` and
   writes `saber-contract.json`: every triangle of the hilt by material (metal, grip, the red button) in the model's frame and

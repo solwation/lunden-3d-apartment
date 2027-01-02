@@ -202,13 +202,14 @@ export function flightRows(chases) {
 export const BUTTERFLY_ZONE = 'utekatt-fjarilar';
 export const BUTTERFLY_NODES = { yellow: 'utekatt-fjaril-gul', orange: 'utekatt-fjaril-orange' };
 export const butterflyColour = (spec) => (spec.zone === 'innergården' ? 'yellow' : 'orange');
-/** How the web's wings turn, for the material: the hinge's distance from the middle (cm) and the beat's two angles (radians). */
+/** How the web's wings turn, for the material: the hinge's distance from the middle and its height (cm) and the beat's two angles (radians). */
 export function butterflyHinge() {
   const mesh = butterflyMesh('yellow'), at = mesh.geometry.attributes.position, wings = mesh.geometry.morphAttributes.position[0];
   const i = Array.from({ length: at.count }, (_, k) => k).find((k) => wings.getX(k));
   const angle = (amount) => { const [c, sn] = foldButterfly(mesh, amount).morphTargetInfluences; return Math.round(Math.atan2(sn, 1 + c) * 1e4) / 1e4; };
   const { min, max, hz, rest } = BUTTERFLY.fold;
-  return { hingeCm: Math.round(Math.abs(at.getX(i) - wings.getX(i)) * mesh.scale.x * 1e5) / 1e3, fold: { min: angle(min), max: angle(max), hz, rest: angle(rest) } };
+  const cm = (v) => Math.round(v * mesh.scale.x * 1e5) / 1e3;
+  return { hingeCm: cm(Math.abs(at.getX(i) - wings.getX(i))), riseCm: cm(at.getY(i) - wings.getY(i)), fold: { min: angle(min), max: angle(max), hz, rest: angle(rest) } };
 }
 function butterflyModel(formatVersion) {
   const random = Math.random;
