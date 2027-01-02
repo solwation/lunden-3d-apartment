@@ -58,6 +58,8 @@ const USERS = {
   'tools/unreal-engine/avatar-whiskers.mjs': 'export to Unreal',
   'tools/unreal-engine/even-glaze.js': 'the mug\'s gloss as one value for Unreal',
   'tools/unreal-engine/export-courtyard-cat.js': 'export to Unreal',
+  'tools/unreal-engine/export-digging.js': 'export to Unreal (the textures\' colours read into the vertices, one mesh a thing)',
+  'tools/unreal-engine/export-hedgehogs.js': 'export to Unreal (the nose joined to the skin as its second material)',
   'tools/unreal-engine/export-river-ducks.js': 'export to Unreal',
   'tools/unreal-engine/furniture-shapes.mjs': 'export to Unreal',
 };
