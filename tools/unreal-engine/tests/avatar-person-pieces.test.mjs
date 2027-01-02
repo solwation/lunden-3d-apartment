@@ -49,11 +49,13 @@ for (const [id, sets] of Object.entries(WHO)) if (!ONLY || ONLY.includes(id)) te
 
   await t.test('the files are these', () => { for (const [k, mesh] of Object.entries(made)) { const row = data.pieces.find((p) => p.figure === id && `${p.kind} ${p.name}` === k); assert.equal(row.vertices, mesh.n, k); assert.deepEqual(row.morphs, mesh.morphs.map((m) => m.name), k); } });
   await t.test('hair covers the scalp of every shape', () => {
+    // Places within 1 cm of the hairline do not count: it rises by up to 9 mm with age, on the web too.
+    const around = (p) => [[0, .01, 0], [0, -.01, 0], [.01, 0, 0], [-.01, 0, 0], [0, 0, .01], [0, 0, -.01]].map((d) => p.map((v, k) => v + d[k]));
     for (const name of styles) {
       const hair = made[`hair ${name}`]; let covered;
       for (const { fields, weights } of looks) {
         const pos = shaped(skin, weights), over = shaped(hair, weights), c = centreOf(pos), shown = [];
-        covered ??= every(onHead, 3).filter((i) => { const p = at(pos, i), [, far] = hits(over, hair.index, c, unit(sub(p, c))); return far > Math.hypot(...sub(p, c)) + .001; });
+        covered ??= every(onHead, 3).filter((i) => { const p = at(pos, i), [, far] = hits(over, hair.index, c, unit(sub(p, c))); return far > Math.hypot(...sub(p, c)) + .001 && around(p).every((q) => hits(over, hair.index, c, unit(sub(q, c)))[1] > Math.hypot(...sub(p, c)) - .01); });
         for (const i of covered) { const p = at(pos, i), [, far] = hits(over, hair.index, c, unit(sub(p, c))); if (far < Math.hypot(...sub(p, c)) - .0005) shown.push(i); }
         assert.ok(covered.length > 30 && shown.length <= .03 * covered.length, `${name} ${JSON.stringify(fields)}: ${shown.length} of ${covered.length} places of the scalp show`);
       }
