@@ -1254,7 +1254,8 @@
               "properties": {
                 "at": { "$ref": "#/$defs/vec3" }, "colour": { "$ref": "#/$defs/clubhouseColor" },
                 "lumens": { "type": "number", "minimum": 0 }, "radius": { "type": "number", "minimum": 1 },
-                "diffuser": { "type": "boolean" }
+                "diffuser": { "type": "boolean" },
+                "panel": { "$ref": "#/$defs/clubhouseColor", "description": "#3096: the unlit light panel's colour under a lamp with a diffuser" }
               }
             } },
             "signs": { "type": "array", "minItems": 1, "items": {

@@ -24,6 +24,7 @@ BLUEPRINT = FOLDER + "/BP_LundenClubhouse"
 LIT_MASTER = FOLDER + "/M_Clubhouse_Lit_Master"
 EMIT_MASTER = FOLDER + "/M_Clubhouse_Emissive_Master"
 COLOR_VERSION = "v2"
+EMIT_VERSION = "v3"  # #3096: the glowing rows' master and instances
 DOOR_ID = "clubhouse-local-enter"
 EXIT_ID = "clubhouse-local-exit"
 TAG = "clubhouse:2352"
@@ -55,7 +56,7 @@ def master_material(lit=True):
     path = LIT_MASTER if lit else EMIT_MASTER
     if ASSETS.does_asset_exist(path):
         existing = ASSETS.load_asset(path)
-        if existing and ASSETS.get_metadata_tag(existing, "Lunden.ClubhouseColor") == COLOR_VERSION:
+        if existing and ASSETS.get_metadata_tag(existing, "Lunden.ClubhouseColor") == (COLOR_VERSION if lit else EMIT_VERSION):
             return existing
     # (#3161: a stale master is emptied in place, not deleted: every MI_Clubhouse_* instance and the levels refer to it)
     result = asset_reuse.fresh_material(path)
@@ -74,14 +75,15 @@ def master_material(lit=True):
         result.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
         boost = MEL.create_material_expression(result, u.MaterialExpressionScalarParameter, -420, 180)
         boost.set_editor_property("parameter_name", "Boost")
-        boost.set_editor_property("default_value", 2.0)
+        boost.set_editor_property("default_value", 1.0)
         mul = MEL.create_material_expression(result, u.MaterialExpressionMultiply, -180, 40)
         MEL.connect_material_expressions(tint, "", mul, "A")
         MEL.connect_material_expressions(boost, "", mul, "B")
+        mul = clubhouse_panels.unexposed(result, mul, 0, 40)
         if not MEL.connect_material_property(mul, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
             raise RuntimeError(f"Could not bind emissive colour on {path}")
     MEL.recompile_material(result)
-    ASSETS.set_metadata_tag(result, "Lunden.ClubhouseColor", COLOR_VERSION)
+    ASSETS.set_metadata_tag(result, "Lunden.ClubhouseColor", COLOR_VERSION if lit else EMIT_VERSION)
     if not ASSETS.save_loaded_asset(result, only_if_is_dirty=False):
         raise RuntimeError(f"Could not save {path}")
     return result
@@ -92,7 +94,7 @@ def material(rgb, lit=True, masters=None):
     path = FOLDER + "/" + name
     if ASSETS.does_asset_exist(path):
         existing = ASSETS.load_asset(path)
-        if isinstance(existing, u.MaterialInstanceConstant) and ASSETS.get_metadata_tag(existing, "Lunden.ClubhouseColor") == COLOR_VERSION:
+        if isinstance(existing, u.MaterialInstanceConstant) and ASSETS.get_metadata_tag(existing, "Lunden.ClubhouseColor") == (COLOR_VERSION if lit else EMIT_VERSION):
             return existing
         mi = existing if isinstance(existing, u.MaterialInstanceConstant) else None
         if mi is None:
@@ -115,7 +117,7 @@ def material(rgb, lit=True, masters=None):
     vec.set_editor_property("parameter_value", rgb_linear(rgb))
     mi.set_editor_property("vector_parameter_values", [vec])
     MEL.update_material_instance(mi)
-    ASSETS.set_metadata_tag(mi, "Lunden.ClubhouseColor", COLOR_VERSION)
+    ASSETS.set_metadata_tag(mi, "Lunden.ClubhouseColor", COLOR_VERSION if lit else EMIT_VERSION)
     if not ASSETS.save_loaded_asset(mi, only_if_is_dirty=False):
         raise RuntimeError(f"Could not save {path}")
     return mi
@@ -228,9 +230,9 @@ def lights(actors, spec, cube, shared_mats, masters):
             panel = mark(actors.spawn_actor_from_class(u.StaticMeshActor, at), f"Clubhouse lamp diffuser {i + 1}")
             panel.static_mesh_component.set_static_mesh(cube)
             panel.set_actor_scale3d(u.Vector(1.2, 1.2, .035))
-            key = (row["colour"], False)
+            key = (row["panel"], False)  # (#3096: the web's panel colour at its room's level, not the lamp's own)
             if key not in shared_mats:
-                shared_mats[key] = material(row["colour"], lit=False, masters=masters)
+                shared_mats[key] = material(row["panel"], lit=False, masters=masters)
             panel.static_mesh_component.set_material(0, shared_mats[key])
             panel.static_mesh_component.set_collision_profile_name("NoCollision")
 

@@ -409,7 +409,8 @@ export function clubhouseMeasurements() {
     const leds = room.posters.leds, Hx = leds.hex;
     const pitch = Math.sqrt(3) * Hx.r + Hx.gap, rowPitch = 1.5 * Hx.r + Hx.gap * Math.sqrt(3) / 2;
     // #3209: src/clubhouseleds.js: each cell a six-sided slab (pointy side up) with its face; a glowing cell's face carries a dim
-    // wash of its colour (halo) under a coloured inset and a bright core (the colour toward white)
+    // wash of its colour (halo) under a coloured inset and a bright core (the colour toward white). #3096: all of it is unlit on the
+    // web (src/playroomposters.js, one MeshBasicMaterial), the dark slabs too
     const hexRow = (role, colour, a, cy, r, d0, d1, emissive) =>
       box(role, colour, [a - r * Math.sqrt(3) / 2, a + r * Math.sqrt(3) / 2, cy - r, cy + r, north + d0, north + d1], false, { shape: 'hexagon', emissive });
     const linearHex = (c) => new Color(c);
@@ -419,10 +420,10 @@ export function clubhouseMeasurements() {
           const a = cluster.x + (i - (rowStr.length - 1) / 2) * pitch;
           const cy = cluster.y + ((cluster.rows.length - 1) / 2 - j) * rowPitch;
           const glow = key !== 'x' && Hx.colors[key];
-          boxes.push(hexRow('spelHexPanel', Hx.side, a, cy, Hx.r, 0, Hx.depth, false));
+          boxes.push(hexRow('spelHexPanel', Hx.side, a, cy, Hx.r, 0, Hx.depth, true));
           boxes.push(glow
             ? hexRow('spelHexHalo', linearHex(Hx.colors[key]).multiplyScalar(Hx.halo).getHex(), a, cy, Hx.r, Hx.depth, Hx.depth + .001, true)
-            : hexRow('spelHexFace', Hx.face, a, cy, Hx.r, Hx.depth, Hx.depth + .001, false));
+            : hexRow('spelHexFace', Hx.face, a, cy, Hx.r, Hx.depth, Hx.depth + .001, true));
           if (glow) boxes.push(
             hexRow('spelHexLed', Hx.colors[key], a, cy, Hx.r * Hx.inset, Hx.depth + .001, Hx.depth + Hx.glowDepth, true),
             hexRow('spelHexLed', linearHex(Hx.colors[key]).lerp(new Color(0xffffff), .55).getHex(), a, cy, Hx.r * Hx.core,
@@ -470,7 +471,7 @@ export function clubhouseMeasurements() {
     // Green emergency-exit sign backing plates above all 3 passages and the south exit door (src/clubhouseexit.js)
     const E = room.exitSigns;
     for (const spot of exitSignSpots()) {
-      boxes.push(box('exitSignPlate', E.green, [spot.x - E.w / 2, spot.x + E.w / 2, E.y - E.h / 2, E.y + E.h / 2,
+      boxes.push(box('exitSignPlate', new Color(E.green).multiplyScalar(E.brightness).getHex(), [spot.x - E.w / 2, spot.x + E.w / 2, E.y - E.h / 2, E.y + E.h / 2,
         spot.z - .006, spot.z + .006], false, { emissive: true }));
     }
   }
@@ -498,6 +499,8 @@ export function clubhouseMeasurements() {
     if (cx > C.side) return 480;   // SPEL (dim gaming room)
     return 700;                     // BILJARD (warm pub)
   };
+  // #3096: the light panels are unlit on the web: warm white x the room's panel level (PLAYROOM.zones.panel: BIO, BILJARD, SPEL, hall)
+  const panelLevel = (cx, cz) => room.zones.panel[cz > C.front ? 3 : cx < -C.side ? 0 : cx > C.side ? 2 : 1];
   const ceilingLights = [-2 * C.side, 0, 2 * C.side].flatMap(a =>
     [(north + C.front) / 2, (z + C.front) / 2].map(b => ({
       at: point(a, h - room.appearance.lampDrop, b),
@@ -505,6 +508,7 @@ export function clubhouseMeasurements() {
       lumens: roomLumens(a, b),
       radius: 500,
       diffuser: true,
+      panel: new Color(0xfff6dc).multiplyScalar(panelLevel(a, b)).getHex(),
     })));
   for (const pz of room.posters.pendants.z) {
     ceilingLights.push({

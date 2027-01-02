@@ -8281,7 +8281,7 @@ living room and in the upstairs hall. `build_nest.py` writes into the ignored `G
   Engine Plane there with `M_LundenClubPoster`. The poster uses the picture as base colour, roughness 0.75 (*guess*).
 - **Neon signs.** The hall's LET'S PLAY!, BIO, BILJARD and SPEL are src/clubhouse.js `clubhouseSigns` atlas rows
   (`HallSignN.png`). The wall signs 8-BALL, GAME ON and SPEL PÅ are `neonSignCell` (`NeonSign_<name>.png`). Both carry
-  the web's own glow. They are unlit planes (`M_LundenClubNeon`, emissive × `NEON_BOOST` 3, *guess*), so the bloom glows
+  the web's own glow. They are unlit planes (`M_LundenClubNeon`, emissive = the picture's own colour, `unexposed`, #3096), so the bloom glows
   round the tubes. Each has a small rect light of its tube colour, 6 cm in front and facing into the room. The light is
   6 cd (*guess*). The TextRender versions of these seven signs are gone. POPCORN and the four
   NÖDUTGÅNG signs are still TextRenders.
@@ -8328,7 +8328,7 @@ living room and in the upstairs hall. `build_nest.py` writes into the ignored `G
   `gamingPc`: fans, board, pump, RAM, card) and the wing monitors' city pictures (`SpelWing_<id>_L/R`, `curvedPanel`). RGB is
   the colour (3-D parts get a small facing shade, *our choice*); alpha marks the web's LED colours above 1.0. The panels are
   `kind: "baked"` rows (`clubhouse-spel.js` `spelPictures`); `clubhouse_panels.py` puts them on planes with
-  `M_LundenClubBaked`: lit, emissive = picture x alpha x 2 (`BAKED_GLOW`, as the clubhouse's emissive rows). The rug is a
+  `M_LundenClubBaked`: lit where alpha is 0; where it is 1 the picture shines with no light on it (`clubhouse_panels.unexposed`, below). The rug is a
   `flat` row lying on the floor. Run the script after a change to those web modules; `--check` fails when the pictures differ.
 - **Shelves and figures.** `clubhouse-spel.js` runs src/clubhouseshelves.js `wallDecor` with a recording frame, so every
   shelf, LED strip, robot, wizard, blob, astronaut, trophy, controller, headset and game box is a clubhouse row
@@ -8345,11 +8345,17 @@ living room and in the upstairs hall. `build_nest.py` writes into the ignored `G
   The generator stops when it no longer recognises one of those parts in src/computerfurniture.js.
 - **Hexagon panels.** Each src/clubhouseleds.js cell is a generated six-sided `hexagon` slab, pointy side up, with its face;
   a glowing cell's face carries the dim wash of its colour under the coloured inset and the bright core.
+- **Brightness of what glows (#3096).** The web draws the LEDs, neon, hexagons (the dark slabs too), sconces, pendants, exit signs and
+  light panels with `MeshBasicMaterial` `toneMapped: false`, so they never follow the exposure. `clubhouse_panels.unexposed` multiplies
+  the emissive colour by `EyeAdaptationInverse`: it reaches the Neutral curve as the web's own colour. Before, a fixed factor of 2 gave
+  0.51 of it in `docs/verification/3209/spel-gaming-web-unreal.jpg` (2 x the web's exposure 1.49 there x 2^-2.55), and 3 for the neon
+  0.76. `Boost` (default 1) still scales a row's colour (the disco light's dim panel). A lamp's diffuser has the web's warm white x its
+  room's level (`ceilingLights[].panel`, `PLAYROOM.zones.panel`), not the lamp's colour.
 - **Board floor.** `interaction.clubhouse.floorBoards` (PLAYROOM.appearance) gives `M_Clubhouse_FloorBoards`, a Custom node
   with src/clubhousematerials.js's plank code on the world position: rows along X staggered by the same hash, seams to
   0.64, 0.94 to 1.06 per plank and the grain. It covers every room's floor.
-- **Deviations.** The baked PC interiors and posters are flat pictures (no parallax behind the glass); the web's room shader
-  and unlit hexagons are lit surfaces here (#2952).
+- **Deviations.** The baked PC interiors and posters are flat pictures (no parallax behind the glass); the surfaces the web's
+  room shader draws are lit by real lamps here (#2952).
   [#3209 verification](../verification/3209/)
 
 ## Billiards: numerals, the cue in the hand, sounds and the power meter (#3000)

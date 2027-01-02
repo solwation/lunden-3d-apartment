@@ -83,3 +83,11 @@ test('the measured clubhouse keeps the hall, all three rooms, DJ podium step-up 
   assert(!clear(PLAYROOM.x * 100 + PLAYROOM.dj.x * 100, PLAYROOM.z * 100 + PLAYROOM.dj.z * 100),
     'the DJ counter must block walking');
 });
+
+test('#3096: what the web draws unlit in its poster mesh glows with the web\'s own colour', async () => {
+  const { Color } = await import('three'), { clubhouseLedPieces } = await import('../../../src/clubhouseleds.js');
+  const web = new Set(clubhouseLedPieces().map((p) => p.color.getHex())), hexes = model.boxes.filter((b) => b.role.startsWith('spelHex'));
+  assert(hexes.length > 40 && hexes.every((b) => b.emissive && web.has(b.colour)), 'every hexagon row is unlit in a colour of src/clubhouseleds.js');
+  const lit = model.ceilingLights.filter((l) => l.diffuser), level = (c) => new Color(c).r; // (0xfff6dc: red is 1)
+  assert.deepEqual(lit.map((l) => Math.round(level(l.panel) * 100) / 100).sort(), [.22, .55, 1, 1, 1, 1], 'the panels have PLAYROOM.zones.panel\'s levels');
+});

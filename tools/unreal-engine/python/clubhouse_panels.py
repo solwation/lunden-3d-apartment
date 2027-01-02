@@ -5,8 +5,8 @@
   the zone's poster tint times the room's ambient; here they are lit paper (M_LundenClubPoster), so the rooms' own lamps
   and the disco spots fall on them (#2952).
 - Neon signs: the hall's four (src/clubhouse.js clubhouseSigns rows: LET'S PLAY!, BIO, BILJARD, SPEL) and the three wall
-  signs (neonSignCell: 8-BALL, GAME ON, SPEL PÅ) are their baked canvases with the web's glow, unlit and bright
-  (M_LundenClubNeon, `NEON_BOOST`), so the bloom glows round the tubes; each casts a small unshadowed rect light of its
+  signs (neonSignCell: 8-BALL, GAME ON, SPEL PÅ) are their baked canvases with the web's glow, unlit as drawn
+  (M_LundenClubNeon, `unexposed`); each casts a small unshadowed rect light of its
   tube colour into the room in front of it (#2952: the web has no light here).
 - Disco spots: src/playroom.js disco() puts `spots` light spots where fixed rays from the ball meet the room and turns them
   round it `spotSpin` times a second. BP_LundenDiscoSpots turns the same rays each tick, traces each to the first surface
@@ -15,7 +15,7 @@
   disco light off (build_clubhouse_use.py).
 - Baked SPEL pictures (#3205, #3209): the gap posters between the stations, the pattern rug, each PC's front and side glass
   and the wing monitors' pictures (export-spel-textures.mjs, from the web's own geometry). Lit (M_LundenClubBaked); the
-  picture's alpha marks the web's glowing LED colours, which also glow here (emissive x `BAKED_GLOW`). A `flat` row (the rug)
+  picture's alpha marks the web's glowing LED colours, which also glow here (`unexposed`, no base colour). A `flat` row (the rug)
   lies on the floor facing up.
 - Board floor (#3209): src/clubhousematerials.js's planks (staggered rows, dark seams, a little per-plank shade and grain)
   as M_Clubhouse_FloorBoards on the clubhouse's floor, computed from the world position like the web's shader.
@@ -44,8 +44,7 @@ SPOTS_TAG = "clubhouse:discoSpots"
 UV_CODE = "return float2(0.5 - Local.y / 100.0, 0.5 + Local.x / 100.0);"
 OUT_CM = 0.3  # the plane in front of its slab or board face (Unreal only: the web draws on the face itself)
 POSTER_ROUGHNESS = 0.75  # matt printed paper (*guess*)
-BAKED_GLOW = 2.0  # a baked picture's LED parts: emissive scale (as the clubhouse rows' M_Clubhouse_Emissive_Master Boost)
-NEON_BOOST = 3.0  # the baked tubes' emissive scale, so the bloom glows round them (*guess*, by eye against the web's halo)
+GLOW_VERSION = "unexposed"  # #3096: the glowing parts shine as the web draws them, whatever the exposure
 NEON_LIGHT = {"candela": 6.0, "radius": 150.0, "out": 6.0}  # the tube colour's spill in front of a sign (*guess*, #2952); no
 # shadow: it faces away from its own wall and reaches no other within its radius
 # Disco spots (#2952): src/playroom.js disco() traces each turning ray from the ball to the first surface and draws a spot
@@ -119,8 +118,19 @@ def plane_uv(material):
     return uv
 
 
+def unexposed(material, colour, x, y):
+    """#3096: an emissive colour that reaches the tone mapper as it is: the web draws its LEDs, neon and panels with MeshBasicMaterial
+    toneMapped:false (src/playroomposters.js, src/clubhouse.js), so they do not follow the exposure. At a fixed 2 x the colour they had
+    0.51 of it in the #3209 picture (the web's exposure 1.49 there x 2^EXPOSURE_BIAS)."""
+    inverse = MEL.create_material_expression(material, u.MaterialExpressionEyeAdaptationInverse, x - 180, y + 160)
+    shine = MEL.create_material_expression(material, u.MaterialExpressionMultiply, x, y)
+    wire(material, colour, "", shine, "A")
+    wire(material, inverse, "", shine, "B")
+    return shine
+
+
 def master(path, lit, default, glow=False, mesh_uv=False):
-    stamp = f"{VERSION}:{lit}:{POSTER_ROUGHNESS}:{NEON_BOOST}" + (f":glow{BAKED_GLOW}" if glow else "") + (":uv" if mesh_uv else "")
+    stamp = f"{VERSION}:{lit}:{POSTER_ROUGHNESS}" + (f":{GLOW_VERSION}" if glow or not lit else ":3.0") + (":uv" if mesh_uv else "")
     material = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
     if isinstance(material, u.Material) and ASSETS.get_metadata_tag(material, FLAG) == stamp:
         return material
@@ -139,27 +149,21 @@ def master(path, lit, default, glow=False, mesh_uv=False):
         rough = MEL.create_material_expression(material, u.MaterialExpressionScalarParameter, -500, 300)
         rough.set_editor_property("parameter_name", "Roughness")
         rough.set_editor_property("default_value", POSTER_ROUGHNESS)
-        ok = (MEL.connect_material_property(picture, "RGB", u.MaterialProperty.MP_BASE_COLOR)
-              and MEL.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS))
-        if glow:  # #3205/#3209: emissive = picture x alpha (the glow mask) x Glow
-            boost = MEL.create_material_expression(material, u.MaterialExpressionScalarParameter, -500, 450)
-            boost.set_editor_property("parameter_name", "Glow")
-            boost.set_editor_property("default_value", BAKED_GLOW)
+        base = (picture, "RGB")
+        if glow:  # #3205/#3209: what the alpha (the glow mask) marks shines and takes no light; the rest is lit
             masked = MEL.create_material_expression(material, u.MaterialExpressionMultiply, -250, 300)
             wire(material, picture, "RGB", masked, "A")
             wire(material, picture, "A", masked, "B")
-            mul = MEL.create_material_expression(material, u.MaterialExpressionMultiply, -100, 350)
-            wire(material, masked, "", mul, "A")
-            wire(material, boost, "", mul, "B")
-            ok = ok and MEL.connect_material_property(mul, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+            dull = MEL.create_material_expression(material, u.MaterialExpressionSubtract, -100, 0)
+            wire(material, picture, "RGB", dull, "A")
+            wire(material, masked, "", dull, "B")
+            base = (dull, "")
+        ok = (MEL.connect_material_property(*base, u.MaterialProperty.MP_BASE_COLOR)
+              and MEL.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS))
+        if glow:
+            ok = ok and MEL.connect_material_property(unexposed(material, masked, 100, 350), "", u.MaterialProperty.MP_EMISSIVE_COLOR)
     else:
-        boost = MEL.create_material_expression(material, u.MaterialExpressionScalarParameter, -500, 300)
-        boost.set_editor_property("parameter_name", "Boost")
-        boost.set_editor_property("default_value", NEON_BOOST)
-        mul = MEL.create_material_expression(material, u.MaterialExpressionMultiply, -250, 100)
-        wire(material, picture, "RGB", mul, "A")
-        wire(material, boost, "", mul, "B")
-        ok = MEL.connect_material_property(mul, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+        ok = MEL.connect_material_property(unexposed(material, picture, -100, 100), "", u.MaterialProperty.MP_EMISSIVE_COLOR)
     if not ok:
         raise RuntimeError("Could not wire " + path)
     MEL.recompile_material(material)
