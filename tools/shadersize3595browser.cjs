@@ -15,7 +15,9 @@ const LIMIT = +(process.env.LIMIT ?? 110000), COUNT = +(process.env.COUNT ?? 420
     });
     await page.goto(`${base}/?warm&shot&time=13&month=6&day=20&weather=clear&cloud=`, { waitUntil: 'commit' });
     const until = (f) => page.waitForFunction(f, null, { timeout: 600000, polling: 1000 });
-    await until(() => window.__app?.warm?.done && !window.__app.warm.late.length);
+    await until(() => window.__app?.warm?.done);
+    // (the rest at once, without the pauses that leave room for play: only the texts matter here)
+    await page.evaluate(() => { const w = __app.warm; while (w.late.length) { w.lateWaiting = false; w.lateSlice(true); } });
     await page.evaluate(() => { __app.suit.putOn(); }); await page.waitForTimeout(8000);
     const all = await page.evaluate(() => __sources), long = [...all].sort((a, b) => b.n - a.n), late = all.filter((s) => s.depth && /^draw/.test(s.state));
     console.log(`${all.length} programs; the longest: ${long.slice(0, 5).map((s) => `${s.name} ${s.n}`).join(', ')}; shadow programs ${all.filter((s) => s.depth).length}, in the first pictures ${late.length}`);

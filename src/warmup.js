@@ -214,8 +214,8 @@ export class WarmUp {
     this.depths ??= new Map();
     for (const o of objects) for (const m of o.castShadow && o.isMesh ? [o.material].flat() : []) {
       if (!m) continue;
-      const own = o.customDepthMaterial, cut = m.alphaTest > 0, g = o.geometry;
-      const key = [own?.customProgramCacheKey() ?? '', m.shadowSide ?? m.side, cut && m.map ? m.map.channel : '', cut && !!m.alphaMap, !!m.displacementMap,
+      const own = o.customDepthMaterial, g = o.geometry;
+      const key = [own?.customProgramCacheKey() ?? '', m.shadowSide ?? m.side, m.map?.channel, m.alphaMap?.channel, m.alphaTest > 0, !!m.displacementMap,
         o.isInstancedMesh ? 1 + !!o.instanceColor : 0, o.isSkinnedMesh, o.isBatchedMesh, Object.keys(g?.morphAttributes ?? {}), g?.morphAttributes?.position?.length].join();
       if (this.depths.has(key)) continue;
       const d = own ?? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
@@ -226,8 +226,8 @@ export class WarmUp {
     }
     if (!items.length) return new Set();
     const prev = r.getRenderTarget();
-    r.setRenderTarget(this.depthTarget ??= new THREE.WebGLRenderTarget(1, 1)); // (not the screen: no tone mapping or colour space)
-    try { return r.compile({ traverseVisible() {}, traverse: (f) => items.forEach(f) }, this.camera, this.scene); } finally { r.setRenderTarget(prev); }
+    r.setRenderTarget(this.depthTarget ??= new THREE.WebGLRenderTarget(1, 1)); // (not the screen: no tone mapping or colour space; and no fog, which is part of a program's key)
+    try { return r.compile({ traverseVisible() {}, traverse: (f) => items.forEach(f) }, this.camera, this.clear ??= Object.create(this.scene, { fog: { value: null } })); } finally { r.setRenderTarget(prev); }
   }
 
   /** Resolves when every program of `materials` is ready, after `maxMs`, or when one cannot be read (a disposed material,

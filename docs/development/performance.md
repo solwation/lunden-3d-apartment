@@ -24,11 +24,31 @@ menu although Foundry's person has been what shows since #3440. Three rules keep
 
 - `Avatar.dress()` gives the mesh an empty material while Foundry's person is what shows. In the suit, or when only the phone of the local
   parts is drawn, it wears `leanMaterial`: the same shader with `uSuit` as a constant, so that the compiler drops skin, hair and cloth
-  (a seventh of the time). The full material is left for the looks Foundry cannot make, and for our own body in bed.
+  (a seventh of the time). Our own body in bed, of which the toes are about all that shows, wears the plain one: three.js's own fragment shader with
+  the local figure's colours. The full material is left for the looks Foundry cannot make.
 - Whoever brings a heavy material asks `programsReady(meshes)` (`src/programready.js`) first and shows it when the promise resolves, after
   `WARM.heavy` at the latest. The warm-up compiles what was asked for before everything else that is late. Foundry's person does the same.
   Until then nothing of the figure shows: a few seconds after the suit is put on for the first time, longer on a busy computer.
 - Mirrors and the room probe use the screen's programs on every device (#1561), not only on phones.
+- `WarmUp.compileShadows` prepares the shadow pass's programs too. `renderer.compile` leaves them out, and the trees' (#3585) then held up the first
+  picture by 5 s with an empty cache on a busy computer.
+- `tools/shadersize3595browser.cjs` loads the game without a graphics card and fails when a fragment shader is longer than 110,000 characters, when
+  there are more than 420 programs, or when the first pictures needed a shadow program that was not prepared.
+
+**#3595: the processor's time for a picture in play.** The frame rate on that computer is limited by the page's own thread, not by the card. A profile while
+turning round gave the same shares for a build of 27 December as for 2 January, so neither Foundry's person nor the trees raised it; the trees even took work
+away from `siteinstancebatch.js`. Two costs were larger than they had to be:
+
+| Share of the thread's time | Living room | Courtyard |
+|---|---|---|
+| `updateMatrixWorld` before | 19-22 % | 20-22 % |
+| `updateMatrixWorld` after | 11 % (a mirror takes its own round) | 10 % |
+| `siteinstancebatch.js` `pack`, matrices included, before | 7-13 % | 14-28 % |
+| the same after, without matrices | 1-3 % | 3 % |
+
+- `src/matricesonce.js`: the places of ~7,300 objects were worked out three times a picture, once by each wrapper round `renderer.render` and once by
+  three.js. The outermost one does it now, and a mirror's picture gets its own round.
+- Whether a parked car or a street lamp stands behind a wall is looked up again when the eye has moved `PERF.detail.siteMove`, not for every picture.
 
 Three smaller causes went with it. The two lamp washes were added in either order, which compiled the same shader twice; `patch` now adds all
 of a scene's washes in one order. Thirteen painters of static textures drew about 200,000 strokes on canvases that Chrome keeps on the

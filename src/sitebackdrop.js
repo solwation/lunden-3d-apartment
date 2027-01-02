@@ -182,7 +182,7 @@ const parts={facade:[],roof:[],glass:[],access:[],...(brick||W.buildings.some(b=
    if(k==='modern'&&lodOn&&farModern.length){const fe=ends.length===2?[0,farModern.length]:[0,...farEnds,farModern.length],fl=[...list.slice(ends[i-1],ends[i]).filter(g=>!g.userData.fullOnly),...farModern.slice(fe[i-1],fe[i])];
     if(fl.length){const far=new THREE.Mesh(mergeGeometries(fl),mats[k]);far.name=mesh.name+'-far';far.receiveShadow=true;far.castShadow=mesh.castShadow;group.add(far);new BatchLod(mesh,far,{...SITE.east.lod,material:()=>mats[k].clone()});}}}
   if(k==='modern')farModern.forEach(g=>g.dispose());
-  list.forEach(g=>g.dispose());}
+  list.forEach(g=>g.dispose());list.length=0;if(k==='modern')farModern.length=0;} // #3595: the merged meshes have it all, and the buildings' own functions keep `parts` alive
  for(const b of records.filter(b=>b.template==='nordicgym'&&b.model.front.sign))group.add(buildNordicGymSign(b));
  const clocks=records.filter(b=>b.clock).map(b=>new TowerClock(b.clock));
  for(const clock of clocks)group.add(clock.object);

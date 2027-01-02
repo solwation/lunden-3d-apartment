@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Avatar } from './avatar.js';
 import { wornLook } from './avataroutwear.js'; // #2147
-import { AVATAR_EDITOR } from './config.js';
+import { AVATAR_EDITOR, WARM } from './config.js';
 
 /** On-demand mirror preview of the same model, shaders and proportions as the game.
  * Its private, capped drawing buffer is copied into a 2D canvas; no animation loop or world renderer state. */
@@ -93,18 +93,27 @@ export class AvatarPreview {
     this.camera.updateProjectionMatrix();
     if (card) return avatar.ensurePortrait().then(()=>{
       if (this.avatar !== avatar || avatar.headless()) return false;
-      this.paint();
-      return true;
+      return this.paint().then(() => this.avatar === avatar);
     });
     avatar.portraitReady = () => { if (this.avatar === avatar) this.paint(); };
     this.paint();
   }
 
   /** Draw the figure once its head is on (#3478); until then the canvas keeps the previous one. */
-  paint() {
+  paint() { return this.painting = this.draws(); }
+
+  async draws() {
     const { avatar } = this;
     if (avatar?.headless?.()) { avatar.ensurePortrait(); return; }
     avatar?.human?.sync(); // #3440: with the feet levelled above
+    // #3595: a dozen programs of half a second each on Direct3D: hold the page for none of them
+    const turn = this.turn = (this.turn ?? 0) + 1, made = [...this.renderer.compile(this.scene, this.camera)], until = performance.now() + WARM.heavy;
+    const ready = () => made.every((m) => this.renderer.properties.get(m).currentProgram?.isReady() ?? true);
+    while (!ready() && performance.now() < until) {
+      await new Promise((go) => setTimeout(go, 20));
+      if (this.avatar !== avatar || !avatar) return;
+      if (this.turn !== turn) return this.painting; // (a later call draws what is there then)
+    }
     this.renderer.render(this.scene, this.camera);
     const source = this.renderer.domElement;
     this.canvas.width = source.width;

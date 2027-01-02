@@ -239,6 +239,7 @@ export class Playroom {
     for (const line of edges) this.object.add(line);
     source.geometry.dispose();
     const parts = [merged([...shell, ...fur], furMat)]; // shell and furniture share one vertex-coloured mesh; screens animate separately
+    fur.length = 0; // (#3595: the merged mesh has it all, and functions made here keep the list alive)
     for (const m of parts) { m.matrixAutoUpdate = false; this.object.add(m); }
     this.zones = CLUB_ZONES; // #1574: per-room lamp/ambient levels [BIO, BILJARD, SPEL, hall] (live uniforms)
     this.roomPosters = roomPosters(); this.object.add(this.roomPosters.mesh); this.roomPhotos = new PlayroomPhotos({ paint: (cells) => this.roomPosters.setPhotos(cells) }); // #1670: real posters, fetched on entering (main.js sets the endpoint) // #1574: posters, SPEL neon, BILJARD pendants and lamps: one unlit draw, hidden with the room

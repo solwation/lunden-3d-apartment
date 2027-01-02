@@ -2025,6 +2025,7 @@ export function* surroundingsParts({ grass, husL = null }) {
     else ranges.push({ building, end });
   });
   siteGlass.userData.buildingRanges = ranges;
+  tinted.length = 0; // (#3595: as in playroom.js)
   mesh(lg.signs, snowCap(new THREE.MeshStandardMaterial({ map: letterTexture(lg.letters), roughness: 0.6 }))); // the house letters
   yield 0.7;
   // low hip roofs of roofing felt (#258; Peab's aerial render, Q&A) over the light metal edge, a few vent hoods along the ridge;

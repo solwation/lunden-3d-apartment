@@ -268,6 +268,7 @@ export class CoreHouse {
     }
     add(geo.solid, this.mats.wall, src);
     if (this.exterior) add(outsideSolid, this.mats.wall, outsideSources, this.exterior);
+    outsideSolid.length = 0; // (#3595: as in playroom.js)
     add(geo.light, this.mats.light);
     add(numGeos, new THREE.MeshBasicMaterial({ map: nums.t }), numGeos); // (the plates, signs and panes get outlines, as Hus A's did, #652)
     if (signs) { this.mats.sign = new THREE.MeshBasicMaterial({ map: signs.tex }); add(signs.geos, this.mats.sign, signs.geos); }
