@@ -14,6 +14,7 @@ import { newPonyVoice, stepPonyVoice, stepPonyBreath, breathCold } from './ponys
 import { Hearts } from './pingping.js';
 import { registerSeasonal, seasonState } from './seasons.js';
 import { shelterWinter } from './shelterwinter.js';
+import { pasture } from './pasture.js';
 import { PaddockFeed } from './paddockfeed.js';
 import { cutAtTerrain } from './roads.js';
 import { ponyFigure, patchPonyMotion } from './ponymodel.js';
@@ -208,7 +209,6 @@ const GRASS_KEY = 'lunden.paddockGrass';
 // Without the room (offline, solo, a stale leader) everything runs locally exactly as before.
 export const PONY_STATES = ['idle', 'graze', 'walk', 'watch', 'pet', 'feed'];
 const NET = { every: 1, grass: 30, stale: 3500, jump: 6 }; // s between snapshots / masks, ms without a snapshot before simulating locally again, m beyond which a pony is placed, not glided
-const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 function treeNear(trees, x, z, r) {
   return trees.some(t => Math.abs(t.x - x) < r && Math.abs(t.z - z) < r && Math.hypot(t.x - x, t.z - z) < r);
@@ -298,13 +298,13 @@ export class Paddock {
   initGrass(scene, ground) {
     const G = P.grass, xs = fenceLine.map((q) => q[0]), zs = fenceLine.map((q) => q[1]), x0 = Math.min(...xs) - 2, z0 = Math.min(...zs) - 2;
     const W = Math.ceil((Math.max(...xs) + 2 - x0) / G.cell), H = Math.ceil((Math.max(...zs) + 2 - z0) / G.cell);
-    this.gm = { x0, z0, W, H, v: new Float32Array(W * H).fill(1), t: 0, dirty: false, acc: 0 };
+    this.gm = { ...pasture(x0, z0, W, H, G.cell), t: 0, uploaded: -1, acc: 0 };
     const rnd = mulberry((Math.random() * 1e9) | 0), eat = (x, z, r, lvl) => this.eatAt(x, z, r, lvl, 1);
     this.gm.real = Date.now(); this.gm.saved = 0;
     if (!this.loadGrass()) for (let i = 0; i < G.patches && this.waypoints.length; i++) { const w = this.waypoints[Math.floor(rnd() * this.waypoints.length)]; eat(w[0] + (rnd() - 0.5) * 4, w[1] + (rnd() - 0.5) * 4, G.radius[0] + rnd() * (G.radius[1] - G.radius[0]), G.level); }
     if (!this.gm.loaded) for (const sp of [this.spots.trough, this.spots.shelter]) if (sp) eat(sp.x, sp.z, G.around, G.level);
     addEventListener('pagehide', () => this.saveGrass());
-    this.maskTex = new THREE.DataTexture(new Uint8Array(W * H), W, H, THREE.RedFormat, THREE.UnsignedByteType);
+    this.maskTex = new THREE.DataTexture(this.gm.map.bytes, W, H, THREE.RedFormat, THREE.UnsignedByteType);
     this.maskTex.minFilter = this.maskTex.magFilter = THREE.LinearFilter; this.maskTex.wrapS = this.maskTex.wrapT = THREE.ClampToEdgeWrapping;
     this.uploadGrass();
     const spots = [];
@@ -328,16 +328,12 @@ export class Paddock {
     const g = this.gm;
     try {
       const d = JSON.parse(localStorage.getItem(GRASS_KEY) ?? 'null');
-      if (!d || d.W !== g.W || d.H !== g.H || typeof d.t !== 'number') return false;
-      const bin = atob(d.v); if (bin.length !== g.v.length) return false;
-      const up = Math.max(0, Date.now() - d.t) / 1000 * P.grass.regrow;
-      for (let k = 0; k < bin.length; k++) g.v[k] = Math.min(1, bin.charCodeAt(k) / 255 + up);
-      return g.loaded = true;
+      return g.loaded = g.load(d, Date.now(), P.grass.regrow);
     } catch { return false; }
   }
   saveGrass() {
-    const g = this.gm; let bin = ''; for (let k = 0; k < g.v.length; k++) bin += String.fromCharCode(Math.round(g.v[k] * 255));
-    try { localStorage.setItem(GRASS_KEY, JSON.stringify({ W: g.W, H: g.H, t: Date.now(), v: btoa(bin) })); } catch { /* private mode / full */ }
+    const g = this.gm;
+    try { localStorage.setItem(GRASS_KEY, JSON.stringify(g.save(Date.now()))); } catch { /* private mode / full */ }
     g.saved = Date.now();
   }
   /** Regrow the whole mask by the larger of the simulated and the real time since the last call (hidden tabs, being far away), save now and then. */
@@ -345,27 +341,22 @@ export class Paddock {
     const g = this.gm; g.acc += dt;
     if (g.acc < 1) return;
     const now = Date.now(), up = Math.max(g.acc, Math.min(now - g.real, 864e5 * 4) / 1000) * P.grass.regrow; g.acc = 0; g.real = now;
-    for (let k = 0; k < g.v.length; k++) if (g.v[k] < 1) g.v[k] = Math.min(1, g.v[k] + up);
-    g.dirty = true;
+    g.grow(up);
     if (now - g.saved > P.grass.save * 1000) this.saveGrass();
   }
   inside(x, z) { return insideFence(x, z, P.grass.margin); }
   /** The mask value (0 grazed .. 1 long) at a world point; 1 outside the mask. */
   grassAt(x, z) {
-    const g = this.gm, i = Math.floor((x - g.x0) / P.grass.cell), j = Math.floor((z - g.z0) / P.grass.cell);
-    return i < 0 || j < 0 || i >= g.W || j >= g.H ? 1 : g.v[j * g.W + i];
+    const { map } = this.gm;
+    const u = (x - map.x0) / map.cell, v = (z - map.z0) / map.cell;
+    return u < 0 || v < 0 || u >= map.width || v >= map.height ? 1 : map.at(x, z);
   }
-  /** Graze the mask round (x, z): cells within `r` m lose `amount` (`lvl` mode: set at most to `amount`), softer towards the rim. */
-  eatAt(x, z, r, amount, mode = 0) {
-    const g = this.gm, c = P.grass.cell, i0 = Math.max(0, Math.floor((x - r - g.x0) / c)), i1 = Math.min(g.W - 1, Math.floor((x + r - g.x0) / c)), j0 = Math.max(0, Math.floor((z - r - g.z0) / c)), j1 = Math.min(g.H - 1, Math.floor((z + r - g.z0) / c));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const d = Math.hypot(g.x0 + (i + 0.5) * c - x, g.z0 + (j + 0.5) * c - z); if (d > r) continue;
-      const k = j * g.W + i, f = 1 - 0.6 * (d / r);
-      g.v[k] = mode ? Math.min(g.v[k], amount + (1 - amount) * (d / r) ** 4) : Math.max(0, g.v[k] - amount * f);
-    }
-    g.dirty = true;
+  /** Initial patches are cut to a level. A bite shortens the grass at the muzzle. */
+  eatAt(x, z, r, amount, level = false) {
+    const { map } = this.gm;
+    map.cut(x, z, r, level ? amount : Math.max(0, map.at(x, z) - amount), { ragged: level ? .6 : 0 });
   }
-  uploadGrass() { const g = this.gm, a = this.maskTex.image.data; for (let i = 0; i < g.v.length; i++) a[i] = Math.round(g.v[i] * 255); this.maskTex.needsUpdate = true; g.dirty = false; }
+  uploadGrass() { this.maskTex.needsUpdate = true; this.gm.uploaded = this.gm.map.version; }
 
   /** #1316: the sheltered places (paddockshelter.js) and the rain / snow state. */
   initShelter() {
@@ -614,7 +605,15 @@ export class Paddock {
     const feeding = p.state === 'feed', grazing = p.state === 'graze' || feeding;
     const neckT = p.state === 'pet' ? 0.5 + Math.sin(p.petT * 7) * 0.06 : grazing ? 1.5 + Math.sin(p.chew * 6) * 0.04 : walking ? 0.12 : 0.08 + Math.sin(p.tailT * 0.8) * 0.03;
     p.neck += (neckT - p.neck) * Math.min(1, dt * (grazing ? 1.4 : 2.2));
-    if (grazing && !feeding && p.neck > 1.1) { const G = P.grass, e = G.reach * p.scale; this.eatAt(p.x + Math.sin(p.yaw) * e, p.z + Math.cos(p.yaw) * e, G.bite, G.rate * dt); } // hay never consumes the grass mask (#1396)
+    // Fixed bite intervals keep byte rounding independent of the frame rate. Hay never consumes the grass mask (#1396).
+    if (grazing && !feeding && p.neck > 1.1) {
+      const G = P.grass, e = G.reach * p.scale;
+      p.biteTime = (p.biteTime ?? 0) + dt;
+      while (p.biteTime + 1e-9 >= G.period) {
+        this.eatAt(p.x + Math.sin(p.yaw) * e, p.z + Math.cos(p.yaw) * e, G.bite, G.rate * G.period);
+        p.biteTime -= G.period;
+      }
+    } else p.biteTime = 0;
     p.tail = Math.sin(p.tailT * (p.state === 'pet' ? 5 : 2.3)) * (p.state === 'pet' ? 0.4 : Math.max(0, Math.sin(p.tailT * 0.45)) * 0.35);
     // #2127: weight shift, chewing, ears, wind in mane and tail, summer flies (local, derived from the synced state; no new net fields)
     stepPonyMotion(p.motion, dt, { state: p.state, walking, headDown: p.neck > 1.1, wind: ponyWind(siteWind, p.x, p.z, p.yaw, p.windL), flies: flySeason(this.month, this.rain) && !this.winter });
@@ -700,11 +699,10 @@ export class Paddock {
   /** The leader's grass mask (6 bits a cell) replaces this one. */
   takeGrass(m) {
     const g = this.gm;
-    if (this.lead || m.W !== g.W || m.H !== g.H || typeof m.v !== 'string' || m.v.length !== g.v.length) return;
-    for (let k = 0; k < g.v.length; k++) { const n = B64.indexOf(m.v[k]); if (n >= 0) g.v[k] = n / 63; }
-    this.uploadGrass();
+    if (!this.lead && g.receive(m)) this.uploadGrass();
   }
-  grassMessage() { const g = this.gm; let v = ''; for (let k = 0; k < g.v.length; k++) v += B64[Math.round(Math.min(1, Math.max(0, g.v[k])) * 63)]; return { t: 'pkg', W: g.W, H: g.H, v }; }
+  grassMessage() { return this.gm.message(); }
+
   snapshot() {
     const r2 = (v) => Math.round(v * 100) / 100;
     return { t: 'pk', k: 's', p: this.ponies.map((p) => [r2(p.x), r2(p.z), r2(Math.atan2(Math.sin(p.yaw), Math.cos(p.yaw))), Math.max(0, PONY_STATES.indexOf(p.state)), p.gone ? 1 : 0]), ...(this.feed.amount.length ? { h: Array.from(this.feed.amount, r2) } : {}) };
@@ -736,7 +734,7 @@ export class Paddock {
     this.voices(dt);
     this.netTick(dt);
     const g = this.gm; g.t += dt;
-    if (g.dirty && g.t >= P.grass.period) { g.t = 0; this.uploadGrass(); }
+    if (g.uploaded !== g.map.version && g.t >= P.grass.period) { g.t = 0; this.uploadGrass(); }
     this.write(dt);
   }
 }

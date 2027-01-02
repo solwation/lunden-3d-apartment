@@ -265,16 +265,11 @@ export function weatherRows(paddock) {
  *  the pony's bite (PADDOCK.grass). `tufts` is flat: x, y, z, yaw, scale, mask per tuft. */
 function grassRows(paddock) {
   const G = PADDOCK.grass, g = paddock.gm, mesh = paddock.grass, m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
-  const at = (i, j) => g.v[Math.min(g.H - 1, Math.max(0, j)) * g.W + Math.min(g.W - 1, Math.max(0, i))];
-  const sample = (x, z) => { // LinearFilter, ClampToEdge: texel centres
-    const tx = (x - g.x0) / G.cell - 0.5, tz = (z - g.z0) / G.cell - 0.5, i = Math.floor(tx), j = Math.floor(tz), fx = tx - i, fz = tz - j;
-    return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fz) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fz;
-  };
   const tufts = [];
   for (let i = 0; i < mesh.count; i++) {
     mesh.getMatrixAt(i, m); m.decompose(p, q, sc);
     const yaw = 2 * Math.atan2(q.y, q.w);
-    tufts.push(...webToUnrealRounded([p.x, p.y, p.z]), roundCm(webRotationYToUnrealYaw(yaw)), Math.round(sc.x * 1000) / 1000, Math.round(Math.round(sample(p.x, p.z) * 255) / 255 * 1000) / 1000);
+    tufts.push(...webToUnrealRounded([p.x, p.y, p.z]), roundCm(webRotationYToUnrealYaw(yaw)), Math.round(sc.x * 1000) / 1000, Math.round(Math.round(g.map.at(p.x, p.z) * 255) / 255 * 1000) / 1000);
   }
   return {
     count: mesh.count, tufts, w: G.w, long: G.long, short: G.short, blades: G.blades, colors: G.colors, reach: G.reach, bite: G.bite,

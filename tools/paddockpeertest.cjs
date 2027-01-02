@@ -28,12 +28,12 @@ const check = (ok, text) => { checks++; if (!ok) failures++; console.log(`${ok ?
       const camera = new T.PerspectiveCamera(60, 1.6, 0.1, 500); camera.position.set(centre.x, 1.7, centre.z + 60); // within view distance, beyond `curious`
       window.where = [camera.position.x, 0, camera.position.z];
       window.paddock = new Paddock({ scene, camera, ground: () => 0, trees: [] });
-      window.pets = 0; paddock.onPet = () => pets++; window.mask0 = Array.from(paddock.gm.v); // this player's own (random) mask before any sync
+      window.pets = 0; paddock.onPet = () => pets++; window.mask0 = Array.from(paddock.gm.map.bytes, b => b / 255); // this player's own (random) mask before any sync
       window.ghosts = new Ghosts({ scene, camera, url, name: () => name, active: () => true, weapon: () => '', score: () => 0, mirrored: () => true, state: () => ({ p: window.where, r: 0, c: false }) });
       paddock.net = { ready: () => ghosts.connected, send: (m) => ghosts.paddock(m) }; ghosts.onPaddock = (m) => paddock.onNet(m);
       window.tick = setInterval(() => { ghosts.update(0.05); paddock.update(0.05, false, 0); }, 50);
       window.renderer = new T.WebGLRenderer({ antialias: true }); renderer.setSize(640, 400); document.body.appendChild(renderer.domElement);
-      window.view = () => ({ lead: paddock.lead, following: paddock.following(), ponies: paddock.ponies.map((p) => ({ x: p.x, z: p.z, yaw: p.yaw, state: p.state, gone: p.gone, y: p.y })), grass: Array.from(paddock.gm.v) });
+      window.view = () => ({ lead: paddock.lead, following: paddock.following(), ponies: paddock.ponies.map((p) => ({ x: p.x, z: p.z, yaw: p.yaw, state: p.state, gone: p.gone, y: p.y })), grass: Array.from(paddock.gm.map.bytes, b => b / 255) });
       window.shoot = (eye, look) => { const c = new T.PerspectiveCamera(50, 1.6, 0.1, 500); c.position.set(...eye); c.lookAt(...look); paddock.write(); paddock.mesh.visible = paddock.grass.visible = true; renderer.render(scene, c); };
     }, { name, url });
     if (url === worker) await page.waitForFunction(() => ghosts.connected);

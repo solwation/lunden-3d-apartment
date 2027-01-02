@@ -18,7 +18,7 @@ const check = (ok, name, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} $
     const a = window.__app; a.day.hour = 12; a.day.paused = true; a.player.spawn(x, z, 0); a.step(1 / 30);
     a.camera.position.set(x, y ?? a.camera.position.y, z); a.camera.rotation.set(pitch * Math.PI / 180, yaw * Math.PI / 180, 0, 'YXZ'); a.camera.updateMatrixWorld(true);
   }, { x, z, yaw, pitch, y });
-  const stats = () => page.evaluate(() => { const p = window.__app.paddock, g = p.gm, c = 1.5; let n = 0, s = 0, lo = 0, hi = 0; for (let j = 0; j < g.H; j++) for (let i = 0; i < g.W; i++) { const x = g.x0 + (i + 0.5) * c, z = g.z0 + (j + 0.5) * c; if (!p.inside(x, z)) continue; const q = g.v[j * g.W + i]; n++; s += q; if (q < 0.3) lo++; if (q > 0.8) hi++; } return { mean: s / n, lo: lo / n, hi: hi / n }; });
+  const stats = () => page.evaluate(() => { const p = window.__app.paddock, g = p.gm.map, c = g.cell; let n = 0, s = 0, lo = 0, hi = 0; for (let j = 0; j < g.height; j++) for (let i = 0; i < g.width; i++) { const x = g.x0 + (i + 0.5) * c, z = g.z0 + (j + 0.5) * c; if (!p.inside(x, z)) continue; const q = g.bytes[j * g.width + i] / 255; n++; s += q; if (q < 0.3) lo++; if (q > 0.8) hi++; } return { mean: s / n, lo: lo / n, hi: hi / n }; });
   const info = await page.evaluate(() => { const g = window.__app.paddock.grass; return { n: g.count, tris: g.count * g.geometry.attributes.position.count / 3, name: g.name }; });
   check(info.n > 500 && info.tris < 50000, 'tufts: one instanced mesh within budget', JSON.stringify(info));
   const s0 = await stats();
@@ -52,10 +52,10 @@ const check = (ok, name, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} $
   const s1 = await stats();
   check(s1.lo > 0.03 && s1.hi > 0.3 && walked.includes('graze') && walked.includes('walk'), 'after ten minutes the pattern is still patchy and the ponies graze and walk', JSON.stringify({ s1, walked }));
   // regrowth: nothing eaten for a long time raises the mean
-  const grow = await page.evaluate(() => { const a = window.__app, p = a.paddock, m = () => { let s = 0; for (const q of p.gm.v) s += q; return s / p.gm.v.length; }; const b = m(); for (const q of p.ponies) { q.state = 'idle'; q.left = 1e9; } for (let i = 0; i < 9000; i++) a.step(1 / 30); return { b, a: m() }; });
+  const grow = await page.evaluate(() => { const a = window.__app, p = a.paddock, m = () => { let s = 0; for (const q of p.gm.map.bytes) s += q / 255; return s / p.gm.map.bytes.length; }; const b = m(); for (const q of p.ponies) { q.state = 'idle'; q.left = 1e9; } p.gm.real -= 18 * 60e3; for (let i = 0; i < 40; i++) a.step(1 / 30); return { b, a: m() }; });
   check(grow.a > grow.b, 'the grass regrows slowly', JSON.stringify(grow));
   // #1342: 72 h of real time regrow the whole meadow, also while nobody is near (the mask is caught up by the wall clock)
-  const real = await page.evaluate(() => { const a = window.__app, p = a.paddock, m = () => { let s = 0; for (const q of p.gm.v) s += q; return s / p.gm.v.length; }; p.gm.v.fill(0.05); const b = m(); p.gm.real -= 72 * 3600e3; for (const q of p.ponies) { q.state = 'idle'; q.left = 1e9; } for (let i = 0; i < 40; i++) a.step(1 / 30); return { b, a: m() }; });
+  const real = await page.evaluate(() => { const a = window.__app, p = a.paddock, m = () => { let s = 0; for (const q of p.gm.map.bytes) s += q / 255; return s / p.gm.map.bytes.length; }; p.gm.map.load(new Uint8Array(p.gm.map.bytes.length).fill(13)); const b = m(); p.gm.real -= 72 * 3600e3; for (const q of p.ponies) { q.state = 'idle'; q.left = 1e9; } for (let i = 0; i < 40; i++) a.step(1 / 30); return { b, a: m() }; });
   check(real.a > 0.99, 'a fully grazed meadow is long again after 72 h of real time', JSON.stringify(real));
   // screenshots from above
   await page.evaluate(() => { const p = window.__app.paddock; p.ponies.forEach((q) => { q.left = 0.1; }); });
