@@ -93,8 +93,8 @@ export function headMaterial(avatar,texture,eyes=false) {
         ${beardFDecl()}
         ${age.decl}`)
       .replace('#include <color_fragment>',`#include <color_fragment>
-        float vBare = step(-.5,vComplexion.z);
-        vec2 vSurface = vec2(vBare < .5 ? 9. : (vComplexion.z > .38 ? 6. : 0.), 1.);
+        float vBare = step(-.5,vComplexion.z); // (0 on hairs and teeth: region 4 leaves their colour alone, Foundry has greyed the hairs)
+        vec2 vSurface = vec2(vBare < .5 ? 4. : (vComplexion.z > .38 ? 6. : 0.), 1.);
         vec2 uvFace = vComplexion.xy;
         uvFace.x = mix(uvFace.x,1.-uvFace.x,uTile.z);
         float contrast = texture2D(uDetail,(uTile.xy+uvFace)/vec2(4.,2.)).r-128./255.;

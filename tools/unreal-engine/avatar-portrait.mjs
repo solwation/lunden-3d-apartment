@@ -5,11 +5,12 @@ import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as C from '../../src/config.js';
-import { assembleHead, decodeHead } from '../../src/avatarhead.js';
+import { assembleHead, decodeHead, whiskerPlaces } from '../../src/avatarhead.js';
 import { fitHeadwear } from '../../src/avatarheadfit.js';
 import { skinDetail } from '../../src/avatarheadskin.js';
 import { bindAt, seasonalOlofLook } from '../../src/olof.js';
-import { underBeard } from '../../src/avatarwhiskers.js';
+import { growBristles } from '../../src/realism-foundry-3d/hair.js';
+import { brows } from './avatar-brows.mjs';
 
 const data = decodeHead(gunzipSync(fs.readFileSync(new URL('../../models/avatar-head-desktop.bin', import.meta.url))));
 export const codes = JSON.parse(fs.readFileSync(new URL('./avatar-portrait-codes.json', import.meta.url)));
@@ -20,6 +21,7 @@ export const base = { skin: 0xffffff, eyes: 0x00ff00, hair: 0xffffff, gender: 0,
 const last = C.AVATAR_SHAPE.steps - 1;
 const expressions = ['speech', 'smile', 'blink', 'gaze_right', 'gaze_up'];
 const heads = new Map();
+export const BROW_SHADE = .45; // the skin's share of the shade under the brows
 const templates = Array.from({length: 12}, (_, i) => ({
   gender: Math.floor(i / 6), age: Math.floor(i / 3) % 2 * (C.AVATAR_AGE.steps - 1),
   bodyBuild: [C.AVATAR_BUILD.mid, 0, C.AVATAR_BUILD.steps - 1][i % 3]
@@ -48,14 +50,31 @@ export function skinTriangles({ face }, eyeZ) {
   return out;
 }
 
+/** The bare head of a look, with the soft shade under its brows (avatar-brows.mjs, `browHairs`). The beards: avatar-whiskers.mjs. */
 export function headFor(change) {
   const look = {...base, ...change};
   const key = JSON.stringify(look);
-  if (!heads.has(key)) heads.set(key, assembleHead(data, look, undefined, undefined, { hairs: false })); // (the hairs: avatar-whiskers.mjs)
+  if (!heads.has(key)) {
+    const head = assembleHead(data, look, undefined, undefined, { hairs: false }), g = head.face.geometry, { hairs, shade } = brows(look, head.face, head.eyeX);
+    const n = shade.pos.length / 3, first = g.attributes.position.count;
+    const colour = new T.Color(look.brows ?? look.hair).lerp(new T.Color(look.skin), BROW_SHADE).toArray();
+    const add = (a, more) => Object.assign(new T.Float32BufferAttribute([...a.array, ...more], a.itemSize), { name: a.name });
+    const each = (v) => Array.from({ length: n }, () => v).flat();
+    for (const [name, more] of [['position', shade.pos], ['normal', shade.nor], ['color', each(colour)], ['complexion', each([0, 0, -1, 0])]]) g.setAttribute(name, add(g.attributes[name], more));
+    g.morphAttributes.position = g.morphAttributes.position.map((a) => add(a, each([0, 0, 0])));
+    g.setIndex([...g.index.array, ...shade.index.map((i) => first + i)]);
+    heads.set(key, Object.assign(head, { browHairs: hairs }));
+  }
   return heads.get(key);
 }
-/** The head with its beard and brows; `grid` keeps the hairs' places from the first call and gets their ranges (`made`). */
-export const grownHead = (change, grid) => assembleHead(data, {...base, ...change}, undefined, undefined, { grid });
+/** Foundry's beard `style` on the head of a look, as the web grows it. */
+export const beardOn = (change, style) => assembleHead(data, {...base, ...change}, undefined, undefined, { beard: style }).whiskers.beard;
+/** Foundry's multiplier of white skin under a beard, per vertex of the template (red channel): where the beard, the moustache and the brows grow and their colours there. */
+export function shadeUnder(style, colours, grey = 0) {
+  const { rest, eyeX, seam } = whiskerPlaces(data);
+  const { shade } = growBristles(style, { rest, skin: rest, eyeX, seam, skinColour: 0xffffff, colour: 0xffffff, grey, ...colours });
+  return shade;
+}
 
 function surface(head, neck = 0) {
   const {face, eyes} = head;
@@ -102,16 +121,9 @@ function gaze(eyes, axis, sign) {
   }
 }
 
-/** Per vertex of the bare head: how much full beard (cheeks and chin) and how much moustache is over it, 0 … 1. */
-function covers(rest, eyeX, seam, count) {
-  const cheek = new Float32Array(count), lip = new Float32Array(count);
-  const only = (part) => ({ cheeks: 0, chin: 0, lip: 0, ...part });
-  for (let i = 0; i < count; i++) {
-    cheek[i] = underBeard(only({ cheeks: 1 }), rest(i), eyeX, seam);
-    lip[i] = underBeard(only({ lip: 1 }), rest(i), eyeX, seam);
-  }
-  return { cheek, lip };
-}
+/** How much of Foundry's beard `style`, or of its moustache, is over each vertex of the bare head, 0 … 1: black hair leaves the rest of white skin. */
+export const cover = (style, part) => shadeUnder(style, { [part + 'Colour']: 0 }).filter((_, i) => i % 3 === 0).map((v) => 1 - v);
+const whole = (list) => { const most = list.reduce((a, b) => Math.max(a, b)); return list.map((v) => v / most); };
 
 export function portrait(face, nose, joint) {
   const samples = variants(face, nose);
@@ -129,7 +141,7 @@ export function portrait(face, nose, joint) {
   const [cap] = head.eyes;
   const iris = cap.geometry.attributes.color;
   const bare = (data.poses.length / 12 - 5) / 3; // the skin's own vertices, before the lining and the brows
-  const under = covers(i => [0, 1, 2].map(k => data.poses[5 + 3 * i + k] / 20), data.poses[0] / 20, data.poses[3] / 20, bare);
+  const under = { cheek: whole(cover('full-no-moustache', 'beard')), lip: whole(cover('moustache', 'moustache')) };
   for (let i = 0; i < n; i++) {
     jo[4 * i] = joint;
     we[4 * i] = 1;

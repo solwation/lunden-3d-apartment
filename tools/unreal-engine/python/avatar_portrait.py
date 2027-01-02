@@ -93,7 +93,7 @@ def import_head(folder, skeleton, import_glb, path, materials, stamp):
 
 
 def under_beard(data):
-    """#3482: the skin under a beard and the shade under the brow's hairs (src/avatarwhiskers.js growBeard, src/avatarhead.js):
+    """#3482: the skin under a beard and the shade under the brow's hairs (avatar-whiskers.mjs reads it out of Foundry's growBristles; avatar-brows.mjs):
     BeardCut picks the look's row of (cheeks, chin, lip, paint), UV3.y below 0 is the cover of a full beard, Kind 0 … 0.2 the
     moustache's; the beard's colour goes towards silver with BeardGrey (the share of grey hair)."""
     silver = [int(data["silver"][i:i + 2], 16) / 255 for i in (1, 3, 5)]

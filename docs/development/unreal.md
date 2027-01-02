@@ -536,6 +536,7 @@ tools/unreal-engine/avatar-glb.mjs            the figures' GLB writer on the rig
 tools/unreal-engine/python/build_avatar_person.py  the shared person's meshes and materials in /Game/Lunden/Avatar/Person/ (rules: avatar_person.py)
 tools/unreal-engine/avatar-hair.mjs           the grown hairstyles as pieces (imported by avatar-parts.mjs, #3482)
 tools/unreal-engine/avatar-whiskers.mjs       the beards and brows as pieces (imported by avatar-parts.mjs, #3482)
+tools/unreal-engine/avatar-brows.mjs          the brows themselves, kept from before #3518 until #3530 replaces the figure
 tools/unreal-engine/avatar-looks.html, capture-avatar-looks.cjs  the web side of the look picture pairs (browser)
 tools/unreal-engine/tests/test_avatar_looks.py  editor test: code round trip, malformed codes, pieces/colours/scale/height = web
 tools/unreal-engine/tests/capture_avatar_looks.py  PIE pictures of looks, front on (GPU, -RenderOffScreen)
@@ -6316,21 +6317,24 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
 - **Hairstyles (#3470, #3482).** `avatar-hair.mjs` grows each of the 21 haircuts with hair (Rakat has none) with the web's own
   `growHair` at the web's detail (1,592 to 5,684 triangles) on the portrait's heads, and `avatar-parts.mjs` writes them as pieces
   of their own (`SKM_LundenHair_*`, rule style + haircut). Their morph targets are the pieces' `portrait_*`, face sliders and neck,
-  `hair_short` / `hair_long` (grown at the length's two ends on one tessellation, `growHair`'s `grid`) and `hair_hat` (the web's
-  `underHat`). The body mesh's older hair shell stays only under the knitted cap. The fixed portrait gets none (`LookValues` sets the
+  `hair_short` / `hair_long` (grown at the length's two ends on one tessellation, `growHair`'s `grid`) and `hair_hat` (Foundry
+  presses the hair under a hat: `growHair`'s `hat`, with the web's `hatRoom`). The material's silver, lift and grey curve are read out of Foundry's `hairDye`. The body mesh's older hair shell stays only under the knitted cap. The fixed portrait gets none (`LookValues` sets the
   haircut slot to its last value). `avatar_hair.py` makes `M_LundenHair` (masked, two-sided, the web's strand picture); each figure
   has its own instance with the hair, skin and top colours and the grey; the Spider-Man suit hides the hair. The editor's *Frisyr*
   offers the web's 22 buttons (`haircut` = 10 x style digit + place) and *Huvudbonad med hår* the knitted cap. The web's packed hat tag
   (`q` 155 and up) is read into `hat + 10 x age + 1000 x haircut` and packed again on encoding (`choiceRule.haircut`).
   Not ported: the hair's soft shade on the skin and wet and snowy hair (#3097).
   Test: `node --test tools/unreal-engine/tests/avatar-hair.test.mjs`.
-- **Beards and brows (#3482).** `avatar-whiskers.mjs` grows the web's five beards and the brows with the web's own `growBeard` and
-  `growBrows` on the portrait's heads; `avatar-parts.mjs` writes them as `SKM_LundenWhiskers_*` (648 to 7,167 triangles), and the body
-  mesh's old beard shell is left out. Every head gets the same hairs (`growBeard`'s `grid`), so the pieces have the portrait's morph
-  targets, plus `speech` and `smile`, which the figure now sets on `Figure` too. They wear `M_LundenHair` as blades without the strand
+- **Beards and brows (#3482, #3518).** `avatar-whiskers.mjs` takes the web's five beards from the web's own head, where Foundry's `growBristles`
+  grows them (`growWhiskers` in `src/avatarwhiskers.js`), on the portrait's heads; `avatar-parts.mjs` writes them as `SKM_LundenWhiskers_*`
+  (2,028 to 23,430 triangles; 648 to 7,167 before #3518, with three hairs in one), and the body mesh's old beard shell is left out. Foundry
+  places the hairs on one template head, so every head gets the same ones and the pieces have the portrait's morph
+  targets, plus `speech` and `smile`, which the figure now sets on `Figure` too.
+  The brows are not Foundry's yet: the thickness slider is a morph target, which needs the same hairs at every thickness, and
+  `growBristles` grows another number for each. `avatar-brows.mjs` keeps the earlier hairs and the shade under them until #3530. They wear `M_LundenHair` as blades without the strand
   picture (UV2.x 2 beard, 3 brow; UV1.x the hair's tone) and grey as the rest (`AgeA`, `AgeB`, `AgeSeed`). `M_AvatarPortraitSkin` draws the
   darker skin under a beard and stubble (`Beard`, `BeardGrey`, `BeardCut` = the row 4 x facial + beard cut in `hair.whiskers.under`,
-  with the cover in the portrait's UV3.y below 0 and colour alpha up to 0.2) and the soft shade under the brows. The fixed portrait
+  with the cover in the portrait's UV3.y below 0 and colour alpha up to 0.2, all read out of the shade `growBristles` gives) and the soft shade under the brows. The fixed portrait
   gets none. The editor offers the web's seven beards and *Skäggfärg* (`beard`, field `beardColour`), shown only with a beard.
   Not ported: a beard following the kiss pout (#3097). Test: `node --test tools/unreal-engine/tests/avatar-whiskers.test.mjs`.
 - **Barn or Vuxen (#3489).** The editor's first choice, `kind`, is not a field of its own: `SetKind` changes the height, the

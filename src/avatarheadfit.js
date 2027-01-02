@@ -3,7 +3,6 @@
 // maps: radius from the head centre for hair, forward depth for facial hair.
 // Units here are millimetres relative to the eyes. No raycast mesh is changed.
 import { AVATAR_FACE, avatarShape, haircutName } from './config.js';
-import { layHair } from './avatarhaircut.js';
 
 const clamp = (x,a,b)=>Math.max(a,Math.min(x,b));
 const smooth = (a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -62,22 +61,6 @@ function shell(position,index,offset,parts,source) {
   return {radial:radial.read,front:front.read,ear,width,top};
 }
 
-/** Lay hair under a hat or cap: thin above the ears, and inside the brim's oval. [x, y, z] in mm from the eyes. */
-function underHat(p,skull,head,cap) {
-  let [x,y,z]=p;
-  const r=Math.hypot(x,y,z), k=1-smooth(-16,36,y)*Math.max(0,r-(skull||r)-3)*.95/r;
-  x*=k;y*=k;z*=k;
-  const f=smooth(-54,cap===3?-21:1,y);
-  const scale=1+f*(Math.min(1,(head.width+4)/Math.hypot(x,z*(head.width+4)/(z<0?108:102)))-1);
-  return [x*scale,Math.min(y,head.top+5),z*scale];
-}
-
-/** #3482: the hat's move of a grown-hair point (mm from the eyes) on the head `face` (its first `triangles` indices). */
-export function hatMove(face,triangles,cap) {
-  const head=shell(face.attributes.position,face.index.array,0,null,triangles);
-  return q=>underHat(q,head.radial(...q),head,cap);
-}
-
 let reference;
 export function fitHeadwear(avatar,p,origin,P,triangles) {
   const cut=!avatar.hairShell&&haircutName(avatar.look)!==null; // #3470: the grown hair replaces the shell in the body's mesh (kept for hits and, `hairShell`, for Unreal's export)
@@ -92,7 +75,6 @@ export function fitHeadwear(avatar,p,origin,P,triangles) {
   const cap=lk.hat||0, glasses=lk.glasses||0;
   const visible = new Set([P.cowlHide]);
   if(!cut)visible.add(P.hair);
-  if(p.hair&&cap)layHair(p.hair,q=>underHat(q,head.radial(...q),head,cap));
   if(glasses) {
     visible.add(P.specs);
     visible.add([0,P.rimRound,P.rimSquare,P.rimSquare,P.aviator][glasses]);

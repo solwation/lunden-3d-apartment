@@ -3,17 +3,20 @@
 // web's own code. avatar-parts.mjs writes the GLBs and lists them in avatar-parts.json as pieces of their own.
 import zlib from 'node:zlib';
 import * as T from 'three';
-import { growHair, strandTexture } from '../../src/realism-foundry-3d/hair.js';
+import { growHair, hairDye, hairHold, strandTexture } from '../../src/realism-foundry-3d/hair.js';
 import * as C from '../../src/config.js';
-import { EYE_Z, HOLD, LIFT, SILVER, shoulders } from '../../src/avatarhaircut.js';
-import { hatMove } from '../../src/avatarheadfit.js';
+import { EYE_Z, hatRoom, shoulders } from '../../src/avatarhaircut.js';
 import * as portrait from './avatar-portrait.mjs';
 
 export const MATERIAL_SLOT = 'M_LundenHair';
 export const TEXTURE = 'T_LundenHairStrands';
 /** LookValues' haircut value for the fixed portrait, whose own mesh has its hair: no grown piece has this value. */
 export const FIXED_FACE = 9;
-export const look = { slot: MATERIAL_SLOT, texture: TEXTURE, lift: LIFT, silver: '#' + SILVER.getHexString(), greyPower: 1.4,
+// M_LundenHair mixes the colours itself: colour → silver by grey ^ power, lifted for the strand picture. Its numbers are read out of Foundry's own `hairDye` (#3518).
+const dyed = (colour, grey) => hairDye({ tones: [1] }, { colour, skin: 0, grey });
+const round = (v) => Math.round(v * 1e4) / 1e4, lift = dyed(0xffffff, 0)[0], silver = dyed(0, 1);
+const greyPower = Math.log(dyed(0, 0.5)[0] / silver[0]) / Math.log(0.5);
+export const look = { slot: MATERIAL_SLOT, texture: TEXTURE, lift: round(lift), silver: '#' + new T.Color().setRGB(...silver.map((v) => v / lift)).getHexString(), greyPower: round(greyPower),
   alphaTest: 0.4, roughness: 0.56 }; // src/avatarhaircut.js material() and addHaircut()
 /** Every haircut with hair to grow (the knitted cap has none of its own, 'Rakat' is shaved). */
 export const haircuts = () => C.AVATAR_HAIRCUTS.flatMap((list, style) => list.map(([name], haircut) => ({ name, style, haircut })))
@@ -37,8 +40,8 @@ export function hairMeshes({ face, body, bones, jointOf, only }) {
     return { head, y0, skin: skins.get(key), shirt: shirts.get(torso), age: 25 + 65 * C.ageStepOf(full) / (C.AVATAR_AGE.steps - 1),
       figure: Number(full.gender) === 1 ? 0 : 1 };
   };
-  const grow = (name, w, length = 1) => {
-    const hair = growHair(name, { skin: w.skin, shirt: w.shirt, age: w.age, figure: w.figure, detail: 'low', length, grid: 1 });
+  const grow = (name, w, length = 1, hat) => {
+    const hair = growHair(name, { skin: w.skin, shirt: w.shirt, age: w.age, figure: w.figure, detail: 'low', length, grid: 1, hat });
     if (!hair) throw new Error('avatar-hair: no hair grown for ' + name);
     return hair;
   };
@@ -69,14 +72,11 @@ export function hairMeshes({ face, body, bones, jointOf, only }) {
     });
     morphs.push(morph('hair_short', place(grow(cut.name, base, HL.min).position, base.y0), 1));
     morphs.push(morph('hair_long', place(grow(cut.name, base, HL.max).position, base.y0), 1));
-    const under = hatMove(base.head.face.geometry, portrait.faceIndices, 1);
-    const laid = [];
-    for (let i = 0; i < 3 * n; i += 3) laid.push(...under(hair.position.slice(i, i + 3)));
-    morphs.push(morph('hair_hat', place(laid, base.y0), 1));
+    morphs.push(morph('hair_hat', place(grow(cut.name, base, 1, hatRoom(base.skin, 1)).position, base.y0), 1)); // pressed by Foundry
     const col = new Float32Array(4 * n), uv = Float32Array.from(hair.uv), uv1 = new Float32Array(2 * n), uv2 = new Float32Array(2 * n),
       uv3 = new Float32Array(2 * n), jo = new Uint16Array(4 * n), we = new Float32Array(4 * n);
     for (let i = 0; i < n; i++) {
-      const w = T.MathUtils.smoothstep(hair.position[3 * i + 1], ...HOLD);
+      const w = hairHold(hair.position[3 * i + 1]);
       col[4 * i + 3] = 1;
       uv1.set([hair.tones[i], hair.scalp[i]], 2 * i);
       uv2[2 * i] = hair.band && i >= hair.band[0] && i < hair.band[1] ? 1 : 0;

@@ -418,13 +418,15 @@ Alla utseendefält, koder, Slumpa, Återställ och spelarens sparande finns kvar
 `src/config.js` listar 22 val under utseendekodens gamla frisyrsiffra. Den första i varje lista är vad siffran ensam betyder (Kort, Långt,
 Knut, Lockigt), så äldre koder får Foundryhår utan att ändras. Resten är `look.haircut` 1–8 och ligger i hattens tagg:
 `q = 100 + hatt + 5 · ålder + 55 · frisyr`. En äldre klient hoppar över en sådan tagg och ritar siffrans frisyr utan hatt och ålder.
-Mössan (siffra 3) har kvar sitt eget hår. Hårlängden sträcker de frisyrer som har fritt hår; under hatt och hörlurar trycks håret ihop
-(`underHat` i `avatarheadfit.js`). Kroppens gamla hårskal finns kvar i geometrin för träffar och för figurer långt bort, men syns inte när det nya håret är på.
+Mössan (siffra 3) har kvar sitt eget hår. Hårlängden sträcker de frisyrer som har fritt hår; under hatt trycker Foundry ihop det
+(`growHair`s `hat`; `hatRoom` i `avatarhaircut.js` mäter hattens rum på spelarens huvud). Foundry färgar det också, med grått och hårband (`hairDye`), och fördelar det på huvud och axlar (`hairHold`). Kroppens gamla hårskal finns kvar i geometrin för träffar och för figurer långt bort, men syns inte när det nya håret är på.
 `tools/haircut3470.test.mjs` provar kod och hår, `tools/haircut3470browser.cjs` editorn på dator och telefon ([bilder](../verification/3470/README.md)).
 
-**Skägg och ögonbryn (#3470)** växer strå för strå på ansiktet i `src/avatarwhiskers.js`, med Foundrys utbredning och längder
-(`beardAt`, `beardStyles`). Stråna ligger i ansiktets egen mesh: inget extra ritanrop, och de följer munnen. Datorn slår ihop tre
-strån till ett, telefonen åtta. Kroppens gamla skäggskal ritas bara på avstånd. Unreal får samma strån som egna delar
+**Skägg och ögonbryn (#3470, #3518)** är Foundrys: `growBristles` i `hair.js` låter dem växa strå för strå på ansiktets egna trianglar, färgar dem,
+gråar hela strån och skuggar huden under. `src/avatarwhiskers.js` innehåller bara spelarens val och kopplingen. `whiskerPlaces` i `avatarhead.js`
+är mallen med ögon och mun, så varje ansikte får samma strån. Stråna läggs i ansiktets egen mesh: inget extra ritanrop, och de följer
+munnen. Datorn får varje strå (helskägget 21 000 trianglar, mot 7 000 före #3518), telefonen knippen om åtta i skägget men varje strå i brynen. Ett huvud med helskägg tar omkring sju gånger så lång tid att bygga som förut.
+Kvinnors bryn är smalare, som på Foundrys hela figur. Kroppens gamla skäggskal ritas bara på avstånd. Unreal får samma skägg som egna delar
 ([Unreal](unreal.md), "Beards and brows"). Stubb ritas i huden som förut. Bockskägg är `beardCut` 3. Skäggets egen färg ligger i `x`-taggens
 hundratal (`HAIR`-index + 1), som äldre klienter hoppar över. En figur med allt på en gång tappar i rummet först `d`, som bara äldre
 klienter behöver, och sist skäggfärgen.

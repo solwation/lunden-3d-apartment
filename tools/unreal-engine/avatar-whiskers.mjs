@@ -1,9 +1,10 @@
-// #3482: the web's beards and brows, hair by hair (src/avatarwhiskers.js, growBeard and growBrow), for Unreal's figures: one
-// mesh per beard and one for the two brows, taken out of the web's own head with the portrait's morph targets. The hairs
-// keep their places on the skin through every morph (`grid`), so they follow the portrait's face. avatar-parts.mjs writes
-// the GLBs and lists them in avatar-parts.json as pieces of their own, beside the hairstyles (avatar-hair.mjs).
+// #3482, #3518: the web's beards, grown by Foundry on the web's own head (src/avatarwhiskers.js), for Unreal's figures: one mesh per beard and
+// one for the two brows, with the portrait's morph targets. Foundry grows the same hairs on every head, so they stay on the skin and follow the
+// portrait's face. The brows are avatar-brows.mjs's. avatar-parts.mjs writes the GLBs and lists them in avatar-parts.json as
+// pieces of their own, beside the hairstyles (avatar-hair.mjs).
+import * as T from 'three';
 import * as C from '../../src/config.js';
-import { SILVER, beardStyleOf } from '../../src/avatarwhiskers.js';
+import { beardStyleOf } from '../../src/avatarwhiskers.js';
 import { beardStyles } from '../../src/realism-foundry-3d/hair.js';
 import { FIXED_FACE, MATERIAL_SLOT } from './avatar-hair.mjs';
 import * as portrait from './avatar-portrait.mjs';
@@ -23,49 +24,48 @@ export const meshName = (name) => 'SKM_LundenWhiskers_' + name;
 /** UV2.x in M_LundenHair: whose colour the hairs have (1 = the band of a gathered tail, avatar-hair.mjs). */
 export const CODE = { beard: 2, brows: 3 };
 
-const r6 = (v) => Math.round(v * 1e6) / 1e6;
-// The skin under a beard, for M_LundenAvatarFace: the web's style per figure (0 none … 5 stubble) as (cheeks, chin, lip, paint).
-const styleRow = (s) => (s ? [s.cheeks, s.chin, s.lip, s.paint] : [0, 0, 0, 0]);
+const r6 = (v) => Math.round(v * 1e6) / 1e6, r4 = (v) => Math.round(v * 1e4) / 1e4;
+const most = (list) => list.reduce((a, b) => Math.max(a, b));
+// The skin under a beard, for M_LundenAvatarFace: Foundry's style per figure as (cheeks, chin, lip, paint), with how dark Foundry paints it at the most.
+const styleRow = (name) => {
+  const s = beardStyles[name];
+  if (!s) return [0, 0, 0, 0];
+  const beard = s.cheeks || s.chin ? most(portrait.cover(name, 'beard')) : 0, lip = s.lip ? most(portrait.cover(name, 'moustache')) : 0, paint = beard || lip;
+  return [s.cheeks, s.chin, lip / paint, paint].map(r4);
+};
+// The material mixes the colours itself: a grey beard's shade goes towards silver, and never more than `brighter` times the skin. Read out of Foundry's own shade.
+const at = portrait.cover('short', 'beard').reduce((best, v, i, all) => (v > all[best] ? i : best), 0), covered = portrait.cover('short', 'beard')[at];
+const ratio = (beardColour, grey, skinColour = 0xffffff) => [0, 1, 2].map((k) => 1 + (portrait.shadeUnder('short', { beardColour, skinColour }, grey)[3 * at + k] - 1) / covered);
+const black = ratio(0, 1), silverMix = 1 - (ratio(0xffffff, 1)[0] - black[0]);
 export const look = {
-  silver: '#' + SILVER.getHexString(), silverMix: 0.8, brighter: 1.25, // growBeard
-  browShade: 0.45, roughness: C.AVATAR_SURFACE.finish.skin, // assembleHead's shade under the brow; the hairs are the face's own surface
+  silver: '#' + new T.Color().setRGB(...black.map((v) => v / silverMix)).getHexString(), silverMix: r4(silverMix), brighter: r4(ratio(0xffffff, 0, 0x404040)[0]),
+  browShade: portrait.BROW_SHADE, roughness: C.AVATAR_SURFACE.finish.skin, // (the hairs are the face's own surface on the web)
   // per facial (0 … 3) x beard cut (0 … 3), as LookValues reads them; the web's stubble is drawn otherwise (src/avatarbeard.js), here as Foundry's
   under: [0, 1, 2, 3].flatMap((facial) => [0, 1, 2, 3].map((beardCut) =>
-    styleRow(C.beardCutOf({ facial, beardCut }) === 1 ? beardStyles.stubble : beardStyleOf({ facial, beardCut })))),
+    styleRow(C.beardCutOf({ facial, beardCut }) === 1 ? 'stubble' : beardStyleOf({ facial, beardCut })))),
   // the chin of a goatee (hair.js beardAt), over the eyes' half distance and the seam of the lips in the head's bind frame (metres)
   chin: { across: [0.34, 0.46], down: [0.05, 0.12], eye: r6(2 * neutral.eyes[1].position.x), seam: r6(neutral.mouth / 1000 + EYE_UP) },
 };
 if (look.under.length !== 16) throw new Error('avatar-whiskers: the beard table changed');
 
+const PALE = new T.Color(0.5, 0.5, 0.5); // (linear; Foundry's colour / this = the hair's own tone, without reaching white)
+function beardOf(look, style) {
+  const { position, normal, color, index, moves } = portrait.beardOn({ ...look, hair: PALE, skin: 0xffffff }, style);
+  return { pos: position, nor: normal, tone: color.filter((_, i) => i % 3 === 0).map((v) => v / PALE.r), index, moves };
+}
+
 export function whiskerMeshes({ face, nose, joint, only }) {
   const samples = portrait.variants(face, nose);
-  const sources = [...beards.map((b) => ({ ...b, change: { facial: b.facial.at(-1), beardCut: b.beardCut[0] }, part: 'beard', code: CODE.beard,
-    any: [{ facial: b.facial, beardCut: b.beardCut, haircut: own }] })), { name: 'brows', change: {}, part: 'brow', code: CODE.brows, any: [{ haircut: own }] }];
-  return sources.filter((s) => !only || only.includes(s.name)).map(({ name, change, part, code, any }) => {
-    const grid = {};
+  const sources = [...beards.map((b) => ({ ...b, style: beardStyleOf({ facial: b.facial.at(-1), beardCut: b.beardCut[0] }), code: CODE.beard,
+    any: [{ facial: b.facial, beardCut: b.beardCut, haircut: own }] })), { name: 'brows', code: CODE.brows, any: [{ haircut: own }] }];
+  return sources.filter((s) => !only || only.includes(s.name)).map(({ name, style, code, any }) => {
     const at = (look) => {
-      const { face: mesh } = portrait.grownHead({ ...look, ...change }, grid), { position, normal, color } = mesh.geometry.attributes;
-      const made = grid.made.filter((m) => m.name === part), n = made.reduce((s, m) => s + m.to[0] - m.from[0], 0);
-      const pos = new Float32Array(3 * n), nor = new Float32Array(3 * n), tone = new Float32Array(n), index = [], ids = [];
+      const { pos, nor, tone, index, moves } = style ? beardOf(look, style) : portrait.headFor(look).browHairs;
       const up = portrait.origin + C.avatarShape('neck', look.neck);
-      for (const { from, to } of made) {
-        const move = ids.length - from[0];
-        for (let i = from[0]; i < to[0]; i++) ids.push(i);
-        for (let i = from[1]; i < to[1]; i++) index.push(mesh.geometry.index.getX(i) + move);
-      }
-      ids.forEach((i, k) => {
-        pos.set([position.getX(i), position.getY(i) + up, position.getZ(i)], 3 * k);
-        nor.set([normal.getX(i), normal.getY(i), normal.getZ(i)], 3 * k);
-        tone[k] = color.getX(i); // (white hair: the colour is the hair's own tone)
-      });
-      return { n, pos, nor, tone, index, ids, geometry: mesh.geometry };
+      return { n: tone.length, pos: Float32Array.from(pos, (v, i) => (i % 3 === 1 ? v + up : v)), nor: Float32Array.from(nor), tone, index, moves };
     };
     const rest = at(samples[0].look), { n, pos, nor } = rest;
-    const morphs = ['speech', 'smile'].filter(() => part === 'beard').map((move) => {
-      const all = rest.geometry.morphAttributes.position.find((a) => a.name === move), d = new Float32Array(3 * n);
-      rest.ids.forEach((i, k) => d.set([all.getX(i), all.getY(i), all.getZ(i)], 3 * k));
-      return { name: move, pos: d, nor: new Float32Array(3 * n) };
-    });
+    const morphs = ['speech', 'smile'].filter(() => style).map((name) => ({ name, pos: rest.moves[name], nor: new Float32Array(3 * n) }));
     morphs.push(...portrait.slopes(samples, rest, (look) => {
       const next = at(look);
       if (next.n !== n || next.index.length !== rest.index.length) throw new Error(`avatar-whiskers: ${name} changes the mesh (${next.n} of ${n})`);

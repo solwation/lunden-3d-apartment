@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import * as T from 'three';
 
 globalThis.window ??= globalThis;
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
@@ -21,8 +22,8 @@ test('every beard of the web has its own piece, the brows are always on, and the
     const look = { facial, beardCut: cut }, style = beardStyleOf(look), got = worn({ facial, beardCut: C.beardCutOf(look), haircut: 0 });
     assert.deepEqual(got.filter((n) => n === 'brows'), ['brows']);
     const beard = got.filter((n) => n !== 'brows');
-    assert.equal(beard.length, style ? 1 : 0, `${facial} ${cut}: ${got}`);
-    if (style) { const key = JSON.stringify(style); assert.equal(by.get(key) ?? beard[0], beard[0]); by.set(key, beard[0]); }
+    assert.equal(beard.length, style === 'none' ? 0 : 1, `${facial} ${cut}: ${got}`);
+    if (beard.length) { assert.equal(by.get(style) ?? beard[0], beard[0]); by.set(style, beard[0]); }
     assert.deepEqual(worn({ facial, beardCut: C.beardCutOf(look), haircut: parts.shown.haircut.length - 1 }), []);
   }
   assert.equal(new Set(by.values()).size, W.beards.length);
@@ -40,19 +41,22 @@ test('the hairs keep their number and their place on the skin when the face chan
   const last = C.AVATAR_SHAPE.steps - 1;
   for (const piece of W.whiskerMeshes({ face, nose: [], joint: 0, only: ['goatee', 'brows'] })) {
     const { n, pos, index, morphs, uv2 } = piece.glb;
-    assert.ok(piece.triangles > 500 && piece.triangles < 9000 && index.every((i) => i < n), piece.name);
+    assert.ok(piece.triangles > 500 && piece.triangles < 25000 && index.every((i) => i < n), piece.name);
     assert.ok(uv2.every((v, i) => i % 2 || v === W.CODE[piece.name === 'brows' ? 'brows' : 'beard']));
     assert.equal(morphs.some((m) => m.name === 'speech'), piece.name !== 'brows');
     // an old, heavy woman's face with its widest head, against the web's own skin: every hair starts on it (5 vertices a hair, the root first)
-    const skin = portrait.headFor({ gender: 1, age: C.AVATAR_AGE.steps - 1, bodyBuild: C.AVATAR_BUILD.steps - 1, headWidth: last }).face.geometry.attributes.position;
+    const skin = portrait.headFor({ gender: 1, age: C.AVATAR_AGE.steps - 1, bodyBuild: C.AVATAR_BUILD.steps - 1, headWidth: last }).face.geometry;
     const old = morphs.find((m) => m.name === 'portrait_11').pos, wide = morphs.find((m) => m.name === 'head_width');
-    const weight = C.avatarShape('headWidth', last) - 1, far = [];
+    const weight = C.avatarShape('headWidth', last) - 1, far = [], at = new T.Vector3(), near = new T.Vector3(), cell = new T.Triangle();
     for (let i = 0; i < n; i += 5 * 40) {
-      const at = [0, 1, 2].map((k) => pos[3 * i + k] + old[3 * i + k] + weight * wide.pos[3 * i + k]);
+      at.fromArray([0, 1, 2].map((k) => pos[3 * i + k] + old[3 * i + k] + weight * wide.pos[3 * i + k])); at.y -= portrait.origin;
       let best = Infinity;
-      for (let j = 0; j < skin.count; j++) best = Math.min(best, Math.hypot(at[0] - skin.getX(j), at[1] - portrait.origin - skin.getY(j), at[2] - skin.getZ(j)));
+      for (let j = 0; j < skin.index.count; j += 3) {
+        cell.setFromAttributeAndIndices(skin.attributes.position, ...[0, 1, 2].map((k) => skin.index.getX(j + k)));
+        best = Math.min(best, cell.closestPointToPoint(at, near).distanceTo(at));
+      }
       far.push(1000 * best);
     }
-    assert.ok(Math.max(...far) < 9, `${piece.name}: ${Math.max(...far).toFixed(1)} mm from the nearest skin vertex`);
+    assert.ok(Math.max(...far) < 2, `${piece.name}: ${Math.max(...far).toFixed(1)} mm from the skin`);
   }
 });
