@@ -1,3 +1,4 @@
+import { addVoiceControls } from './voicecontrols.js';
 import { addExtras, replaced, takeBack } from './avatarextrascontrols.js'; // #3470
 import { chooseExtra, randomExtras } from './avatarwear.js'; // #3574
 import { faceChoices, chooseFace, randomFace, saveMirrorLook, nameGetsOlofLook } from './olofname.js';
@@ -607,7 +608,7 @@ function addNumbers() {
   numbers = [...customizerEl.querySelectorAll('.customizer-controls input[type="range"]')].map((slider) => {
     const cm = slider.id === 'avatar-height', heading = slider.closest('.customizer-slider')?.querySelector('span') ?? slider.parentElement.querySelector('h3');
     if (!slider.closest('.customizer-slider')) { const row = document.createElement('div'); row.className = 'customizer-number-row'; slider.replaceWith(row); row.append(slider); }
-    return sliderNumber(slider, { label: heading.firstChild.textContent.trim(), ...(cm && { unit: 'cm', spoken: 'centimeter' }) });
+    return sliderNumber(slider, { label: heading.firstChild.textContent.trim(), ...(slider.dataset.unit && { unit: slider.dataset.unit, spoken: slider.dataset.unit === 'st' ? 'halvtoner' : 'procent' }), ...(cm && { unit: 'cm', spoken: 'centimeter' }) });
   });
 }
 
@@ -656,6 +657,7 @@ function applyAndRefresh() {
   updateBuildSlider();
   updateAgeField(); // #3479
   updateGreySlider(); // #3469
+  voicePanel?.show(currentLook, callbacks.getName?.());
   for (const show of numbers) show(); // #3480
   showExtras?.(currentLook, !!callbacks.fixedFields?.(currentLook)); // #3470
   customizerEl.classList.toggle('child-look', isChildLook(currentLook)); // #3489: no grey hair or beard for a child
@@ -665,6 +667,7 @@ function applyAndRefresh() {
   callbacks.setLook?.(currentLook);
 }
 
+let voicePanel;
 let showExtras = null; // #3470
 
 /** #3424: keep the look before this change. A slider pulled once is one step, however many values it passed. */
@@ -766,6 +769,7 @@ function organizeControls() {
   customizerEl.querySelector('.customizer-body').before(tabs);
   const panels = new Map();
   const selectCategory = (key) => {
+    if (key !== 'voice') voicePanel?.stop();
     for (const tab of tabs.children) {
       const active = tab.dataset.category === key;
       tab.setAttribute('aria-selected', String(active));
@@ -774,9 +778,10 @@ function organizeControls() {
     for (const [id, panel] of panels) panel.hidden = id !== key;
     controls.scrollTop = 0;
     chosenView = false;
-    setView(AVATAR_EDITOR.tabs[key]);
+    setView(key === 'voice' ? 'face' : AVATAR_EDITOR.tabs[key]);
   };
-  for (const [key, title] of categories) {
+  // The appearance categories above are also exported to the Windows mirror. Voice is a separate audio panel (#3588).
+  for (const [key, title] of [...categories, ['voice', 'Röst']]) {
     const tab = document.createElement('button');
     tab.textContent = title; tab.dataset.category = key; tab.id = `avatar-tab-${key}`;
     tab.setAttribute('role', 'tab'); tab.setAttribute('aria-controls', `avatar-panel-${key}`);
@@ -868,6 +873,16 @@ function organizeControls() {
     }
     for (const child of [...section.children]) if (!child.matches(types.size > 1 ? 'h3, .customizer-select' : '.customizer-select')) child.remove(); // a lone list carries its own name
   }
+  voicePanel = addVoiceControls(panels.get('voice'), {
+    preview: () => preview,
+    change(code) {
+      if (code) currentLook.voice = code; else delete currentLook.voice;
+      remember();
+      voicePanel.show(currentLook, callbacks.getName?.());
+      for (const show of numbers) show();
+      // The mesh does not change. Send the new look on close, without rebuilding it for each slider tick.
+    },
+  });
   showExtras = addExtras(panels, (key, index, view) => { // #3470
     if (!currentLook) return;
     chooseExtra(currentLook, key, index); applyAndRefresh(); if (view && !chosenView) setView(view);
@@ -960,6 +975,7 @@ export function closeAvatarCustomizer(byKey = 'close') {
   isOpen = false;
   if (customizerEl) customizerEl.hidden = true;
   cancelAnimationFrame(previewFrame);
+  voicePanel?.stop();
   preview?.dispose();
   preview = null;
   document.body?.classList?.remove('avatar-customizer-open');

@@ -1,11 +1,13 @@
 import * as THREE from 'three';
-import { GREET as G, SITE, HUS_L, UNIT_TOP } from './config.js';
+import { GREET as G, TOAST, SITE, HUS_L, UNIT_TOP } from './config.js';
+import { spokenLine, voiceFor } from './avatarvoice.js';
+import { playVoice } from './voiceplay.js';
 import { isMuted } from './audio.js';
 import { gameView } from './viewport.js';
 import { husLLayout } from './exterior.js';
 
 // Speech bubbles (#247; the neighbours were removed in #670): Olof's lines over his head (#586, #599) and your own
-// line at the bottom ("Hej Olof!"). Speech is the browser's own (Web Speech API, sv-SE; pitch and rate per speaker);
+// line at the bottom ("Hej Olof!"). Recorded lines use the avatar's voice. Other lines use Web Speech (sv-SE);
 // the lines always show as bubbles too, so it works without speech or with the sound off. `occluders` (the houses as
 // boxes) is shared with weather.js.
 
@@ -48,10 +50,10 @@ export class Greetings {
   }
 
   /** Your own line at the bottom (Olof, #586: "Hej Olof!"). */
-  sayMine(line) {
+  sayMine(line, take) {
     this.show(this.mine, line);
     this.mineT = G.bubble;
-    this.speak(line, { pitch: 1, rate: 1.05, voice: 0 }, this.mineAvatar?.());
+    this.speak(line, { pitch: 1, rate: 1.05, voice: 0, name: this.mineName?.(), take }, this.mineAvatar?.());
   }
 
   /** Someone else's line in a bubble over `f.head` (a world point; `f.s` its size) in `voice` — Olof (#586, #599). */
@@ -60,13 +62,42 @@ export class Greetings {
     el.className = line.length > 32 ? 'say theirs long' : 'say theirs'; // (a dad joke wraps)
     this.layer.append(el);
     this.show(el, line);
-    this.bubbles.push({ el, f, t: secs });
-    this.speak(line, voice, avatar);
+    const turn = this.speak(line, voice, avatar, f.head);
+    this.bubbles.push({ el, f, t: secs, turn });
+  }
+
+  /** #3588. A fatal hit also starts a fall. Only the first event should say "Aj!". */
+  ouch(avatar, name, position) {
+    if (!avatar || isMuted()) return false;
+    const now = performance.now();
+    if (now - avatar.lastOuch < 350) return true;
+    const turn = playVoice(voiceFor(avatar.look, name), 'ouch', { position });
+    if (!turn) return false;
+    avatar.lastOuch = now;
+    avatar.followVoice(turn);
+    return true;
   }
 
   /** Speak `text`; `avatar` (src/avatar.js, #1122): the figure whose mouth goes with it: an estimate from the text at once,
    * then the voice's own start, word boundaries and end when there is a voice. */
-  speak(text, { pitch, rate, voice, volume = 1 }, avatar = null) {
+  speak(text, options, avatar = null, position) {
+    const { take, name, volume } = options;
+    const fallback = spokenLine(text, take);
+    // A generic toast would drop the New Year wish. Keep the whole sentence until recorded.
+    if (take && !isMuted() && !(take === 'cheers' && TOAST.newYear.includes(text))) {
+      const turn = playVoice(voiceFor(avatar?.look, name), take, { volume, position });
+      if (turn) {
+        avatar?.followVoice(turn);
+        turn.ended.then(reason => {
+          if (reason === 'failed') this.read(fallback, options, avatar);
+        });
+        return turn;
+      }
+    }
+    this.read(fallback, options, avatar);
+  }
+
+  read(text, { pitch, rate, voice, volume = 1 }, avatar) {
     avatar?.talk(text, G.bubble);
     const S = window.speechSynthesis;
     if (!S || isMuted() || typeof SpeechSynthesisUtterance === 'undefined') return;
@@ -90,6 +121,7 @@ export class Greetings {
     const w = gameView.w, h = gameView.h;
     for (const b of this.bubbles) {
       b.t -= dt;
+      if (b.turn?.state === 'playing') b.turn.move(b.f.head);
       tmp.copy(b.f.head).add(dir.set(0, 0.42 * b.f.s, 0)).project(this.camera);
       const off = tmp.z > 1 || Math.abs(tmp.x) > 1.2 || Math.abs(tmp.y) > 1.2;
       b.el.style.visibility = off ? 'hidden' : 'visible';

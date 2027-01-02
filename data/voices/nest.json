@@ -1,0 +1,362 @@
+[
+  {
+    "id": "minute-0",
+    "text": "Klockan är"
+  },
+  {
+    "id": "about-0",
+    "text": "Klockan är ungefär"
+  },
+  {
+    "id": "minute-5",
+    "text": "Klockan är fem över"
+  },
+  {
+    "id": "about-5",
+    "text": "Klockan är ungefär fem över"
+  },
+  {
+    "id": "minute-10",
+    "text": "Klockan är tio över"
+  },
+  {
+    "id": "about-10",
+    "text": "Klockan är ungefär tio över"
+  },
+  {
+    "id": "minute-15",
+    "text": "Klockan är kvart över"
+  },
+  {
+    "id": "about-15",
+    "text": "Klockan är ungefär kvart över"
+  },
+  {
+    "id": "minute-20",
+    "text": "Klockan är tjugo över"
+  },
+  {
+    "id": "about-20",
+    "text": "Klockan är ungefär tjugo över"
+  },
+  {
+    "id": "minute-25",
+    "text": "Klockan är fem i halv"
+  },
+  {
+    "id": "about-25",
+    "text": "Klockan är ungefär fem i halv"
+  },
+  {
+    "id": "minute-30",
+    "text": "Klockan är halv"
+  },
+  {
+    "id": "about-30",
+    "text": "Klockan är ungefär halv"
+  },
+  {
+    "id": "minute-35",
+    "text": "Klockan är fem över halv"
+  },
+  {
+    "id": "about-35",
+    "text": "Klockan är ungefär fem över halv"
+  },
+  {
+    "id": "minute-40",
+    "text": "Klockan är tjugo i"
+  },
+  {
+    "id": "about-40",
+    "text": "Klockan är ungefär tjugo i"
+  },
+  {
+    "id": "minute-45",
+    "text": "Klockan är kvart i"
+  },
+  {
+    "id": "about-45",
+    "text": "Klockan är ungefär kvart i"
+  },
+  {
+    "id": "minute-50",
+    "text": "Klockan är tio i"
+  },
+  {
+    "id": "about-50",
+    "text": "Klockan är ungefär tio i"
+  },
+  {
+    "id": "minute-55",
+    "text": "Klockan är fem i"
+  },
+  {
+    "id": "about-55",
+    "text": "Klockan är ungefär fem i"
+  },
+  {
+    "id": "hour-0",
+    "text": "tolv på natten."
+  },
+  {
+    "id": "hour-1",
+    "text": "ett på natten."
+  },
+  {
+    "id": "hour-2",
+    "text": "två på natten."
+  },
+  {
+    "id": "hour-3",
+    "text": "tre på natten."
+  },
+  {
+    "id": "hour-4",
+    "text": "fyra på natten."
+  },
+  {
+    "id": "hour-5",
+    "text": "fem på morgonen."
+  },
+  {
+    "id": "hour-6",
+    "text": "sex på morgonen."
+  },
+  {
+    "id": "hour-7",
+    "text": "sju på morgonen."
+  },
+  {
+    "id": "hour-8",
+    "text": "åtta på morgonen."
+  },
+  {
+    "id": "hour-9",
+    "text": "nio på morgonen."
+  },
+  {
+    "id": "hour-10",
+    "text": "tio på förmiddagen."
+  },
+  {
+    "id": "hour-11",
+    "text": "elva på förmiddagen."
+  },
+  {
+    "id": "hour-12",
+    "text": "tolv på eftermiddagen."
+  },
+  {
+    "id": "hour-13",
+    "text": "ett på eftermiddagen."
+  },
+  {
+    "id": "hour-14",
+    "text": "två på eftermiddagen."
+  },
+  {
+    "id": "hour-15",
+    "text": "tre på eftermiddagen."
+  },
+  {
+    "id": "hour-16",
+    "text": "fyra på eftermiddagen."
+  },
+  {
+    "id": "hour-17",
+    "text": "fem på eftermiddagen."
+  },
+  {
+    "id": "hour-18",
+    "text": "sex på kvällen."
+  },
+  {
+    "id": "hour-19",
+    "text": "sju på kvällen."
+  },
+  {
+    "id": "hour-20",
+    "text": "åtta på kvällen."
+  },
+  {
+    "id": "hour-21",
+    "text": "nio på kvällen."
+  },
+  {
+    "id": "hour-22",
+    "text": "tio på kvällen."
+  },
+  {
+    "id": "hour-23",
+    "text": "elva på kvällen."
+  },
+  {
+    "id": "weather-0-0",
+    "text": "Det är åska över Lund just nu."
+  },
+  {
+    "id": "weather-0-1",
+    "text": "Räkna sekunderna mellan blixten och mullret!"
+  },
+  {
+    "id": "weather-1-0",
+    "text": "Det snöar i Lund!"
+  },
+  {
+    "id": "weather-1-1",
+    "text": "Perfekt väder för en snögubbe."
+  },
+  {
+    "id": "weather-2-0",
+    "text": "Det haglar ute just nu."
+  },
+  {
+    "id": "weather-2-1",
+    "text": "Kanske bäst att stanna inne en stund."
+  },
+  {
+    "id": "weather-3-0",
+    "text": "Det regnar i Lund just nu."
+  },
+  {
+    "id": "weather-3-1",
+    "text": "Ta med paraply om du ska ut."
+  },
+  {
+    "id": "weather-4-0",
+    "text": "Uppehåll i Lund i natt."
+  },
+  {
+    "id": "weather-4-1",
+    "text": "Kanske syns stjärnorna."
+  },
+  {
+    "id": "weather-5-0",
+    "text": "Uppehåll men molnigt i Lund just nu."
+  },
+  {
+    "id": "weather-6-0",
+    "text": "Uppehållsväder i Lund."
+  },
+  {
+    "id": "weather-6-1",
+    "text": "Fint läge för en promenad längs Höje å!"
+  },
+  {
+    "id": "joke-wall",
+    "text": "Vad sa den ena väggen till den andra? Vi ses i hörnet!"
+  },
+  {
+    "id": "joke-lemon",
+    "text": "Vad kallas en katt som har ätit en citron? En surkatt."
+  },
+  {
+    "id": "joke-pirate",
+    "text": "Vilken bokstav gillar pirater bäst? Rrrrr!"
+  },
+  {
+    "id": "joke-eight",
+    "text": "Vad sa nollan till åttan? Snyggt bälte!"
+  },
+  {
+    "id": "joke-snowman",
+    "text": "Vad äter snögubbar till frukost? Snöflingor, förstås."
+  },
+  {
+    "id": "joke-napkin",
+    "text": "Hur får man en servett att skratta? Man kittlar den tills den viker sig."
+  },
+  {
+    "id": "lund-cathedral",
+    "text": "Lunds domkyrka invigdes år elvahundrafyrtiofem. Den är alltså nästan niohundra år gammal."
+  },
+  {
+    "id": "lund-clock",
+    "text": "I Lunds domkyrka finns ett astronomiskt ur. Varje dag spelar det en melodi och små figurer rör sig."
+  },
+  {
+    "id": "lund-university",
+    "text": "Lunds universitet grundades år sextonhundrasextiosex. Det är ett av Nordens äldsta."
+  },
+  {
+    "id": "lund-old",
+    "text": "Lund är över tusen år gammalt. Här fanns en stad redan på vikingatiden."
+  },
+  {
+    "id": "hoje",
+    "text": "Höje å rinner från Vombsjön ut i Öresund vid Lomma. Den går precis söder om oss."
+  },
+  {
+    "id": "stlars",
+    "text": "Där vi bor hette det förr Sankt Lars sjukhus. De gamla tegelhusen står kvar runt parken."
+  },
+  {
+    "id": "cat-sleep",
+    "text": "Katter sover ungefär sexton timmar om dygnet. Nästan lika mycket som tonåringar."
+  },
+  {
+    "id": "cat-sweet",
+    "text": "Katter kan inte känna söt smak. Godis bryr de sig inte om – men fiskpinnar, däremot!"
+  },
+  {
+    "id": "cat-whiskers",
+    "text": "En katts morrhår är ungefär lika breda som katten. Så vet den om den får plats."
+  },
+  {
+    "id": "cat-purr",
+    "text": "När en katt spinner vibrerar den mellan tjugofem och hundrafemtio gånger i sekunden."
+  },
+  {
+    "id": "pep-water",
+    "text": "Du är bra precis som du är. Och glöm inte att dricka vatten!"
+  },
+  {
+    "id": "pep-stretch",
+    "text": "Dags att sträcka på dig! Upp med armarna … och ner igen. Snyggt!"
+  },
+  {
+    "id": "pep-day",
+    "text": "Det här blir en fin dag. Jag känner det i alla mina mikrofoner."
+  },
+  {
+    "id": "silly-catflap",
+    "text": "Söker efter kattlucka … Ingen kattlucka hittades."
+  },
+  {
+    "id": "silly-plants",
+    "text": "Jag har räknat alla krukväxter i huset. De är … väldigt många."
+  },
+  {
+    "id": "silly-fish",
+    "text": "Förlåt, jag lyssnade inte. Jag tänkte på fiskpinnar."
+  },
+  {
+    "id": "silly-meow",
+    "text": "Uppdatering klar: jag kan nu säga mjau på fyra språk. Mjau. Miaou. Meow. Miau."
+  },
+  {
+    "id": "silly-pingping",
+    "text": "Påminnelse: någon borde krama Pingping i dag."
+  },
+  {
+    "id": "silly-hands",
+    "text": "Jag skulle gärna hjälpa till med disken, men jag har inga händer."
+  },
+  {
+    "id": "coffee-0",
+    "text": "Kaffet håller på att bryggas. Snart klart!"
+  },
+  {
+    "id": "coffee-1",
+    "text": "Kaffet är klart! Det står en kanna på bryggaren i köket."
+  },
+  {
+    "id": "room-0",
+    "text": "Hej från vardagsrummet! Här händer det grejer."
+  },
+  {
+    "id": "room-1",
+    "text": "Hej från hallen! Här händer det grejer."
+  }
+]

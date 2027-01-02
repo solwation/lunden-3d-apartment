@@ -1595,7 +1595,7 @@ power.onCut = () => { // screens, music and the cooker go off and stay off (only
   for (const l of laptops) l.set(false);
   if (sonos.playing) sonos.pause();
   world.hob?.set(false); world.hood?.set(false);
-  nests.powered = false; window.speechSynthesis?.cancel(); core.setPower(false); garage.powerOff = true;
+  nests.powered = false; nests.hush(); core.setPower(false); garage.powerOff = true;
   lightModes.release(); // (#1176: the lamps stay as they are; the mode is over)
   mainsAppliances(false);
 };
@@ -2315,7 +2315,7 @@ function use(thing) {
     sfx.lid(thing.object.position, thing.isOpen);
   } else if (thing.kind === 'cat') { if (cat.isMiele && cat.canHold()) miele.take(); else cat.pet(player.pos); } // Single-action fallback; choices also offer carrying (#1066)
   else if (thing.kind === 'pony') thing.pet(); // pat a paddock pony (#1293)
-  else if (thing.kind === 'olofcar') { if (olofDriver.greet()) { greet.sayMine(OLOF.car.hello[Math.floor(Math.random() * OLOF.car.hello.length)]); if (olofDriver.claimScore()) bump('olof', 1, 'car'); } } // a dad joke, he sits on; points once per arrival (#599, #658)
+  else if (thing.kind === 'olofcar') { if (olofDriver.greet()) { greet.sayMine(OLOF.car.hello[Math.floor(Math.random() * OLOF.car.hello.length)], 'hi'); if (olofDriver.claimScore()) bump('olof', 1, 'car'); } } // a dad joke, he sits on; points once per arrival (#599, #658)
   else if (thing.kind === 'ghost') greetPlayer(thing.ghost); // another player (#673): a greeting, their avatar sees ours wave
   else if (thing.kind === 'towel') handWash.dry(thing, focusPoint); // dry the hands (#437)
   else if (thing.kind === 'tap') {
@@ -3430,7 +3430,7 @@ player.onCrash = ({ from, lie, yaw, impact }) => {
   const clock = new CrashClock({ calm: !!calmMotion?.matches }), at = crashView(p.x, p.z, yaw, open);
   Object.assign(crash, { active: true, clock, dead: null, yaw: yaw - Math.PI / 2, lie, view: at, start: { pos: camera.position.clone(), yaw: camera.rotation.y, pitch: camera.rotation.x } });
   const mine = ghosts.selfGhost(); mine.crash({ from: from.toArray(), to: p.toArray(), yaw: crash.yaw, lie, clock }); crash.ghost = mine;
-  sfx.landing(1); sfx.ouch(); player.keys.clear(); player.crashFree = performance.now() + 1e9;
+  sfx.landing(1); if (!fall.playOuch?.()) sfx.ouch(); player.keys.clear(); player.crashFree = performance.now() + 1e9;
   crash.reason = impact ? (impact.driver ? 'Du körde på en annan spelare' : 'Du blev påkörd') : 'Du körde in i en vägg';
   if (impact) {
     crash.dead = impact.dead; // the room sent life first, no second fall charge
@@ -3553,7 +3553,13 @@ const conversation = new Conversation({
   child: id => { const look = id === ghosts.me ? ghosts.myLook : ghosts.others.get(id)?.avatar?.look; return !!look && isChildLook(look); }, // #3472
   allowed: id => { const g = ghosts.others.get(id), reach = rest.active ? REST.reach[rest.spot.kind === 'lie' ? 'lie' : 'sit'] : HOLD.reach; return !weaponKey() && focused?.ghost === g && !!focusPoint && camera.position.distanceTo(focusPoint) <= reach + .01 && !behindWall(focusPoint); },
   notice: text => badge(text, false),
-  onLine: (m, line) => { if (m.i === ghosts.me) greet.sayMine(line); else { const g = ghosts.others.get(m.i); if (g && !behindWall(g.head)) greet.say({ head: g.head, s: 1 }, line, { pitch: 1.1, rate: 1.05, voice: 1 }, undefined, g.avatar); } }
+  onLine: (m, line) => {
+    const take = m.k === 'reply-bye' ? 'bye' : m.k;
+    if (m.i === ghosts.me) return greet.sayMine(line, take);
+    const g = ghosts.others.get(m.i);
+    if (g && !behindWall(g.head)) greet.say({ head: g.head, s: 1 }, line,
+      { pitch: 1.1, rate: 1.05, voice: 1, name: g.name, take }, undefined, g.avatar);
+  }
 });
 ghosts.conversation = conversation;
 { const welcome = ghosts.onWelcome; ghosts.onWelcome = m => { welcome?.(m); conversation.welcome(m.conversation); }; }
@@ -3565,17 +3571,17 @@ function greetPlayer(g, kind = 'greet') {
   const line = ghosts.greet(g, kind);
   if (!line) return;
   if (kind !== 'greet') return; // a hug/kiss: effects (and the kiss's reward) follow the room's accepted event, never optimistic; no greeting points
-  greet.sayMine(line);
+  greet.sayMine(line, 'hi');
   if (!greetedPlayers.has(g.name)) { greetedPlayers.add(g.name); bump('greets', 1, `player:${g.name}`); }
 }
 ghosts.onChoose = (g, kind) => greetPlayer(g, kind);
 ghosts.onHug = (m, a, b) => { // an accepted hug (#1405): the hugger's line, as their bubble (ours at the bottom); no points
   const line = HUG.line.replace('{n}', b.name || 'Anonym');
-  if (m.i === ghosts.me) greet.sayMine(line); else greet.say({ head: a.head, s: 1 }, line, { pitch: 1.1, rate: 1.05, voice: 1 }, undefined, a.avatar);
+  if (m.i === ghosts.me) greet.sayMine(line, 'hug'); else greet.say({ head: a.head, s: 1 }, line, { pitch: 1.1, rate: 1.05, voice: 1, name: a.name, take: 'hug' }, undefined, a.avatar);
 };
 ghosts.onLove = awardLove;
 ghosts.onKiss = (m, at) => sfx.kiss(at);
-ghosts.onGreet = (m, g, other) => greet.say({ head: g.head, s: 1 }, (m.k === KISS.phrase ? KISS.line : GHOSTS.hello[m.k])?.replace('{n}', other ? other.name : (leaderboard.name || 'Anonym')) ?? 'Hej!', { pitch: 1.1, rate: 1.05, voice: 1 }, undefined, g.avatar);
+ghosts.onGreet = (m, g, other) => greet.say({ head: g.head, s: 1 }, (m.k === KISS.phrase ? KISS.line : GHOSTS.hello[m.k])?.replace('{n}', other ? other.name : (leaderboard.name || 'Anonym')) ?? 'Hej!', { pitch: 1.1, rate: 1.05, voice: 1, name: g.name, take: m.k === KISS.phrase ? 'kiss' : 'hi' }, undefined, g.avatar);
 // someone else comes into / leaves the players' room (#1333, src/joinnotice.js): a short notice at the top, no sound
 ghosts.onNotice = (text) => badge(text, false);
 // #1774: the game time / date shared with the room (src/timesync.js, cloudflare/roomtime.js); a test URL that sets the date or time keeps its own
@@ -3791,16 +3797,16 @@ toastHandler.fn = (glass, back = false) => {
   const line = pool[Math.floor(Math.random() * pool.length)];
   if (ghosts.connected && !ghosts.toast(TOAST_LINES.indexOf(line), back)) return false; // (too soon after the last: the room allows the same)
   sfx.clink(glass.where());
-  greet.sayMine(line);
+  greet.sayMine(line, 'cheers');
   const olofHead = olofDriver.greetable(rest.active && rest.target?.car === car) ? olofDriver.fig.head.getWorldPosition(new THREE.Vector3()) : null;
   if (!back && olofHead && olofHead.distanceTo(camera.position) < TOAST.olof) setTimeout(() => { // Olof toasts back (nice-to-have)
-    greet.say({ head: olofDriver.fig.head, s: 1 }, TOAST.back.replace('{n}', leaderboard.name || 'Anonym'), { pitch: 0.85, rate: 1, voice: 3 }, undefined, olofDriver.avatar);
+    greet.say({ head: olofDriver.fig.head, s: 1 }, TOAST.back.replace('{n}', leaderboard.name || 'Anonym'), { pitch: 0.85, rate: 1, voice: 3, name: 'Olof', take: 'cheers' }, undefined, olofDriver.avatar);
     sfx.clink(olofHead);
   }, 900);
   return true;
 };
 ghosts.onToast = (m, g) => {
-  greet.say({ head: g.head, s: 1 }, TOAST_LINES[m.k] ?? 'Skål!', { pitch: 1.1, rate: 1.05, voice: 1 }, undefined, g.avatar);
+  greet.say({ head: g.head, s: 1 }, TOAST_LINES[m.k] ?? 'Skål!', { pitch: 1.1, rate: 1.05, voice: 1, name: g.name, take: 'cheers' }, undefined, g.avatar);
   sfx.clink(g.head);
   const mine = heldItem();
   if (!m.b && mine instanceof Glass) mine.useAlt(true); // answer once with our own glass
@@ -3864,6 +3870,9 @@ function ringBell() {
 }
 let bellAt = -1e9;
 bellBtn.addEventListener('click', ringBell);
+greet.mineName = () => leaderboard.name;
+fall.playOuch = combat.playOuch = () => greet.ouch(ghosts.selfGhost().avatar, leaderboard.name);
+ghosts.onOuch = g => { if (!behindWall(g.head)) greet.ouch(g.avatar, g.name, g.head); };
 greet.mineAvatar = () => ghosts.selfGhost().avatar; // (#1122: your spoken lines move your mirror image's mouth)
 
 function startReactionCam(k) {
@@ -3981,7 +3990,7 @@ function updateReactionCam(now) {
 function onSelfReact(k) {
   const K = REACT.kinds[k];
   if (K) {
-    greet.say({ get head() { return ghosts.selfGhost().head; }, s: 1 }, K.line, { pitch: K.id === 'scream' ? 1.4 : K.id === 'laugh' ? 1.2 : 0.9, rate: 1.05, voice: 0 }, REACT.duration, ghosts.selfGhost().avatar);
+    greet.say({ get head() { return ghosts.selfGhost().head; }, s: 1 }, K.line, { pitch: K.id === 'scream' ? 1.4 : K.id === 'laugh' ? 1.2 : 0.9, rate: 1.05, voice: 0, name: leaderboard.name, take: K.id }, REACT.duration, ghosts.selfGhost().avatar);
     startReactionCam(k);
   }
 }
@@ -3989,7 +3998,7 @@ function onSelfReact(k) {
 ghosts.onReact = (m, g) => {
   const K = REACT.kinds[m.k];
   if (K && !behindWall(g.head)) {
-    greet.say({ head: g.head, s: 1 }, K.line, { pitch: K.id === 'scream' ? 1.4 : K.id === 'laugh' ? 1.2 : 0.9, rate: 1.05, voice: 1 }, REACT.duration, g.avatar);
+    greet.say({ head: g.head, s: 1 }, K.line, { pitch: K.id === 'scream' ? 1.4 : K.id === 'laugh' ? 1.2 : 0.9, rate: 1.05, voice: 1, name: g.name, take: K.id }, REACT.duration, g.avatar);
   }
 };
 window.__binoculars = binoculars; window.__mailbox = mailbox; window.__graffiti = graffiti; window.__graffitiSync = graffitiSync; window.__elCabinet = elCabinet; window.__ghosts = ghosts; window.__combat = combat; window.__inventory = { selectSlot, cycleSlot, inventorySlots, pickSlot, hud: inventoryHud }; window.__bow = bow; window.__harpoon = harpoon; window.__arrows = arrows; window.__presence = presence;

@@ -91,3 +91,9 @@ test('the seated driver changes glasses on the same mesh when the month changes'
   }
   driver.avatar.dispose();
 });
+
+test('Olof keeps the chosen voice when the season changes the clothes (#3588)', () => {
+  const saved = encodeAvatarLook({ ...olofLook(), voice: 'abc12' });
+  assert.deepEqual(sessionStartLook('Olof', saved, 'Olof', 7), { ...resetLook('Olof', 7), voice: 'abc12' });
+  assert.equal(sessionStartLook('Olof', encodeAvatarLook(olofLook())).voice, undefined);
+});

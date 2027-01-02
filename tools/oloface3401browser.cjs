@@ -58,7 +58,7 @@ const three = path.join(__dirname, '../node_modules/three/');
     // Anonymous player. Keyboard, pointer, shuffle and the preview use the same face.
     assert.equal((await look()).olofPortrait, undefined);
     await page.evaluate(() => __app.openAvatarCustomizer());
-    assert.deepEqual(await tabs(), ['Kropp', 'Hår', 'Ansikte', 'Kläder', 'Tillbehör']);
+    assert.deepEqual(await tabs(), ['Kropp', 'Hår', 'Ansikte', 'Kläder', 'Tillbehör', 'Röst']);
     assert.equal(await page.locator('#avatar-reset-btn').textContent(), 'Återställ');
     await page.locator('[data-category=face]').click();
     assert.deepEqual(await options(), names);
@@ -86,7 +86,7 @@ const three = path.join(__dirname, '../node_modules/three/');
     assert.match(await page.evaluate(() => __app.ghosts.avatarCode), /s9/);
 
     await page.evaluate(() => __app.openAvatarCustomizer());
-    assert.deepEqual(await tabs(), ['Kropp', 'Ansikte', 'Kläder', 'Tillbehör']);
+    assert.deepEqual(await tabs(), ['Kropp', 'Ansikte', 'Kläder', 'Tillbehör', 'Röst']);
     assert.equal(await page.locator('[data-category][aria-selected=true]').textContent(), 'Kropp');
     assert.equal(await page.locator('#avatar-reset-btn').textContent(), 'Återställ till Olof');
     await face();

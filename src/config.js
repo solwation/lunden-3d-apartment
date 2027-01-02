@@ -8922,7 +8922,9 @@ export function encodeAvatarLook(look) {
   const f = Math.min(3, Math.max(0, Number(look.facial ?? look.facialHair) || 0));
   const ht = look.height;
   const cm = Number.isInteger(ht) && ht >= AVATAR_HEIGHT.min && ht <= AVATAR_HEIGHT.max ? String(ht).padStart(3, '0') : '';
-  const extras = encodeExtras(look); // #3470
+  // #3588: reserve zr and five I pairs, ignored by older extras readers. 208 + 12 fits ay.
+  const voice = typeof look.voice === 'string' && /^[0-9a-z]{5}$/.test(look.voice) ? 'zr' + look.voice.replace(/./g, 'I$&') : '';
+  const extras = encodeExtras(look) + voice;
   return `${s}${t}${p}${sh}${h}${st}${sl}${g}${f}${cm}${compactLookExt(encodeLookExt(look))}${extras && '_' + extras}`;
 }
 /** Network appearance (#1173/#1175): transmit actual build and seeded scale without migrating saved codes or
@@ -8973,6 +8975,8 @@ export function decodeAvatarLook(str, seed = 'anon') {
   if (str.length === 12) { lk.height = Number(str.slice(9)); lk.tall = lk.height / AVATAR_HEIGHT.base; } // (tall: name tags etc.)
   decodeLookExt(ext, lk);
   const extras = decodeExtras(m[3]); if (extras) lk.extras = extras;
+  const voice = m[3]?.match(/zr((?:I[0-9a-z]){5})$/);
+  if (voice) lk.voice = voice[1].replaceAll('I', '');
   Object.defineProperty(lk, 'figure', { get() { return this.gender; }, set(v) { this.gender = v; }, enumerable: true, configurable: true });
   Object.defineProperty(lk, 'facialHair', { get() { return this.facial; }, set(v) { this.facial = v; }, enumerable: true, configurable: true });
   return lk;

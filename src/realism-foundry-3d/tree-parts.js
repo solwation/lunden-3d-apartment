@@ -147,11 +147,11 @@ export function* treeParts({ species = 'maple', season = 'summer', height = 9, s
   const size = min(sqrt(cover*level.cover/level.leaves), detail === 'full' ? .9 : 9)*dress.size*(dress.bare ? 1.1 : 1), sprays = spraysOf(crown, nodes, seed, count, size, level.open)
   const leaves = yield* leafSteps(crown, sprays, level, dress, size, spent)
 
-  // The last part up to the exact height, a per cent or so.
-  const places = [wood.position, leaves.position]
+  // The leaves make up the last part to the exact height, a per cent or so. The wood stays on the skeleton, the same at every level.
+  const up = leaves.position
   let top = 0
-  for (const array of places) for (let i = 1; i < array.length; i += 3) top = max(top, array[i])
-  for (const array of places) for (let i = 1; i < array.length; i += 3) if (array[i] > crown.low) array[i] = crown.low + (array[i] - crown.low)*(height - crown.low)/(top - crown.low)
+  for (let i = 1; i < up.length; i += 3) top = max(top, up[i])
+  for (let i = 1; i < up.length; i += 3) if (up[i] > crown.low) up[i] = crown.low + (up[i] - crown.low)*(height - crown.low)/(top - crown.low)
 
   const skeleton = nodes.flatMap((n, i) => n.parent < 0 || n.r < .012 ? [] : [{ from: nodes[n.parent].p.slice(), to: n.p.slice(), r0: nodes[n.parent].stem && !n.stem ? n.r : nodes[n.parent].r, r1: n.r, trunk: n.stem }])
   // The crown is uneven: nine tenths of its leaves lie within this radius.

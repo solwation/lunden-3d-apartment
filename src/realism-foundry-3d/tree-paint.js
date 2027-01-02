@@ -164,7 +164,7 @@ const barks = {
   youngMaple: { round: 16, tall: 4, deep: .16, wide: .18, low: 0x6a6258, high: 0x8d867a, moss: .12, dots: 40 },
   linden: { round: 12, tall: 4, deep: .6, wide: .26, low: 0x47423b, high: 0x8c877c, moss: .2 },
   oak: { round: 7, tall: 4, deep: 1, wide: .36, low: 0x322c26, high: 0x81796c, moss: .35 },
-  cherry: { round: 5, tall: 22, deep: .2, wide: .16, low: 0x3c2822, high: 0x74564a, moss: .05, bands: 34, flat: true },
+  cherry: { round: 5, tall: 22, deep: .2, wide: .16, low: 0x3a2e29, high: 0x6f5e55, moss: .05, bands: 34, flat: true },
   birch: { deep: .25, low: 0x1f1c19, high: 0xe4e0d6, white: true, moss: 0 }
 }
 const rgb = hex => [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(v => v/255)

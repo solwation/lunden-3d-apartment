@@ -12,6 +12,8 @@ const RULE = 'Read AGENTS.md "Improve models in Foundry, never here".';
 // shared model. One that changes its shape, fit, material or detail does that work in Foundry instead. Where that is still
 // done here, the reason names the issue that moves it; never add to that part.
 const USERS = {
+  'src/voiceplay.js': 'play recorded lines through the game audio bus',
+  'src/avatarvoice.js': 'the saved voice recipe and the choice of a Swedish recording',
   'src/avatarbuild.js': 'the figure code\'s height and build as body-shape options',
   'src/avatarfootik.js': 'the ground under the game\'s feet for foot-contact',
   'src/avatarhaircut.js': 'the chosen hairstyle, colours and length on the game\'s own head, and the room in its hats',

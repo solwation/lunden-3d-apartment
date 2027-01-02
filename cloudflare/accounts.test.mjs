@@ -86,3 +86,11 @@ test('medals: the earliest time stays, and a level reached only together gets on
   await record(s, { id: B, name: 'Olof', c: { doors: need + 1 } }, t + 3e8);
   assert.deepEqual((await accountMedals(s, A, 'Olof', t + 4e8))[medal.id].slice(0, 2), first.slice(0, 2));
 });
+
+test('a saved voice goes to the same account on a second device and can be reset (#3588)', async () => {
+  const e = env(), name = 'Olof', look = LOOK + '_zrI0I1I2I3I4';
+  await post(e, '/account', { id: A, name, look, choice: true });
+  assert.equal((await post(e, '/account', { id: B, name })).look.code, look);
+  await post(e, '/account', { id: B, name, look: LOOK, choice: true });
+  assert.equal((await post(e, '/account', { id: A, name })).look.code, LOOK);
+});

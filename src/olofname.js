@@ -68,7 +68,10 @@ export function sessionStartLook(name, savedCode, seed = name, month) {
       }
     } catch { /* storage blocked or corrupt */ }
   }
-  return seasonalOlofLook(month);
+  // Clothes follow the season, but a voice is a lasting choice, also with the default portrait (#3588).
+  const look = seasonalOlofLook(month);
+  const voice = savedCode && decodeAvatarLook(savedCode, seed).voice;
+  return voice ? { ...look, voice } : look;
 }
 
 // A peer's regular face remains regular even if their name contains Olof.

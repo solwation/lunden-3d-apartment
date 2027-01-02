@@ -134,6 +134,11 @@ Retain private measurements, scene bindings, textures and gameplay in this host.
   `node --test tools/xmastreetest.mjs` and `tools/christmastest.html`. If the crown changed,
   choose a new `XMAS_TREE.tree.seed` that keeps the tips within the tested 5 cm wall tolerance and repeat the
   [room views](docs/verification/3444/README.md). Halos, lamp, season and placement stay here.
+- `voicePlayer` and `voices` (#3588) supply Swedish recordings, ranges and playback. Trace
+  `src/avatarvoice.js`, `src/voiceplay.js`, `src/greet.js` and `src/nest.js`. Keep the voice slots
+  and packing stable for saved accounts. Local speaker lines are in `data/voices`. Run
+  `node --test tools/{avatarvoice,nestvoice}.test.mjs tools/olofnametest.mjs cloudflare/accounts.test.mjs`
+  and the [mirror and speaker browser checks](docs/verification/3588/README.md).
 - `tree` (#3585) grows the site's maples, lindens, oaks, birches and cherries. Trace `SITE_TREES` in `src/config.js`, `src/treegrow.js` (one tree
   per species, in a worker), `src/sitetrees.js` (places, months, levels) and `tools/unreal-engine/export-trees.js`. If a shape changed, measure `reach`
   again. Run `node --test tools/treeformtest.mjs tools/squirrelclimbtest.mjs`, `node tools/unreal-engine/tests/vegetation-look.test.mjs <export>` and

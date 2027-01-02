@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { NEST as N } from './config.js';
-import { sfx, isMuted } from './audio.js';
+import { sfx, isMuted, audioParts } from './audio.js';
+import { nestSources } from './nestvoice.js';
+import { playAnswer } from './voiceplay.js';
 import { gameView } from './viewport.js';
 import { upholsterySurface } from './upholstery.js';
 
@@ -253,7 +255,7 @@ export class Nests {
   listen(s) { s.onPress = (sp) => this.press(sp); }
   /** #3545: a copy, and one that is thrown away. */
   add(s) { this.listen(s); this.speakers.push(s); if (s.type === 'hub') this.draw(s, 0); }
-  drop(s) { const i = this.speakers.indexOf(s); if (i !== -1) this.speakers.splice(i, 1); }
+  drop(s) { if (this.recording?.speaker === s) this.hush(); const i = this.speakers.indexOf(s); if (i !== -1) this.speakers.splice(i, 1); }
 
   /** Every answer possible right now: { key, text, sound?, weight }. */
   answers(sp) {
@@ -307,6 +309,7 @@ export class Nests {
   /** Answer `a` ({ key, text, sound? }) from speaker `sp`: wake, chime, then the words (#1176: a light mode's reply). */
   reply(sp, a) {
     this.last = a.key;
+    this.stopRecording();
     try { this.synthesis?.cancel?.(); } catch { /* none here */ }
     for (const o of this.speakers) if (o !== sp && o.talking) { o.talkT = o.chimeT = 0; }
     sp.answer = a;
@@ -319,8 +322,29 @@ export class Nests {
 
   get synthesis() { return this.synth !== undefined ? this.synth : window.speechSynthesis; }
 
+  stopRecording() {
+    this.recording?.controller.abort();
+    this.recording = null;
+  }
+
   /** Say `text` from speaker `sp` (volume by distance). */
   speak(sp, text) {
+    if (isMuted()) return false;
+    if (!audioParts() || this.synth !== undefined) return this.read(sp, text);
+    this.stopRecording();
+    const controller = new AbortController();
+    this.recording = { controller, speaker: sp };
+    const { signal } = controller;
+    nestSources(text).then(urls => playAnswer(urls, sp.pos(), signal, sp.answer?.key === 'time')).catch(() => false).then(played => {
+      if (signal.aborted) return;
+      this.recording = null;
+      if (played) this.spoken.push(text);
+      else if (sp.talking && this.powered !== false && !isMuted()) this.read(sp, text);
+    });
+    return true;
+  }
+
+  read(sp, text) {
     const S = this.synthesis;
     if (!S || isMuted() || typeof SpeechSynthesisUtterance === 'undefined') return false;
     const u = new SpeechSynthesisUtterance(text);
@@ -338,6 +362,7 @@ export class Nests {
   /** F hides them: quiet at once. */
   hush() {
     for (const s of this.speakers) { s.talkT = s.chimeT = 0; s.wake = 0; }
+    this.stopRecording();
     try { this.synthesis?.cancel?.(); } catch { /* none here */ }
     this.bubble.hidden = true;
   }

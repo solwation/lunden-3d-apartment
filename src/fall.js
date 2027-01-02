@@ -56,7 +56,7 @@ export class Fall {
     this.t = 0;
     this.lead = (fatal && this.onDeath?.(cause)) || 0; this.scene = this.lead > 0;
     if (cause) cause.sound?.(); else sfx.landing(1);
-    sfx.ouch();
+    if (!this.playOuch?.()) sfx.ouch();
     this.player.keys.clear();
     if (!cause) this.onHurt?.(drop);
     this.text.innerHTML = cause?.html ?? this.ownText;

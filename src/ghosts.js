@@ -227,6 +227,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
     const pair = knockPair(this.knockPend ??= {}, prev, this.lives, teleported, t, here);
     if (teleported && (this.knock?.crash || this.knock?.dead)) { this.knock = null; this.avatar.object.position.set(0, 0, 0); } // #3474: gone from there (the last life)
     if (!pair || !this.have || this.self || this.knock?.crash || this.knock?.dead) return;
+    this.onOuch?.();
     if (pair.ev === 'hit') {
       const from = this.shooterAt?.(this, p) ?? null;
       if (from) { flinch(this.avatar, from, p, this.root.rotation.y + this.avatar.object.rotation.y, false); this.obsKickAt = performance.now(); }
@@ -243,6 +244,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
     if (this.self) return;
     if (this.knock?.dead) { if (cr === null) { this.knock = null; this.avatar.object.position.set(0, 0, 0); } return; }
     const k = this.knock?.crash ? this.knock : null;
+    if (cr !== null && !k && this.have) this.onOuch?.();
     // #3476: the last life (the lives are back at the maximum): it lies there until it is gone from the place
     if (cr !== null && !k && (rose || t - (this.knockPend?.rise?.t ?? -1e9) < AVATAR_KNOCK.pair * 1000)) {
       const w = this.root.position, [dx, dz] = along(cr);
@@ -882,6 +884,7 @@ export class Ghosts {
     if (!g && this.others.size < G.max) {
       const look = av ? playerLook(name, av, id) : null;
       g = new Ghost(this.group, id, name, false, look); g.ground = this.ground; g.seatFloor = this.seatFloor; // #2015: the feet follow the stairs / slope; #2158 a seat's floor
+      g.onOuch = () => this.onOuch?.(g);
       g.shooterAt = (me, at) => this.shooterFor(me, at); // #2167
       g.onAvatar = (av) => (this.far ??= new GhostFar(this.group)).adopt(av); g.onAvatar(g.avatar); // #1966: its body fades into the shared far figure
       if (av) g.avatarCode = av;

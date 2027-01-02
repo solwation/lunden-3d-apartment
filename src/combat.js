@@ -468,7 +468,7 @@ export class Combat {
     this.lives = m.dead ? this.maxLives : Math.max(0, m.l);
     this.flashT = C.flash;
     this.flashEl.style.opacity = '1';
-    this.sfx?.ouch?.();
+    if (!this.playOuch?.()) this.sfx?.ouch?.();
     this.onHurtCb(m);
     if (m.dead) { this.deaths++; this.onDie(m, by); }
   }

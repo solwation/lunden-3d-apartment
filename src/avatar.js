@@ -2075,6 +2075,11 @@ export class Avatar {
     let e = k; while (e < s.open.length && s.open[e] > MOUTH.space) e++; // the word's end
     Object.assign(s, { from: k, to: e, start: performance.now() / 1000 });
   }
+  /** #3588: the recording knows how far to open the mouth, including pauses. */
+  followVoice(turn) {
+    this.speech = { turn };
+    turn.ended.then(() => { if (this.speech?.turn === turn) this.speech = null; });
+  }
   speechEnd() { if (this.speech?.live) this.speech = null; }
   stopTalking() { this.speech = null; }
   get talking() { return !!this.speech; }
@@ -2083,6 +2088,7 @@ export class Avatar {
   mouthTarget(now) {
     const s = this.speech;
     if (!s) return 0;
+    if (s.turn) return s.turn.speech();
     if (s.live && now > s.until) { this.speech = null; return 0; }
     const k = s.from + Math.floor((now - s.start) * s.rate);
     if (k >= s.to) { if (!s.live) this.speech = null; return 0; } // (a voice: shut at the word's end / the line's, until the next word or onend)
