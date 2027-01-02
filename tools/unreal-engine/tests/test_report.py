@@ -29,8 +29,10 @@ PICTURED = "Syntetisk felanmälan #2712 med skärmbild av spelvyn."
 WORDS = {  # build_report.py WORDS
     "out": "Ange din adminkod för att öppna rapporteringen.",
     "denied": "Inloggningen misslyckades.",
-    "in": "Inloggad. Skriv rapporten och välj Skicka.",
+    "in": "Inloggad. Skriv rapporten och välj Skicka rapport.",
     "net": "Kunde inte ansluta. Försök igen; texten finns kvar.",
+    "shot": "Skärmbilden är vald. Du kan ersätta eller ta bort den före sändning.",
+    "noshot": "Skärmbilden är borttagen. Rapporten kan skickas utan spelbild.",
     "sent0": "Rapporten utan bilder är sparad och väntar på granskning.",
     "sent1": "Rapporten med 1 bild är sparad och väntar på granskning.",
 }
@@ -146,7 +148,15 @@ def run():
             raise RuntimeError("A sent report clears the text.")
 
         text.set_text(u.Text(PICTURED))
-        panel.get_editor_property("ShotCheck").set_is_checked(True)
+        click(panel, "ShotButton")
+        yield from expect("shot")
+        if not visible(panel, "ShotBox"):
+            raise RuntimeError("The chosen screenshot must show.")
+        click(panel, "ShotRemove")
+        yield from expect("noshot")
+        click(panel, "ShotButton")
+        yield from expect("shot")
+        yield from picture("felanmalan-skarmbild.png")
         click(panel, "SendButton")
         yield from expect("sent1", 40)
         yield from picture("felanmalan-kvitto.png")
@@ -156,7 +166,7 @@ def run():
         click(panel, "LoginClose")
         yield from wait_for(lambda: not find(), 5, "the closed dialog")
         if not menu.get_editor_property("IsOpen"):
-            raise RuntimeError("Stäng must return the player to the pause menu.")
+            raise RuntimeError("× must return the player to the pause menu.")
         try:  # (Logga ut answers at once; the launcher takes the request within its 150 ms poll)
             yield from wait_for(lambda: not list((harness / "bridge").glob("report-*")), 5, "the bridge to take every request")
         except RuntimeError as err:

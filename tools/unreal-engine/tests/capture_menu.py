@@ -155,6 +155,7 @@ def run():
         if get("Front").get_visibility() != u.SlateVisibility.HIDDEN:
             raise RuntimeError("The menu shows behind " + name)
         if name == "Report":  # its signed-in form, which needs the launcher
+            get("Extension").get_editor_property("OfflineBox").set_visibility(u.SlateVisibility.COLLAPSED)
             get("Extension").get_editor_property("ReportBox").set_visibility(u.SlateVisibility.VISIBLE)
             yield from shot("extension-report-form")
         get("Extension").remove_from_parent()

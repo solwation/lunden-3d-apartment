@@ -6,7 +6,7 @@ keyboard's or the pad's focus goes to FIRST when the view opens and stays in it,
 
     run-python.ps1 tools/unreal-engine/python/build_menu_views.py [--check | --force] [View …]
 
-Boards, Players, Reset and Tasks are the web's dialogs (menu_dialog.py): their builders give them their look, and only the keys come from here.
+Boards, Players, Report, Reset and Tasks are the web's dialogs (menu_dialog.py): their builders give them their look, and only the keys come from here.
 The mirror editor owns both its controls and its keys (#3425). Here it is only verified, even under --force.
 Run it after build_menu_fonts.py and after a builder that has made its widget anew (a kept widget keeps its look). --check
 fails for a view that has not been given today's look. View names (Look, Boards, …) limit a run to those views
@@ -41,9 +41,9 @@ CLOSE = {"Boards": "CloseBoards", "Stats": None, "Tasks": "CloseTasks", "Look": 
 # CloseTasks then gives the game its input back, which taking the view away alone does not)
 ALSO = {"Tasks": ("E",)}
 FIRST = {"Look": "BtnNext", "Players": "BtnPick0", "Reset": "BtnNo"}  # the other views focus a button in their own Construct
-OWN = ("Boards", "Players", "Reset", "Tasks")  # dressed by their own builders
-MAIN = ("BtnApply", "LoginButton", "SendButton")  # .card .go: what the view is opened to do
-# Look (#3425), Boards, Players, Reset and Tasks (#3122) got builders of their own. Retain the previous stamp of the unchanged views for this exact
+OWN = ("Boards", "Players", "Report", "Reset", "Tasks")  # dressed by their own builders
+MAIN = ("BtnApply",)  # .card .go: what the view is opened to do
+# Look (#3425), Boards, Players, Report, Reset and Tasks (#3122) got builders of their own. Retain the previous stamp of the unchanged views for this exact
 # revision. Any later edit of either script will produce a new stamp as before.
 UNCHANGED_VIEWS_HASH = "10ebcb57cd245fe542173a0a109168a7e3c1b5c3095e90e376cdf8be10474f0a"
 source = Path(__file__).read_text(encoding="utf-8").replace(UNCHANGED_VIEWS_HASH, "")

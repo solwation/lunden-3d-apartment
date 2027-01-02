@@ -1,5 +1,5 @@
-"""#3122: Byt spelare, Återställ hemmet, Topplistor and Vardagsuppdrag (menu_dialog.py, build_players.py, build_reset.py,
-build_boards.py, tasks_window.py) without Unreal: the web's words, and the graphs of the lists and the cards (graph_sim.py). widget_html.py draws the same trees for the eye.
+"""#3122: Byt spelare, Återställ hemmet, Topplistor, Vardagsuppdrag and Felanmälan (menu_dialog.py, build_players.py, build_reset.py,
+build_boards.py, tasks_window.py, build_report.py) without Unreal: the web's words, and the graphs of the lists and the cards (graph_sim.py). widget_html.py draws the same trees for the eye.
 
     python3 tools/unreal-engine/tests/menu_dialog_test.py
 """
@@ -308,6 +308,126 @@ def test_task_bonus_and_close():
     world, me, state, _ = tasks(from_note=True)
     world.call(me, "CloseTasks")
     assert state["did"] == ["game", "close"] and not state["pc"]["bShowMouseCursor"]
+
+
+
+REPORTS = (ROOT / "src/adminreports.js").read_text(encoding="utf-8")
+
+
+def test_report_words_and_sizes():
+    page, words = drawn("build_report")
+    m, web = page.module, WEB[WEB.index('<dialog class="dialog-native" id="admin-report"'):].split("</dialog>", 1)[0]
+    for said in (m.TITLE, m.LABEL, m.TAKE, m.UNPICKED, "Ta bort skärmbild", "Skicka rapport"):
+        assert f">{said}<" in web and said in words, said
+    login = WEB[WEB.index('<div id="admin-login"'):].split("</div>", 1)[0]
+    assert all(f">{said}<" in login and said in words for said in ("Adminkod", "Logga in som admin"))
+    assert f'placeholder="{m.HINT}"' in web and page.widgets["ReportText"].get("hint_text") == m.HINT
+    assert m.HELP.split(". ")[0] + "." in web
+    for said in (m.RETAKE, m.PICKED, m.WORDS["shot"], m.WORDS["noshot"]):
+        assert f"'{said}'" in REPORTS, said
+    # the wide window's layout, and the web's colours
+    wide = WEB[WEB.index("/* Desktop with room: a large centred modal. */"):].split("/* Phone", 1)[0]
+    assert f"min({m.WIDTH}px" in wide and "padding: 24px 32px 28px" in wide and "min-height: 220px" in wide and f"column-gap: {m.GAP}px" in WEB
+    assert 2 * m.COLUMN + m.GAP + 66 == m.WIDTH
+    rules = "\n".join(line for line in WEB.splitlines() if line.strip().startswith("#admin-report"))
+    for colour in (m.PAPER, m.PAPER_INK, m.EDGE, m.FIELD, m.FIELD_INK, m.BUTTON_EDGE, m.NOTE_INK):
+        assert colour in rules, colour
+    assert f"#terminal form {{ width: min({m.SIGN_IN_WIDTH}px" in WEB and m.PICTURE[1] == 0.2 * 720 and m.PICTURE[0] * 9 == m.PICTURE[1] * 16
+    # the names the graphs, the PIE tests and the menu's keys reach
+    for name in ("Status", "LoginBox", "ReportBox", "OfflineBox", "Code", "LoginButton", "ReportText", "SendButton", "LogoutButton", "LoginClose", "ReportClose", "OfflineClose"):
+        assert name in page.widgets, name
+
+
+def report(files=(), draws=True):
+    module = sim.load("build_report")
+    bp = sim.Blueprint(module.WIDGET)
+    texts = ("Status", "LoginStatus", "ShotButtonLabel", "ShotLabel")
+    widgets = (*texts, "LoginBox", "ReportBox", "OfflineBox", "ShotBox", "ShotButton", "ShotPicture", "Code", "ReportText", "OfflineClose", "DialogDim")
+    bp.kinds.update({**dict.fromkeys(("BridgePath", "PendingResponse", "Submission", "LastText", "LastReply", "Preview"), "string"),
+                     **dict.fromkeys(("SignedIn", "NeedsState", "LastShot", "HasShot", "Sending"), "bool"), **dict.fromkeys(("NextPoll", "Deadline"), "real"),
+                     **dict.fromkeys(("TableId", "Shot", "WriteOptions", *widgets), "string")})
+    module.pp.Graph.list_available_nodes = lambda self, context: []
+    with sim.mock.patch.object(sim.Graph, "named", lambda self, *names: sim.Node("spawn"), create=True):
+        bp_graph = sim.Graph.__init__
+
+        def with_nodes(self, blueprint, pin):  # (DrawShot looks Spawn Actor up by its name; the test has its own DrawShot)
+            bp_graph(self, blueprint, pin)
+            self.g = sim.types.SimpleNamespace(list_available_nodes=lambda context: ["Spawn Actor from Class"])
+        with sim.mock.patch.object(sim.Graph, "__init__", with_nodes):
+            module.functions(bp, None)
+    del bp.functions["DrawShot"], bp.functions["SendRequest"]
+    state = sim.Obj("state", shown={}, words={}, files=list(files), sent=[], focus=None, typed="Dörren kärvar.", guids=0, pictures=[])
+
+    def guid():
+        state["guids"] += 1
+        return f"g{state['guids']}"
+
+    def send(target, /, Packet, Code, Name, Text):
+        state["sent"].append((Packet, Text))
+        return {"Sent": True}
+    world = sim.World({
+        "DrawShot": lambda target, /: {"Done": draws}, "SendRequest": send, "NewGuid": guid, "Conv_GuidToString": lambda InGuid: InGuid,
+        "FileExists": lambda InPath: InPath in state["files"], "ExportToDisk": lambda Texture, Filename, Options: state["files"].append(Filename),
+        "ImportFileAsTexture2D": lambda Filename: "picture of " + Filename, "IsValid": lambda Object: Object is not None,
+        "SetBrushFromTexture": lambda target, /, Texture, bMatchSize: state["pictures"].append(Texture), "GetContent": lambda target, /: target,
+        "SetText": lambda target, /, InText: state["words"].__setitem__(target.name, InText), "GetText": lambda target, /: state["typed"],
+        "SetVisibility": lambda target, /, InVisibility: state["shown"].__setitem__(target.name, InVisibility),
+        "SetKeyboardFocus": lambda target, /: state.__setitem__("focus", target.name), "Conv_TextToString": lambda InText: InText,
+        "Conv_StringToText": lambda InString: InString, "Trim": lambda SourceString: SourceString.lstrip(), "TrimTrailing": lambda SourceString: SourceString.rstrip(),
+        "SelectString": lambda A, B, bPickA: A if bPickA else B, "GetPlayerPawn": lambda PlayerIndex: sim.Obj("pawn"), "KismetStringLibrary:Len": lambda S: len(S),
+        "GetComponentByClass": lambda target, /, ComponentClass: None, "ParseIntoArray": lambda SourceString, Delimiter, CullEmptyStrings=False: SourceString.split(Delimiter)})
+    me = sim.Obj(bp, **{n: sim.Obj(n) for n in widgets}, BridgePath="B", SignedIn=True, Shot="target", WriteOptions="options", TableId="table")
+    return module, world, me, state
+
+
+def test_report_boxes():
+    m, world, me, state = report()
+    world.call(me, "Show", Words="a")
+    assert [state["shown"][k + "Box"] for k in ("Report", "Login", "Offline")] == ["Visible", "Collapsed", "Collapsed"]
+    me["SignedIn"] = False
+    world.call(me, "Show", Words="b")
+    assert [state["shown"][k + "Box"] for k in ("Report", "Login", "Offline")] == ["Collapsed", "Visible", "Collapsed"]
+    assert state["words"]["Status"] == state["words"]["LoginStatus"] == "b"
+
+
+def test_report_screenshot():
+    m, world, me, state = report()
+    world.call(me, "TakeShot")
+    assert me["HasShot"] and state["pictures"] == ["picture of B/report-image-g1.jpg"] and state["shown"]["ShotBox"] == "Visible"
+    assert [state["words"][k] for k in ("ShotButtonLabel", "ShotLabel", "Status")] == [m.RETAKE, m.PICKED, m.WORDS["shot"]]
+    # the report has its own file of the same drawing; the unchanged retry keeps the id and the file
+    world.call(me, "Submit")
+    world.call(me, "Submit")
+    assert state["sent"] == [("send\tg2\t1", "Dörren kärvar.")] * 2, state["sent"]
+    assert state["files"] == ["B/report-image-g1.jpg", "B/report-image-g2.jpg"]
+    # another picture, other words or no picture: another report
+    world.call(me, "TakeShot")
+    world.call(me, "Submit")
+    state["typed"] = "Dörren kärvar mer."
+    world.call(me, "Submit")
+    world.call(me, "RemoveShot")
+    assert not me["HasShot"] and state["focus"] == "ShotButton" and state["shown"]["ShotBox"] == "Collapsed"
+    assert [state["words"][k] for k in ("ShotButtonLabel", "ShotLabel", "Status")] == [m.TAKE, m.UNPICKED, m.WORDS["noshot"]]
+    world.call(me, "Submit")
+    packets = [packet for packet, _ in state["sent"]]
+    assert [packet[-1] for packet in packets] == ["1"] * 4 + ["0"] and len(set(packets)) == 4, packets
+
+
+def test_report_screenshot_fails():
+    m, world, me, state = report(draws=False)
+    world.call(me, "TakeShot")
+    assert not me["HasShot"] and state["words"]["Status"] == m.WORDS["shotfail"] and not state["files"]
+    me["PendingResponse"] = "B/reply-x.csv"
+    world.call(me, "TakeShot")
+    assert state["words"]["Status"] == m.WORDS["busy"]
+
+
+def test_report_sent():
+    m, world, me, state = report()
+    world.call(me, "TakeShot")
+    world.call(me, "Submit")
+    world.call(me, "HandleReply", Packet="sent\t1")
+    assert not me["HasShot"] and me["Submission"] == "" and state["words"]["Status"] == m.WORDS["sent1"] and state["words"]["ShotButtonLabel"] == m.TAKE
 
 
 if __name__ == "__main__":

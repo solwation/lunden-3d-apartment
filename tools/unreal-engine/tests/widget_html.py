@@ -47,7 +47,7 @@ SLOTS = {"SizeBox": (), "Border": (), "Button": (), "VerticalBox": ("size",), "H
          "InvalidationBox": None, "ScaleBox": (), "CanvasPanel": ("anchors", "offsets"), "WidgetSwitcher": ()}
 
 
-KINDS = (*SLOTS, "TextBlock", "Image", "EditableTextBox", "ComboBoxString", "Spacer", "Slider")
+KINDS = (*SLOTS, "TextBlock", "Image", "EditableTextBox", "MultiLineEditableTextBox", "ComboBoxString", "Spacer", "Slider")
 
 
 class Slot(Rec):
@@ -162,11 +162,12 @@ class Page:
             css += self.brush(w.get("background"), tint) + f"padding:{self.margin(w.get('padding', (0,) * 4))};"
         elif w.kind == "Button":
             css += self.brush(w.get("widget_style").get("normal")) + f"color:{self.colour(w.get('widget_style').get('normal_foreground'))};"
-        elif w.kind == "EditableTextBox":
+        elif w.kind in ("EditableTextBox", "MultiLineEditableTextBox"):
             look = w.get("widget_style")
             css += self.brush(look.get("background_image_normal")) + f"padding:{self.margin(look.get('padding'))};{self.letters(look.get('text_style').get('font'))}"
-            css += "color:#757575;align-items:center;"
-            inside = html.escape(w.get("hint_text", ""))
+            typed = self.words.get(w.name)
+            css += f"color:{self.colour(look.get('text_style').get('color_and_opacity')) if typed else '#757575'};align-items:{'center' if w.kind == 'EditableTextBox' else 'start'};"
+            inside = html.escape(typed or w.get("hint_text", ""))
         elif w.kind == "ComboBoxString":
             closed = w.get("widget_style").get("combo_button_style").get("button_style").get("normal")
             css += self.brush(closed) + f"padding:{self.margin(w.get('content_padding'))};{self.letters(w.get('font'))}align-items:center;"

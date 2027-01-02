@@ -120,7 +120,7 @@ OPS = {
     "SelectRotator": lambda A, B, bPickA: A if bPickA else B,
     "BooleanAND": lambda A, B: A and B, "BooleanOR": lambda A, B: A or B, "Not_PreBool": lambda A: not A, "NotEqual_BoolBool": lambda A, B: A != B,
     "Add_IntInt": lambda A, B: A + B, "Subtract_IntInt": lambda A, B: A - B, "Greater_IntInt": lambda A, B: A > B, "Less_IntInt": lambda A, B: A < B,
-    "LessEqual_IntInt": lambda A, B: A <= B, "GreaterEqual_IntInt": lambda A, B: A >= B, "EqualEqual_IntInt": lambda A, B: A == B, "Max": max, "Min": min,
+    "LessEqual_IntInt": lambda A, B: A <= B, "GreaterEqual_IntInt": lambda A, B: A >= B, "EqualEqual_BoolBool": lambda A, B: A == B, "EqualEqual_IntInt": lambda A, B: A == B, "Max": max, "Min": min,
     "NotEqual_IntInt": lambda A, B: A != B, "Percent_IntInt": lambda A, B: int(math.fmod(A, B)) if B else 0, "NotEqual_DoubleDouble": lambda A, B: A != B,
     "EqualEqual_ObjectObject": lambda A, B: A is B, "NotEqual_ObjectObject": lambda A, B: A is not B,
     "Greater_Int64Int64": lambda A, B: A > B,

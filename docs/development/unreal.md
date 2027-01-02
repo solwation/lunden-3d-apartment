@@ -4265,7 +4265,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   list's end, so a waiting, offline or failed bridge logs no array warning (#3144).
   **Views opened from the menu** keep their own builders and layouts; `build_menu_views.py [--check]` gives them the same typeface,
   card, buttons and inputs. Run it after a builder that has made its widget anew.
-  **Byt spelare, Återställ hemmet, Topplistor and Vardagsuppdrag** (`tasks_window.py`) have the web's own layout too (#3122): `menu_dialog.py` puts the start menu's card (`menu_look.Look.dialog_card`:
+  **Byt spelare, Återställ hemmet, Topplistor, Vardagsuppdrag** (`tasks_window.py`) **and Felanmälan** (`build_report.py`) have the web's own layout too (#3122): `menu_dialog.py` puts the start menu's card (`menu_look.Look.dialog_card`:
   ×, kicker, title, 420 px wide) over the dimmed page, and their builders add the web's rows, picker and two equal buttons. `FitStage` gives them the menu's scale
   and the lists their `32vh` and `min(340px, 60vh)`. Their trees cannot be changed in place: after a new `LAYOUT` run the builder with `--fresh`, then without.
   `tests/menu_dialog_test.py` holds the words against `index.html` and runs the list's graphs; `tests/widget_html.py <builder> <file.html>` draws a builder's
@@ -9738,19 +9738,24 @@ is `text/plain` without a User-Agent or cookies.
 ### Authorised manual report from the game (#2360, #2712)
 
 The pause/start menu's **Felanmälan** opens `WBP_LundenReport` (`tools/unreal-engine/python/build_report.py`, the
-`Report` row in `ui-extensions.json`). It ports the web's admin report (`src/adminreports.js`) to the ordinary Windows
-controls and uses the same separate receiver (`cloudflare/reports.js`), so the agent import (`docs/development/report-import.md`)
+`Report` row in `ui-extensions.json`). It ports the web's admin report (`src/adminreports.js`) and uses the same separate receiver (`cloudflare/reports.js`), so the agent import (`docs/development/report-import.md`)
 sees the game's reports like the web's.
 
-- **Sign-in.** The player types the admin code (the private game code) in a password field and chooses Logga in. The
+- **Look (#3122).** The card is the web's `#admin-report` in a wide window: the same sizes, colours and words, the text on the left
+  and the screenshot on the right (`tests/menu_dialog_test.py` holds them against `index.html` and `src/adminreports.js`;
+  [picture](../verification/3122/report.png)). Sign-in, report and the offline message are three cards (`LoginBox`, `ReportBox`,
+  `OfflineBox`), each with its own × (`LoginClose`, `ReportClose`, `OfflineClose`). **Deviations:** the web signs in and out in its chat, so
+  the sign-in card is the web's chat colours and words at its 440 px, and Logga ut stands beside Skicka rapport; the help text
+  leaves out the player's own photos. The builder makes the whole asset anew each time; run `build_menu_views.py` after it.
+- **Sign-in.** The player types the admin code (the private game code) in a password field and chooses Logga in som admin. The
   game writes it once into a request file for the launcher's `ReportBridge` (`unreal/Launcher/ReportBridge.cs`,
   `-LundenReportBridge=`), clears the field and empties its string table. The launcher reads and deletes the request at
   once, normalises the code like the web (`normalizeCode`) and posts it to `/report-session`. The session token (one
   hour) stays in the launcher process; the game only learns "in" or "out". A wrong code shows "Inloggningen
   misslyckades." and an expired or refused session signs the dialog out.
-- **Report.** The text (1–4000 characters), the player's shown name and, when "Bifoga skärmbild av spelvyn" is ticked, one
-  screenshot go to `PUT /reports/<uuid>` with the session as bearer. The screenshot is a one-shot scene capture from the
-  player's camera without menus, 1280 × 720, written by the game as a JPEG beside the request (quality 60, a *guess*
+- **Report.** The text (1–4000 characters), the player's shown name and the chosen screenshot, if any, go to `PUT /reports/<uuid>` with the session as bearer. Ta skärmbild takes it at once
+  (`TakeShot`), shows it in the card and says so; Ta bort skärmbild (`RemoveShot`) leaves it out. It is a one-shot scene capture from the
+  player's camera without menus, 1280 × 720 (`DrawShot`), written by the game as a JPEG beside the request (`WriteShot`, quality 60, a *guess*
   that keeps it under the receiver's 200 KiB). The launcher checks it against the receiver's JPEG rules and sends it as
   the web's `image` field. The web's own photo uploads (`photos`) are not part of the Windows dialog.
   #3050: the capture keeps a view state (`bAlwaysPersistRenderingState`), since Unreal gives the post-process light and tone

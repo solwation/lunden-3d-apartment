@@ -9,6 +9,7 @@ Vänster halva är webben (Chrome), höger halva Unreal, båda i 1280×720. Inst
 - `boards.png`: Topplistor på samma sätt (Totalpoäng och en lista i gruppen Först), med påhittade namn. Ansiktena ritas först i spelet, och den
   egna raden blir blå och fet där som i webben.
 - `tasks.png`: Vardagsuppdrag på samma sätt, med webben till vänster i samma typsnitt (Comic Neue). Strecket över avklarade delar ritas först i spelet.
+- `report.png`: Felanmälan på samma sätt, med en vald skärmbild (här en enkel bild i två färger), och under den inloggningen, som webben har i sin chatt.
 - `start-1920.jpg`: det okokade spelet (`-game`) i 1920×1080.
 
 Bilderna tas om med `tools/unreal-engine/tests/menu-web.cjs` och `tools/unreal-engine/tests/capture_menu.py`.
