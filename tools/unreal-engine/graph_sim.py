@@ -155,6 +155,7 @@ ENGINE = {
     "KismetStringLibrary:Conv_StringToDouble": lambda InString: float(InString), "KismetStringLibrary:IsEmpty": lambda InString: not InString,
     "KismetStringLibrary:NotEqual_StrStr": lambda A, B: A != B, "KismetStringLibrary:Left": lambda SourceString, Count: SourceString[:Count],
     "KismetStringLibrary:RightChop": lambda SourceString, Count: SourceString[Count:], "KismetStringLibrary:ToUpper": lambda SourceString: SourceString.upper(),
+    "KismetSystemLibrary:MakeLiteralDouble": lambda Value: Value,
     "KismetStringLibrary:StartsWith": lambda SourceString, InPrefix, **_: SourceString.startswith(InPrefix), "KismetStringLibrary:IsNumeric": lambda SourceString: SourceString.lstrip("-").isdigit(),
     "KismetStringLibrary:Conv_Int64ToString": lambda InInt: str(InInt), "KismetStringLibrary:JoinStringArray": lambda SourceArray, Separator: Separator.join(SourceArray),
     "KismetStringLibrary:ParseIntoArray": lambda SourceString, Delimiter, CullEmptyStrings: [w for w in SourceString.split(Delimiter) if w or not CullEmptyStrings] if SourceString else [],
