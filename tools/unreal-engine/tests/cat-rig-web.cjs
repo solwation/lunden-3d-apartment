@@ -28,6 +28,8 @@ window.run = async (breed, coat, kitten) => {
   ok('six tail bones, root to tip', rig.life.tail.length === 6 && rig.life.tail.every((n, i, all) => !i || bones.get(n).parent.name === all[i - 1]));
   ok('the tail lifts', rig.life.lift.length === 6 && rig.life.lift.every((v) => v > 0 && v < 3));
   ok('every clip', read.animations.length === clips.length);
+  const gaits = new Set(clips.filter((c) => c.walk).map((c) => 'Tc_' + c.name));
+  for (const clip of read.animations) if (gaits.has(clip.name)) ok(clip.name + ' is a whole number of frames, as Unreal wants it: ' + clip.duration, Math.abs(30 * clip.duration - Math.round(30 * clip.duration)) < 1e-3); // (the blue British shorthair's 1.932 s stopped the import)
   for (const clip of read.animations) for (const t of clip.tracks) { const n = t.getValueSize(), v = t.values; for (let i = 0; i < n; i++) if (Math.abs(Math.abs(v[i]) - Math.abs(v[v.length - n + i])) > 1e-4) { fails.push(clip.name + ' does not go round: ' + t.name); break; } }
   // pictures, and the lowest point of each clip
   const rows = Math.ceil(read.animations.length / COLS), renderer = window.r ??= new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });

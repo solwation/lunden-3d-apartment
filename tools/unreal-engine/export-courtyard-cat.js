@@ -120,7 +120,10 @@ function leadOf(spec, puppet) {
 
 /** The clip's keys: each bone in its parent's frame, the hips in the cat's. Only what moves gets place and size keys. */
 function clip(puppet, bones, rest, spec, label = 'Kanel', seed = 'Kanel') {
-  const duration = clipSeconds(spec, puppet), steps = Math.ceil(duration * RATE), step = duration / steps;
+  const cycle = clipSeconds(spec, puppet), steps = Math.ceil(cycle * RATE), step = cycle / steps;
+  // A gait's length follows the cat's stride, and Unreal refuses a clip that is not a whole number of frames (1.932 s, the blue British shorthair's
+  // walk): its keys lie on the frames, the same strides at most a frame slower.
+  const duration = spec.walk ? steps / RATE : cycle;
   const times = Array.from({ length: steps + 1 }, (_, frame) => duration * frame / steps);
   const data = bones.map(() => [[], [], []]), m = new THREE.Matrix4();
   const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), previous = bones.map(() => new THREE.Quaternion());
