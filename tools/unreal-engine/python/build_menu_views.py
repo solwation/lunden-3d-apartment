@@ -6,6 +6,7 @@ keyboard's or the pad's focus goes to FIRST when the view opens and stays in it,
 
     run-python.ps1 tools/unreal-engine/python/build_menu_views.py [--check | --force] [View …]
 
+Players and Reset are the web's dialogs (menu_dialog.py): their builders give them their look, and only the keys come from here.
 The mirror editor owns both its controls and its keys (#3425). Here it is only verified, even under --force.
 Run it after build_menu_fonts.py and after a builder that has made its widget anew (a kept widget keeps its look). --check
 fails for a view that has not been given today's look. View names (Look, Boards, …) limit a run to those views
@@ -40,10 +41,11 @@ CLOSE = {"Boards": "CloseBoards", "Stats": None, "Tasks": "CloseTasks", "Look": 
 # CloseTasks then gives the game its input back, which taking the view away alone does not)
 ALSO = {"Tasks": ("E",)}
 FIRST = {"Look": "BtnNext", "Players": "BtnPick0", "Reset": "BtnNo"}  # the other views focus a button in their own Construct
-MAIN = ("BtnApply", "BtnNew", "BtnYes", "LoginButton", "SendButton")  # .card .go: what the view is opened to do
-# Only Look changed in #3425. Retain the previous stamp of the seven unchanged views for this exact
+OWN = ("Players", "Reset")  # dressed by their own builders
+MAIN = ("BtnApply", "LoginButton", "SendButton")  # .card .go: what the view is opened to do
+# Look (#3425), Players and Reset (#3122) got builders of their own. Retain the previous stamp of the unchanged views for this exact
 # revision. Any later edit of either script will produce a new stamp as before.
-UNCHANGED_VIEWS_HASH = "8d9ced1b1d53afc6629ec7c71fcd3565403b41f5383ba0d0b3786718f32c184c"
+UNCHANGED_VIEWS_HASH = "b5bc18a95f7e193681b3deee8c317a22296b928eb7285f49771ea82f29f1408d"
 source = Path(__file__).read_text(encoding="utf-8").replace(UNCHANGED_VIEWS_HASH, "")
 SPEC = hashlib.sha256((source + Path(look.__file__).read_text(encoding="utf-8")).encode()).hexdigest()
 if SPEC == UNCHANGED_VIEWS_HASH:
@@ -188,8 +190,9 @@ def main(argv):
         if stored == SPEC and keyed(name, bp) and "--force" not in argv:
             u.log(f"LUNDEN_MENU_VIEWS {name}: unchanged, nothing saved")
             continue
-        fonts = fonts or {face: look.font_asset(face, look.FACES[face]) for face in ("regular", "bold")}
-        dress(name, bp, fonts)
+        if name not in OWN:
+            fonts = fonts or {face: look.font_asset(face, look.FACES[face]) for face in ("regular", "bold")}
+            dress(name, bp, fonts)
         keys(name, bp)
         pp.compiled(bp)
         pp.ASSETS.set_metadata_tag(bp, TAG, SPEC)

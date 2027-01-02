@@ -402,16 +402,21 @@ class Look:
     # pages
     def dialog(self, name, kicker, title, close):
         """A page of the dialog layer: .card.dialog-card over the dimmed page (rgba(20,35,45,.7)). Returns its column."""
-        layer = self.overlay("Pages", name)
-        self.image(layer, box_brush(css("#14232d", 0.7)), name + "Dim", h=H.H_ALIGN_FILL, v=V.V_ALIGN_FILL).set_visibility(VIS.VISIBLE)
-        size = self.box(layer, width=DIALOG_WIDTH, h=CENTER_H, v=CENTER_V, pad=(16, 16, 16, 16))
+        return self.dialog_card(self.overlay("Pages", name), name, kicker, title, close)
+
+    def dialog_card(self, layer, name, kicker, title, close, width=DIALOG_WIDTH, paper=WHITE, veil=css("#14232d", 0.7), title_px=26,
+                    kicker_height=17, title_height=35, gap=14):
+        """The card in the middle of `layer`, `gap` px from its title to the content, whose column it returns."""
+        self.image(layer, box_brush(veil), name + "Dim", h=H.H_ALIGN_FILL, v=V.V_ALIGN_FILL).set_visibility(VIS.VISIBLE)
+        size = self.box(layer, width=width, h=CENTER_H, v=CENTER_V, pad=(16, 16, 16, 16))
         # keys and pad stay in the dialog, as in the web's <dialog>, not on the page under it
         self.tree.find(size).set_all_navigation_rules(u.UINavigationRule.STOP, "")
         card = self.overlay(size)
         self.image(card, self.picture("dialog-shadow", 192, margin=74 / 192), pad=(-64, -64, -64, -64), h=H.H_ALIGN_FILL, v=V.V_ALIGN_FILL)
-        body = self.column(self.panel(card, box_brush(WHITE, 10), (32, 64, 32, 28), h=H.H_ALIGN_FILL, v=V.V_ALIGN_FILL))
-        self.text(self.box(body, height=17), kicker, 13, ACCENT, "bold", spacing=0.65)
-        self.text(self.box(body, height=35, pad=(0, 0, 0, 14)), title, 26, INK, "bold", box=name.removesuffix("Page") + "Title", v=CENTER_V)
+        body = self.column(self.panel(card, box_brush(paper, 10), (32, 64, 32, 28), h=H.H_ALIGN_FILL, v=V.V_ALIGN_FILL))
+        if kicker:
+            self.text(self.box(body, height=kicker_height), kicker, 13, ACCENT, "bold", spacing=0.65)
+        self.text(self.box(body, height=title_height, pad=(0, 0, 0, gap)), title, title_px, INK, "bold", box=name.removesuffix("Page") + "Title", v=CENTER_V)
         corner = self.box(card, 48, 48, h=H.H_ALIGN_RIGHT, v=V.V_ALIGN_TOP, pad=(0, 8, 8, 0))
         edge = (css("#ffffff", 0.5), 1)
         self.button(close, corner, button_style(box_brush(css("#26333a"), 8, *edge), box_brush(css("#42525b"), 8, *edge)), (0, 0, 0, 0), CENTER_H, CENTER_V)

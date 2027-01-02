@@ -544,6 +544,8 @@ tools/unreal-engine/python/menu_look.py       the web menu's look in UMG: fonts,
 tools/unreal-engine/python/build_menu_fonts.py   the menu's fonts from ui-art/fonts (the whole editor: it needs Slate, #3122)
 tools/unreal-engine/python/build_task_card_font.py the task note's font F_LundenTaskCard (Selawik + DejaVu Sans Bold fallback; the whole editor, #3158)
 tools/unreal-engine/python/build_menu_views.py   the same look for the views the menu opens (#3122)
+tools/unreal-engine/python/menu_dialog.py      the web's dialog card as a view of its own: Byt spelare and Återställ hemmet (#3122)
+tools/unreal-engine/tests/widget_html.py       draws a builder's widget tree as a web page, without Unreal (#3122)
 tools/unreal-engine/ui-art/                   the menu's fonts, icons and pictures; menu-art.cjs draws the pictures from the web's files (#3122)
 tools/unreal-engine/ui-extensions.json        menu buttons (#2291) and volume rows with sound classes (#2287) the UI builds from
 tools/unreal-engine/tests/test_ui.py          PIE test: compass = web for 9 yaws, menu, Esc, every setting, restart
@@ -2986,9 +2988,9 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   [profile checks](../verification/3416/README.md).
   `ListPlayers`, `SelectPlayer(Id)`, `CreatePlayer(Name)` (a name already there, any case, gives that player),
   `RemovePlayer(Id)` (not the active one; deletes its slot) and `SetPlayerName` (also renames in the list).
-  `WBP_LundenPlayers` (`build_players.py`, `ui-extensions.json` row `Players`, "Byt spelare") lists up to 8 players;
+  `WBP_LundenPlayers` (`build_players.py`, `ui-extensions.json` row `Players`, "Byt spelare") lists up to 8 players, each with the whole figure;
   a switch or a new player restarts the map as that player, Ta bort asks for a second click. Unlike the web, the active
-  player cannot be removed. `save_isolation.isolate()` moves every `Lunden*.sav` aside. `test_players` checks the list
+  player cannot be removed. OK or Enter without a name waits for one, and the active player's row closes, as on the web. `save_isolation.isolate()` moves every `Lunden*.sav` aside. `test_players` checks the list
   in the editor and the window in Play In Editor.
 - **Loose items and hand (#2626).** On `L_Lunden`, the hand saves a placement or pickup immediately to the active
   player's slot. Taking a placed item keeps its saved world pose and records its exported item ID as held.
@@ -4259,6 +4261,11 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   list's end, so a waiting, offline or failed bridge logs no array warning (#3144).
   **Views opened from the menu** keep their own builders and layouts; `build_menu_views.py [--check]` gives them the same typeface,
   card, buttons and inputs. Run it after a builder that has made its widget anew.
+  **Byt spelare and Återställ hemmet** have the web's own layout too (#3122): `menu_dialog.py` puts the start menu's card (`menu_look.Look.dialog_card`:
+  ×, kicker, title, 420 px wide) over the dimmed page, and their builders add the web's rows and its two equal buttons. `FitStage` gives them the menu's scale
+  and the player list its `32vh`. Their trees cannot be changed in place: after a new `LAYOUT` run the builder with `--fresh`, then without.
+  `tests/menu_dialog_test.py` holds the words against `index.html` and runs the list's graphs; `tests/widget_html.py <builder> <file.html>` draws a builder's
+  tree with the game's own letters, which a browser can measure and show beside the web's dialog ([pictures](../verification/3122/dialogs.png)).
 - **Menu** (`WBP_LundenMenu`). `Open(Start)` shows the web's introduction (#2716: kicker, "Välkommen till Lunden.",
   the description and the highlights, as `#overlay` at a first visit) / Spela, or its pause texts ("Pausmeny") /
   Fortsätt, the name field

@@ -4,6 +4,8 @@ Vänster halva är webben (Chrome), höger halva Unreal, båda i 1280×720. Inst
 
 - `start.jpg`, `pause.jpg`, `settings.jpg`, `instructions.jpg`: samma sida i webben och Unreal.
 - `views.jpg`: vyerna som menyn öppnar (Utseende, Byt spelare, Topplistor, Statistik, Vardagsuppdrag, Djurbok, Återställ, Felanmälan).
+- `dialogs.png`: Byt spelare och Återställ hemmet, webben till vänster i varje par. Den högra är inte en bild från Unreal, utan byggarens
+  widgetträd ritat som webbsida med spelets typsnitt (`tests/widget_html.py`); figuren ritas först i spelet.
 - `start-1920.jpg`: det okokade spelet (`-game`) i 1920×1080.
 
 Bilderna tas om med `tools/unreal-engine/tests/menu-web.cjs` och `tools/unreal-engine/tests/capture_menu.py`.
