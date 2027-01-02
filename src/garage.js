@@ -956,7 +956,7 @@ export class Garage {
     for (const l of this.lamps) l.k = below ? this.areas[l.area].level : 0;
     // drawn: everything while the camera is down here; only the entrance hall (+ the cars) from outside the door
     const vis = this.near(camera);
-    const anyRidden = (this.bicycles?.some((b) => !b.atSource) || this.storageBicycles?.some((b) => !b.atSource)) ?? false;
+    const anyRidden = (this.bicycles?.some((b) => !b.atSource && !b.taken) || this.storageBicycles?.some((b) => !b.atSource && !b.taken)) ?? false;
     this.object.visible = !!vis || anyRidden;
     this.carArea.visible = vis !== 'park'; // no whole-garage car batch through a small park entrance
     for (const a of Object.values(this.areas)) a.group.visible = vis === true || (vis === 'park' ? a.name === this.parkEntrance(camera.position, true)?.area : a.name === 'entrance');

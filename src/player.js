@@ -604,7 +604,7 @@ export class Player {
   }
 
   mountBicycle(bike) {
-    if (this.riding || this.flying || this.climb || this.swing || this.swim || this.fall || !bike || this.pos.distanceTo(bike.position) > BICYCLE.mountReach) return false;
+    if (this.riding || this.flying || this.climb || this.swing || this.swim || this.fall || !bike || bike.taken || this.pos.distanceTo(bike.position) > BICYCLE.mountReach) return false;
     if (bike.cageDoor && (bike.cageDoor.target === 0 || (bike.cageDoor.angle ?? 0) < 0.2)) return false;
     const standing = this.pos.clone();
     if (!this.bikeClear(standing) || Math.abs(this.groundAt(standing.x, standing.z, standing.y) - standing.y) > .02) return false;
@@ -659,9 +659,10 @@ export class Player {
     return this.bikeClear(last) && Math.abs(this.groundAt(last.x, last.z, last.y) - last.y) < .02 ? last.clone() : null;
   }
 
-  dismountBicycle() {
+  /** `force` (#3593): somebody else has it: off also where there is no free side. */
+  dismountBicycle(force = false) {
     if (!this.riding || this.riding.airborne || this.fall) return false; // #1856: no lastStanding teleport during a crest flight
-    const q = this.bikeStanding() ?? this.bicycleSavePlace(); if (!q) return false;
+    const q = this.bikeStanding() ?? this.bicycleSavePlace() ?? (force ? this.riding.lastStanding.clone() : null); if (!q) return false;
     const bike = this.riding.bike; bike.ridden = false; bike.pick.visible = true; this.riding = null;
     this.pos.copy(q); this.vy = 0; this.fall = null; this.keys.clear(); this.analog.x = this.analog.y = 0;
     this.eyeY = q.y + PLAYER.eye; this.camera.position.set(q.x, this.eyeY, q.z);

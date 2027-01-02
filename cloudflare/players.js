@@ -35,6 +35,7 @@ import { RoomTime, cleanTime } from './roomtime.js'; // #1774
 import { RoomGraffiti, cleanGraffiti, GRAFFITI_SYNC } from './graffiti.js';
 import { RoomDoors, cleanDoor } from './doors.js';
 import { RoomScooters, cleanScooter } from './scooters.js'; // #3473
+import { RoomVehicles, cleanVehicle } from './vehicles.js'; // #3593
 import { RoomThings, cleanThingText } from './things.js';
 import { RoomLife } from './life.js'; // #1981: the life simulator's things as one kitchen
 import { cleanLifeText, LIFE_PREFIX, cleanPartText, PART_PREFIX, cleanMessMessage, MESS_PREFIX } from '../src/lifesync.js';
@@ -91,6 +92,7 @@ export { GRAFFITI_SYNC };
 // #1752: the fish in Höje å: { t: 'rf', k, … } answered by cloudflare/riverfish.js (the room's clock, seed and caught fish, memory only, no KV; protocol in that file).
 // #1769: the rare shark rides the same messages; its one catch record is kept in storage 'shark' (written at most once a week, deleted when expired).
 // #1775: doors opened and closed: { t: 'dr', i, o } relayed to everybody by cloudflare/doors.js (the room's state in memory only, no KV; protocol in that file); the welcome has doors: [[id, 1], …].
+// #3593: the vehicles left standing and who rides them: { t: 'vh', … } (saved; protocol in cloudflare/vehicles.js); the welcome always has vehicles: [row, …].
 // #3473: tuned e-scooters: { t: 'sk', i } answered by cloudflare/scooters.js (saved; protocol in that file); the welcome has scooters: [[i, ms], …].
 // #1773: footprints in the snow: no message of their own; the welcome's `trails` field carries the recent paths (cloudflare/trails.js, memory only, no KV).
 // #1724: the spray paint shared by gossip: { t: 'gf', s } relayed by cloudflare/graffiti.js (the union in memory only, no KV or storage; protocol and limits in that file).
@@ -388,6 +390,7 @@ export class PlayerRoom {
     this.boule = new RoomBoule(ctx, () => this.open().map(ws => ({ ws, a: att(ws) })), send);
     this.football=new RoomFootball(ctx,FOOTBALL,send,()=>this.open().map(ws=>({ws,a:att(ws)})));
     this.doors = new RoomDoors(send, () => this.open().map((ws) => ({ ws }))); // #1775: the doors' state (memory only, no KV)
+    this.vehicles = new RoomVehicles(ctx, send, () => this.open().map((ws) => ({ ws, i: att(ws)?.i })), () => this.away.list.map((e) => e.i)); // #3593
     this.scooters = new RoomScooters(ctx, send, () => this.open().map((ws) => ({ ws }))); // #3473: the tuned e-scooters (saved)
     this.things = new RoomThings(ctx, send, () => this.open().map((ws) => ({ ws, a: att(ws) })), (ws, a) => { try { ws.serializeAttachment(a); } catch { /* gone */ } }); // #1974: who holds what (memory + the holders' attachments), where things lie (saved, #1978)
     this.life = new RoomLife(ctx, send, () => this.open().map((ws) => ({ ws, a: att(ws) }))); // #1981: every life-sim instance and who holds it (saved)
@@ -399,7 +402,7 @@ export class PlayerRoom {
     this.paddock = new RoomPaddock(() => this.open().map((ws) => ({ ws, a: att(ws) })), send); // #1644: the shared pony paddock (relay only)
     this.awayMs = Number.isFinite(env?.AWAY_MS) && env.AWAY_MS > 0 ? env.AWAY_MS : AWAY.ms; // #2216 (AWAY_MS: tests / cloudflare/dev.mjs only)
     this.away = new AwayRoster([], this.awayMs); this.awayDirty = false;
-    ctx.blockConcurrencyWhile?.(async () => { this.pool = (await ctx.storage.get('pool')) ?? null; this.mus = (await ctx.storage.get('mus')) ?? null; this.away = new AwayRoster((await ctx.storage.get('away')) ?? [], this.awayMs);await this.cinema.load();for(const tv of this.tvs)await tv.load();await this.riverFish.load(); await this.scooters.load(); });
+    ctx.blockConcurrencyWhile?.(async () => { this.pool = (await ctx.storage.get('pool')) ?? null; this.mus = (await ctx.storage.get('mus')) ?? null; this.away = new AwayRoster((await ctx.storage.get('away')) ?? [], this.awayMs);await this.cinema.load();for(const tv of this.tvs)await tv.load();await this.riverFish.load(); await this.scooters.load(); await this.vehicles.load(); });
     if (typeof WebSocketRequestResponsePair === 'function') ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'q'));
   }
 
@@ -470,19 +473,19 @@ export class PlayerRoom {
   drop(ws, code, reason) {
     const a = att(ws);
     try { ws.close(code, reason); } catch { /* gone */ }
-    if (a) this.broadcast({ t: 'x', i: a.i }, ws);
+    if (a) { this.broadcast({ t: 'x', i: a.i }, ws); this.vehicles.leave(a.i, a.s); }
     this.things.leave(a); this.life.leave(a); this.picnic.leave(a);this.sharedFish.leave(a);this.poolTrim(ws); this.paddock.trim(ws, a); this.squirrels.trim(ws, a); this.riverFish.trim(ws, a); this.trails.leave(a?.i); this.graffiti.trim(this.open().filter((x) => x !== ws).length); this.roomTime.trim(this.open().filter((x) => x !== ws).length);
     this.cinema.trim(ws);for(const tv of this.tvs)tv.trim(ws);
     this.football.trim(ws,a);
     const cinemaSave=Promise.all([this.cinema.flush(),...this.tvs.map(tv=>tv.flush())]);this.ctx.waitUntil?.(cinemaSave);
   }
-  closeAll(code, reason) { for (const ws of this.open()) this.drop(ws, code, reason); if (this.away.clear()) this.awaySave(); } // (#2216: nobody is left to see the away ones)
+  closeAll(code, reason) { for (const ws of this.open()) this.drop(ws, code, reason); for (const e of this.away.list) this.vehicles.leave(e.i, e.s); if (this.away.clear()) this.awaySave(); } // (#2216: nobody is left to see the away ones)
 
   // --- #2216: away presence (src/awaypresence.js) ---
   awaySave() { this.awayDirty = true; }
   async awayFlush() { if (!this.awayDirty) return; this.awayDirty = false; if (this.away.size) await this.ctx.storage.put('away', this.away.list); else await this.ctx.storage.delete('away'); }
   /** These away players' time is up (or they were pushed out): the others drop them and announce the leave at once (aw). */
-  awayGone(entries) { for (const e of entries) this.broadcast({ t: 'x', i: e.i, aw: 1 }); if (entries.length) this.awaySave(); }
+  awayGone(entries) { for (const e of entries) { this.broadcast({ t: 'x', i: e.i, aw: 1 }); this.vehicles.leave(e.i, e.s); } if (entries.length) this.awaySave(); }
   /** The player of `a` closed with CLOSE.away: keep their last state for the others, marked away. */
   goAway(ws, a, tok, now) {
     this.awayGone(this.away.add(a, tok, now));
@@ -613,12 +616,13 @@ export class PlayerRoom {
     let back = tok ? this.away.take(tok, now) : null; // #2216: back within AWAY.ms: the same id, no join
     if (back) this.awaySave();
     if (back && back.n !== n) { this.awayGone([back]); back = null; } // (another name in the same tab: a new player; the old one leaves now)
+    if (back) this.vehicles.leave(back.i, back.s, now); // #3593: a reloaded page rides nothing; one that still does says so again
     const i = back?.i ?? crypto.randomUUID().slice(0, 8);
     const attachment = { i, n, s: null, turned: false, rightFirstTurn: null, leftTinyTurn: null, leftStandingTurn: null, frontTurn: null, rearFirstTurn: null, l: back?.l ?? COMBAT.lives, t: now, w: now, c: 0, k: 0, over: false, consumed: [], ...(tok ? { tok } : {}), ...(Number.isFinite(back?.healAt) ? { healAt: back.healAt } : {}) };
     if (!others.length) { this.target.reset(); this.things.reset(); } // (#1974: nobody holds anything in an empty room; #1978: what lies stays)
     attachment.tgs = {...this.target.state};
     server.serializeAttachment(attachment);
-    send(server, JSON.stringify({ t: 'w', conversation: { v: 1 }, picnic:await this.picnic.welcome(), sharedFish:await this.sharedFish.welcome(),nutDrops:await this.squirrels.welcome(now),boule: this.boule.snapshot(), target: this.target.snapshot(), football:this.football.join(server,attachment,now), i, l: attachment.l, ps: [...others.map(att).map((a) => ({ i: a.i, n: a.n, ...(a.s ?? {}), l: a.l ?? COMBAT.lives })), ...this.away.rows(COMBAT.lives)], c: { lives: COMBAT.lives, portionLife: COMBAT.portionLife, weapons: COMBAT.weapons }, ...(others.length ? this.doorsWelcome() : (this.doors.reset(), {})), ...this.scootersWelcome(now), ...this.thingsWelcome(await this.things.welcome(now)), ...(this.roomTime.welcome(now) ? { tm: this.roomTime.welcome(now) } : {}), trails: this.trails.snapshot(now) })); // (#1773: trails)
+    send(server, JSON.stringify({ t: 'w', conversation: { v: 1 }, picnic:await this.picnic.welcome(), sharedFish:await this.sharedFish.welcome(),nutDrops:await this.squirrels.welcome(now),boule: this.boule.snapshot(), target: this.target.snapshot(), football:this.football.join(server,attachment,now), i, l: attachment.l, ps: [...others.map(att).map((a) => ({ i: a.i, n: a.n, ...(a.s ?? {}), l: a.l ?? COMBAT.lives })), ...this.away.rows(COMBAT.lives)], c: { lives: COMBAT.lives, portionLife: COMBAT.portionLife, weapons: COMBAT.weapons }, ...(others.length ? this.doorsWelcome() : (this.doors.reset(), {})), ...this.scootersWelcome(now), vehicles: await this.vehicles.list(now), ...this.thingsWelcome(await this.things.welcome(now)), ...(this.roomTime.welcome(now) ? { tm: this.roomTime.welcome(now) } : {}), trails: this.trails.snapshot(now) })); // (#1773: trails)
     await this.life.welcome(server, now); await this.life.partsWelcome(server); await this.life.messWelcome(server); // #1981, #1990: the room's kitchen, in pages; then the home's other state
     if (back) this.broadcast({ t: 's', i, ...(back.s ?? {}), l: attachment.l }, server); // #2216: still here (no aw), no join notice
     else this.broadcast({ t: 'j', i, n, l: COMBAT.lives }, server);
@@ -664,6 +668,7 @@ export class PlayerRoom {
     let ft=null;try{ft=cleanFootballCommand(JSON.parse(plain));}catch{}
     const tg = plain.startsWith('{"t":"tg"') ? cleanTarget(plain) : null;
     const dr = plain.startsWith('{"t":"dr"') ? cleanDoor(plain) : null; // #1775
+    const vh = plain.startsWith('{"t":"vh"') ? cleanVehicle(plain) : null; // #3593
     const sk = plain.startsWith('{"t":"sk"') ? cleanScooter(plain) : null; // #3473
     const th = plain.startsWith('{"t":"th"') ? cleanThingText(plain) : null; // #1974
     const ch = plain.startsWith('{"t":"ch"') ? cleanChoreText(plain) : null; // #1976
@@ -768,6 +773,7 @@ export class PlayerRoom {
     else if (tg) this.target.handle(ws, a, tg, now);
     else if (dr) this.doors.handle(ws, a, dr, now); // #1775
     else if (sk) await this.scooters.handle(ws, a, sk, now); // #3473
+    else if (vh) await this.vehicles.handle(ws, a, vh, now); // #3593
     else if (th) await this.things.handle(ws, a, th, now); // #1974, #1978 (saved before it is confirmed)
     else if (ch) this.chores.handle(ws, a, ch, now); // #1976
     else if (lm) { await this.life.messy(ws, a, lm.o, now, lm.n); ws.serializeAttachment(a); } // #1990: crumbs and dust
@@ -821,6 +827,7 @@ export class PlayerRoom {
         if (!a.s || s.r !== a.s.r || s.p.some((v, i) => v !== a.s.p[i])) a.movedAt = now;
         a.s = s; this.publishState(ws, a);
         this.football.onState(ws,a,now);
+        await this.vehicles.onState(a, now); // #3593
         this.trails.record(a.i, s, now); // #1773
         this.poolPresence(ws, a); // #1355
         this.paddock.presence(ws, a, now); // #1644
@@ -907,7 +914,7 @@ export class PlayerRoom {
     b.req++; await this.save(); // counted as a whole request (conservative)
     const a = att(ws), tok = code === CLOSE.away && a?.s ? cleanAwayToken(a.tok) : ''; // #2216: away only on the client's own away close, with a token and a state to show
     try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch { /* already closed */ }
-    if (a) { if (tok) this.goAway(ws, a, tok, Date.now()); else this.broadcast({ t: 'x', i: a.i }, ws); }
+    if (a) { if (tok) this.goAway(ws, a, tok, Date.now()); else { this.broadcast({ t: 'x', i: a.i }, ws); this.vehicles.leave(a.i, a.s); } }
     this.things.leave(a); this.life.leave(a); this.picnic.leave(a);this.sharedFish.leave(a);this.poolTrim(ws); this.paddock.trim(ws, a); this.squirrels.trim(ws, a); this.riverFish.trim(ws, a); this.trails.leave(a?.i); this.graffiti.trim(this.open().filter((x) => x !== ws).length); this.roomTime.trim(this.open().filter((x) => x !== ws).length); await this.picnic.flush();await this.squirrels.flush();await this.sharedFish.flush();await this.poolFlush();
     this.cinema.trim(ws);for(const tv of this.tvs)tv.trim(ws);
     this.football.trim(ws,a);await this.cinema.flush();for(const tv of this.tvs)await tv.flush();

@@ -162,7 +162,7 @@ export class Jetpack {
   get flying() { return this.worn && (this.player.flying || !!this.player.fall); }
 
   /** What E can aim at: the pack itself while it is not on your back. */
-  targets() { return this.worn ? [] : [this.target.pickable]; }
+  targets() { return this.worn || this.state === 'taken' ? [] : [this.target.pickable]; }
 
   /** Stand the model at (x, y, z) facing `yaw`. */
   place(x, y, z, yaw) {
@@ -173,6 +173,7 @@ export class Jetpack {
   }
 
   goHome() {
+    if (this.state === 'taken') return; // #3593: somebody else has it
     const h = this.home;
     this.state = 'hook';
     this.place(h.x, h.y, h.z, h.yaw);
@@ -181,7 +182,8 @@ export class Jetpack {
 
   /** `restore`: keep.js puts it back on your back wherever you are (worn indoors stays worn, #1783). */
   putOn(restore = false) {
-    if (!restore && !this.player.outdoors) return; // (put on outdoors only; in the garage yes, #441)
+    if (this.state === 'taken') return; // #3593
+    if (!restore && !this.player.outdoors && this.state !== 'ground') return; // (put on outdoors only; in the garage yes, #441; indoors where a vanished wearer left it, #3593)
     this.state = 'worn';
     this.model.visible = false;
     this.heat = 0; this.cut = false;
@@ -189,6 +191,9 @@ export class Jetpack {
     this.inside = !this.player.outdoors; this.indoorHint = false;
     this.showHud(true);
   }
+
+  /** #3593: another player has it: gone from here (and off our back). */
+  take() { const worn = this.worn; this.state = 'taken'; this.model.visible = false; if (worn) this.wearOff(); }
 
   /** Can it be stood down now (on something, not in the air)? */
   get canTakeOff() {
@@ -322,6 +327,7 @@ export class Jetpack {
   }
 
   loadState(s) {
+    if (this.state === 'taken') return; // #3593
     if (s?.s === 'ground' && Array.isArray(s.p) && s.p.length === 3 && s.p.every(Number.isFinite)) {
       this.state = 'ground';
       this.place(s.p[0], s.p[1], s.p[2], Number(s.yaw) || 0);
