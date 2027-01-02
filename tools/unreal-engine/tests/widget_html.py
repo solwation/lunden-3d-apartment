@@ -90,7 +90,7 @@ class Page:
             del sys.modules[stale]
         self.module = importlib.import_module(name)  # again: colours and defaults are made on import
         look = self.look = sys.modules["menu_look"]
-        look.assets = lambda: ({face: face for face in look.FACES}, {picture: ART / file for picture, file in look.PICTURES.items()})
+        look.assets = lambda faces=look.FACES: ({face: face for face in faces}, {picture: ART / file for picture, file in look.PICTURES.items()})
 
     def add(self, bp, cls, name, parent):
         kind = cls.__name__
@@ -111,7 +111,7 @@ class Page:
         """`words`: {text holder: its words}; `hidden`: widgets a graph would collapse; `pictures`: {image: CSS background}."""
         self.words, self.hidden, self.pictures = words or {}, set(hidden), pictures or {}
         faces = "".join(f"@font-face{{font-family:'{face}';src:url(data:font/ttf;base64,{base64.b64encode((ART / 'fonts' / (file + '.ttf')).read_bytes()).decode()})}}"
-                        for face, file in self.look.FACES.items())
+                        for face, file in {**self.look.FACES, **self.look.HAND}.items())
         return (f"<!doctype html><meta charset=utf-8><style>{faces}*{{box-sizing:border-box;margin:0}}body{{width:{width}px;height:{height}px;background:{behind};"
                 f"position:relative;overflow:hidden}}div,span,img{{min-width:0}}</style>{self.widget(self.widgets['Root'], 'top')}")
 
@@ -121,14 +121,16 @@ class Page:
         to = lambda v: round(255 * (v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055))  # noqa: E731
         return f"rgba({to(c[0])},{to(c[1])},{to(c[2])},{c[3]})"
 
-    def brush(self, b):
+    def brush(self, b, tint=(1,) * 4):
+        """`tint` multiplies the fill, as a Border's brush colour does."""
         if not isinstance(b, Rec) or b.get("draw_as") is None:
             return ""
         if b.get("resource_object"):
             return ""
         line = b.get("outline_settings") or Rec()
         radius = line.get("corner_radii", (0,) * 4)
-        css = f"background:{self.colour(b.get('tint_color'))};border-radius:{' '.join(f'{r}px' for r in radius)};"
+        fill = b.get("tint_color").get("specified_color") if isinstance(b.get("tint_color"), Rec) else b.get("tint_color")
+        css = f"background:{self.colour(tuple(x * y for x, y in zip(fill, tint)))};border-radius:{' '.join(f'{r}px' for r in radius)};"
         if line.get("width"):
             css += f"box-shadow:inset 0 0 0 {line.get('width')}px {self.colour(line.get('color'))};"
         return css
@@ -156,7 +158,8 @@ class Page:
         elif w.kind == "SizeBox":
             css += "".join(f"{key}:{w.get(key + '_override')}px;" for key in ("width", "height") if w.get(key + "_override"))
         elif w.kind == "Border":
-            css += self.brush(w.get("background")) + f"padding:{self.margin(w.get('padding', (0,) * 4))};"
+            tint = w.get("brush_color", (1,) * 4)
+            css += self.brush(w.get("background"), tint) + f"padding:{self.margin(w.get('padding', (0,) * 4))};"
         elif w.kind == "Button":
             css += self.brush(w.get("widget_style").get("normal")) + f"color:{self.colour(w.get('widget_style').get('normal_foreground'))};"
         elif w.kind == "EditableTextBox":
@@ -173,7 +176,7 @@ class Page:
             font, tint = w.get("font"), w.get("color_and_opacity")
             inside = html.escape(self.words.get(w.name.removesuffix("Text"), w.get("text", "")))
             line = w.get("line_height_percentage", 1) * self.look.LINE[font.get("font_object")]
-            css = f"{self.letters(font)}{'' if w.get('auto_wrap_text') else 'white-space:nowrap;'}line-height:{line};"
+            css = f"{self.letters(font)}{'white-space:pre-wrap;' if w.get('auto_wrap_text') else 'white-space:pre;'}line-height:{line};"
             css += f"color:{self.colour(tint)};" if tint.get("specified_color") else ""
         elif w.kind == "Image":
             brush = w.get("brush")
@@ -183,9 +186,13 @@ class Page:
                 edge = brush.get("margin")[0]
                 css += f"border:{size[0] * edge}px solid transparent;border-image:url({self.data(art)}) {edge * 100}% fill;"
             elif art:
-                css += f"width:{size[0]}px;height:{size[1]}px;background:{self.colour(brush.get('tint_color'))};mask:url({self.data(art)}) center/contain;"
+                css += f"width:{size[0]}px;height:{size[1]}px;"
+                css += (f"background:{self.colour(brush.get('tint_color'))};mask:url({self.data(art)}) center/contain;" if brush.get("tint_color")
+                        else f"background:url({self.data(art)}) center/contain no-repeat;")
             elif w.name in self.pictures:
                 css += f"background:{self.pictures[w.name]};"
+        if w.get("render_transform_angle"):
+            css += f"transform:rotate({w.get('render_transform_angle')}deg);"
         if parent == "ScaleBox" or w.kind in ("ScaleBox", "CanvasPanel"):
             css += "height:100%;"
         return f'<div style="{outer}"><div id="{w.name}" style="{css}">{inside}</div></div>'

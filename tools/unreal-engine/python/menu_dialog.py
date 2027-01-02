@@ -38,20 +38,23 @@ class Source:
 
 
 class Dialog(look.Look):
-    def __init__(self, wbp):
-        super().__init__(Source(wbp), *look.assets())
+    def __init__(self, wbp, faces=look.FACES):
+        super().__init__(Source(wbp), *look.assets(faces))
 
-    def card(self, kicker, title, veil=0.7, title_px=26):
-        """The whole view but its content: names Root, Stage, BtnCross and DialogTitle. Returns the content's column."""
+    def layer(self):
+        """Root and the Stage that FitStage scales; returns the layer that fills them."""
         self.tree.add(u.CanvasPanel, "Root", None)
         stage = self.add(u.ScaleBox, "Stage", "Root")
         stage.set_editor_property("stretch", u.Stretch.USER_SPECIFIED)
         slot = stage.get_editor_property("slot")
         slot.set_anchors(u.Anchors(minimum=u.Vector2D(0, 0), maximum=u.Vector2D(1, 1)))
         slot.set_offsets(u.Margin(0, 0, 0, 0))
-        layer = self.overlay("Stage", "Layer", **FULL)
+        return self.overlay("Stage", "Layer", **FULL)
+
+    def card(self, kicker, title, veil=0.7, title_px=26):
+        """The whole view but its content: names Root, Stage, BtnCross and DialogTitle. Returns the content's column."""
         # .card h1: 2 px under it, which the paragraph's 12 px take in; the line boxes the browser gives both sizes
-        return self.dialog_card(layer, "Dialog", kicker, title, "BtnCross", width=WIDTH, paper=look.css("#ffffff", 0.92), veil=look.css(VEIL, veil),
+        return self.dialog_card(self.layer(), "Dialog", kicker, title, "BtnCross", width=WIDTH, paper=look.css("#ffffff", 0.92), veil=look.css(VEIL, veil),
                                 title_px=title_px, kicker_height=16, title_height={26: 31, 22: 26}[title_px], gap=12)
 
     def paragraph(self, parent, words, gap):

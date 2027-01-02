@@ -545,6 +545,7 @@ tools/unreal-engine/python/build_menu_fonts.py   the menu's fonts from ui-art/fo
 tools/unreal-engine/python/build_task_card_font.py the task note's font F_LundenTaskCard (Selawik + DejaVu Sans Bold fallback; the whole editor, #3158)
 tools/unreal-engine/python/build_menu_views.py   the same look for the views the menu opens (#3122)
 tools/unreal-engine/python/menu_dialog.py      the web's dialog card as a view of its own: Byt spelare, Återställ hemmet and Topplistor (#3122)
+tools/unreal-engine/python/tasks_window.py     the Vardagsuppdrag paper, built by build_tasks.py (#3122)
 tools/unreal-engine/tests/widget_html.py       draws a builder's widget tree as a web page, without Unreal (#3122)
 tools/unreal-engine/ui-art/                   the menu's fonts, icons and pictures; menu-art.cjs draws the pictures from the web's files (#3122)
 tools/unreal-engine/ui-extensions.json        menu buttons (#2291) and volume rows with sound classes (#2287) the UI builds from
@@ -3392,7 +3393,10 @@ ports the day, the selection and the goal and reward rules for the active local 
 - **Window.** Meny → **Vardagsuppdrag** (`WBP_LundenTasks`) shows the panel's title and intro, "Dagens uppdrag · day"
   (with "· N tillgängliga" when fewer than three), "Alla uppdrag avklarade · +15" once the bonus is paid, and the
   selected tasks in definition order: "title · +points", "Utfört" when done, each goal as `[x]` or `[  ]`, and "Tips: …"
-  while not done and the tips are on. Esc, E or Stäng closes it. Showing it reads the list (`Read`, below).
+  while not done and the tips are on. Esc, E or × closes it. `tasks_window.py` makes it (#3122) as the web's `#task-note .paper`:
+  480 px wide and 0.8° askew on #fffbe9, in Comic Neue (the next typeface in the web's list after Segoe Print, which may not be shipped;
+  `build_menu_fonts.py`), the whole paper in one scroll box at most the page's height less 32 px. The Tips button has the
+  colours that the web shows (`src/hudicons.css` wins over the paper's own blue). **Deviation:** the × stays in its corner while the paper scrolls. Showing it reads the list (`Read`, below).
   **The cards (#3055).** The list is drawn as the web's `#task-note .task-card`s: `BPC_LundenTasks.Cards()` gives each
   card's title, done, quest and tip and its goals with their ticks (`CardTitles` … `CardTicks`, padded to `MaxCards` = the
   day's tasks + the quest's card and `MaxGoals` rows), and `WBP_LundenTasks.ShowCard<n>` fills its slot: a rounded card
@@ -3509,7 +3513,7 @@ ports the day, the selection and the goal and reward rules for the active local 
 node tools/unreal-engine/tasks-contract.mjs [--check]
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_tasks.py [--force | --check]
 then build_player.py and build_ui.py (twice), which add the Tasks rows
-(#2888: an older WBP_LundenTasks without the tips button must be deleted first; the builder says so)
+(an older WBP_LundenTasks: first build_tasks.py --fresh, and build_menu_views.py after it; the builder says so)
 run-python.ps1 tools/unreal-engine/python/build_task_note.py [--check]   (the note in the coffee level; sync-import runs it)
 copy tools\unreal-engine\tests\test_tasks.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_tasks -WithRhi
@@ -4250,7 +4254,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   above that; the title follows `clamp(44px, 5.6vw, 76px)`, and the page and the dialogs scroll when a window is
   lower than they are. `ui-art/menu-art.cjs` (Windows Chrome) draws the pictures from the web's files, and `build_ui.py`
   fails when the web's picture or the styles it drew from have changed (`art.json`). **Fonts:** Segoe UI and Georgia may not be shipped, so
-  Selawik and Gelasio (SIL OFL, the same letter widths) stand in for them; run `build_menu_fonts.py` in the whole
+  Selawik and Gelasio (SIL OFL, the same letter widths) stand in for them, and Comic Neue (SIL OFL) for Segoe Print on the Vardagsuppdrag paper; run `build_menu_fonts.py` in the whole
   editor when a font changes. **Deviations:** the second start button is Utseende, not Touch; settings the web lacks (resolution, frame rate,
   mouse, volumes) use the web's `.menu-btn` box; Kontroller is a dialog of its own; the player's picture is
   Unreal's own figure for the look code in flat colours (`menu_portraits.py`: `ShowFigure` asks `BP_LundenPortraits.Figure(Code)` when the menu opens, when
@@ -4261,7 +4265,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   list's end, so a waiting, offline or failed bridge logs no array warning (#3144).
   **Views opened from the menu** keep their own builders and layouts; `build_menu_views.py [--check]` gives them the same typeface,
   card, buttons and inputs. Run it after a builder that has made its widget anew.
-  **Byt spelare, Återställ hemmet and Topplistor** have the web's own layout too (#3122): `menu_dialog.py` puts the start menu's card (`menu_look.Look.dialog_card`:
+  **Byt spelare, Återställ hemmet, Topplistor and Vardagsuppdrag** (`tasks_window.py`) have the web's own layout too (#3122): `menu_dialog.py` puts the start menu's card (`menu_look.Look.dialog_card`:
   ×, kicker, title, 420 px wide) over the dimmed page, and their builders add the web's rows, picker and two equal buttons. `FitStage` gives them the menu's scale
   and the lists their `32vh` and `min(340px, 60vh)`. Their trees cannot be changed in place: after a new `LAYOUT` run the builder with `--fresh`, then without.
   `tests/menu_dialog_test.py` holds the words against `index.html` and runs the list's graphs; `tests/widget_html.py <builder> <file.html>` draws a builder's

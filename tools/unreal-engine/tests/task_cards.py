@@ -1,4 +1,4 @@
-"""#3055: what WBP_LundenTasks' cards show (build_tasks.py card_tree / ShowCard<n>), read from a live window in PIE.
+"""#3055: what WBP_LundenTasks' cards show (tasks_window.py tree / ShowCard<n>), read from a live window in PIE.
 
 read(window) -> [{title, green, badge, fish, hint, goals: [{label, ticked, struck, faded}]}] for each card shown, top first.
 green: the card's fill is the web's .task-card.done (#edf7ed); ticked: ☑ shown (☐ hidden); struck: the label has its strike
@@ -7,7 +7,7 @@ brush (.goal-done line-through); faded: the row is drawn at .goal-done's opacity
 import unreal as u
 
 SHOWN = (u.SlateVisibility.VISIBLE, u.SlateVisibility.SELF_HIT_TEST_INVISIBLE, u.SlateVisibility.HIT_TEST_INVISIBLE)
-DONE_FILL = (0.846873, 0.930111, 0.846873)  # #edf7ed in linear (build_tasks.DONE_FILL through menu_look.css)
+DONE_FILL = (0.846873, 0.930111, 0.846873)  # #edf7ed in linear (tasks_window.DONE_FILL through menu_look.css)
 
 
 def _shown(widget):
@@ -47,6 +47,6 @@ def read(window):
                       "green": all(abs(a - b) < 0.01 for a, b in zip((colour.r, colour.g, colour.b), DONE_FILL)),
                       "badge": _shown(window.get_editor_property(f"CardBadge{c}")),
                       "fish": _shown(window.get_editor_property(f"CardFish{c}")),
-                      "hint": _text(hint.get_content().get_content().get_child_at(1)) if _shown(hint) else "",
+                      "hint": _text(hint.get_content().get_content().get_child_at(1)).strip() if _shown(hint) else "",
                       "goals": goals})
     return cards

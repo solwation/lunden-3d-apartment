@@ -38,7 +38,7 @@ def make(face, file):
 
 
 try:
-    for row in menu_look.FACES.items():
+    for row in {**menu_look.FACES, **menu_look.HAND}.items():
         make(*row)
     u.log("LUNDEN_MENU_FONTS_OK")
 except Exception:

@@ -5,7 +5,7 @@ screen pixel in windows under 1080 px high (build_ui.py FitStage), as in the bro
 
 Fonts (tools/unreal-engine/ui-art/fonts, SIL OFL 1.1): the web asks for system-ui (Segoe UI on Windows) and Georgia, which
 may not be shipped with the game. Selawik and Gelasio are the open faces made with the same letter widths, so the lines
-break where the web's do. Pictures: ui-art/ (menu-art.cjs draws them from the web's files; icons: Noto Emoji).
+break where the web's do. Comic Neue (HAND) stands in for Segoe Print. Pictures: ui-art/ (menu-art.cjs draws them from the web's files; icons: Noto Emoji).
 """
 import hashlib
 import json
@@ -17,7 +17,9 @@ ART = Path(__file__).resolve().parents[1] / "ui-art"
 FOLDER = "/Game/Lunden/UI/Menu"
 ART_TAG = "Lunden.ArtHash"
 FACES = {"regular": "Selawik-Regular", "semibold": "Selawik-Semibold", "bold": "Selawik-Bold", "title": "Gelasio-Regular"}
-LINE = {"regular": 1.2, "semibold": 1.2, "bold": 1.2, "title": 1.27}  # the faces' own line heights in em (hhea)
+# Vardagsuppdrag's paper (#task-note .paper) asks for Segoe Print, which may not be shipped either; Comic Neue is next to it in the web's list
+HAND = {"hand": "ComicNeue-Regular", "handbold": "ComicNeue-Bold"}
+LINE = {"regular": 1.2, "semibold": 1.2, "bold": 1.2, "title": 1.27, "hand": 1.15, "handbold": 1.15}  # the faces' own line heights in em (hhea)
 ICONS = ("look", "boards", "stats", "tasks", "bestiary", "reset", "report", "privacy", "keys")
 PICTURES = {**{n: n + ".png" for n in ("veil", "dialog-shadow", "board-shadow", "qr", "arrow", "open", "closed", "cross", "portrait")},
             "backdrop": "backdrop.jpg", **{"icon-" + n: f"icons/{n}.png" for n in ICONS}}
@@ -212,8 +214,8 @@ def font_path(face):
     return f"{FOLDER}/F_LundenMenu{face.capitalize()}"
 
 
-def assets():
-    return ({face: font_asset(face, file) for face, file in FACES.items()},
+def assets(faces=FACES):
+    return ({face: font_asset(face, file) for face, file in faces.items()},
             {name: imported(ART / file, "T_LundenMenu" + "".join(p.capitalize() for p in name.split("-")), u.Texture2D, prepare=texture_settings)
              for name, file in PICTURES.items()})
 
@@ -431,21 +433,29 @@ class Look:
     def dialog_card(self, layer, name, kicker, title, close, width=DIALOG_WIDTH, paper=WHITE, veil=css("#14232d", 0.7), title_px=26,
                     kicker_height=17, title_height=35, gap=14):
         """The card in the middle of `layer`, `gap` px from its title to the content, whose column it returns."""
+        body = self.column(self.sheet(layer, name, close, width, box_brush(paper, 10), (32, 64, 32, 28), veil))
+        if kicker:
+            self.text(self.box(body, height=kicker_height), kicker, 13, ACCENT, "bold", spacing=0.65)
+        self.text(self.box(body, height=title_height, pad=(0, 0, 0, gap)), title, title_px, INK, "bold", box=name.removesuffix("Page") + "Title", v=CENTER_V)
+        return body
+
+    def sheet(self, layer, name, close, width, paper, padding, veil, tilt=0):
+        """`paper` (a brush) in the middle of `layer`, over its veil and with its shadow, `tilt` degrees askew, and the × `close` in
+        its corner. Returns the panel for the content."""
         self.image(layer, box_brush(veil), name + "Dim", h=H.H_ALIGN_FILL, v=V.V_ALIGN_FILL).set_visibility(VIS.VISIBLE)
         size = self.box(layer, width=width, h=CENTER_H, v=CENTER_V, pad=(16, 16, 16, 16))
         # keys and pad stay in the dialog, as in the web's <dialog>, not on the page under it
         self.tree.find(size).set_all_navigation_rules(u.UINavigationRule.STOP, "")
         card = self.overlay(size)
+        if tilt:
+            self.tree.find(card).set_render_transform_angle(tilt)
         self.image(card, self.picture("dialog-shadow", 192, margin=74 / 192), pad=(-64, -64, -64, -64), h=H.H_ALIGN_FILL, v=V.V_ALIGN_FILL)
-        body = self.column(self.panel(card, box_brush(paper, 10), (32, 64, 32, 28), h=H.H_ALIGN_FILL, v=V.V_ALIGN_FILL))
-        if kicker:
-            self.text(self.box(body, height=kicker_height), kicker, 13, ACCENT, "bold", spacing=0.65)
-        self.text(self.box(body, height=title_height, pad=(0, 0, 0, gap)), title, title_px, INK, "bold", box=name.removesuffix("Page") + "Title", v=CENTER_V)
+        panel = self.panel(card, paper, padding, h=H.H_ALIGN_FILL, v=V.V_ALIGN_FILL)
         corner = self.box(card, 48, 48, h=H.H_ALIGN_RIGHT, v=V.V_ALIGN_TOP, pad=(0, 8, 8, 0))
         edge = (css("#ffffff", 0.5), 1)
         self.button(close, corner, button_style(box_brush(css("#26333a"), 8, *edge), box_brush(css("#42525b"), 8, *edge)), (0, 0, 0, 0), CENTER_H, CENTER_V)
         self.fit(self.image(close, self.picture("cross", 18, tint=WHITE)).get_name())
-        return body
+        return panel
 
     def stage(self, root):
         """The picture of the entrance, the veil that fades it to the left, and the layers over them."""

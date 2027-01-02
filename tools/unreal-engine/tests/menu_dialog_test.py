@@ -1,5 +1,5 @@
-"""#3122: Byt spelare, Återställ hemmet and Topplistor (menu_dialog.py, build_players.py, build_reset.py, build_boards.py) without
-Unreal: the web's words, and the graphs of the player list and the top lists (graph_sim.py). widget_html.py draws the same trees for the eye.
+"""#3122: Byt spelare, Återställ hemmet, Topplistor and Vardagsuppdrag (menu_dialog.py, build_players.py, build_reset.py,
+build_boards.py, tasks_window.py) without Unreal: the web's words, and the graphs of the lists and the cards (graph_sim.py). widget_html.py draws the same trees for the eye.
 
     python3 tools/unreal-engine/tests/menu_dialog_test.py
 """
@@ -218,6 +218,96 @@ def test_last_list():
     world, me, state = boards(BOARDS, "steps")
     world.call(me, "ShowBoards", Status="", Tasks="", Medals="")
     assert state["at"] == 1 and rows(state) == [("1. Bo", "", "1\u00a0234 steg")] and state["rig"]["List"] == "steps"
+
+
+TASKS = [  # title, done, the hidden quest's, goals and whether they are reached, tip
+    ("Hemligt uppdrag: Fiskelycka! · +150", True, True, [("Fånga en mört", True), ("Släpp den (frivilligt)", False)], ""),
+    ("Diska efter dig · +10", False, False, [("Diska en använd sak", False)], "Tips: Använd en tallrik."),
+]
+
+
+def test_task_words_and_sizes():
+    page = widget_html.Page("tasks_window")
+    window = page.module
+    window.mark_textures = lambda: {key: window.ART / file for key, file in window.MARKS.items()}
+    window.tree(page.blueprint)
+    words = {w.get("text") for w in page.widgets.values() if w.kind == "TextBlock"}
+    web = part("task-note")
+    want = {*(t.removeprefix("📋 ") for t in re.findall(r"<(?:h2|p|span|button id=\"task-hints)[^>]*>([^<]+)<", web)), "Utfört", ""}
+    assert words == want, words ^ want
+    paper = re.search(r"#task-note \.paper \{[^}]*\}", WEB).group()
+    for rule in (f"min({window.WIDTH}px", f"background: {window.PAPER}", f"color: {window.INK}", f"rotate({window.TILT}deg)", "'Comic Neue'"):
+        assert rule in paper, rule
+    assert re.search(rf"#task-note \{{[^}}]*rgba\(20, 35, 45, {window.VEIL}\)", WEB)
+    for rule, colours in (("task-card", (window.CARD_FILL, window.CARD_EDGE)), ("task-card.done", (window.DONE_FILL, window.DONE_EDGE)),
+                          ("task-hint", (window.HINT_FILL, window.HINT_INK)), ("task-badge", (window.DONE_INK,))):
+        css = re.search(rf"#task-note \.{re.escape(rule)} \{{[^}}]*\}}", WEB).group()
+        assert all(colour in css for colour in colours), css
+
+
+def tasks(cards=TASKS, hints=True, bonus="", from_note=False):
+    module = sim.load("tasks_window")
+    for kind in ("Border", "TextBlock"):  # (the casts are named after the class)
+        setattr(module.u, kind, type(kind, (), {"static_class": staticmethod(lambda: None)}))
+    module.colour_text = str
+    bp = sim.Blueprint(module.WIDGET)
+    _, _, slots, rows = module.contract()
+    images = [f"CardFish{c}" for c in range(slots)] + [f"Goal{way}{c}_{j}" for way in ("On", "Off") for c in range(slots) for j in range(rows)]
+    held = [f"{key}{c}" for key in ("Card", "CardTitle", "CardBadge", "CardHint", "CardHintText") for c in range(slots)] + \
+        [f"{key}{c}_{j}" for key in ("Goal", "GoalText") for c in range(slots) for j in range(rows)] + ["Heading", "Bonus", "List", "HintsState", "PaperHolder"]
+    names = [*images, *held, "HintsButton", "BtnCross", "DialogDim"]
+    bp.kinds.update({**module.variables(), **dict.fromkeys(names, "string")})
+    module.functions(bp)
+    pad = lambda items, size, empty: [*items, *[empty] * (size - len(items))]  # noqa: E731
+    fill = lambda of, empty: pad([of(card) for card in cards], slots, empty)  # noqa: E731
+    flat = lambda k, empty: [cell for c in range(slots) for cell in pad([g[k] for g in (cards[c][3] if c < len(cards) else ())], rows, empty)]  # noqa: E731
+    list_ = sim.Obj("tasks", CardTitles=fill(lambda c: c[0], ""), CardDone=fill(lambda c: c[1], False), CardQuest=fill(lambda c: c[2], False),
+                    CardHints=fill(lambda c: c[4] if hints else "", ""), CardGoals=flat(0, ""), CardTicks=flat(1, False))
+    state = sim.Obj("state", shown={}, words={}, colour={}, faded={}, struck={}, did=[], hints=hints, pc=sim.Obj("pc", bShowMouseCursor=True))
+    did = lambda what: lambda target=None, /, **k: state["did"].append(what)  # noqa: E731
+    put = lambda key: lambda target, /, **k: state[key].__setitem__(target.name, next(iter(k.values())))  # noqa: E731
+    pick = lambda A, B, bPickA: A if bPickA else B  # noqa: E731
+    world = sim.World({
+        "GetOwningPlayer": lambda target=None, /: state["pc"], "GetComponentByClass": lambda target, /, ComponentClass: list_,
+        "Read": did("read"), "Cards": did("cards"), "Describe": lambda target, /: {"Heading": "Dagens uppdrag · 2027-01-02", "Bonus": bonus, "Body": "plain"},
+        "HintsOn": lambda target, /: {"On": state["hints"]}, "SetHints": lambda target, /, On: state.__setitem__("hints", On),
+        "GetContent": lambda target, /: {f"Card{c}": sim.Obj(f"edge{c}") for c in range(slots)}.get(target.name) or
+        (sim.Obj(target.name.replace("edge", "fill")) if target.name.startswith("edge") else target),
+        "IsEmpty": lambda InString: InString == "", "Conv_StringToText": lambda InString: InString, "Concat_StrStr": lambda A, B: A + B,
+        "SelectColor": pick, "SelectFloat": pick, "SelectString": pick, "SelectInt": pick, "Conv_IntToByte": lambda InInt: InInt,
+        "SetText": put("words"), "SetVisibility": put("shown"), "SetBrushColor": put("colour"), "SetRenderOpacity": put("faded"),
+        "SetStyle": put("colour"), "SetStrikeBrush": put("struck"), "MakeBrushFromTexture": lambda Texture, Width, Height: "line", "NoResourceBrush": lambda: "none",
+        "SetInputMode_GameOnly": did("game"), "RemoveFromParent": did("close")})
+    me = sim.Obj(bp, FromNote=from_note, Strike="white", TipsOn="on", TipsOff="off", **{n: sim.Obj(n) for n in names})
+    return world, me, state, module
+
+
+def test_task_cards():
+    world, me, state, module = tasks()
+    world.call(me, "ShowTasks")
+    shown, words, seen = state["shown"], state["words"], "SelfHitTestInvisible"
+    assert [shown[f"Card{c}"] for c in range(4)] == [seen, seen, "Collapsed", "Collapsed"]
+    assert (words["CardTitle0"], words["CardTitle1"], words["Heading"]) == (TASKS[0][0], TASKS[1][0], "Dagens uppdrag · 2027-01-02")
+    assert [shown[f"CardFish{c}"] for c in (0, 1)] == [shown[f"CardBadge{c}"] for c in (0, 1)] == [seen, "Collapsed"]
+    assert state["colour"]["fill0"] == module.DONE_FILL and state["colour"]["edge1"] == module.CARD_EDGE
+    assert [shown[f"Goal0_{j}"] for j in range(3)] == [seen, seen, "Collapsed"] and [state["struck"][f"GoalText0_{j}"] for j in (0, 1)] == ["line", "none"]
+    assert (shown["GoalOn0_0"], shown["GoalOff0_0"], state["faded"]["Goal0_0"], state["faded"]["Goal0_1"]) == (seen, "Collapsed", 0.65, 1.0)
+    assert [shown[f"CardHint{c}"] for c in (0, 1)] == ["Collapsed", seen] and words["CardHintText1"] == module.HINT_ROOM + TASKS[1][4]
+    assert shown["Bonus"] == 1 and (words["HintsState"], state["colour"]["HintsButton"]) == ("På", "on") and state["did"] == ["read", "cards"]
+    world.call(me, "ToggleHints")
+    assert (words["HintsState"], state["colour"]["HintsButton"]) == ("Av", "off")
+
+
+def test_task_bonus_and_close():
+    world, me, state, _ = tasks(bonus="Alla uppdrag avklarade · +15")
+    world.call(me, "ShowTasks")
+    assert state["shown"]["Bonus"] == 3 and state["words"]["Bonus"] == "Alla uppdrag avklarade · +15"
+    state["did"].clear()
+    world.call(me, "CloseTasks")
+    assert state["did"] == ["close"]
+    world, me, state, _ = tasks(from_note=True)
+    world.call(me, "CloseTasks")
+    assert state["did"] == ["game", "close"] and not state["pc"]["bShowMouseCursor"]
 
 
 if __name__ == "__main__":

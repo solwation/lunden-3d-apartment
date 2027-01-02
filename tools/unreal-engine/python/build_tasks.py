@@ -67,22 +67,23 @@ import build_task_note as note_place  # #2888
 import tasks_audio  # #2888: the pling
 import asset_reuse  # #3158: the note's lit paper
 import build_task_card_font as font_maker  # #3158: the note's font (made in the whole editor)
-from menu_look import box_brush, css, picture_brush, texture_settings  # #3055: the cards' look (the web's CSS colours)
+import menu_dialog
+import tasks_window as window  # the menu's and the note's "Vardagsuppdrag" (#3122)
+from menu_look import css, picture_brush
 import player_parts as pp
 from build_drawings import ensure_asset, save
 from build_network_peers import split, string_eq
 
 ROOT = "/Game/Lunden/Tasks"
 SAVE = ROOT + "/SG_LundenTasks"
-COMPONENT = ROOT + "/BPC_LundenTasks"
-WIDGET = ROOT + "/WBP_LundenTasks"
+COMPONENT = window.COMPONENT
+WIDGET = window.WIDGET
 STATS = "/Game/Lunden/Stats/BPC_LundenStats"
 REST = "/Game/Lunden/Player/BPC_LundenRest"
 BADGE = "/Game/Lunden/Basketball/WBP_LundenBasketBadge"  # #2919: the web's stats.js badge line (build_basketball.py)
 ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"  # the launcher's Shared rows and SendShared (#2293)
 RC = pp.class_path(ROOM)
 ME = pp.class_path(COMPONENT) + ":"
-WME = pp.class_path(WIDGET) + ":"
 PREFIX = "LundenTasks-"
 HALL_TASK = "tidyHall"  # #2899: src/tasks.js, the hall task (available only while the hall is not already tidy)
 SPEC_TAG = "Lunden.TasksSpec"
@@ -102,27 +103,9 @@ SYNC_SECONDS = 0.2  # how often the launcher's Shared rows are read (bedcare and
 HEX = "0123456789abcdef"  # src/choresync.js newHelperKey: 8 random bytes as 16 hex digits
 WATCH_SECONDS = 0.2  # how often the rest is looked at (assumption; a rest's entry glide takes REST.move = 0.45 s)
 BEDS = ("furn_bed_", "furn_bunk_", "furn_daybed_")  # src/bedcare.js: the movable pieces with bedCareCount
-INK = u.LinearColor(.05, .09, .12, 1)
-HINT_ON = "(R=0.330000,G=0.580000,B=1.000000,A=1.000000)"  # the web's .hints-toggle button.on #2a7ad2, lightened: it tints the button's grey (*assumption*)
-HINT_OFF = "(R=1.000000,G=0.950000,B=0.820000,A=1.000000)"  # its off colour #f0ebd8 (*assumption*, as above)
 SEP = " · "
 BADGE_TICK = 0.2  # how often a shown badge looks at its lines' time (*assumption*; the web removes each at its own timeout)
 NOTE_REDRAW_SECONDS = 0.5  # how often the note looks at the record's revision (*assumption*; the web redraws on change)
-# #3055: the window's cards (index.html #task-note .task-card, src/tasks.js renderUI). The web writes ☑ / ☐ / ✓ as text and
-# 🎣 / 💡 as emoji, which the Unreal UI fonts cannot draw: they are pictures here (ui-art/marks drawn by task-marks.py, the
-# emoji from Noto Emoji as the menu's icons).
-ART = REPO / "tools/unreal-engine/ui-art"
-ART_TAG = "Lunden.TaskArtHash"
-ART_FOLDER = "/Game/Lunden/Generated/Tasks/Art"  # (generated, like the pling: not versioned)
-MARKS = {"BoxOff": "marks/box-off.png", "BoxOn": "marks/box-on.png", "Tick": "marks/tick.png",
-         "Fishing": "icons/fishing.png", "Hint": "icons/hint.png",
-         "Clipboard": "icons/tasks.png"}  # #3158: the note's 📋 (the menu's tasks icon, Noto Emoji)
-STRIKE = "/Engine/EngineResources/WhiteSquareTexture.WhiteSquareTexture"  # the strike-through's brush (tinted by the text)
-CARD_FILL, CARD_EDGE = "#fffdf5", "#e2dac2"  # .task-card background and border
-DONE_FILL, DONE_EDGE = "#edf7ed", "#c3e6cb"  # .task-card.done
-DONE_INK = "#2e7d32"  # .task-badge
-HINT_FILL, HINT_INK = "#fff4d1", "#6a5837"  # .task-hint
-DONE_OPACITY = 0.65  # .task-goals li.goal-done opacity
 # #3158: the note's paper (src/tasks.js build3DCard drawCard): the canvas's ink, fill and edge, its fonts in canvas pixels turned
 # to Slate points (x 72/96), a lit material (the web's MeshStandardMaterial, roughness 0.8) and the rich text styles of its lines
 NOTE_INK, NOTE_FILL, NOTE_EDGE = "#23324a", "#fffdf0", "#c2baa2"
@@ -636,17 +619,6 @@ def badge_functions(bp):
     g.run(ME + "ShowBadge")
     full.run(ME + "ShowBadge")
 
-def merge(g, *others):
-    """Continue `g` after its own chain and the exec pins `others` (an always-true branch both run into)."""
-    join = g.at(g.g.add_branch_node())
-    pp.feed(join, "Condition", True)
-    if g.exec is not None:
-        pp.link(g.exec, pp.inp(join, "execute"))
-    for pin in others:
-        pp.link(pin, pp.inp(join, "execute"))
-    g.exec = pp.out(join, "then")
-    return g
-
 
 def card_functions(bp, sg, ref, field, tasks):
     """#3055: the window's cards as data (renderUI): Cards() fills CardTitles, CardDone, CardQuest, CardHints (one per card,
@@ -807,11 +779,6 @@ def note_functions(g, bp, sg, ref, field, tasks):
     g.ret(Top=top, Body=lget(g, "Text"))
 
 
-def card_counts(contract, quest):
-    """#3055: the window's card slots: the day's tasks and the hidden quest's card; goal rows for the longest card."""
-    return contract["active"] + 1, max(len(quest["steps"]), *(len(t["goals"]) for t in contract["tasks"]))
-
-
 def build_component(save_class, contract, beds, quest):
     bp = pp.fresh_component(COMPONENT, METHODS)
     pp.variables(bp, {"TaskIds": STRINGS, "TaskTitles": STRINGS, "TaskHints": STRINGS, "TaskHidden": pp.array(pp.BOOL),
@@ -854,354 +821,10 @@ def build_component(save_class, contract, beds, quest):
         defaults.set_editor_property(key, value)
     defaults.set_editor_property("PlingSound", tasks_audio.build(PROJECT))  # #2888
     defaults.set_editor_property("QuestPlingSound", tasks_audio.build(PROJECT, tasks_audio.QUEST))  # #3055
-    max_cards, max_goals = card_counts(contract, quest)
+    max_cards, max_goals = window.card_counts(contract, quest)
     for key, value in (("MaxCards", max_cards), ("MaxGoals", max_goals), ("PaidWords", "Uppdrag klart: ")):
         defaults.set_editor_property(key, value)
     fish_quest.defaults(defaults, quest)  # #2699
-    return bp
-
-
-def mark_textures():
-    """#3055: the cards' pictures as UI textures under ART_FOLDER, imported again only when their file changed."""
-    assets, made = u.EditorAssetLibrary, {}
-    for key, file in MARKS.items():
-        source, name = ART / file, "T_LundenTask" + key
-        path = f"{ART_FOLDER}/{name}"
-        digest = hashlib.sha256(source.read_bytes()).hexdigest()
-        old = assets.load_asset(path) if assets.does_asset_exist(path) else None
-        if not old or assets.get_metadata_tag(old, ART_TAG) != digest:
-            task = u.AssetImportTask()
-            for k, v in {"filename": str(source), "destination_path": ART_FOLDER, "destination_name": name, "automated": True,
-                         "replace_existing": True, "save": False}.items():
-                task.set_editor_property(k, v)
-            u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-            old = assets.load_asset(path)
-            if not isinstance(old, u.Texture2D):
-                raise RuntimeError(f"{file} did not import as a texture at {path}")
-            texture_settings(old)
-            assets.set_metadata_tag(old, ART_TAG, digest)
-            if not assets.save_loaded_asset(old, only_if_is_dirty=False):
-                raise RuntimeError("Could not save " + path)
-        made[key] = old
-    return made
-
-
-def colour_text(hex_colour):
-    c = css(hex_colour)
-    return f"(R={c.r:.6f},G={c.g:.6f},B={c.b:.6f},A=1.000000)"
-
-
-def card_tree(add, text, marks, max_cards, max_goals):
-    """#3055: index.html #task-note .task-card, max_cards times under ListScroll: an edge (the border) around the fill, the
-    title row (🎣 on the quest's card, the title, "✓ Utfört" on the right), max_goals goal rows (☑ / ☐ and the label) and
-    the hint (💡 Tips: …). Filled by ShowCard<n>. Panels and texts are no Blueprint variables (UMG makes only images,
-    buttons and the like variables), so each one ShowCard<n> touches sits in its own InvalidationBox (never cached), as
-    the window's live texts do: the box is the variable, its content the panel or text."""
-    def image(key, parent, mark, size, tint=None):
-        img = add(u.Image, key, parent)
-        img.set_editor_property("brush", picture_brush(marks[mark], size, size, tint=css(tint) if tint else None))
-        return img
-
-    def held(cls, key, parent):
-        holder = add(u.InvalidationBox, key, parent)
-        holder.set_editor_property("can_cache", False)
-        return holder, add(cls, key + "In", key)
-
-    def slot(widget, left=0, top=0, right=0, bottom=0, fill=False, centre=True):
-        s = widget.get_editor_property("slot")
-        s.set_padding(u.Margin(left, top, right, bottom))
-        if fill:
-            s.set_size(u.SlateChildSize(1, u.SlateSizeRule.FILL))
-        if centre and hasattr(s, "set_vertical_alignment"):
-            s.set_vertical_alignment(u.VerticalAlignment.V_ALIGN_CENTER)
-
-    def ink(block, colour):
-        block.set_editor_property("color_and_opacity", u.SlateColor(specified_color=css(colour)))
-
-    held(u.VerticalBox, "Cards", "ListScroll")
-    for c in range(max_cards):
-        holder, edge = held(u.Border, f"Card{c}", "CardsIn")
-        edge.set_editor_property("background", box_brush(u.LinearColor(1, 1, 1, 1), 6))
-        edge.set_brush_color(css(CARD_EDGE))
-        edge.set_padding(u.Margin(1, 1, 1, 1))
-        slot(holder, bottom=12, centre=False)
-        fill = add(u.Border, f"CardFill{c}", f"Card{c}In")
-        fill.set_editor_property("background", box_brush(u.LinearColor(1, 1, 1, 1), 5))
-        fill.set_brush_color(css(CARD_FILL))
-        fill.set_padding(u.Margin(14, 12, 14, 12))
-        add(u.VerticalBox, f"CardBody{c}", f"CardFill{c}")
-        head = add(u.HorizontalBox, f"CardHead{c}", f"CardBody{c}")
-        slot(head, bottom=6, centre=False)
-        slot(image(f"CardFish{c}", f"CardHead{c}", "Fishing", 20), right=6)
-        slot(text(f"CardTitle{c}", f"CardHead{c}", "", 18, bold=True, live=True), fill=True)
-        badge, row = held(u.HorizontalBox, f"CardBadge{c}", f"CardHead{c}")
-        slot(badge, left=8)
-        slot(image(f"CardTick{c}", f"CardBadge{c}In", "Tick", 13, DONE_INK), right=4)
-        done = text(f"CardDone{c}", f"CardBadge{c}In", "Utfört", 13, bold=True)
-        ink(done, DONE_INK)
-        done.set_editor_property("auto_wrap_text", False)
-        slot(done)
-        for j in range(max_goals):
-            goal, row = held(u.HorizontalBox, f"Goal{c}_{j}", f"CardBody{c}")
-            slot(goal, top=4, bottom=4 if j == max_goals - 1 else 0, centre=False)
-            slot(image(f"GoalOn{c}_{j}", f"Goal{c}_{j}In", "BoxOn", 17, "#23324a"), right=8)
-            slot(image(f"GoalOff{c}_{j}", f"Goal{c}_{j}In", "BoxOff", 17, "#23324a"), right=8)
-            slot(text(f"GoalText{c}_{j}", f"Goal{c}_{j}In", "", 15, live=True), fill=True)
-        holder, hint = held(u.Border, f"CardHint{c}", f"CardBody{c}")
-        hint.set_editor_property("background", box_brush(u.LinearColor(1, 1, 1, 1), 4))
-        hint.set_brush_color(css(HINT_FILL))
-        hint.set_padding(u.Margin(10, 6, 10, 6))
-        slot(holder, top=6, centre=False)
-        add(u.HorizontalBox, f"CardHintRow{c}", f"CardHint{c}In")
-        slot(image(f"CardHintIcon{c}", f"CardHintRow{c}", "Hint", 14), right=5)
-        slot(text(f"CardHintText{c}", f"CardHintRow{c}", "", 13, live=True), fill=True)
-    return [f"CardHintText{c}Text" for c in range(max_cards)]  # (tinted by the caller, which can find them)
-
-
-def card_functions_widget(bp, max_cards, max_goals, component_of):
-    """#3055: ShowCard<n>() puts BPC_LundenTasks' card n (Cards) into its slot: hidden without a title; the done card green
-    with "✓ Utfört"; 🎣 on the quest's; each goal ☑ struck through and faded (.goal-done) or ☐; the hint row."""
-    tc = pp.class_path(COMPONENT)
-
-    def named(g, widget, cls=None):
-        """The holder `widget` (an InvalidationBox or an image: a variable), or its content cast to `cls`."""
-        if cls is None:
-            return g.get(widget)
-        return g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get(widget)), ["CastTo" + cls.__name__], cls.static_class())
-
-    def visibility(g, widget, condition):
-        hidden = g.branch(condition)
-        g.run(UMG + "Widget:SetVisibility", named(g, widget), InVisibility="SelfHitTestInvisible")
-        other = g.fork(hidden, g.y + 160)
-        node = other.run(UMG + "Widget:SetVisibility", named(other, widget), InVisibility="Collapsed")
-        merge(g, pp.out(node, "then"))
-
-    def say(g, widget, words):
-        g.run(UMG + "TextBlock:SetText", named(g, widget, u.TextBlock), InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=words))
-
-    for c in range(max_cards):
-        g, _ = pp.function(bp, f"ShowCard{c}")
-        t = component_of(g)
-        title = g.item(g.get("CardTitles", tc, t), c)
-        hidden = g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=title)))
-        side = g.fork(hidden, g.y + 200)
-        side.run(UMG + "Widget:SetVisibility", named(side, f"Card{c}"), InVisibility="Collapsed")
-        g.run(UMG + "Widget:SetVisibility", named(g, f"Card{c}"), InVisibility="SelfHitTestInvisible")
-        done = g.item(g.get("CardDone", tc, t), c)
-        edge = named(g, f"Card{c}", u.Border)
-        g.run(UMG + "Border:SetBrushColor", edge,
-              InBrushColor=g.op("SelectColor", A=colour_text(DONE_EDGE), B=colour_text(CARD_EDGE), bPickA=done))
-        fill = g.cast(g.pure(UMG + "ContentWidget:GetContent", edge), ["CastToBorder"], u.Border.static_class())
-        g.run(UMG + "Border:SetBrushColor", fill,
-              InBrushColor=g.op("SelectColor", A=colour_text(DONE_FILL), B=colour_text(CARD_FILL), bPickA=done))
-        say(g, f"CardTitle{c}", title)
-        visibility(g, f"CardFish{c}", g.item(g.get("CardQuest", tc, t), c))
-        visibility(g, f"CardBadge{c}", g.item(g.get("CardDone", tc, t), c))
-        hint = g.item(g.get("CardHints", tc, t), c)
-        visibility(g, f"CardHint{c}", g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=hint)))
-        say(g, f"CardHintText{c}", g.item(g.get("CardHints", tc, t), c))
-        for j in range(max_goals):
-            k = c * max_goals + j
-            label = g.item(g.get("CardGoals", tc, t), k)
-            visibility(g, f"Goal{c}_{j}", g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=label)))
-            say(g, f"GoalText{c}_{j}", g.item(g.get("CardGoals", tc, t), k))
-            ticked = lambda: g.item(g.get("CardTicks", tc, t), k)
-            visibility(g, f"GoalOn{c}_{j}", ticked())
-            visibility(g, f"GoalOff{c}_{j}", g.op("Not_PreBool", A=ticked()))
-            g.run(UMG + "Widget:SetRenderOpacity", named(g, f"Goal{c}_{j}"),
-                  InOpacity=g.op("SelectFloat", A=DONE_OPACITY, B=1.0, bPickA=ticked()))
-            # (.goal-done text-decoration: line-through: the text's strike brush, drawn in the text's colour)
-            plain = g.branch(ticked())
-            g.run(UMG + "TextBlock:SetStrikeBrush", named(g, f"GoalText{c}_{j}", u.TextBlock),
-                  InStrikeBrush=g.pure(UMG + "WidgetBlueprintLibrary:MakeBrushFromTexture", Texture=g.get("Strike"), Width=0, Height=0))
-            other = g.fork(plain, g.y + 160)
-            node = other.run(UMG + "TextBlock:SetStrikeBrush", named(other, f"GoalText{c}_{j}", u.TextBlock),
-                             InStrikeBrush=other.pure(UMG + "WidgetBlueprintLibrary:NoResourceBrush"))
-            merge(g, pp.out(node, "then"))
-
-
-def build_widget(panel, note, max_cards, max_goals):
-    bp = ensure_asset(WIDGET, u.WidgetBlueprint, u.WidgetBlueprintFactory())
-    marks = mark_textures()
-
-    def add(cls, key, parent=""):
-        widget = u.EditorUtilityLibrary.add_source_widget(bp, cls, key, parent)
-        if not widget:
-            raise RuntimeError("Could not create " + key)
-        return widget
-
-    def pad(widget, left, top, right, bottom):
-        widget.get_editor_property("slot").set_padding(u.Margin(left, top, right, bottom))
-
-    def text(key, parent, words, size, bold=False, live=False):
-        if live:
-            holder = add(u.InvalidationBox, key, parent)
-            holder.set_editor_property("can_cache", False)
-            parent, key = key, key + "Text"
-        block = add(u.TextBlock, key, parent)
-        block.set_text(u.Text(words))
-        font = block.get_editor_property("font")
-        font.set_editor_property("size", size)
-        font.set_editor_property("typeface_font_name", "Bold" if bold else "Regular")
-        block.set_editor_property("font", font)
-        block.set_editor_property("color_and_opacity", u.SlateColor(specified_color=INK))
-        if not live:
-            block.set_editor_property("auto_wrap_text", True)
-        return holder if live else block
-
-    if u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Root") and \
-            not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "HintsButton"):
-        # (a widget tree cannot be cleared from Python: an older window is deleted first, then this builds it anew)
-        raise RuntimeError("WBP_LundenTasks predates the tips button (#2888): delete Content/Lunden/Tasks/WBP_LundenTasks.uasset "
-                           "and run build_tasks.py again")
-    if not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Root"):
-        add(u.CanvasPanel, "Root")
-        dim = add(u.Image, "Dim", "Root")
-        slot = dim.get_editor_property("slot")
-        slot.set_anchors(u.Anchors(minimum=u.Vector2D(0, 0), maximum=u.Vector2D(1, 1)))
-        slot.set_offsets(u.Margin(0, 0, 0, 0))
-        dim.set_color_and_opacity(u.LinearColor(.015, .027, .04, .72))
-        frame = add(u.Border, "Card", "Root")
-        slot = frame.get_editor_property("slot")
-        slot.set_anchors(u.Anchors(minimum=u.Vector2D(.5, .5), maximum=u.Vector2D(.5, .5)))
-        slot.set_alignment(u.Vector2D(.5, .5))
-        slot.set_position(u.Vector2D(0, 0))
-        slot.set_auto_size(True)
-        frame.set_brush_color(u.LinearColor(1, .992, .941, 1))  # the paper, #fffdf0 (src/tasks.js card)
-        frame.set_padding(u.Margin(26, 22, 26, 22))
-        size = add(u.SizeBox, "Size", "Card")
-        size.set_width_override(620)
-        size.set_height_override(520)
-        add(u.VerticalBox, "Body", "Size")
-        pad(text("Title", "Body", panel["title"], 27, bold=True), 0, 0, 0, 6)
-        pad(text("Intro", "Body", panel["intro"], 15), 0, 0, 0, 4)
-        # #2888: the web's hints-toggle row, "Tips:" and its På / Av button
-        row = add(u.HorizontalBox, "HintsRow", "Body")
-        pad(row, 0, 0, 0, 10)
-        label = text("HintsLabel", "HintsRow", note["hintsLabel"], 15, bold=True)
-        label.get_editor_property("slot").set_vertical_alignment(u.VerticalAlignment.V_ALIGN_CENTER)
-        pad(label, 0, 0, 8, 0)
-        add(u.Button, "HintsButton", "HintsRow")
-        text("HintsState", "HintsButton", note["hintsOn"], 15, bold=True, live=True)
-        pad(text("Heading", "Body", "", 16, bold=True, live=True), 0, 0, 0, 2)
-        pad(text("Bonus", "Body", "", 16, bold=True, live=True), 0, 0, 0, 8)
-        scroll = add(u.ScrollBox, "ListScroll", "Body")
-        scroll.get_editor_property("slot").set_size(u.SlateChildSize(1, u.SlateSizeRule.FILL))
-        text("List", "ListScroll", "", 16, live=True)
-        add(u.HorizontalBox, "Actions", "Body")
-        button = add(u.Button, "CloseButton", "Actions")
-        pad(button, 0, 12, 0, 0)
-        text("CloseText", "CloseButton", "Stäng", 16, bold=True)
-        block = u.EditorUtilityLibrary.find_source_widget_by_name(bp, "ListText")
-        block.set_editor_property("auto_wrap_text", True)
-    if not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Cards"):
-        for key in card_tree(add, text, marks, max_cards, max_goals):  # #3055 (added to an older window as it stands)
-            block = u.EditorUtilityLibrary.find_source_widget_by_name(bp, key)
-            block.set_editor_property("color_and_opacity", u.SlateColor(specified_color=css(HINT_INK)))
-        for c in range(max_cards):  # (the live texts wrap at the card's width, as the web's do)
-            for key in (f"CardTitle{c}Text", f"CardHintText{c}Text", *(f"GoalText{c}_{j}Text" for j in range(max_goals))):
-                u.EditorUtilityLibrary.find_source_widget_by_name(bp, key).set_editor_property("auto_wrap_text", True)
-    # #3055: the cards show the list; ListText keeps Describe's plain text (hidden; the tests read it)
-    u.EditorUtilityLibrary.find_source_widget_by_name(bp, "List").set_visibility(u.SlateVisibility.COLLAPSED)
-
-    editor = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
-    editor.remove_nodes(list(editor.list_all_nodes()))
-    for method in ("OnPreviewKeyDown", "ShowTasks", "CloseTasks", "ToggleHints", *(f"ShowCard{c}" for c in range(max_cards))):
-        if pp.BP.find_graph(bp, method):
-            pp.BP.remove_function_graph(bp, method)
-    pp.variables(bp, {"FromNote": pp.BOOL,  # (#2888: opened by the note in the cup cabinet, not from the menu)
-                      "Strike": pp.BP.get_object_reference_type(u.Texture2D)})  # (#3055: the strike-through's brush)
-
-    def component_of(g):
-        pc = g.pure(UMG + "Widget:GetOwningPlayer")
-        return pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(COMPONENT)), COMPONENT)
-
-    def show(g, key, words):
-        block = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get(key)), ["CastToTextBlock"], u.TextBlock.static_class())
-        g.run(UMG + "TextBlock:SetText", block, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=words))
-
-    card_functions_widget(bp, max_cards, max_goals, component_of)  # #3055
-
-    g, _ = pp.function(bp, "ShowTasks")
-    tasks = component_of(g)
-    g.run(ME + "Read", tasks)  # (#2888: TasksManager.showUI reads the list: the hidden hall task becomes known)
-    view = g.node_of(ME + "Describe", tasks)
-    for key, pin in (("Heading", "Heading"), ("Bonus", "Bonus"), ("List", "Body")):
-        show(g, key, pp.out(view, pin))
-    g.run(ME + "Cards", tasks)  # #3055
-    for c in range(max_cards):
-        g.run(WME + f"ShowCard{c}")
-    # the tips button: På (blue, as the web's .on) or Av (the paper's own button colour)
-    on = g.pure(ME + "HintsOn", tasks, result="On")
-    show(g, "HintsState", g.op("SelectString", A=note["hintsOn"], B=note["hintsOff"], bPickA=on))
-    g.run(UMG + "Button:SetBackgroundColor", g.get("HintsButton"),
-          InBackgroundColor=g.op("SelectColor", A=HINT_ON, B=HINT_OFF, bPickA=on))
-
-    g, _ = pp.function(bp, "ToggleHints")
-    tasks = component_of(g)
-    g.run(ME + "SetHints", tasks, On=g.op("Not_PreBool", A=g.pure(ME + "HintsOn", tasks, result="On")))
-    g.run(WME + "ShowTasks")
-
-    # Stäng / Escape / E: from the note, the game gets its input back (from the menu, the menu is still open)
-    g, _ = pp.function(bp, "CloseTasks")
-    menu = g.branch(g.get("FromNote"))
-    pc = g.pure(UMG + "Widget:GetOwningPlayer")
-    g.run(UMG + "WidgetBlueprintLibrary:SetInputMode_GameOnly", PlayerController=pc, bFlushInput=True)
-    g.set("bShowMouseCursor", False, "/Script/Engine.PlayerController", pc)
-    g.run(UMG + "Widget:RemoveFromParent")
-    g.fork(menu, 300).run(UMG + "Widget:RemoveFromParent")
-
-    events = pp.events(bp)
-    pp.event(events, bp, "AddEvent|EventConstruct", "Construct", 0)
-    button = events.get("CloseButton")
-    action = next(str(c) for c in events.g.list_available_nodes([button]) if str(c).endswith("|AssignOnClicked"))
-    before = {n.get_name() for n in events.g.list_all_nodes()}
-    node = events.g.create_node_from_name(action, u.Vector2D(events.x, 0), [button])
-    events.step(node)
-    pp.link(button, pp.inp(node, "self"))
-    handler, = [n for n in events.g.list_all_nodes()
-                if n.get_name() not in before and n.get_class().get_name() == "K2Node_CustomEvent"]
-    events.fork(pp.out(handler, "then"), 400).run(WME + "CloseTasks")
-    pp.BP.compile_blueprint(bp)  # (each handler gets its own name)
-    hints = events.get("HintsButton")
-    action = next(str(c) for c in events.g.list_available_nodes([hints]) if str(c).endswith("|AssignOnClicked"))
-    before = {n.get_name() for n in events.g.list_all_nodes()}
-    node = events.g.create_node_from_name(action, u.Vector2D(events.x, 0), [hints])
-    events.step(node)
-    pp.link(hints, pp.inp(node, "self"))
-    handler, = [n for n in events.g.list_all_nodes()
-                if n.get_name() not in before and n.get_class().get_name() == "K2Node_CustomEvent"]
-    events.fork(pp.out(handler, "then"), 700).run(WME + "ToggleHints")
-    # (#2888: opened by the note, the window takes the mouse and the keys, as the web frees the pointer)
-    played = events.branch(events.get("FromNote"))
-    pc = events.pure(UMG + "Widget:GetOwningPlayer")
-    events.run(UMG + "WidgetBlueprintLibrary:SetInputMode_UIOnlyEx", PlayerController=pc, InWidgetToFocus=button,
-               InMouseLockMode="DoNotLock", bFlushInput=True)
-    events.set("bShowMouseCursor", True, "/Script/Engine.PlayerController", pc)
-    after = events.named("Utilities|FlowControl|Sequence")
-    events.step(after, exec_out="then_0")
-    pp.link(played, pp.inp(after, "execute"))
-    events.run(UMG + "Widget:SetKeyboardFocus", button)
-    events.run(WME + "ShowTasks")
-
-    editor = pp.GRAPH.get_graph_editor(pp.BP.add_function_override(bp, "OnPreviewKeyDown"))
-    start = next(n for n in editor.list_all_nodes() if n.get_class().get_name() == "K2Node_FunctionEntry")
-    editor.remove_nodes([n for n in editor.list_all_nodes() if n != start])
-    g = pp.Graph(editor, pp.out(start, "then"), bp)
-    key = g.pure("KismetInputLibrary:GetKey", Input=pp.out(start, "InKeyEvent"))
-    # (#2888: E closes as on the web's note, Escape as before; a held E's repeats do not close what it just opened)
-    first = g.op("Not_PreBool", A=g.pure("KismetInputLibrary:InputEvent_IsRepeat", Input=pp.out(start, "InKeyEvent")))
-    close = g.op("BooleanOR", A=g.pure("KismetInputLibrary:EqualEqual_KeyKey", A=key, B="Escape"),
-                 B=g.pure("KismetInputLibrary:EqualEqual_KeyKey", A=key, B="E"))
-    other = g.fork(g.branch(g.op("BooleanAND", A=close, B=first)), 450)
-    g.run(WME + "CloseTasks")
-    g.ret(ReturnValue=g.pure(UMG + "WidgetBlueprintLibrary:Handled"))
-    other.ret(ReturnValue=other.pure(UMG + "WidgetBlueprintLibrary:Unhandled"))
-    pp.compiled(bp)
-    strike = u.load_asset(STRIKE)
-    if not isinstance(strike, u.Texture2D):
-        raise RuntimeError("Missing " + STRIKE)
-    u.get_default_object(bp.generated_class()).set_editor_property("Strike", strike)  # #3055
     return bp
 
 
@@ -1284,7 +907,7 @@ def build_card(note):
     #3158: in the web's sans-serif (F_LundenTaskCard, with ☐ / ☑ / ✓), the edge drawCard strokes, the task lines bold."""
     font = card_font()
     styles = note_styles(font)
-    marks = mark_textures()
+    marks = window.mark_textures()
     if pp.ASSETS.does_asset_exist(note_place.CARD):
         old = pp.ASSETS.load_asset(note_place.CARD)
         if pp.ASSETS.get_metadata_tag(old, CARD_TREE) != CARD_TREE_VERSION:
@@ -1446,6 +1069,10 @@ def build_note(card, note):
 
 
 def main(argv):
+    if "--fresh" in argv:
+        menu_dialog.remove(WIDGET)
+        u.log("LUNDEN_TASKS_OK fresh: run build_tasks.py again")
+        return
     args = [arg for arg in argv if not arg.startswith("--")]
     path = Path(args[0]) if args else PROJECT / "Import/measurements.json"
     beds = bed_items(json.loads(path.read_text(encoding="utf-8")))
@@ -1456,8 +1083,7 @@ def main(argv):
     digest = hashlib.sha256(json.dumps({"beds": beds, "contract": contract, "quest": quest}, sort_keys=True).encode())
     for name in ("build_tasks.py", "bestiary_store.py", "fish_quest.py", "build_task_note.py", "tasks_audio.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
-    for file in MARKS.values():  # #3055: the cards' pictures
-        digest.update((ART / file).read_bytes())
+    digest.update((window.ART / window.MARKS["Clipboard"]).read_bytes())  # (the note's 📋)
     stamp = digest.hexdigest()
     paths = (SAVE, COMPONENT, WIDGET, note_place.CARD, note_place.ACTOR)
     present = all(pp.ASSETS.does_asset_exist(p) for p in paths)
@@ -1465,6 +1091,7 @@ def main(argv):
     if stored == stamp and "--force" not in argv:
         for p in paths:
             pp.compiled(pp.ASSETS.load_asset(p))
+        window.ensure(argv)
     elif "--check" in argv:
         raise RuntimeError(f"Rebuild the tasks (stored {stored[:16]}, want {stamp[:16]})")
     else:
@@ -1475,8 +1102,7 @@ def main(argv):
         bp = build_component(save_class, contract, beds, quest)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, stamp)
         save(bp)
-        widget = build_widget(contract["panel"], contract["note"], *card_counts(contract, quest))
-        save(widget)
+        window.ensure(argv)
         card = build_card(contract["note"])
         save(card)
         note = build_note(card, contract["note"])
