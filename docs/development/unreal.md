@@ -6327,7 +6327,7 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   Test: `node --test tools/unreal-engine/tests/avatar-hair.test.mjs`.
 - **Beards and brows (#3482, #3518).** `avatar-whiskers.mjs` takes the web's five beards from the web's own head, where Foundry's `growBristles`
   grows them (`growWhiskers` in `src/avatarwhiskers.js`), on the portrait's heads; `avatar-parts.mjs` writes them as `SKM_LundenWhiskers_*`
-  (2,028 to 23,430 triangles; 648 to 7,167 before #3518, with three hairs in one), and the body mesh's old beard shell is left out. Foundry
+  (2,028 to 23,430 triangles; 648 to 7,914 before #3518, with three hairs in one), and the body mesh's old beard shell is left out. Foundry
   places the hairs on one template head, so every head gets the same ones and the pieces have the portrait's morph
   targets, plus `speech` and `smile`, which the figure now sets on `Figure` too.
   The brows are not Foundry's yet: the thickness slider is a morph target, which needs the same hairs at every thickness, and
