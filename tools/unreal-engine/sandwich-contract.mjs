@@ -4,7 +4,7 @@
 // `node tools/unreal-engine/sandwich-contract.mjs --check` fails when the web changed.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { EGG, ITEMS, LIFE } from '../../src/config.js';
+import { ITEMS, LIFE } from '../../src/config.js';
 
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = input => createHash('sha256').update(input).digest('hex');

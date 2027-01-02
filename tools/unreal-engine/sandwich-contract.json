@@ -3,7 +3,7 @@
   "sources": {
     "src/cooking.js": "cfbd5e56f1784a0410cd96e624beebaf844bb972ac1ddadf2970733bd0423f4f",
     "src/lifemodels.js": "8df23d2ab3c2ec26e17415e19454eb43e2a70e18607ac4f8c689e95048a5c9c4",
-    "tools/unreal-engine/sandwich-contract.mjs": "ad26aad869e4c4cfc141e889b161a2a3402c41b7fd65fbca312aebc5bcaee648"
+    "tools/unreal-engine/sandwich-contract.mjs": "02aea601f21402b743c756479ff907eca75599c7ad3ead702eda57e09651bbff"
   },
   "types": {
     "bag": "breadBag",
