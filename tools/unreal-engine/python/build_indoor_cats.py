@@ -177,9 +177,11 @@ STATE = {
     # #3192: the fade over the last CAT_LEAVE.fade s of the walk off (cat_fade.py)
     "FadeOn": B, "FadeNow": R, "Fades": I, "FadeMaterial": BP.get_object_reference_type(u.MaterialInterface.static_class()), "FadeKept": pp.array(BP.get_object_reference_type(u.MaterialInterface.static_class())),
 }
-VARIABLES = {**TUNABLES, **DATA, **STATE, **cat_care.VARIABLES, **cat_keep.VARIABLES,
-             **cat_weapons.variables(ACTOR), **cat_lure.variables(ACTOR, V),
-             **cat_toy.variables(ACTOR, BP.get_object_reference_type(u.DecalComponent.static_class())), **cat_life.variables(ACTOR)}
+PARTS = (TUNABLES, DATA, STATE, cat_care.VARIABLES, cat_keep.VARIABLES, cat_weapons.variables(ACTOR), cat_lure.variables(ACTOR, V),
+         cat_toy.variables(ACTOR, BP.get_object_reference_type(u.DecalComponent.static_class())), cat_life.variables(ACTOR))
+VARIABLES = {name: kind for part in PARTS for name, kind in part.items()}
+if len(VARIABLES) != sum(map(len, PARTS)):  # (TailTurn was a number here and a list in cat_life.py)
+    raise RuntimeError("two parts of the indoor cat share a variable: " + ", ".join(sorted(n for n in VARIABLES if sum(n in part for part in PARTS) > 1)))
 FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "StartLeaveFrom", "LeaveStep", "Step",
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
@@ -1499,8 +1501,8 @@ def control_class():
     kitten_pounce(bp)  # #3183 (LeaveStep calls PounceStep)
     leave_step(bp)
     hurt(bp)  # #2938
-    hurt_step(bp)
     cat_weapons.functions(bp, ME, {"op": op, "both": both, "figure_location": figure_location, "lift": AIM_LIFT})  # #2344
+    hurt_step(bp)  # (calls StopDart)
     hand_busy(bp, hand_class)
     pet(bp)
     put_down(bp)

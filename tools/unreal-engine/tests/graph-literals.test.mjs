@@ -70,3 +70,8 @@ test('the array library is called by the names it has (#3503: AddUnique stopped 
   assert.deepEqual(arrayCalls('x.py', 'A = "KismetArrayLibrary:Array_"\ng.run(A + "AddUnique")\n'), []);
   assert.deepEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.py')).flatMap((f) => arrayCalls(f, fs.readFileSync(new URL(f, dir), 'utf8'))), []);
 });
+
+test('a new Sequence node has two outputs (#3579: then_2 stopped the furniture layout)', () => {
+  const found = fs.readdirSync(dir).filter((f) => f.endsWith('.py')).flatMap((f) => [...fs.readFileSync(new URL(f, dir), 'utf8').matchAll(/"then_(?:[2-9]|\d\d)"/g)].map((m) => `${f} ${m[0]}`));
+  assert.deepEqual(found, []);
+});
