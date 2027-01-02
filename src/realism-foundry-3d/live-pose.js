@@ -325,7 +325,7 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
   }
 
   /** Hips, trunk, neck, head and eyes. A glass on its way to the lips needs them first: see mouthAt. */
-  function poseTrunk(motion) {
+  function poseTrunk(motion, back = 0) {
     const { risen, bob, eased, trunk, head } = motion
     seated = sat ? 1 - smooth(risen) : 0
     for (const bone of joints.values()) bone.quaternion.identity()
@@ -338,7 +338,7 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
     place.copy(p.place('leftUpperLeg', start)).lerp(p.place('rightUpperLeg', next), .5)
     hips.position.x += -.02*size*eased - place.x
     hips.position.y += lerp(joint.y, sat?.up ?? joint.y, sat ? 1 - clamp(risen, 0, 1) : 0) + bob - .008*size*Math.abs(eased) - place.y
-    hips.position.z += joint.z - place.z
+    hips.position.z += joint.z - place.z - back
     settleHips(motion)
     hips.updateMatrixWorld(true)
     third.copy(none).slerp(trunk, 1/3)
@@ -601,6 +601,93 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
     applyBones()
   }
 
+  // Work on the local skeleton. Neither a parent rotation nor the last frame's hand
+  // correction should change what the caller is asking for.
+  function bend(side) {
+    p.place(side + 'Hand', wrist)
+    way.subVectors(p.place(side + 'MiddleProximal', place), wrist).normalize()
+    arm.subVectors(wrist, p.place(side + 'LowerArm', start)).normalize()
+    return way.angleTo(arm)
+  }
+
+  // How far the worse grip misses by. Negative means the hand needs to go forward.
+  function shortOf({ hands }, { above = 0, bent = 1.3, room = .15 }) {
+    let worst = 0
+    for (const side of sides) {
+      const hand = hands[side]
+      if (hand.grasp < .5 || hand.fitted || hand.at.y < above) continue
+      const off = place.subVectors(hand.at, arms[side].actual.at).length()
+      if (off > Math.abs(worst)) worst = place.z > .2*off ? -off : off
+      const past = room*(bend(side) - bent)
+      if (past > Math.abs(worst)) worst = past
+    }
+    return worst
+  }
+
+  // Re-aim an open hand, keeping the contact target fixed. As it takes hold,
+  // the grip's orientation wins. A second pass accounts for the moved wrist.
+  function straighten(motion, wrists, back) {
+    const { limit, toward = limit } = wrists
+    let adjusted
+    for (let pass = 0; pass < 2; pass++) {
+      let changed = false
+      for (const side of sides) {
+        const hand = (adjusted ?? motion).hands[side]
+        const grasp = hand.grasp ?? (arms[side].fixed ? 1 : 0)
+        if (grasp >= .5 || hand.wrist != null || !hand.rests) continue
+        const angle = bend(side)
+        const past = (1 - smooth((grasp - .35)/.15))*Math.max(angle - limit, (wrists[side] ?? 0)*(angle - toward))
+        if (past <= 0) continue
+        turn.setFromAxisAngle(way.cross(arm).normalize(), past)
+        adjusted ??= { ...motion, hands: { ...motion.hands } }
+        adjusted.hands[side] = { ...hand, along: hand.along.clone().applyQuaternion(turn),
+          facing: hand.facing.clone().applyQuaternion(turn), turn: hand.turn.clone().premultiply(turn) }
+        changed = true
+      }
+      if (!changed) break
+      poseTrunk(adjusted, back)
+      poseLimbs(adjusted)
+    }
+  }
+
+  let given = 0
+  function pose(motion, { give, wrists, elapsed } = {}) {
+    if (wrists) {
+      const { limit, toward = limit, left = 0, right = 0 } = wrists
+      if (!(limit >= 0 && limit <= Math.PI && toward >= 0 && toward <= limit) ||
+          ![limit, toward, left, right].every(Number.isFinite) || left < 0 || left > 1 || right < 0 || right > 1)
+        throw RangeError('Expected wrist angles from 0 to pi and shares from 0 to 1')
+    }
+    if (elapsed != null && (!Number.isFinite(elapsed) || elapsed < 0)) throw RangeError('Expected elapsed seconds')
+    if (give) {
+      if (sat && (motion.risen < 1 || motion.afoot < 1)) throw RangeError('Hip travel needs a standing person')
+      const { most, pace, ease, forward = true, bent = 1.3, room = .15, above = 0 } = give
+      if (![most, pace, ease, bent, room, above].every(n => Number.isFinite(n) && n >= 0) || bent > Math.PI || typeof forward !== 'boolean')
+        throw RangeError('Expected hip travel, speeds, height and wrist allowance to be nonnegative, a bend up to pi and a forward flag')
+      const was = elapsed == null ? 0 : clamp(given, -most, most)
+      const far = elapsed == null ? Infinity : pace*elapsed
+      // An obstacle in front stops a new forward step. Come back from an old one at walking pace.
+      const least = Math.max(forward ? -most : Math.min(0, was + far), was - far)
+      const greatest = Math.min(most, was + far)
+      given = Math.sign(was)*Math.max(0, Math.abs(was) - Math.min(pace, ease)*(elapsed ?? 0))
+      for (let attempt = 1; ; attempt++) {
+        poseTrunk(motion, given)
+        poseLimbs(motion)
+        if (attempt === 7) break
+        const off = shortOf(motion, give)
+        if (Math.abs(off) <= .002) break
+        const next = clamp(given + 1.4*off, least, greatest)
+        if (next === given) break
+        given = next
+      }
+    } else {
+      given = 0
+      poseTrunk(motion)
+      poseLimbs(motion)
+    }
+    if (wrists) straighten(motion, wrists, given)
+  }
+
   function applyBones() {
     for (const bone of moved) bone.quaternion.copy(joints.get(bone.name).quaternion)
     bones[0].position.copy(hips.position)
@@ -616,13 +703,14 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
     /** Where the ankles stand as made, and the shoe under each: sole, heel, ball and toe from the ankle. */
     feet: Object.fromEntries(sides.map(side => { const { x, z } = p.rest.get(side + 'Foot'); return [side, { x, z }] })), shoe,
     /** Both at once. */
-    pose(motion) { poseTrunk(motion); poseLimbs(motion) },
+    pose,
     /** The lower lip's edge after poseTrunk, in the figure's frame. Move the glass there, then call poseLimbs. */
     mouthAt: into => joints.get('head').localToWorld(into.copy(mouth)),
     /** For a host's own head: its lower lip from the head's joint. Its eyes are fixed in it, so the neck takes all of a gaze. */
     useMouth(at) { mouth.copy(at); eyes = 0 },
     /** As they were made. */
     reset() {
+      given = 0
       moved.forEach((bone, i) => bone.quaternion.copy(started.turns[i]))
       bones[0].position.copy(started.hips)
       skirt?.reset()
