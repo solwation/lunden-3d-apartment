@@ -1676,7 +1676,7 @@ Desktop peak is now 922 959 at the big hall (budget 1 000 000), phone peak 820 2
 
 `tools/perfcount.html` failed on desktop (garage 1 030 833, park 1 026 713, big hall 1 023 703 > 1 000 000; textures 315-317 MB of 320, run dependent) from 622b0268 on. Found as in #704 (hook `onBeforeRender`, sum `index.count / 3` x `count`): the growth was not the river park's own geometry (two path meshes, one bridge, one shore mesh: a few k triangles) but two kinds of site-wide InstancedMesh, each drawn *whole* from every spot because one bounding sphere covers the site: the trees (1 486 crown lobes x 60 = 89 k, 1 232 trunks x 46 = 57 k; #1233's denser park woodland added ~130 trees and ~190 shrubs to these) and the parked cars (23 garage + 19 street cars, ~5.1 k each, ~215 k, drawn although most stand underground or behind the viewer).
 
-Fix, bounded and reversible:
+Fix, bounded and reversible (the trees' part replaced by `sitetrees.js`, #3585):
 - `surroundings.js` `trees()` splits the trunk, birch and crown batches into one InstancedMesh per `FOLIAGE.cell` (130 m, *guess*) square, each with its bounding sphere computed from the full-leaf matrices (seasons.js only rewrites instances), so frustum culling drops the cells behind the viewer. Same geometry, material and instances: no visible change. `registerTrees` is called per cell. To go back: one cell larger than the site.
 - `viewlod.js` (#1213, phones only until now) also runs on desktop from `VIEW_LOD.carNearDesktop` (60 m, *guess*; phones keep `carNear` 30 m): parked cars further away use the ~100 triangle body, near ones stay full (+2 calls, `?nocarlod` turns it off).
 
@@ -1828,15 +1828,11 @@ linear in between. The fragment shader discards by a 4x4 Bayer pattern in screen
 `t < f`: complementary, so no transparent pass, no blending, one draw per level). `patchDitherLod(material, {far, range})` edits
 an existing material (any prior `onBeforeCompile` is kept; both levels share one program, the level is a uniform; it leaves vertex
 positions alone and is registered with `rememberFragmentCompile`, so tightfrustum and the site instance batch still accept it);
-`lodDepthMaterial` gives the matching `customDepthMaterial`, so shadows fade with the same pattern. `InstanceLod(sources, farMesh,
-{start, end, margin, step, range})` packs the near-needed instances to the front of each near mesh (`count`; seeds reordered the same
-way; an emptied mesh gets a far-away bounding sphere so it is culled, not drawn with 0 instances) and fills ONE far mesh with the
-instances beyond `start - margin` that are also (nearly) in the camera frustum; repack when the camera moved `step` m or turned 3
-degrees. `updateInstanceLods(camera)` runs once per frame in main.js; `lod.sync()` after seasons.js rewrites the near buffers.
-Reuse: build the far mesh (cheaper geometry, same instance layout), patch both materials with a shared `lodRange`, add depth
-materials, construct an `InstanceLod`. Node test: `tools/lodtest.mjs`.
+`lodDepthMaterial` gives the matching `customDepthMaterial`, so shadows fade with the same pattern. Each module
+decides what it draws (`lodMembership`, `onLodUpdate(fn)` from `updateInstanceLods(camera)`, once per frame in main.js); the trees do it in
+`sitetrees.js` `sort` (#3585). The older packing helper `InstanceLod` went with the lobed trees (#3586). Node test: `tools/lodtest.mjs`.
 
-Trees (surroundings.js `trees()`, `FOLIAGE.lod`): zone 46..54 m desktop, 30..38 m phones (*guess*); far crowns are the existing 36-
+Before #3585, trees (surroundings.js `trees()`, `FOLIAGE.lod`): zone 46..54 m desktop, 30..38 m phones (*guess*); far crowns are the existing 36-
 triangle (phone 30) `far` lobe, far trunks a 4-sided stem + leader (14 instead of 46 triangles, untextured, per-instance bark/birch
 tint; #2131: 32 on desktop with three thickened main limbs, phones keep 14; the near trunks are 166 / phone 64 triangles with
 their branch orders, see [plants](plants.md#species-tree-forms-2131)). Cost: +0..+2 draw calls on desktop (far crown + far trunk), -1..-17 on phones, -1..-9 % / -5..-15 % triangles in the
@@ -2581,3 +2577,16 @@ The phone stays within its budget. The computer was over the triangle and textur
 3.5 s of processor time in a worker (Node, container), while the page builds the house; the page itself waits at most `SITE_TREES.wait` s.
 Triangles are kept down by `zones` (where a tree changes level), by leaving out trees behind a house (at the start 376 distant trees became
 39) and by keeping only the off-view trees whose shadow the sun's camera reaches. These are render counts, not frame times on a device.
+
+With the weeping trees and shrubs (#3586), before and after (the numbers above, then these):
+
+| View | Computer before | Computer after | Phone before | Phone after |
+|---|---|---|---|---|
+| Start | 514 / 1,025 | 519 / 1,029 | 306 / 809 | 308 / 804 |
+| Park | 459 / 1,057 | 458 / 1,050 | 181 / 682 | 175 / 672 |
+| River | 93 / 605 | 99 / 684 | 70 / 492 | 70 / 546 |
+| Patio corner | 456 / 1,112 | 454 / 1,112 | 184 / 683 | 183 / 682 |
+| Patio far | – | – | 324 / 901 | 321 / 899 |
+| Textures (estimate) | 368 MB | 379 MB | 145 MB | 156 MB |
+
+The phone stays within its budget; the computer is still over the triangle and texture limits, by as much as before in triangles.

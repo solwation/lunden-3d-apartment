@@ -482,7 +482,7 @@ def vegetation_test():
         result["perennialWindInstances"] = perennial_instances
         if "stillLeafKeys" in VEG["look"] and not result.get("vineInstances"):
             raise RuntimeError("The still vines lost MI_LundenVine (seasonal lobe size without sway, #2432)")
-        if not leaf_ok or not result.get("leafCrowns"):
+        if not leaf_ok:  # (#3586: every crown of the site is a grown tree's or shrub's, so no lobe needs to be there)
             raise RuntimeError(f"The crown lobes do not use {LEAF} (or {VINE} for still crowns): {result.get('crownMaterials')}")
         if set(result.get("grownCrowns", {})) != set(VEG["look"].get("trees", {}).get("species", {})):
             raise RuntimeError(f"Not every tree species has its crowns (#3585): {result.get('grownCrowns')}")

@@ -123,8 +123,8 @@ export function zoneTable(W, D, patio, husL = husLLayout(W)) {
     { id: 'omgivning', what: 'terrain, streets, pavements, parked cars, street furniture, the Höje å valley with its paths, bridges and water surface (#2280)',
       status: 'exported', split: true, from: ['world', 'surroundings', 'surroundings-site', 'basket-court'], skip: SITE_SKIP,
       box: { x0: C.SITE.backgroundGround.x0, x1: C.SITE.backgroundGround.x1, z0: C.SITE.backgroundGround.z0, z1: C.SITE.backgroundGround.z1, y0: -30, y1: 40 } },
-    // #2281: the vegetation #2280's zones leave out (SITE_SKIP): the site's trees (trunks and crown lobes, one node per
-    // instance), the understory and pavement shrubs, the courtyard plantings and pergola vines, the river bank's growth,
+    // #2281: the vegetation #2280's zones leave out (SITE_SKIP): the site's trees and shrubs (#3585, #3586: a trunk and a
+    // crown node each, export-trees.js), the courtyard plantings and pergola vines, the river bank's growth,
     // the entrance boxwood and the hedges. `only` keeps every other object out; not split (instances and plantings are
     // whole objects). Listed last so every earlier zone's GLB and ids stay byte-identical. Hus L's patio hedges and the
     // entrance plants stay in `hus-l`, L1007's own patio hedge in `l1007-uteplats` (their zones took them first).
@@ -177,11 +177,11 @@ const SITE_SKIP = { test({ object: o, kind }) {
   return ms.some((m) => m === leafMaterial() || m === windLeafMaterial().material);
 }, toString: () => `${SITE_SKIP_NAME}, a leaf material (src/foliage.js), fallen leaves or furniture` };
 /** #2281: the vegetation part of what SITE_SKIP leaves out, by the name of the object or one of its parents (the site's
- *  `tree-crowns|trunks|birches <cell>` batches, the courtyard plantings, the river bank's growth, the entrance boxwood,
+ *  `tree-crowns|trunks <species>` (export-trees.js), the courtyard plantings, the river bank's growth, the entrance boxwood,
  *  hedges) or a leaf material (src/foliage.js: pergola vines, perennials); never the web's `… far` LOD stand-ins, the
  *  backdrop's woodland beyond the terrain, fallen leaves or furniture. */
-const VEGETATION_NAME = /^(tree-crowns|tree-trunks|tree-birches|courtyard-shrubs|park-shore-growth|front-boxwood)|hedge/;
-const LEAF_VARIANTS = new Map([['foliage-leaves-wind', 'perennial'], ['foliage-leaves-lod', 'crown'], ['foliage-leaves', 'still']]);
+const VEGETATION_NAME = /^(tree-crowns|tree-trunks|courtyard-shrubs|park-shore-growth|front-boxwood)|hedge/;
+const LEAF_VARIANTS = new Map([['foliage-leaves-wind', 'perennial'], ['foliage-leaves', 'still']]);
 const BACKDROP_NAME = /^(south-|east-|west-|north-|edge-|hepcat-|school-|football)| far$/;
 // #3199, #3585: the southern woodland's trees stand among the site's (src/southbackdrop.js); the zone's box keeps those on the drawn terrain.
 const VEGETATION = { test({ object: o, kind }) {
@@ -1194,7 +1194,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     reliefs.shared.set(key, relief?.id ?? null);
     if (relief) { em.normalMap = relief.texture; em.normalScale.set(relief.scale, relief.scale); }
   };
-  const exportMaterial = (m, furnish = false, bark = null, garageSource = null, l1007Parquet = false) => {
+  const exportMaterial = (m, furnish = false, garageSource = null, l1007Parquet = false) => {
     const cache = l1007Parquet ? parquetCache : furnish ? furnishCache : matCache;
     if (cache.has(m)) { noteLook(m, cache.get(m).name); return cache.get(m); }
     if (m.roughnessMap?.channel === 1) { // #3457: a glazed mug (even-glaze.js)
@@ -1261,7 +1261,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const trimSuffix = carTrim ? m.roughnessMap.name.replaceAll('-', '_') : null;
     const river = m.userData.riverSurface;
     const riverSuffix = river && (river.flow ? 'river_flow' : 'river_edge');
-    const originalSuffix = bulb ? 'patio_string_bulb' : riverSuffix || mapSuffix || bark || trimSuffix || LEAF_VARIANTS.get(m.name) || treeLeafKey(m) || tex?.id;
+    const originalSuffix = bulb ? 'patio_string_bulb' : riverSuffix || mapSuffix || trimSuffix || LEAF_VARIANTS.get(m.name) || treeLeafKey(m) || tex?.id;
     const suffix = [originalSuffix, garageBake ? `garage_baked_p${Math.round(powerCut * 1000000)}` : null].filter(Boolean).join('_');
     const key = suffix ? `${base}_${suffix}` : base;
     // #2460: bind a FloorLamp's actual shade, including its exported texture suffix.
@@ -1289,16 +1289,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       }
       if (hedge) em.map = hedgeTexture(m);
       else if (directMap) { em.map = m.map; em.alphaTest = m.alphaTest; }
-      else if (bark) {
-        // Original trunk maps from foliage.js/barksurface.js. glTF reads roughness from G and metalness from B (zero).
-        em.map = m.map;
-        em.roughnessMap = em.metalnessMap = m.roughnessMap;
-      } else if (tex) {
+      else if (tex) {
         em.map = tex.out; em.userData.texture = tex.id;
         em.alphaTest = m.alphaTest; // #3096: a cut-out picture (Pingping's face) keeps its holes; without this they came out black
       }
       // #3096: the relief follows wherever the key stays on Interchange's own glTF material (a hand-made one draws its own)
-      if (!unlit && !hedge && !curtains.get(m) && (furnish || directMap || bark || tex)) addRelief(em, key, m);
+      if (!unlit && !hedge && !curtains.get(m) && (furnish || directMap || tex)) addRelief(em, key, m);
       // The source already stores roughness in G and metalness in B, sampled at each trim part's constant UV.
       if (carTrim) em.roughnessMap = em.metalnessMap = m.roughnessMap;
       // #2581: a glow with a picture of its own (Långlampan's bulbs behind the weave); without it the shade glows evenly
@@ -1371,9 +1367,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (mesh.material.userData?.riverSurface) g = riverGeometry(mesh, g.clone(), mesh.material.userData.riverSurface);
     else if (mesh.geometry.getAttribute('bedMud')) g = riverBedGeometry(mesh, g); // #2441: the terrain's river-bed mud
     const cloth = furnish || !!mesh.userData?.door;
-    const trunk = mesh.geometry.userData.bark; // trunkGeometry marks both detailed species and the plain far LOD
     const originals = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const em = ms.map((m, i) => exportMaterial(m, cloth, trunk === 'bark' || trunk === 'birch' ? trunk : null, originals[i],
+    const em = ms.map((m, i) => exportMaterial(m, cloth, originals[i],
       !!(mesh.userData.l1007Parquet && m.map))); // #3096: the risers beside the treads' parquet have no map
     const n = new THREE.Mesh(g, Array.isArray(mesh.material) ? em : em[0]);
     if (architectureShadow(mesh)) architectureShadows.add(n);
@@ -2431,8 +2426,8 @@ function furnishingData(byZone, textures, worldMatrix) {
 }
 
 /** #2281: the trees and hedges of the export, for tools/unreal-engine/tests/test_vegetation.py. A tree is a foot of
- *  src/surroundings.js `treeFeet` whose trunk instance (a `tree-trunks|birches <cell>` node, its translation the foot)
- *  is exported (#3585: a grown tree's stands `SITE_TREES.sink` lower); its crown (`tree-crowns <species>`) or lobes (`tree-crowns <cell>` nodes) are those whose centre lies horizontally nearest to its foot
+ *  src/surroundings.js `treeFeet` whose trunk instance (a `tree-trunks <species>` node, its translation the foot)
+ *  is exported (#3585: a grown tree's stands a little lower, `SITE_TREES.sink` of its height); its crowns (`tree-crowns <species>`: its own and the shrubs' under it) are those whose centre lies horizontally nearest to its foot
  *  in units of its crown radius (`aoTrees` r), within LOBE_REACH radii. Height = the highest top of the trunk's and its
  *  lobes' boxes (each node's local mesh box through its transform, as Unreal does) above the foot; heightClass =
  *  round(height / TREE_CLASS_M). A hedge is a node of any zone that `isHedge`; its class is
@@ -2451,7 +2446,7 @@ function vegetationData(roots, hedgeIds, leafKeys, stillLeafKeys, lobeSeeds, per
   for (const z of Object.values(roots)) z.root.updateMatrixWorld(true);
   const byWeb = {};
   for (const n of nodes) { const k = (n.userData.name ?? '(unnamed)').replace(/ -?\d+\|-?\d+$/, ''); byWeb[k] = (byWeb[k] ?? 0) + 1; }
-  const trunks = nodes.filter((n) => /^tree-(trunks|birches) /.test(n.userData.name ?? '')), SINK = C.SITE_TREES.sink;
+  const trunks = nodes.filter((n) => /^tree-trunks /.test(n.userData.name ?? '')), SINK = C.SITE_TREES.sink * 40; // (no tree is higher than 40 m)
   const lobes = nodes.filter((n) => /^tree-crowns /.test(n.userData.name ?? ''));
   const key = (x, z) => `${Math.round(x * 100)}|${Math.round(z * 100)}`;
   const trunkAt = new Map(trunks.map((n) => [key(n.position.x, n.position.z), n]));

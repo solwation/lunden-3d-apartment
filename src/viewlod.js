@@ -8,7 +8,7 @@ import { lodCamera, lodRange, lodMembership, patchDitherLod, lodDepthMaterial } 
 
 // Parked-car detail (#1213/#1246/#1988): four near batches represent the SAME cars. Keep their original matrices/colours,
 // pack one copy of each car into both levels through the dither zone, then only its required level outside it. The phone's
-// frozen shadow tiles retain the full car shadows; untiled casters use matching dither depth materials. No InstanceLod here:
+// frozen shadow tiles retain the full car shadows; untiled casters use matching dither depth materials. No packing here:
 // its near sources are distinct things, whereas these four sources are paint/trim/glass/tyres of the same things.
 const sets = [];
 const NOWHERE = new THREE.Sphere(new THREE.Vector3(0, -1e6, 0), 0); // (an emptied batch: culled, no zero-instance draw)

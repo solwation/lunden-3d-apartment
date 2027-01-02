@@ -28,7 +28,7 @@ import { earlier, guess, planeAt } from './body-pack.js'
 import { humanData } from './human-data.js'
 import { addTargets, expressionRanges, expressions, targetNames } from './human-face.js'
 import { footDefaults, solveFeet } from './foot-contact.js'
-import { beardStyles, bristleSteps, dyeSteps, growHairSteps, hairStyles, noise, shadeUnder, strandFinish, strandTexture } from './hair.js'
+import { beardStyles, bristleSteps, dyeSteps, growHairSteps, hairStyles, noise, roundSteps, shadeUnder, strandFinish, strandTexture } from './hair.js'
 import { buildBones, crossings, gripRange, headingOf, holdUpSteps, placeFoot, poser, restRanges, seatRange } from './skeleton.js'
 import { byteGain, gainByte, savedSkin, savedSkinSteps, skinLayout, skinMap, skinMapSteps, skinNames, skinPlace, skinRanges } from './skin-map.js'
 import { blushAt, blushes, eyeMakeups, liftMap, linerAt, lipstickColours, lipstickOn, lipVertices } from './make-up.js'
@@ -1219,7 +1219,9 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   if (spent()) yield
   if (hair) {
     const position = hair.position.map((v, i) => v/1000 + [0, eyeY, eyeZ][i % 3])
-    yield* mesh('Hair', { position, uv: hair.uv, index: hair.index, colours: yield* dyeSteps(hair, dye, spent), normal: yield* normalSteps(position, hair.index, true, spent) }, { name: 'hair', ...growth }, i => {
+    const normal = yield* normalSteps(position, hair.index, true, spent)
+    if (lowDetail) yield* roundSteps(hair, normal, spent)
+    yield* mesh('Hair', { position, uv: hair.uv, index: hair.index, colours: yield* dyeSteps(hair, dye, spent), normal }, { name: 'hair', ...growth }, i => {
       // Long hair follows the head down to the neck and lies still on the shoulders.
       const y = position[3*i + 1], [head, neck] = ['head', 'neck'].map(name => body.joints[number(name)][1]/ratio), a = Math.round(255*ease(y, neck, head)), b = Math.round(255*ease(y, neck - .12, neck))
       return a === 255 ? [[number('head'), 0, 0, 0], [255, 0, 0, 0]] : a ? [[number('head'), number('neck'), 0, 0], [a, 255 - a, 0, 0]] : b === 255 ? [[number('neck'), 0, 0, 0], [255, 0, 0, 0]]

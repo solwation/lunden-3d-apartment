@@ -24,5 +24,5 @@ test('leafAtlasParts keeps its original RNG/draw/yield/alpha source outside the 
  assert.equal(fn,atlasFn(baseOf('src/foliage.js')));
 });
 test('the hooks are the only leafrgb use in the source; unrelated modules stay free of it',()=>{
- for(const f of['src/config.js','src/lod.js','src/seasons.js','src/barksurface.js'])assert(!/leafrgb|leafTone|leafSideVeins/.test(readFileSync(f,'utf8')),f);
+ for(const f of['src/config.js','src/lod.js','src/seasons.js'])assert(!/leafrgb|leafTone|leafSideVeins/.test(readFileSync(f,'utf8')),f);
 });

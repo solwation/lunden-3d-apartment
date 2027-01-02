@@ -8134,7 +8134,7 @@ function combed({ part, fall: fall2, knot, line, back, bare: bare2, fringe }, i,
   const tied2 = line === "tied" || knot, a = tied2 || back ? TAU * (spread2 - 0.5) : part === void 0 ? TAU * (spread2 - 0.5) : 5.2 * (spread2 - 0.5), end = edge2(a);
   if (back) {
     const side = abs8(a), to = max8(side, PI7 - 0.9 * side), where = Math.sign(a || 1) * to;
-    return rooted(arched([a, end + (side < 0.7 ? 0.01 : -0.06)], [a * 1.15, mix7(0.25, end * 0.8, ease7(side, 0, 1.4))], [where, edge2(where)], (at, v4) => edge2(at) + mix7(0.03, -0.03, ease7(v4, 0, 0.2))));
+    return rooted(arched([a, end + (side < 0.7 ? 0.01 : -0.06)], [a * 1.15, mix7(0.25, end * 0.8, ease7(side, 0, 1.4))], [where, edge2(where)], (at, v4) => min8(...[-1, -0.5, 0, 0.5, 1].map((k) => edge2(at + k * mix7(0.1, 0.22, ease7(v4, 0, 0.2))))) + mix7(0.02, -0.03, ease7(v4, 0, 0.2))));
   }
   if (!tied2 && part !== void 0 && !fall2 && i % 4 === 1) {
     const at = 1.9 * ((i + 0.5) / count - 0.5) + 0.05 * (jitter(i, 21) - 0.5), way = Math.sign(at - part) || 1, rise2 = 0.16 + 0.16 * jitter(i, 22), to = at + way * (0.62 + 0.3 * jitter(i, 23));
@@ -8313,6 +8313,7 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
       }, (u, v4) => [shift + 0.16 * u, 0.08 + 0.5 * v4 + 0.42 * ease7(v4, 0.6, 1)]);
     }
   }
+  Object.assign(sheet, { centre, round: [[0, curls ? 0 : sheet.tones.length]] });
   if (knot) {
     const middle2 = lock(PI7, knot.arc, knot.size[2] * 0.45), out = way(PI7, knot.arc), [rx, ry, rz] = knot.size, up2 = unit2(cross2(out, [1, 0, 0]));
     const wrap = (a, p, lift2) => {
@@ -8457,6 +8458,7 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
           return [...point2, tone * gleam * (base ? mix7(1, fine2 ? 0.6 : 0.9, ease7(v4, 0.2, 0.5) * (1 - 0.8 * ease7(-point2[1], 105, 150))) : loose ? 1 : across2 === 1 ? 0.9 : 0.56 + 0.6 * sin7(PI7 * s))];
         }, (s, v4) => [shift + (base ? 4 : loose ? 0.03 : 0.22) * s, base && fine2 && v4 > 0.2 && v4 < 0.78 && pointAt(s, v4)[1] > -125 ? 0.5 * DEEP : 0.08 + 0.51 * v4 + 0.41 * ease7(v4, 0.72, 1)]);
       };
+      const hung = sheet.tones.length;
       yield* lay(samples2(54, 26, 14), 0, 0, 0, 0.79, 0.69, 0);
       const locks = samples2(draped ? 56 : 40, draped ? 26 : 22, draped ? 11 : 9);
       for (let i = 0; i < locks; i++) {
@@ -8465,6 +8467,7 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
         yield* lay(samples2(3, 2, 1), middle2, half, (4 + 11 * jitter(i, 14)) * (draped && gathered ? 0.4 : 1), 0.78 + 0.3 * jitter(i, 15), 0.84 + 0.38 * jitter(i, 16), jitter(i, 17));
         if (fine2) yield* lay(1, middle2, 13e-4, 10 + 9 * jitter(i, 4), 0.79 + 0.29 * jitter(i, 8), 1.08, jitter(i, 7));
       }
+      sheet.round.push([hung, sheet.tones.length]);
     } else {
       const rows3 = fall2.plait ? samples2(60, 42, 20) : samples2(36, 18, 10), step2 = fall2.length / rows3, root = lock(fall2.a, fall2.arc, 2), line = [root];
       let heading = unit2(fall2.leaves);
@@ -8526,6 +8529,14 @@ function* growHairSteps(name, { skin, shirt, hood: hood2, jacket = "none", gathe
     }
   }
   return sheet;
+}
+function* roundSteps({ position, centre, round: round9 }, normals, spent = never) {
+  for (const [from, to] of round9) for (let i = 3 * from; i < 3 * to; i += 3) {
+    if (!(i % 768) && spent()) yield;
+    const n = normals.subarray(i, i + 3), [x, y, z] = sub2(position.slice(i, i + 3), centre), out = unit2([x, max8(0, y), z]), side = dot([...n], out) < 0 ? -1 : 1;
+    n.set(unit2([...n].map((v4, k) => mix7(v4, side * out[k], 0.7))));
+  }
+  return normals;
 }
 var fullBeard = { cheeks: 1, chin: 1, lip: 1, length: 13, paint: 0.95, stands: 1 };
 var beardStyles = {
@@ -12590,7 +12601,9 @@ function* buildPerson(o, { photo, apronMap, held, isChild }, spent) {
   if (spent()) yield;
   if (hair) {
     const position = hair.position.map((v4, i) => v4 / 1e3 + [0, eyeY, eyeZ][i % 3]);
-    yield* mesh("Hair", { position, uv: hair.uv, index: hair.index, colours: yield* dyeSteps(hair, dye, spent), normal: yield* normalSteps(position, hair.index, true, spent) }, { name: "hair", ...growth2 }, (i) => {
+    const normal = yield* normalSteps(position, hair.index, true, spent);
+    if (lowDetail) yield* roundSteps(hair, normal, spent);
+    yield* mesh("Hair", { position, uv: hair.uv, index: hair.index, colours: yield* dyeSteps(hair, dye, spent), normal }, { name: "hair", ...growth2 }, (i) => {
       const y = position[3 * i + 1], [head, neck2] = ["head", "neck"].map((name) => body.joints[number(name)][1] / ratio), a = Math.round(255 * ease10(y, neck2, head)), b = Math.round(255 * ease10(y, neck2 - 0.12, neck2));
       return a === 255 ? [[number("head"), 0, 0, 0], [255, 0, 0, 0]] : a ? [[number("head"), number("neck"), 0, 0], [a, 255 - a, 0, 0]] : b === 255 ? [[number("neck"), 0, 0, 0], [255, 0, 0, 0]] : [[...b ? [number("neck")] : [0], number("upperChest"), 0, 0], [b, 255 - b, 0, 0]];
     }, headScale);

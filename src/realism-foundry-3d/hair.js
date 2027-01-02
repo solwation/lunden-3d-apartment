@@ -212,7 +212,7 @@ function combed({ part, fall, knot, line, back, bare, fringe }, i, count, edge) 
   const tied = line === 'tied' || knot, a = tied || back ? TAU*(spread - .5) : part === undefined ? TAU*(spread - .5) : 5.2*(spread - .5), end = edge(a)
   if (back) {
     const side = abs(a), to = max(side, PI - .9*side), where = Math.sign(a || 1)*to
-    return rooted(arched([a, end + (side < .7 ? .01 : -.06)], [a*1.15, mix(.25, end*.8, ease(side, 0, 1.4))], [where, edge(where)], (at, v) => edge(at) + mix(.03, -.03, ease(v, 0, .2))))
+    return rooted(arched([a, end + (side < .7 ? .01 : -.06)], [a*1.15, mix(.25, end*.8, ease(side, 0, 1.4))], [where, edge(where)], (at, v) => min(...[-1, -.5, 0, .5, 1].map(k => edge(at + k*mix(.1, .22, ease(v, 0, .2))))) + mix(.02, -.03, ease(v, 0, .2))))
   }
   // Beside a parting the front grows out of the hairline, rises and is laid aside.
   if (!tied && part !== undefined && !fall && i % 4 === 1) {
@@ -416,6 +416,7 @@ export function* growHairSteps(name, { skin, shirt, hood, jacket = 'none', gathe
     }
   }
 
+  Object.assign(sheet, { centre, round: [[0, curls ? 0 : sheet.tones.length]] })
   if (knot) {
     const middle = lock(PI, knot.arc, knot.size[2]*.45), out = way(PI, knot.arc), [rx, ry, rz] = knot.size, up = unit(cross(out, [1, 0, 0]))
     // Wind the locks around a darker core. Their ends tuck under the next turn.
@@ -569,6 +570,7 @@ export function* growHairSteps(name, { skin, shirt, hood, jacket = 'none', gathe
           return [...point, tone*gleam*(base ? mix(1, fine ? .6 : .9, ease(v, .2, .5)*(1 - .8*ease(-point[1], 105, 150))) : loose ? 1 : across === 1 ? .9 : .56 + .6*sin(PI*s))]
         }, (s, v) => [shift + (base ? 4 : loose ? .03 : .22)*s, base && fine && v > .2 && v < .78 && pointAt(s, v)[1] > -125 ? .5*DEEP : .08 + .51*v + .41*ease(v, .72, 1)])
       }
+      const hung = sheet.tones.length
       yield* lay(samples(54, 26, 14), 0, 0, 0, .79, .69, 0)
       const locks = samples(draped ? 56 : 40, draped ? 26 : 22, draped ? 11 : 9)
       for (let i = 0; i < locks; i++) {
@@ -577,6 +579,7 @@ export function* growHairSteps(name, { skin, shirt, hood, jacket = 'none', gathe
         yield* lay(samples(3, 2, 1), middle, half, (4 + 11*jitter(i, 14))*(draped && gathered ? .4 : 1), .78 + .3*jitter(i, 15), .84 + .38*jitter(i, 16), jitter(i, 17))
         if (fine) yield* lay(1, middle, .0013, 10 + 9*jitter(i, 4), .79 + .29*jitter(i, 8), 1.08, jitter(i, 7))
       }
+      sheet.round.push([hung, sheet.tones.length])
     } else {
       const rows = fall.plait ? samples(60, 42, 20) : samples(36, 18, 10), step = fall.length/rows, root = lock(fall.a, fall.arc, 2), line = [root]
       let heading = unit(fall.leaves)
@@ -634,6 +637,16 @@ export function* growHairSteps(name, { skin, shirt, hood, jacket = 'none', gathe
     }
   }
   return sheet
+}
+
+/** At low detail a lock is one flat strip, and light would fall on each as on a board. This turns its normals toward the round of the whole hair. */
+export function* roundSteps({ position, centre, round }, normals, spent = never) {
+  for (const [from, to] of round) for (let i = 3*from; i < 3*to; i += 3) {
+    if (!(i % 768) && spent()) yield
+    const n = normals.subarray(i, i + 3), [x, y, z] = sub(position.slice(i, i + 3), centre), out = unit([x, max(0, y), z]), side = dot([...n], out) < 0 ? -1 : 1
+    n.set(unit([...n].map((v, k) => mix(v, side*out[k], .7))))
+  }
+  return normals
 }
 
 const fullBeard = { cheeks: 1, chin: 1, lip: 1, length: 13, paint: .95, stands: 1 }

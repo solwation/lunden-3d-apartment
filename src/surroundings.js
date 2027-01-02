@@ -23,10 +23,7 @@ import { interiorGlass, roomLightGlow, roomVertex, roomsOn, setRoomNight } from 
 import { paneTints } from './glasspanes.js';
 import { windowHabit, windowLevel, windowRgb, tvOn, tvFlicker } from './windowschedule.js';
 import { railMetal } from './railmetal.js';
-import { registerTrees, registerSnow } from './seasons.js';
-import { siteWindBounds } from './sitewind.js';
-import { lobeGeometry, leafMaterial, trunkGeometry, barkMaterial, lodLeafMaterial, lodBarkMaterial, lodFarTrunkMaterial } from './foliage.js';
-import { InstanceLod, lodRange } from './lod.js';
+import { registerSnow } from './seasons.js';
 import { treeStand } from './treeform.js'; // #2131
 import { siteTrees } from './sitetrees.js'; // #3585
 import { buildStreet } from './street.js';
@@ -1537,8 +1534,8 @@ export const southTreeFeet = [];
 /** Every tree's crown as built: [{ x, z, r (m), y (its centre) }] (groundao.js, #1079; flare.js, #1283). */
 export const aoTrees = [];
 /** #2131: every site tree as it stands, what siteTrees.add returned: [{ x, z, y (foot), kind, species, height, r, matrix (a Matrix4) … }];
- *  sitetrees.js `treeLimbs(tree)` gives its trunk and main limbs (the squirrels' climbing, #2132). Not the weeping specimens, the
- *  understory twigs or the southern woodland. */
+ *  sitetrees.js `treeLimbs(tree)` gives its trunk and main limbs (the squirrels' climbing, #2132). Not the shrubs or the
+ *  southern woodland. */
 export const treeForms = [];
 
 /** #1083: how far (m) a crown at (x, z) between the heights `low` and `high` may reach before it is FOLIAGE.wallClearance from a house. */
@@ -1549,20 +1546,6 @@ function crownRoom(x, z, low, high) {
     room = Math.min(room, Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)));
   }
   return Math.max(room - FOLIAGE.wallClearance, 0.5);
-}
-
-/** #1083: narrow a crown lobe (centre `pos`, instance `scale`) so its cards stay FOLIAGE.wallClearance outside every
- * SITE.blocks footprint its height overlaps; the trunk's position and the crown's height stay as placed. */
-let lobeReach;
-function fitCrown(pos, scale) {
-  if (!lobeReach) { // the 'tree' lobe's horizontal and vertical extent at scale 1 (cards reach past the radius-1 shell)
-    const p = lobeGeometry('tree').attributes.position;
-    lobeReach = { r: 0, y: 0 };
-    for (let i = 0; i < p.count; i++) { lobeReach.r = Math.max(lobeReach.r, Math.hypot(p.getX(i), p.getZ(i))); lobeReach.y = Math.max(lobeReach.y, Math.abs(p.getY(i))); }
-  }
-  const max = crownRoom(pos.x, pos.z, pos.y - scale.y * lobeReach.y, pos.y + scale.y * lobeReach.y) / lobeReach.r;
-  if (max < scale.x) scale.x = scale.z = Math.max(max, 0.2);
-  return scale;
 }
 
 function trees(rand) {
@@ -1589,9 +1572,7 @@ function trees(rand) {
   for (const [x, z, s] of S.life.trees) spots.push({ x, z, y: groundY(x, z), s, kind: 'tree' }); // the bike yard's + one by the road (#260, #435)
   treeFeet.length = 0;
   treeFeet.push(...spots.map(({ x, z, y, kind, patch, source }) => ({ x, z, y, kind, patch, source })));
-  // #3585: the trees themselves are Foundry's (src/sitetrees.js); the weeping specimens and the shrubs are lobes of leaf cards as before
-  const lobes = [];
-  const trunkM = [], birchM = [], m = new THREE.Matrix4(), q = new THREE.Quaternion();
+  // #3585, #3586: the trees and the shrubs themselves are Foundry's (src/sitetrees.js)
   aoTrees.length = 0; // each crown's radius and centre, for the distant ground shadows (#1079)
   treeForms.length = 0;
   /** One tree as it stands (treeform.js), handed to src/sitetrees.js; its crown is kept clear of the houses (#1083). Of the ordinary trees
@@ -1611,18 +1592,8 @@ function trees(rand) {
       for (let k = 0; k < n; k++) { rand(); if (k) rand(); rand(); rand(); }
       placeForm(t, r);
     } else if (t.kind === 'weepingBirch' || t.kind === 'willow') { // #1531 (riverPark.bridgeView): the photo's hängbjörk / hängpil by the bridges
-      // The same trunk/crown batches: a tall crown plus a ring of narrow lobes hanging down round it (the weeping curtain).
-      const willow = t.kind === 'willow', h = (willow ? 3.0 : 5.2) * t.s, crownY = t.y + h + (willow ? 2.2 : 1.6) * t.s;
-      (willow ? trunkM : birchM).push(m.clone().compose(new THREE.Vector3(t.x, t.y, t.z), q.identity(), new THREE.Vector3((willow ? 1.6 : 0.7) * t.s, h, (willow ? 1.6 : 0.7) * t.s)));
-      const tone = willow ? { r1: 0.9 + r.r1 * 0.1, r2: 0.6 + r.r2 * 0.4 } : { r1: 0.75 + r.r1 * 0.25 }; // willows stay green longest, birches go yellow
-      const top = new THREE.Vector3(t.x, crownY, t.z);
-      lobes.push({ pos: top, rot: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * 6, 0)), scale: fitCrown(top, new THREE.Vector3(willow ? 3.4 : 2.0, willow ? 2.4 : 3.2, willow ? 3.4 : 2.0).multiplyScalar(t.s)), ...r, ...tone });
-      const n = willow ? 7 : 5, reach = (willow ? 3.6 : 2.0) * t.s;
-      for (let k = 0; k < n; k++) {
-        const a = (k / n) * 6.28 + rand() * 0.5, at = new THREE.Vector3(t.x + Math.cos(a) * reach, crownY - (willow ? 2.4 : 2.6) * t.s, t.z + Math.sin(a) * reach);
-        lobes.push({ pos: at, rot: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * 6, 0)), scale: fitCrown(at, new THREE.Vector3(willow ? 1.5 : 1.0, willow ? 2.6 : 2.4, willow ? 1.5 : 1.0).multiplyScalar(t.s)), ...r, ...tone });
-      }
-      aoTrees.push({ x: t.x, z: t.z, r: reach + (willow ? 1.5 : 1.0) * t.s, y: crownY });
+      for (let k = 0; k < (t.kind === 'willow' ? 15 : 11); k++) rand(); // (the draws of the older hanging lobes, kept as above)
+      placeForm(t, r);
     } else if (t.kind === 'birch') { // a tall white trunk, a narrow drooping crown high up (#2131: treeform.js)
       rand(); // (the old crown turn: kept so the site's random stream is unchanged)
       placeForm(t, r);
@@ -1631,18 +1602,14 @@ function trees(rand) {
       placeForm(t, r);
     }
   }
-  // Park understory uses the same seasonal crown batch, plus persistent woody twigs in the trunk batch.
-  for(const t of parkShrubSpots(renderedTerrainY)){
-    lobes.push({pos:new THREE.Vector3(t.x,t.y+t.s*.5,t.z),rot:q.clone().identity(),scale:new THREE.Vector3(...S.riverPark.shrubAspect).multiplyScalar(t.s),r1:rand(),r2:rand(),r3:rand(),r4:1});
-    trunkM.push(m.clone().compose(new THREE.Vector3(t.x,t.y,t.z),q.clone().identity(),new THREE.Vector3(S.riverPark.twigWidth,t.s,S.riverPark.twigWidth)));
-  }
-  // ornamental shrubs along our pavement: small round bushes, coloured with the season like the trees
+  // #3586: the park's understory (hazel and dogwood) and the row of ornamental shrubs along our pavement (#130: one red-brown hedge, barberry)
+  const placeShrub = (kind, x, y, z, s) => siteTrees.add({ ...treeStand({ x, y, z, s, kind }), r1: rand(), r2: rand(), r3: rand(), r4: 1 });
+  for (const t of parkShrubSpots(renderedTerrainY)) placeShrub('understory', t.x, t.y, t.z, t.s);
   const sh = S.shrubs;
   for (let x = sh.x0; x <= sh.x1; x += sh.step) {
     if (sh.gaps.some(([a, b]) => x > a && x < b)) continue;
-    const s = 0.45 + rand() * 0.2;
-    lobes.push({ pos: new THREE.Vector3(x + (rand() - 0.5) * 0.2, 0.42 * s / 0.55, sh.z + (rand() - 0.5) * 0.15), rot: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * 6, 0)),
-      scale: new THREE.Vector3(s * 1.2, s, s * 1.1), r1: 0.2 + rand() * 0.15, r2: 0.9, r3: 0.15 + rand() * 0.2, r4: 1 }); // one red-brown hedge; r2 high: some leaves stay; r4: no blossom
+    const s = 0.45 + rand() * 0.2, at = x + (rand() - 0.5) * 0.2, z = sh.z + (rand() - 0.5) * 0.15; rand(); // (the older lobe's turn)
+    placeShrub('row', at, 0, z, s);
   }
   // #1804: desktop-only valley infill (SITE.riverPark.infill): ordinary one-lobe trees in the canopy's gaps, built last with their own
   // random stream so every older tree and shrub keeps its exact look; phones (lowMemory) get none.
@@ -1653,41 +1620,7 @@ function trees(rand) {
       ir(); placeForm(t, { r1: ir(), r2: ir(), r3: ir(), r4: ir() }); // (#2131: the old crown turn's draw kept, its stream unchanged)
     }
   }
-  // #679: tapered trunks with branches into the crown, crowns of leaf cards round an opaque core (src/foliage.js)
-  // #1246: one InstancedMesh per FOLIAGE.cell square (not one for the whole site) so frustum culling drops the cells behind the
-  // viewer; every cell keeps its bounding sphere from the full-leaf matrices set here, and seasons.js only rewrites instances.
-  const trunkGeo = trunkGeometry(), cell = (x, z) => `${Math.floor(x / FOLIAGE.cell)}|${Math.floor(z / FOLIAGE.cell)}`;
-  const cells = (items, at) => { const g = new Map(); for (const it of items) { const k = cell(...at(it)); (g.get(k) ?? g.set(k, []).get(k)).push(it); } return [...g.entries()].sort(([a], [b]) => (a < b ? -1 : 1)); };
-  const meshes = [], col = new THREE.Color();
-  const batch = (name, geo, mat, items, put) => {
-    const mesh = new THREE.InstancedMesh(geo, mat, items.length); mesh.name = name; mesh.castShadow = true;
-    items.forEach((it, i) => put(mesh, it, i)); mesh.computeBoundingSphere(); if (mat.userData.siteWind) siteWindBounds(mesh); meshes.push(mesh); return mesh; // #2101: crowns sway
-  };
-  // #1958: distance LOD with a dithered crossfade (src/lod.js): every cell keeps its full-detail mesh, and ONE far mesh per
-  // kind (crowns, trunks) holds the trees beyond FOLIAGE.lod.start; both levels share the dither range (a few metres).
-  const L = FOLIAGE.lod, off = typeof location !== 'undefined' && /[?&]nolod\b/.test(location.search) /* #1958: &nolod = one level everywhere (A/B) */, range = off ? lodRange(1e6, 2e6) : lowMemory ? lodRange(L.startPhone, L.endPhone) : lodRange(L.start, L.end), reach = { start: range.value.x, end: range.value.y, margin: L.margin, step: L.step, range };
-  const withDepth = (mesh, { material, depth }) => { mesh.material = material; mesh.customDepthMaterial = depth; return mesh; };
-  const bark = lodBarkMaterial('bark', range), birchBark = lodBarkMaterial('birch', range), leaf = lodLeafMaterial({ far: false, range });
-  const barkSrc = [], birchSrc = [], crownSrc = [];
-  for (const [k, items] of cells(trunkM, (mm) => [mm.elements[12], mm.elements[14]])) barkSrc.push({ mesh: withDepth(batch(`tree-trunks ${k}`, trunkGeo, bark.material, items, (mesh, mm, i) => mesh.setMatrixAt(i, mm)), bark), tint: new THREE.Color(FOLIAGE.trunk.color).multiplyScalar(L.trunkTint) });
-  for (const [k, items] of cells(birchM, (mm) => [mm.elements[12], mm.elements[14]])) birchSrc.push({ mesh: withDepth(batch(`tree-birches ${k}`, trunkGeometry(false, 'birch'), birchBark.material, items, (mesh, mm, i) => mesh.setMatrixAt(i, mm)), birchBark), tint: new THREE.Color(FOLIAGE.trunk.birchColor).multiplyScalar(L.trunkTint) });
-  for (const [k, items] of cells(lobes, (l) => [l.pos.x, l.pos.z])) {
-    const crown = withDepth(batch(`tree-crowns ${k}`, lobeGeometry('tree'), leaf.material, items, (mesh, l, i) => { mesh.setMatrixAt(i, m.compose(l.pos, l.rot, l.scale)); mesh.setColorAt(i, col.setHSL(0.27, 0.45, 0.3)); }), leaf);
-    // colours and leaf cover come from the season (seasons.js); keep each tree's own variation
-    registerTrees(crown, items);
-    crownSrc.push({ mesh: crown, seeds: items });
-  }
-  const farMesh = (name, geo, { material, depth }, sources) => {
-    const mesh = new THREE.InstancedMesh(geo, material, sources.reduce((n, s) => n + s.mesh.count, 0));
-    mesh.name = name; mesh.castShadow = true; mesh.customDepthMaterial = depth;
-    meshes.push(mesh);
-    return mesh;
-  };
-  const farCrowns = farMesh('tree-crowns far', lobeGeometry('far'), lodLeafMaterial({ far: true, range }), crownSrc);
-  const farTrunks = farMesh('tree-trunks far', trunkGeometry(true), lodFarTrunkMaterial(range), [...barkSrc, ...birchSrc]);
-  if (crownSrc.length) new InstanceLod(crownSrc, farCrowns, reach);
-  if (barkSrc.length + birchSrc.length) new InstanceLod([...barkSrc, ...birchSrc], farTrunks, reach);
-  return [...meshes, siteTrees.start().group]; // #3585: the southern woodland is already in it (southbackdrop.js)
+  return [siteTrees.start().group]; // #3585: the southern woodland is already in it (southbackdrop.js)
 }
 
 /** Sky for scene.background: vertical gradient with a few soft clouds (equirectangular). */
