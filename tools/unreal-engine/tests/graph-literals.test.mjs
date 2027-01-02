@@ -55,3 +55,18 @@ test('no builder sets a number literal on a struct-by-number operator', () => {
     .flatMap((f) => bareNumbers(f, fs.readFileSync(new URL(f, dir), 'utf8')));
   assert.deepEqual(found, []);
 });
+
+/** Calls to the array library by a name it has not: a file's constant (`A = "KismetArrayLibrary:"`) and the name added to it are read together. */
+export function arrayCalls(name, text) {
+  const prefixes = new Map([...text.matchAll(/^(\w+) = "((?:[\w/.]+\.)?KismetArrayLibrary:\w*)"/gm)].map((m) => [m[1], m[2]])), found = [];
+  const check = (path, at) => { const call = path.split(':')[1]; if (call && !/^(Array_\w+|FilterArray|SetArrayPropertyByName)$/.test(call)) found.push(`${name}:${text.slice(0, at).split('\n').length} ${call}`); };
+  for (const m of text.matchAll(/\b(\w+) \+ "(\w+)"/g)) if (prefixes.has(m[1])) check(prefixes.get(m[1]) + m[2], m.index);
+  for (const m of text.matchAll(/"((?:[\w/.]+\.)?KismetArrayLibrary:\w+)"(?! \+)/g)) if (!m[1].endsWith('Array_')) check(m[1], m.index);
+  return found;
+}
+
+test('the array library is called by the names it has (#3503: AddUnique stopped the drawings after an hour of builds)', () => {
+  assert.deepEqual(arrayCalls('x.py', 'A = "KismetArrayLibrary:"\ng.run(A + "AddUnique")\ng.run(A + "Array_AddUnique")\n'), ['x.py:2 AddUnique']);
+  assert.deepEqual(arrayCalls('x.py', 'A = "KismetArrayLibrary:Array_"\ng.run(A + "AddUnique")\n'), []);
+  assert.deepEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.py')).flatMap((f) => arrayCalls(f, fs.readFileSync(new URL(f, dir), 'utf8'))), []);
+});
