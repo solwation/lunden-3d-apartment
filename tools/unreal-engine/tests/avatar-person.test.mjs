@@ -39,7 +39,9 @@ for (const [id, set] of [['man', { height: 188, bodyBuild: 6 }], ['child', { hei
   const poses = { stand: [() => stand(avatar), .01], idle: [() => { for (let i = 0; i < 20; i++) avatar.update(.05, { motionFrame: [0, 0, 0] }); }, .01],
     hold: [() => { for (let i = 0; i < 20; i++) avatar.update(.05, { motionFrame: [0, 0, 0], hands: { R: hold } }); }, .01], sit: [() => poseOlof(avatar, seatedPose(.45 / k)), .045] };
   for (const [name, [pose, limit]] of Object.entries(poses)) {
-    pose(); freeHands(avatar); person.sync(); avatar.object.updateMatrixWorld(true);
+    pose(); freeHands(avatar);
+    avatar.handFree = [0, 0]; // (the web also keeps an empty hand 3-5 cm clear of the body and the clothes, ec62ad146; the figure's own bones do not: #3097)
+    person.sync(); avatar.object.updateMatrixWorld(true);
     const web = (part) => drawn(root.getObjectByName(part), avatar).pos.map((v) => v * k), skin = posed(f, rest, 'Skin', avatar), theirs = web('Skin');
     const { mesh, spans: { Skin: [from] } } = f.body;
     for (const s of ['L', 'R']) { // the whole hand, as the web holds it, and where the figure's own hand bone is
