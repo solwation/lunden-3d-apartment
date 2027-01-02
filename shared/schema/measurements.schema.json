@@ -1113,9 +1113,9 @@
             "maxDistanceCm": { "type": "number", "exclusiveMinimum": 0 },
             "frameLimit": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
             "occlusionChecks": { "type": "integer", "minimum": 1 },
-            "aimCm": { "type": "object", "additionalProperties": false, "required": ["cat", "duck", "squirrelPerScale", "pony", "fish"],
+            "aimCm": { "type": "object", "additionalProperties": false, "required": ["cat", "duck", "squirrelPerScale", "pony", "fish", "hedgehog"],
               "properties": { "cat": { "type": "number" }, "duck": { "type": "number" }, "squirrelPerScale": { "type": "number" },
-                "pony": { "type": "number" }, "fish": { "type": "number" } } },
+                "pony": { "type": "number" }, "fish": { "type": "number" }, "hedgehog": { "type": "number" } } },
             "photo": { "type": "object", "additionalProperties": false, "required": ["width", "height", "radiusCm", "minFov", "maxFov"],
               "properties": {
                 "width": { "type": "integer", "minimum": 1, "maximum": 1024 },
