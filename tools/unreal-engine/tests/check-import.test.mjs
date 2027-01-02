@@ -57,7 +57,7 @@ test('the sync stamp must cover this export manifest, completely, with the curre
   const write = (s) => fs.writeFileSync(path.join(g, SYNC_STAMP), JSON.stringify(s));
   write({ exportManifestSha256: 'M1', complete: true, builderInputs: 'B1', sourceCommit: 'a'.repeat(40) });
   const dependencies = Object.values(JSON.parse(fs.readFileSync(new URL('../generated-dependencies.json', import.meta.url), 'utf8'))).flat();
-  assert.equal(syncProblems('M1', g, 'B1').length, 12);
+  assert.equal(syncProblems('M1', g, 'B1').length, 129);
   for (const name of dependencies) {
     const file = path.join(g, name + '.uasset');
     fs.mkdirSync(path.dirname(file), { recursive: true });

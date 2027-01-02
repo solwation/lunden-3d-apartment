@@ -419,7 +419,7 @@ def run():
         check("the statistics menu displays the web's whole m:ss time", row in rows, row=row, rows=rows)
         result["statisticsRow"] = row
         swim_row = f'Simmat   {math.floor(returned_swim["metres"] + .5)} m'
-        check("the statistics menu rounds swim distance to the nearest metre", swim_row in rows, row=swim_row)
+        check("the statistics menu rounds swim distance to the nearest metre", any(line.partition("  ·  ")[0] == swim_row for line in rows), row=swim_row)
         result["swimStatisticsRow"] = swim_row
         yield from shot("unreal-dive-statistics")
         u.log("LUNDEN_RIVER_DIVE_OK " + json.dumps(result["measured"]))

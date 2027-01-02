@@ -20,7 +20,7 @@ FACES = {"regular": "Selawik-Regular", "semibold": "Selawik-Semibold", "bold": "
 # Vardagsuppdrag's paper (#task-note .paper) asks for Segoe Print, which may not be shipped either; Comic Neue is next to it in the web's list
 HAND = {"hand": "ComicNeue-Regular", "handbold": "ComicNeue-Bold"}
 LINE = {"regular": 1.2, "semibold": 1.2, "bold": 1.2, "title": 1.27, "hand": 1.15, "handbold": 1.15}  # the faces' own line heights in em (hhea)
-ICONS = ("look", "boards", "stats", "tasks", "bestiary", "reset", "report", "privacy", "keys")
+ICONS = ("look", "boards", "medals", "stats", "tasks", "bestiary", "reset", "report", "privacy", "keys")
 PICTURES = {**{n: n + ".png" for n in ("veil", "dialog-shadow", "board-shadow", "qr", "arrow", "open", "closed", "cross", "portrait")},
             "backdrop": "backdrop.jpg", **{"icon-" + n: f"icons/{n}.png" for n in ICONS}}
 
@@ -431,9 +431,9 @@ class Look:
         return self.dialog_card(self.overlay("Pages", name), name, kicker, title, close)
 
     def dialog_card(self, layer, name, kicker, title, close, width=DIALOG_WIDTH, paper=WHITE, veil=css("#14232d", 0.7), title_px=26,
-                    kicker_height=17, title_height=35, gap=14):
+                    kicker_height=17, title_height=35, gap=14, top=64):
         """The card in the middle of `layer`, `gap` px from its title to the content, whose column it returns."""
-        body = self.column(self.sheet(layer, name, close, width, box_brush(paper, 10), (32, 64, 32, 28), veil))
+        body = self.column(self.sheet(layer, name, close, width, box_brush(paper, 10), (32, top, 32, 28), veil))
         if kicker:
             self.text(self.box(body, height=kicker_height), kicker, 13, ACCENT, "bold", spacing=0.65)
         self.text(self.box(body, height=title_height, pad=(0, 0, 0, gap)), title, title_px, INK, "bold", box=name.removesuffix("Page") + "Title", v=CENTER_V)
@@ -451,11 +451,15 @@ class Look:
             self.tree.find(card).set_render_transform_angle(tilt)
         self.image(card, self.picture("dialog-shadow", 192, margin=74 / 192), pad=(-64, -64, -64, -64), h=H.H_ALIGN_FILL, v=V.V_ALIGN_FILL)
         panel = self.panel(card, paper, padding, h=H.H_ALIGN_FILL, v=V.V_ALIGN_FILL)
-        corner = self.box(card, 48, 48, h=H.H_ALIGN_RIGHT, v=V.V_ALIGN_TOP, pad=(0, 8, 8, 0))
-        edge = (css("#ffffff", 0.5), 1)
-        self.button(close, corner, button_style(box_brush(css("#26333a"), 8, *edge), box_brush(css("#42525b"), 8, *edge)), (0, 0, 0, 0), CENTER_H, CENTER_V)
-        self.fit(self.image(close, self.picture("cross", 18, tint=WHITE)).get_name())
+        self.cross(close, card)
         return panel
+
+    def cross(self, name, parent):
+        """src/dialogclose.css: the × in the corner of `parent` (an overlay)."""
+        corner = self.box(parent, 48, 48, h=H.H_ALIGN_RIGHT, v=V.V_ALIGN_TOP, pad=(0, 8, 8, 0))
+        edge = (css("#ffffff", 0.5), 1)
+        self.button(name, corner, button_style(box_brush(css("#26333a"), 8, *edge), box_brush(css("#42525b"), 8, *edge)), (0, 0, 0, 0), CENTER_H, CENTER_V)
+        self.fit(self.image(name, self.picture("cross", 18, tint=WHITE)).get_name())
 
     def stage(self, root):
         """The picture of the entrance, the veil that fades it to the left, and the layers over them."""

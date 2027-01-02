@@ -44,7 +44,7 @@ class Rec:
 
 
 SLOTS = {"SizeBox": (), "Border": (), "Button": (), "VerticalBox": ("size",), "HorizontalBox": ("size",), "Overlay": (), "ScrollBox": (),
-         "InvalidationBox": None, "ScaleBox": (), "CanvasPanel": ("anchors", "offsets"), "WidgetSwitcher": ()}
+         "InvalidationBox": None, "ScaleBox": (), "CanvasPanel": ("anchors", "offsets"), "WidgetSwitcher": (), "WrapBox": ()}
 
 
 KINDS = (*SLOTS, "TextBlock", "Image", "EditableTextBox", "MultiLineEditableTextBox", "ComboBoxString", "Spacer", "Slider")
@@ -147,14 +147,18 @@ class Page:
         # the slot is a box of its own, which pads and places the widget in it
         cell = f"display:grid;grid-template-columns:minmax(0,1fr);justify-items:{h};align-items:{v};"
         outer = cell + fill + (f"margin:{self.margin(pad)};" if min(pad) < 0 else f"padding:{self.margin(pad)};")
+        if parent == "VerticalBox" and fill:
+            outer += "min-height:0;grid-template-rows:minmax(0,1fr);"
         if parent == "Overlay":
-            outer += "grid-area:1/1;"
+            outer += "grid-area:1/1;" + ("height:100%;grid-template-rows:minmax(0,1fr);" if v == "stretch" else "")
         elif parent in ("top", "CanvasPanel"):
             outer += "height:100%;grid-template-rows:minmax(0,1fr);"
         inside = "".join(self.widget(c, w.kind) for c in w.children)
         css = "display:grid;grid-template-columns:minmax(0,1fr);"
         if w.kind in ("VerticalBox", "ScrollBox", "HorizontalBox"):
-            css = f"display:flex;flex-direction:{'row' if w.kind == 'HorizontalBox' else 'column'};"
+            css = f"display:flex;flex-direction:{'row' if w.kind == 'HorizontalBox' else 'column'};" + ("height:100%;" if parent == "Overlay" and v == "stretch" else "")
+        elif w.kind == "WrapBox":
+            css = f"display:flex;flex-wrap:wrap;align-content:flex-start;gap:{w.get('inner_slot_padding')[1]}px {w.get('inner_slot_padding')[0]}px;"
         elif w.kind == "SizeBox":
             css += "".join(f"{key}:{w.get(key + '_override')}px;" for key in ("width", "height") if w.get(key + "_override"))
         elif w.kind == "Border":
@@ -179,6 +183,7 @@ class Page:
             line = w.get("line_height_percentage", 1) * self.look.LINE[font.get("font_object")]
             css = f"{self.letters(font)}{'white-space:pre-wrap;' if w.get('auto_wrap_text') else 'white-space:pre;'}line-height:{line};"
             css += f"color:{self.colour(tint)};" if tint.get("specified_color") else ""
+            css += "text-align:center;justify-self:stretch;" if "CENTER" in str(w.get("justification")) else ""
         elif w.kind == "Image":
             brush = w.get("brush")
             art, size = brush.get("resource_object"), [float(n.split("=")[1].strip("()")) for n in str(brush.get("image_size", Rec()).get("text") or "(X=0,Y=0)").split(",")]
@@ -192,6 +197,12 @@ class Page:
                         else f"background:url({self.data(art)}) center/contain no-repeat;")
             elif w.name in self.pictures:
                 css += f"background:{self.pictures[w.name]};"
+        if w.get("max_height"):
+            css += f"max-height:{w.get('max_height')}px;overflow:hidden;"
+        if w.kind == "ScrollBox":
+            css += "overflow:hidden;min-height:0;height:100%;"
+        if w.get("render_opacity") is not None:
+            css += f"opacity:{w.get('render_opacity')};"
         if w.get("render_transform_angle"):
             css += f"transform:rotate({w.get('render_transform_angle')}deg);"
         if parent == "ScaleBox" or w.kind in ("ScaleBox", "CanvasPanel"):

@@ -19,6 +19,7 @@ WRITTEN = {
     "build_car_radio.py": {"♪"},  # the car radio's note (#3229)
     "build_tasks.py": {"☐", "☑", "✓"},  # F_LundenTaskCard's fallback face, DejaVu Sans Bold (#3158)
     "life_font.py": {"❤"},  # drawn on a stand-in code point (#3081)
+    "stats_window.py": {"❔", "\ufe0f"},  # names of the pictures in ui-art/emoji (#3122)
     "todo_notes_widget.py": {"★", "✓"},  # the fridge notes' marks
 }
 # Contract texts with emoji, and why they never reach the UI font. A new one: use `plain`, a picture or a font that has it.
@@ -28,6 +29,8 @@ CONTRACT = {
     "nerf-params.json target/badge": "build_nerf.py plain",
     "combat-contract.json heart": "build_combat.py draws the hearts its own way",
     "dive-contract.json air/meter/icon": "river_dive.py writes \"Luft\"",
+    "stats-contract.json medals/icon": "stats_window.py shows ui-art/emoji's pictures",
+    "stats-contract.json rows/icon": "stats_window.py shows ui-art/emoji's pictures",
 }
 
 

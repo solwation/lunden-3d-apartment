@@ -346,20 +346,11 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-## Comic Neue (SIL Open Font License 1.1)
-
-The Vardagsuppdrag paper (#3122) is set in Comic Neue Regular and Bold (https://github.com/crozynski/comicneue): the Latin subset of
-`@fontsource/comic-neue` 5.3.1, unpacked from WOFF to TrueType and otherwise unchanged. The licence is the one printed above for the menu fonts
-(`tools/unreal-engine/ui-art/fonts/ComicNeue-OFL.txt`).
-
-```text
-Copyright 2014 The Comic Neue Project Authors (https://github.com/crozynski/comicneue)
-```
-
 ## Menu icons: Noto Emoji (SIL Open Font License 1.1)
 
-The small pictures on the menu's buttons and on the daily task cards (the fishing rod and the light bulb) are from
-Noto Emoji (https://github.com/googlefonts/noto-emoji), unchanged.
+The small pictures on the menu's buttons and on the daily task cards (the fishing rod and the light bulb) and those of the
+statistics and the medals are from Noto Emoji (https://github.com/googlefonts/noto-emoji), unchanged but for size and, on a
+medal that is not won yet, its colours.
 Copyright 2013 Google LLC. Licensed under the repository's LICENSE file, below; its README names the Apache License 2.0
 (https://www.apache.org/licenses/LICENSE-2.0) for the image files.
 

@@ -1,6 +1,6 @@
 """#2644 (part of #2343): the player's own statistics and medal levels, as the web's src/stats.js and src/medals.js.
 
-    run-python.ps1 tools/unreal-engine/python/build_stats.py [<measurements.json>] [--force | --check]
+    run-python.ps1 tools/unreal-engine/python/build_stats.py [<measurements.json>] [--fresh | --force | --check]
 
 Builds under /Game/Lunden/Stats/:
   SG_LundenStats          SaveGame in the per-player slot LundenStats-<player id> (the web's lunden.stats, kept by
@@ -23,7 +23,7 @@ Builds under /Game/Lunden/Stats/:
                           the counter CounterOf[Id] maps the interactable to. A door state applied from the shared room
                           (BPC_LundenSharedRoom.ApplyingDoors) is someone else's use and is not counted, as the web's
                           door sync never calls useDoor.
-  WBP_LundenStats         the menu's "Statistik" window (ui-extensions.json row Stats).
+  WBP_LundenStats, WBP_LundenMedals   the menu's "Statistik" and "Medaljer" (ui-extensions.json rows Stats and Medals; stats_window.py).
   ST_LundenStatsBoards    #2877: with the launcher's -LundenBoardsBridge=<dir>, SyncBoards (Tick) writes sync-<guid>.csv
                           every BOARDS_EVERY s (the first after BOARDS_FIRST): the player id, name, look code and the
                           board counters above zero (src/boards.js body()); the launcher posts them to /boards (or only
@@ -51,13 +51,13 @@ import football_credits  # #2876: per-profile football goal credits from the sha
 import gym_pump  # #3011: the outdoor gym's arm pump
 import place_visits  # #2876: the rooms and roofs visited
 import account_sync  # #3483: the shared account
+import stats_window  # #3122: the two windows
 from build_drawings import ensure_asset, save
 
 ROOT = "/Game/Lunden/Stats"
 SAVE = ROOT + "/SG_LundenStats"
 COMPONENT = ROOT + "/BPC_LundenStats"
 LISTENER = ROOT + "/BP_LundenStatsListener"
-WIDGET = ROOT + "/WBP_LundenStats"
 INTERACTION = "/Game/Lunden/Interaction/BP_LundenInteractionListener"
 SHARED = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
 STEP = "/Game/Lunden/Player/BPC_LundenStepSurface"  # FeetLocation (player_parts.py, build_player.py)
@@ -69,7 +69,6 @@ BOARDS_WAIT = 8.0  # s to wait for the launcher's answer (as the boards panel, b
 HITCH_SLACK = 1.5  # assumption: a long tick may move up to 1.5 x the pawn's end speed x Delta and still be walking
 FLUSH_SECONDS = 2.0  # src/stats.js saves every 2 s; the walked metres and seconds are written in whole units then
 ME = pp.class_path(COMPONENT) + ":"
-WME = pp.class_path(WIDGET) + ":"
 PREFIX = "LundenStats-"
 SPEC_TAG = "Lunden.StatsSpec"
 REPO = Path(__file__).resolve().parents[3]
@@ -89,8 +88,12 @@ METHODS = ("PartsOf", "Shower", "Slot", "LoadStats", "Today", "LevelOf", "Bump",
            "AddSwimTravel", "FlushSwim", "AddDiveTime", "FlushDiveTime", "AddScooterTravel", "FlushScooter",
            "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals", "CatFound", "SecretFound") + \
     medal_pop.METHODS + score_total.METHODS + football_credits.METHODS + gym_pump.METHODS + place_visits.METHODS + account_sync.METHODS
-INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
+# #3122: what Describe leaves for stats_window.py. By row: its value ("" = the web leaves the row out) and small line; in the medal
+# grid's order: the medal, its kind (got, locked, secret), "Nivå 2 · 6 dec. 2026", "54 / 125 ankor matade" and the bar's share (0..1)
+VIEWS = {"ViewValues": STRINGS, "ViewSubs": STRINGS, "ViewMedals": pp.array(pp.INT), "ViewKinds": pp.array(pp.INT),
+         "ViewStates": STRINGS, "ViewProgress": STRINGS, "ViewShares": pp.array(pp.REAL)}
+DOT = " · "
 MEDAL_POINTS = "medalPoints"  # #3160: src/stats.js counter of the medal bonus (SCORE.each.medalPoints)
 
 
@@ -352,7 +355,8 @@ def component_functions(bp, save_class, contract):
     g.ret(Text=text)
 
     # src/medals.js medalView + render: "???" for a locked secret, the level and its day, or "Låst"; then have / next
-    g, p = pp.function(bp, "MedalLine", [("Index", pp.INT), ("Stats", ref)], [("Line", pp.STRING), ("Level", pp.INT)])
+    g, p = pp.function(bp, "MedalLine", [("Index", pp.INT), ("Stats", ref)], [
+        ("Line", pp.STRING), ("Level", pp.INT), ("State", pp.STRING), ("Progress", pp.STRING), ("Share", pp.REAL)])
     i = p["Index"]
     value = found(g, g.get("Counters", sg, p["Stats"]), g.item(g.get("MedalCounters"), i))
     medal = g.item(g.get("MedalIds"), i)
@@ -361,19 +365,27 @@ def component_functions(bp, save_class, contract):
                           B=g.pure(ME + "LevelOf", result="Level", Index=i, Value=value)))
     locked = g.op("EqualEqual_IntInt", A=lget(g, "Shown"), B=0)
     shown = g.fork(g.branch(g.op("BooleanAND", A=g.item(g.get("MedalSecret"), i), B=locked)), 700)
-    g.ret(Line=cat(g, "???", SEP, "Hemlig medalj"), Level=0)
+    g.ret(Line=cat(g, "???", SEP, "Hemlig medalj"), Level=0, State="Hemlig medalj", Progress="", Share=0.0)
     g = shown
     level = lget(g, "Shown")
     when = found(g, g.get("MedalDates", sg, p["Stats"]), medal)
-    dated = g.op("SelectString", A=cat(g, SEP, when), B="", bPickA=g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=when)))
-    state = g.op("SelectString", A="Låst", B=cat(g, "Nivå ", num(g, level), dated), bPickA=g.op("EqualEqual_IntInt", A=level, B=0))
-    head = cat(g, g.item(g.get("MedalNames"), i), SEP, state)
+    def state(dot):
+        dated = g.op("SelectString", A=cat(g, dot, when), B="", bPickA=g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=when)))
+        return g.op("SelectString", A="Låst", B=cat(g, "Nivå ", num(g, level), dated), bPickA=g.op("EqualEqual_IntInt", A=level, B=0))
+    head = cat(g, g.item(g.get("MedalNames"), i), SEP, state(SEP))
     done = g.fork(g.branch(g.op("Less_IntInt", A=level, B=g.get("MaxLevel"))), 1000)
-    done.ret(Line=head, Level=level)
-    nxt = g.item(g.get("MedalThresholds"), g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=i, B=g.get("MaxLevel")), B=level))
+    done.ret(Line=head, Level=level, State=state(DOT), Progress="", Share=0.0)
+    first = g.op("Multiply_IntInt", A=i, B=g.get("MaxLevel"))
+    nxt = g.item(g.get("MedalThresholds"), g.op("Add_IntInt", A=first, B=level))
+    # src/medals.js .mc-bar: from the level's own threshold (0 before the first) to the next one's
+    last = g.item(g.get("MedalThresholds"), g.op("Add_IntInt", A=first, B=g.op("Max", A=g.op("Subtract_IntInt", A=level, B=1), B=0)))
+    since = g.op("SelectInt", A=0, B=last, bPickA=g.op("EqualEqual_IntInt", A=level, B=0))
+    real = lambda value: g.op("Conv_IntToDouble", InInt=value)  # noqa: E731
+    share = g.op("FClamp", Min=0.0, Max=1.0, Value=g.op("Divide_DoubleDouble", A=real(g.op("Subtract_IntInt", A=value, B=since)),
+                                                       B=real(g.op("Max", A=g.op("Subtract_IntInt", A=nxt, B=since), B=1))))
     progress = cat(g, g.pure(ME + "Grouped", result="Text", Value=value), " / ",
                    g.pure(ME + "Grouped", result="Text", Value=nxt), " ", g.item(g.get("MedalUnits"), i))
-    g.ret(Line=cat(g, head, "\n      ", progress), Level=level)
+    g.ret(Line=cat(g, head, "\n      ", progress), Level=level, State=state(DOT), Progress=progress, Share=share)
 
     # #2876: PartsOf(Row, Stats) -> Text, Sum: the row's "word N" parts above zero, joined with ", " (src/stats.js: the
     # weather walks, the caught species, the deductions), and their sum
@@ -443,11 +455,15 @@ def component_functions(bp, save_class, contract):
     local(g, "Stats", ref)
     lset(g, "Stats", pp.out(g.node_of(ME + "LoadStats"), "Stats"))
     g.run(ME + "WithAccount", Stats=lget(g, "Stats"))  # #3483: this copy is only read
-    for key in ("RowText", "MedalText"):
+    for key in ("RowText", "MedalText", "Value", "Sub"):
         local(g, key, pp.STRING, "")
+    for key in VIEWS:
+        g.run(A + "Array_Clear", TargetArray=g.get(key))
     local(g, "Got", pp.INT, "0")
     label, index, done = g.loop(g.get("RowLabels"))
     rows = g.fork(done, 500)
+    for key in ("ViewValues", "ViewSubs"):  # (left empty for a row that is not shown)
+        g.run(A + "Array_Add", TargetArray=g.get(key), NewItem="")
     parts = g.node_of(ME + "PartsOf", Row=index, Stats=lget(g, "Stats"))
     counters = g.get("Counters", sg, lget(g, "Stats"))
     key = g.item(g.get("RowCounters"), index)
@@ -536,19 +552,27 @@ def component_functions(bp, save_class, contract):
         joined = g.op("SelectString", A=joined, B=cat(g, joined, lead, piece), bPickA=gone)
     more = g.op("SelectString", A="", B=cat(g, SEP, joined), bPickA=g.pure(S + "IsEmpty", InString=joined))
     kinds = g.op("SelectString", A="", B=cat(g, SEP, pp.out(parts, "Text")), bPickA=g.pure(S + "IsEmpty", InString=pp.out(parts, "Text")))
-    lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", g.item(g.get("RowPrefixes"), index), shown, points, jumps, sub, tuned_part, more, kinds, "\n"))
+    note = g.item(g.get("RowNotes"), index)
+    note = g.op("SelectString", A="", B=cat(g, SEP, note), bPickA=g.pure(S + "IsEmpty", InString=note))
+    lset(g, "Value", cat(g, g.item(g.get("RowPrefixes"), index), shown, points))
+    lset(g, "Sub", cat(g, jumps, sub, tuned_part, more, kinds, note))
+    lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", lget(g, "Value"), lget(g, "Sub"), "\n"))
+    g.run(A + "Array_Set", TargetArray=g.get("ViewValues"), Index=index, Item=lget(g, "Value"))
+    g.run(A + "Array_Set", TargetArray=g.get("ViewSubs"), Index=index, Item=g.pure(S + "RightChop", SourceString=lget(g, "Sub"), Count=len(SEP)))
     g = rows
-    for phase in range(3):
+    for phase in range(4):  # src/medals.js order: unlocked, then locked; the secret ones last in each
         _, index, done = g.loop(g.get("MedalIds"))
         nxt = g.fork(done, 900 + 400 * phase)
         line = g.node_of(ME + "MedalLine", Index=index, Stats=lget(g, "Stats"))
         got = g.op("Greater_IntInt", A=pp.out(line, "Level"), B=0)
         secret = g.item(g.get("MedalSecret"), index)
-        want = (got, g.op("BooleanAND", A=g.op("Not_PreBool", A=got), B=g.op("Not_PreBool", A=secret)),
-                g.op("BooleanAND", A=g.op("Not_PreBool", A=got), B=secret))[phase]
-        g.branch(want)
+        g.branch(g.op("BooleanAND", A=got if phase < 2 else g.op("Not_PreBool", A=got), B=secret if phase % 2 else g.op("Not_PreBool", A=secret)))
         lset(g, "MedalText", cat(g, lget(g, "MedalText"), pp.out(line, "Line"), "\n"))
-        if phase == 0:
+        kind = stats_window.GOT if phase < 2 else stats_window.SECRET if phase % 2 else stats_window.SHUT
+        for key, item in (("ViewMedals", index), ("ViewKinds", kind), ("ViewStates", pp.out(line, "State")), ("ViewProgress", pp.out(line, "Progress")),
+                          ("ViewShares", pp.out(line, "Share"))):
+            g.run(A + "Array_Add", TargetArray=g.get(key), NewItem=item)
+        if phase < 2:
             lset(g, "Got", g.op("Add_IntInt", A=lget(g, "Got"), B=1))
         g = nxt
     total = g.pure(A + "Array_Length", TargetArray=g.get("MedalIds"))
@@ -897,6 +921,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                       "RowLabels": STRINGS, "RowCounters": STRINGS, "Months": STRINGS, "CounterOf": WORDS,
                       "Listener": pp.BP.get_object_reference_type(u.Actor.static_class()),
                       # #2876: the prefix before a row's value, its parts (PartRows: the row each belongs to) and the shower
+                      **VIEWS, "RowNotes": STRINGS,
                       "RowPrefixes": STRINGS, "RowKinds": STRINGS, "RowKindsSorted": pp.array(pp.BOOL), "RowKindsCount": pp.array(pp.BOOL),
                       "KindNames": STRINGS, "KindCounts": pp.array(pp.INT), "BestKind": pp.INT, "BestCount": pp.INT,
                       "RowSumParts": pp.array(pp.BOOL), "PartRows": pp.array(pp.INT), "PartWords": STRINGS,
@@ -953,6 +978,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                        ("RowSubFactors", [r.get("sub", {}).get("factor", 1) for r in contract["rows"]]),
                        ("RowUnits", [r.get("unit", "") for r in contract["rows"]]),
                        ("RowPrefixes", [r.get("prefix", "") for r in contract["rows"]]),
+                       ("RowNotes", [r.get("note", "") for r in contract["rows"]]),
                        ("RowSumParts", [r.get("sumParts", False) for r in contract["rows"]]),
                        ("RowKinds", [r.get("kinds", {}).get("prefix", "") for r in contract["rows"]]),
                        ("RowKindsSorted", [r.get("kinds", {}).get("sorted", False) for r in contract["rows"]]),
@@ -1011,121 +1037,11 @@ def build_listener():
     return bp
 
 
-def build_widget():
-    bp = ensure_asset(WIDGET, u.WidgetBlueprint, u.WidgetBlueprintFactory())
-
-    def add(cls, key, parent=""):
-        widget = u.EditorUtilityLibrary.add_source_widget(bp, cls, key, parent)
-        if not widget:
-            raise RuntimeError("Could not create " + key)
-        return widget
-
-    def pad(widget, left, top, right, bottom):
-        widget.get_editor_property("slot").set_padding(u.Margin(left, top, right, bottom))
-
-    def text(key, parent, words, size, bold=False, live=False):
-        if live:
-            holder = add(u.InvalidationBox, key, parent)
-            holder.set_editor_property("can_cache", False)
-            parent, key = key, key + "Text"
-        block = add(u.TextBlock, key, parent)
-        block.set_text(u.Text(words))
-        font = block.get_editor_property("font")
-        font.set_editor_property("size", size)
-        font.set_editor_property("typeface_font_name", "Bold" if bold else "Regular")
-        block.set_editor_property("font", font)
-        block.set_editor_property("color_and_opacity", u.SlateColor(specified_color=INK))
-        return holder if live else block
-
-    if u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Root") and \
-            not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "RowScroll"):
-        # (a widget tree cannot be cleared from Python: an older window is deleted first, then this builds it anew)
-        raise RuntimeError("WBP_LundenStats predates the scrolling rows (#2876): delete Content/Lunden/Stats/WBP_LundenStats.uasset "
-                           "and run build_stats.py again")
-    if not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Root"):
-        add(u.CanvasPanel, "Root")
-        dim = add(u.Image, "Dim", "Root")
-        slot = dim.get_editor_property("slot")
-        slot.set_anchors(u.Anchors(minimum=u.Vector2D(0, 0), maximum=u.Vector2D(1, 1)))
-        slot.set_offsets(u.Margin(0, 0, 0, 0))
-        dim.set_color_and_opacity(u.LinearColor(.015, .027, .04, .72))
-        frame = add(u.Border, "Card", "Root")
-        slot = frame.get_editor_property("slot")
-        slot.set_anchors(u.Anchors(minimum=u.Vector2D(.5, .5), maximum=u.Vector2D(.5, .5)))
-        slot.set_alignment(u.Vector2D(.5, .5))
-        slot.set_position(u.Vector2D(0, 0))
-        slot.set_auto_size(True)
-        frame.set_brush_color(u.LinearColor(.96, .975, .983, 1))
-        frame.set_padding(u.Margin(26, 22, 26, 22))
-        add(u.VerticalBox, "Body", "Card")
-        pad(text("Title", "Body", "Statistik", 27, bold=True), 0, 0, 0, 12)
-        add(u.HorizontalBox, "Columns", "Body")
-        # #2876: the rows scroll like the medals (the web's rows outgrow the card) and wrap a long row in a wider column
-        for key, title, width in (("Rows", "Din statistik", 370), ("Medals", "Medaljer", 400)):
-            size = add(u.SizeBox, key + "Size", "Columns")
-            size.set_width_override(width)
-            size.set_height_override(430)
-            if key == "Rows":
-                pad(size, 0, 0, 24, 0)
-            column = key + "Column"
-            add(u.VerticalBox, column, key + "Size")
-            pad(text(key + "Title", column, title, 18, bold=True), 0, 0, 0, 4)
-            if key == "Medals":
-                pad(text("Count", column, "", 15, live=True), 0, 0, 0, 6)
-                scroll = add(u.ScrollBox, "MedalScroll", column)
-                scroll.get_editor_property("slot").set_size(u.SlateChildSize(1, u.SlateSizeRule.FILL))
-                text("Medals", "MedalScroll", "", 14, live=True)
-            else:
-                scroll = add(u.ScrollBox, "RowScroll", column)
-                scroll.get_editor_property("slot").set_size(u.SlateChildSize(1, u.SlateSizeRule.FILL))
-                text("Rows", "RowScroll", "", 16, live=True)
-                u.EditorUtilityLibrary.find_source_widget_by_name(bp, "RowsText").set_editor_property("auto_wrap_text", True)
-        add(u.HorizontalBox, "Actions", "Body")
-        button = add(u.Button, "CloseButton", "Actions")
-        pad(button, 0, 12, 0, 0)
-        text("CloseText", "CloseButton", "Stäng", 16, bold=True)
-
-    editor = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
-    editor.remove_nodes(list(editor.list_all_nodes()))
-    for method in ("OnPreviewKeyDown", "ShowStats"):
-        if pp.BP.find_graph(bp, method):
-            pp.BP.remove_function_graph(bp, method)
-    g, _ = pp.function(bp, "ShowStats")
-    pc = g.pure(UMG + "Widget:GetOwningPlayer")
-    stats = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(COMPONENT)), COMPONENT)
-    view = g.node_of(ME + "Describe", stats)
-    for key in ("Rows", "Medals", "Count"):
-        block = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get(key)), ["CastToTextBlock"], u.TextBlock.static_class())
-        g.run(UMG + "TextBlock:SetText", block, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=pp.out(view, key)))
-
-    events = pp.events(bp)
-    pp.event(events, bp, "AddEvent|EventConstruct", "Construct", 0)
-    button = events.get("CloseButton")
-    action = next(str(c) for c in events.g.list_available_nodes([button]) if str(c).endswith("|AssignOnClicked"))
-    before = {n.get_name() for n in events.g.list_all_nodes()}
-    node = events.g.create_node_from_name(action, u.Vector2D(events.x, 0), [button])
-    events.step(node)
-    pp.link(button, pp.inp(node, "self"))
-    handler, = [n for n in events.g.list_all_nodes()
-                if n.get_name() not in before and n.get_class().get_name() == "K2Node_CustomEvent"]
-    events.fork(pp.out(handler, "then"), 400).run(UMG + "Widget:RemoveFromParent")
-    events.run(UMG + "Widget:SetKeyboardFocus", button)
-    events.run(WME + "ShowStats")
-
-    editor = pp.GRAPH.get_graph_editor(pp.BP.add_function_override(bp, "OnPreviewKeyDown"))
-    start = next(n for n in editor.list_all_nodes() if n.get_class().get_name() == "K2Node_FunctionEntry")
-    editor.remove_nodes([n for n in editor.list_all_nodes() if n != start])
-    g = pp.Graph(editor, pp.out(start, "then"), bp)
-    key = g.pure("KismetInputLibrary:GetKey", Input=pp.out(start, "InKeyEvent"))
-    other = g.fork(g.branch(g.pure("KismetInputLibrary:EqualEqual_KeyKey", A=key, B="Escape")), 450)
-    g.run(UMG + "Widget:RemoveFromParent")
-    g.ret(ReturnValue=g.pure(UMG + "WidgetBlueprintLibrary:Handled"))
-    other.ret(ReturnValue=other.pure(UMG + "WidgetBlueprintLibrary:Unhandled"))
-    pp.compiled(bp)
-    return bp
-
-
 def main(argv):
+    if "--fresh" in argv:
+        stats_window.fresh()
+        u.log("LUNDEN_STATS fresh: run build_stats.py again")
+        return
     args = [arg for arg in argv if not arg.startswith("--")]
     path = Path(args[0]) if args else PROJECT / "Import/measurements.json"
     m = json.loads(path.read_text(encoding="utf-8"))
@@ -1143,7 +1059,7 @@ def main(argv):
     for name in ("build_stats.py", "bestiary_store.py", "medal_pop.py", "score_total.py", "football_credits.py", "gym_pump.py", "place_visits.py", "account_sync.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     stamp = digest.hexdigest()
-    paths = (SAVE, COMPONENT, LISTENER, WIDGET, medal_pop.POP, score_total.WIDGET)
+    paths = (SAVE, COMPONENT, LISTENER, medal_pop.POP, score_total.WIDGET)
     present = all(pp.ASSETS.does_asset_exist(p) for p in paths)
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(COMPONENT), SPEC_TAG) if present else ""
     if stored == stamp and "--force" not in argv:
@@ -1163,14 +1079,14 @@ def main(argv):
         bp = build_component(save_class, contract, ids, moves, swings, score, score_widget, visits)
         save(bp)
         listener = build_listener()
-        widget = build_widget()
         bp = pp.ASSETS.load_asset(COMPONENT)
         if not pp.BP.find_graph(bp, "StartListener"):  # the first build: the listener did not exist yet
             component_lifecycle(bp)
         pp.compiled(bp)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, stamp)
-        for asset in (bp, listener, widget):
+        for asset in (bp, listener):
             save(asset)
+    stats_window.ensure(argv)  # after the component, whose Describe it shows
     counts = {}
     for counter in ids.values():
         counts[counter] = counts.get(counter, 0) + 1

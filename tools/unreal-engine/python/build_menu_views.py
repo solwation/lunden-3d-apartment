@@ -1,4 +1,4 @@
-"""#3122: the views the menu opens (Topplistor, Statistik, Vardagsuppdrag, Djurbok, Utseende, Byt spelare, Återställ hemmet,
+"""#3122: the views the menu opens (Topplistor, Medaljer, Statistik, Vardagsuppdrag, Djurbok, Utseende, Byt spelare, Återställ hemmet,
 Felanmälan) in the menu's own look (menu_look.py): its typefaces, the white card with round corners over the dimmed page,
 the web's buttons, inputs and thin scroll bars. Each view is built by its own script, which owns its widgets, words and
 graphs; this one gives the existing widgets their colours, fonts and brushes, and (#3125) the keys every view shares: the
@@ -6,7 +6,7 @@ keyboard's or the pad's focus goes to FIRST when the view opens and stays in it,
 
     run-python.ps1 tools/unreal-engine/python/build_menu_views.py [--check | --force] [View …]
 
-Boards, Players, Report, Reset and Tasks are the web's dialogs (menu_dialog.py): their builders give them their look, and only the keys come from here.
+Boards, Medals, Stats, Players, Report, Reset and Tasks are the web's own views (menu_dialog.py): their builders give them their look, and only the keys come from here.
 The mirror editor owns both its controls and its keys (#3425). Here it is only verified, even under --force.
 Run it after build_menu_fonts.py and after a builder that has made its widget anew (a kept widget keeps its look). --check
 fails for a view that has not been given today's look. View names (Look, Boards, …) limit a run to those views
@@ -26,6 +26,7 @@ TAG = "Lunden.MenuLook"
 PAPER = {"Bestiary": "#fffcf0"}  # the web's own paper (src/catbinder.js); else white
 VIEWS = {
     "Boards": "/Game/Lunden/UI/Boards/WBP_LundenBoards",
+    "Medals": "/Game/Lunden/Stats/WBP_LundenMedals",
     "Stats": "/Game/Lunden/Stats/WBP_LundenStats",
     "Tasks": "/Game/Lunden/Tasks/WBP_LundenTasks",
     "Bestiary": "/Game/Lunden/Bestiary/WBP_LundenBestiary",
@@ -35,17 +36,17 @@ VIEWS = {
     "Report": "/Game/Lunden/UI/Report/WBP_LundenReport",
 }
 UMG = "/Script/UMG."
-# #3125: what Esc and B call (None: take the view away); Djurbok has its own, one step back at a time (bestiary_ui.py)
-CLOSE = {"Boards": "CloseBoards", "Stats": None, "Tasks": "CloseTasks", "Look": "Done", "Players": "Done", "Reset": "Cancel", "Report": "CloseReport"}
+# #3125: what Esc and B call; Djurbok has its own, one step back at a time (bestiary_ui.py)
+CLOSE = {"Boards": "CloseBoards", "Medals": "CloseView", "Stats": "CloseView", "Tasks": "CloseTasks", "Look": "Done", "Players": "Done", "Reset": "Cancel", "Report": "CloseReport"}
 # #3344: more keys that close a view, not on a held key's repeats (#2888: E opens the note in the cup cabinet and closes it;
 # CloseTasks then gives the game its input back, which taking the view away alone does not)
 ALSO = {"Tasks": ("E",)}
 FIRST = {"Look": "BtnNext", "Players": "BtnPick0", "Reset": "BtnNo"}  # the other views focus a button in their own Construct
-OWN = ("Boards", "Players", "Report", "Reset", "Tasks")  # dressed by their own builders
+OWN = ("Boards", "Medals", "Stats", "Players", "Report", "Reset", "Tasks")  # dressed by their own builders
 MAIN = ("BtnApply",)  # .card .go: what the view is opened to do
-# Look (#3425), Boards, Players, Report, Reset and Tasks (#3122) got builders of their own. Retain the previous stamp of the unchanged views for this exact
+# Look (#3425), Boards, Medals, Stats, Players, Report, Reset and Tasks (#3122) got builders of their own. Retain the previous stamp of the unchanged views for this exact
 # revision. Any later edit of either script will produce a new stamp as before.
-UNCHANGED_VIEWS_HASH = "10ebcb57cd245fe542173a0a109168a7e3c1b5c3095e90e376cdf8be10474f0a"
+UNCHANGED_VIEWS_HASH = "9a906d5362b78b50fdfc87caf9d98f7f5ff816a69bb8429f6bc7aa2e86090bb2"
 source = Path(__file__).read_text(encoding="utf-8").replace(UNCHANGED_VIEWS_HASH, "")
 SPEC = hashlib.sha256((source + Path(look.__file__).read_text(encoding="utf-8")).encode()).hexdigest()
 if SPEC == UNCHANGED_VIEWS_HASH:
@@ -161,7 +162,7 @@ def keys(name, bp):
         first = g.op("Not_PreBool", A=g.pure("KismetInputLibrary:InputEvent_IsRepeat", Input=pp.out(start, "InKeyEvent")))
         close = g.op("BooleanAND", A=close, B=first)
     other = g.fork(g.branch(close), 450)
-    g.run(me + CLOSE[name] if CLOSE[name] else UMG + "Widget:RemoveFromParent")
+    g.run(me + CLOSE[name])
     g.ret(ReturnValue=g.pure(UMG + "WidgetBlueprintLibrary:Handled"))
     other.ret(ReturnValue=other.pure(UMG + "WidgetBlueprintLibrary:Unhandled"))
 

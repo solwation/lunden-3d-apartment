@@ -51,11 +51,11 @@ class Dialog(look.Look):
         slot.set_offsets(u.Margin(0, 0, 0, 0))
         return self.overlay("Stage", "Layer", **FULL)
 
-    def card(self, kicker, title, veil=0.7, title_px=26):
+    def card(self, kicker, title, veil=0.7, title_px=26, top=64):
         """The whole view but its content: names Root, Stage, BtnCross and DialogTitle. Returns the content's column."""
         # .card h1: 2 px under it, which the paragraph's 12 px take in; the line boxes the browser gives both sizes
         return self.dialog_card(self.layer(), "Dialog", kicker, title, "BtnCross", width=WIDTH, paper=look.css("#ffffff", 0.92), veil=look.css(VEIL, veil),
-                                title_px=title_px, kicker_height=16, title_height={26: 31, 22: 26}[title_px], gap=12)
+                                title_px=title_px, kicker_height=16, title_height={26: 31, 22: 26}[title_px], gap=12, top=top)
 
     def paragraph(self, parent, words, gap):
         """.card p"""

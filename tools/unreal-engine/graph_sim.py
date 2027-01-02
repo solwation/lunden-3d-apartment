@@ -183,7 +183,7 @@ class Node:
 
 class Blueprint:
     def __init__(self, path):
-        self.path, self.functions, self.kinds, self.locals = path, {}, {}, {}
+        self.path, self.functions, self.kinds, self.locals, self.starts = path, {}, {}, {}, {}
 
     def generated_class(self): return types.SimpleNamespace(get_path_name=lambda: class_path(self.path), path=self.path)
     def get_name(self): return self.path.rsplit("/", 1)[1]
@@ -219,10 +219,24 @@ class Graph:
 
     def __init__(self, bp, exec_pin):
         self.bp, self.exec, self.x, self.y = bp, exec_pin, 0, 0
-        self.g = types.SimpleNamespace(list_available_nodes=lambda _: ["SpawnActorFromClass"], add_branch_node=lambda: Node("branch"), add_local_variable=lambda name, kind=None, *_: bp.locals.__setitem__(name, kind) is None,
+        self.g = types.SimpleNamespace(list_available_nodes=lambda _: ["SpawnActorFromClass"], add_branch_node=lambda: Node("branch"), add_local_variable=self._local,
                                        add_set_local_variable_node=lambda name: Node("local", name),
                                        add_set_member_variable_node=lambda name: Node("set", name, {name: None}),  # (its value pin left empty)
-                                       add_get_local_variable_node=lambda name: Node("local value", name, pure=True, owner=bp.locals.get(name)))
+                                       add_get_local_variable_node=self._local_value)
+
+    def _local(self, name, kind=None, text=None, *_):
+        self.bp.locals[name] = kind
+        if text or text == "" and kind == "string":  # (the default value a local variable was given, as text)
+            self.bp.starts[name] = {"int": int, "real": float}.get(kind, str)(text) if kind in ("int", "real", "string") else default(kind)
+        else:
+            self.bp.starts.pop(name, None)
+        return True
+
+    def _local_value(self, name):
+        node = Node("local value", name, pure=True, owner=self.bp.locals.get(name))
+        if name in self.bp.starts:
+            node.start = self.bp.starts[name]
+        return node
 
     def step(self, node, exec_in="execute", exec_out="then"):
         if self.exec is not None:
@@ -387,6 +401,8 @@ class World:
         if node.kind == "local value":
             if isinstance(node.owner, tuple) and node.owner[0] == "array":
                 frame.locals.setdefault(node.name, [])  # (a list starts empty; anything else is set before it is read)
+            if node.name not in frame.locals and hasattr(node, "start"):
+                return {node.name: node.start}
             return {node.name: frame.locals[node.name]}
         args = self._args(node, frame)
         if node.kind == "op":

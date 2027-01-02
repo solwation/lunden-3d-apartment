@@ -823,14 +823,14 @@ itself: `build_site.py`'s boules court bakes the billiard impact sounds (`billia
 #3405: a versioned Blueprint can already be current when the generated files it reads are missing. The hand step
 runs `python/generated_dependencies.py` before the builder survey on every full sync, including `-AllBuilders`.
 It restores missing entries in `generated-dependencies.json` using the asset generators for the task pictures and
-sounds, dishwashing sound, pony breath and saber smoke. It leaves the versioned owners alone. The first final check
+sounds, the statistics' and medals' emoji, dishwashing sound, pony breath and saber smoke. It leaves the versioned owners alone. The first final check
 loads these packages from disk, including under `-ChecksOnly`. The release gate checks for missing or empty files
 again in case something was removed after sync.
 
 To reproduce the loss, use a separate Windows checkout with its LFS assets and current export, before the first
 full sync. The following commands run from `tools/unreal-engine` in PowerShell. The first check must fail and
-leave the missing files absent. The repair prints `restored=12` on a clean copy. The reference test in a new
-editor must find 13 references to 12 packages. The second repair prints `restored=0` and leaves timestamps unchanged.
+leave the missing files absent. The repair prints `restored=129` on a clean copy. The reference test in a new
+editor must find every one of them referenced (it prints the counts). The second repair prints `restored=0` and leaves timestamps unchanged.
 For the full pipeline, substitute `./sync-import.ps1` for the two repair commands.
 
 ```powershell
@@ -3176,9 +3176,6 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   #2947: "Matade ekorrar" (above zero) follows "Matade ankor"; the squirrels' feed counts `squirrelFeeds`
   (`squirrel_feed.py FeedReward`, main.js `onFeed: () => bump('squirrelFeeds')`).
   `test_stats` opens and shuts the oven, switches the hob on and off, finishes a jug, starts a turbo and checks the rows.
-  The rows no longer fit the card, so they scroll (`RowScroll`, like the medals' `MedalScroll`) and a long row wraps; an
-  older `WBP_LundenStats` without `RowScroll` makes `build_stats.py` stop and ask for the asset to be deleted and built
-  anew, and then `build_menu_views.py` gives it the menu's look again.
 - **Other features' counters (#2876).** Love, greetings, the jetpack, the gym, the wand, the Nerf board, falls and the
   outdoor cats' raw fish were counted by their features and now have their rows; `unit` in the contract is a word after
   the value ("12 höjdmeter") and `sub.factor` multiplies the sub counter (a kiss's points). `BP_LundenOven` counts
@@ -3300,15 +3297,21 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `pvpKills` ("Dödade spelare"). "Hela kycklingar stekta" shows `cooked`, which nothing has counted on the web since
   `onCooked` moved to `grilledChicken`, so only an old web save has it; Unreal counts neither (`grilledChicken`'s points
   are not ported).
-- **Window.** Meny → Inställningar → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
-  (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
-  Esc or Stäng closes it.
+- **Windows (`stats_window.py`, #3122).** Meny → Inställningar → **Statistik** (`WBP_LundenStats`) is the web's full page `#stats`: the ported rows in as many
+  columns of at least 260 px as the page is wide, each with its emoji, value and small line. Meny → Fler val → **Medaljer**
+  (`WBP_LundenMedals`) is the web's `#medal-dialog`: two cards a row, unlocked ones first on yellow paper with level and day, locked ones grey, each with
+  a bar from its level's threshold to the next, and the secret ones last as "???"; "N av 40 medaljer" above them. Esc, B or × closes them.
+  `Describe` leaves the lists in the component's `View…` variables; its plain text stays in the hidden `Rows` and `Medals` for the tests.
+  The emoji are 117 pictures (`ui-art/emoji`, drawn from the contract's `icon`s by `emoji-art.cjs`) imported to `Generated/Stats/Art`
+  (`generated-dependencies.json`). A widget tree cannot be changed in place: after a new `LAYOUT` run `build_stats.py --fresh` and then
+  `build_stats.py`, and `build_menu_views.py` after it. `tests/stats_window_test.py` runs the graphs without Unreal and compares
+  every row and medal with what `src/stats.js` and `src/medals.js` show for the same counters. Deviation: "Kattspårare" shows its rounds, not the
+  cats found in the round in progress.
 - **Not yet (deviations).** Only the rows above are counted; the web's other rows (the secrets
   and the laptop's clips; see "Other features' counters") are not shown until their
   features are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
   player switch (quitting flushes them); the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
-  playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no
-  progress bar. A removed player's board row
+  playroom counts nothing (the web counts the playroom). A removed player's board row
   stays on the server, as on the web.
 - **Score total (#3252, `score_total.py`).** `score-contract.mjs` (`--check`) writes `score-contract.json` from `SCORE`
   (`each`; `first` / `again`, less `tasks`, paid per task below; `visited` is the rooms of `place_visits.py`; the
@@ -3345,8 +3348,9 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
 
 ```text
 node tools/unreal-engine/stats-contract.mjs [--check]
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_stats.py [--force | --check]
-then build_player.py and build_ui.py (twice), which add the Stats rows
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_stats.py [--fresh | --force | --check]
+(an older WBP_LundenStats: first build_stats.py --fresh, and build_menu_views.py after it; the builder says so)
+then build_player.py and build_ui.py (twice), which add the Stats and Medals rows
 copy tools\unreal-engine\tests\test_stats.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_stats -WithRhi -ExtraArgs "-LundenBoardsBridge=<empty dir>"   (#2877: the test plays the launcher there)
 dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~BoardsBridge   (#2877: sync and restore against a local Worker)
@@ -4265,7 +4269,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   list's end, so a waiting, offline or failed bridge logs no array warning (#3144).
   **Views opened from the menu** keep their own builders and layouts; `build_menu_views.py [--check]` gives them the same typeface,
   card, buttons and inputs. Run it after a builder that has made its widget anew.
-  **Byt spelare, Återställ hemmet, Topplistor, Vardagsuppdrag** (`tasks_window.py`) **and Felanmälan** (`build_report.py`) have the web's own layout too (#3122): `menu_dialog.py` puts the start menu's card (`menu_look.Look.dialog_card`:
+  **Byt spelare, Återställ hemmet, Topplistor, Vardagsuppdrag** (`tasks_window.py`), **Medaljer and Statistik** (`stats_window.py`, a full page) **and Felanmälan** (`build_report.py`) have the web's own layout too (#3122): `menu_dialog.py` puts the start menu's card (`menu_look.Look.dialog_card`:
   ×, kicker, title, 420 px wide) over the dimmed page, and their builders add the web's rows, picker and two equal buttons. `FitStage` gives them the menu's scale
   and the lists their `32vh` and `min(340px, 60vh)`. Their trees cannot be changed in place: after a new `LAYOUT` run the builder with `--fresh`, then without.
   `tests/menu_dialog_test.py` holds the words against `index.html` and runs the list's graphs; `tests/widget_html.py <builder> <file.html>` draws a builder's
