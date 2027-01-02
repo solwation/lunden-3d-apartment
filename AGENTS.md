@@ -139,10 +139,11 @@ Retain private measurements, scene bindings, textures and gameplay in this host.
   and packing stable for saved accounts. Local speaker lines are in `data/voices`. Run
   `node --test tools/{avatarvoice,nestvoice}.test.mjs tools/olofnametest.mjs cloudflare/accounts.test.mjs`
   and the [mirror and speaker browser checks](docs/verification/3588/README.md).
-- `tree` (#3585) grows the site's maples, lindens, oaks, birches and cherries. Trace `SITE_TREES` in `src/config.js`, `src/treegrow.js` (one tree
+- `tree` (#3585) grows the site's maples, lindens, oaks, birches and cherries and (#3586) its weeping trees and shrubs. Trace `SITE_TREES` in `src/config.js`, `src/treegrow.js` (one tree
   per species, in a worker), `src/sitetrees.js` (places, months, levels) and `tools/unreal-engine/export-trees.js`. If a shape changed, measure `reach`
   again. Run `node --test tools/treeformtest.mjs tools/squirrelclimbtest.mjs`, `node tools/unreal-engine/tests/vegetation-look.test.mjs <export>` and
-  `python3 tools/unreal-engine/tests/vegetation_material_test.py`, and compare with [the pictures](docs/verification/3585/README.md).
+  `python3 tools/unreal-engine/tests/vegetation_material_test.py`, and compare with the pictures of [the trees](docs/verification/3585/README.md)
+  and [the shrubs](docs/verification/3586/README.md).
 - `hair` (#3470, #3518) grows, colours and presses under hats the figures' hair, beard and brows on the game's own head. Trace
   `src/avatarhaircut.js`, `src/avatarwhiskers.js` and `AVATAR_HAIRCUTS` in `src/config.js`, then run `tools/haircut3470.test.mjs`,
   `tools/haircut3470browser.cjs` and `node tools/unreal-engine/avatar-parts.mjs --check`, and look at the

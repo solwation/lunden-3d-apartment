@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SITE_TREES as T } from './config.js';
-import { leafLight, seasons } from './realism-foundry-3d/tree.js';
+import { dressOf as wears, leafLight, seasons } from './realism-foundry-3d/tree.js';
 import { growTree } from './treegrow.js';
 import { lodCamera, onLodUpdate } from './lod.js';
 import { lowMemory } from './lowmemory.js';
@@ -8,7 +8,8 @@ import { patchSiteWind } from './sitewind.js';
 import { rememberFragmentCompile } from './vertexcompile.js';
 import { wholeBoxOccluded } from './occlusion.js';
 
-// The site's broadleaf trees (#3585): maple, linden, oak, birch, cherry and young maple, grown by Realism Foundry 3D. Here is only what
+// The site's broadleaf trees (#3585: maple, linden, oak, birch, cherry and young maple; #3586: weeping birch and willow) and its shrubs
+// (#3586: hazel, dogwood and barberry), grown by Realism Foundry 3D. Here is only what
 // the home decides: where each stands and how big it is (surroundings.js trees(), southbackdrop.js), what the month dresses it in, its
 // wind, and how much of it is drawn at which distance. One grown tree per species is turned and scaled for every place.
 //
@@ -25,19 +26,22 @@ const LEVELS = ['light', 'far', 'distant'], TWO = new Set(['light']);
 const off = typeof location !== 'undefined' && /[?&]nolod\b/.test(location.search);
 const Z = lowMemory ? T.zones.phone : T.zones, FAR = 1e6;
 
-/** What the trees of a species wear in a month: one of Foundry's seasons. Only cherries flower. */
-export const dressOf = (species, month) => (species === 'cherry' && (month === 4 || month === 5) ? 'blossom' : T.months[month]);
+/** What the trees of a species wear in a month: one of Foundry's seasons, and its flowers in the months of SITE_TREES.flowers. */
+export const dressOf = (species, month) => (T.flowers[species]?.includes(month) ? 'blossom' : T.months[month]);
+const isShrub = (species) => species in T.shrubs;
 
 const c0 = new THREE.Color(), c1 = new THREE.Color(), hsl = {};
 /** One tree's leaf colour in a month (`r`: its own four numbers 0…1): the species' colour, deeper in summer, each tree a little its own. */
 export function leafColour(species, month, r, out = new THREE.Color()) {
   const dress = dressOf(species, month), J = T.colour.jitter;
-  if (dress === 'spring') { const s = seasons.spring; c0.set(s.colour(species)).lerp(c1.set(s.towards), 0.5).lerp(c1.set(seasons.summer.colour(species)), T.green[month] ?? 0); } else c0.set(seasons[dress].colour(species));
+  const s = wears(species, dress);
+  c0.set(s.colour(species)); if (s.towards) c0.lerp(c1.set(s.towards), 0.5).lerp(c1.set(seasons.summer.colour(species)), T.green[month] ?? 0);
   c0.getHSL(hsl);
   const deep = T.deep[month] ?? 0, [turn, full, dark] = T.colour.deep;
   if (dress === 'bare' || dress === 'blossom') return out.setHSL(hsl.h, hsl.s, hsl.l * (1 + (r.r3 - 0.5) * J.light));
-  const hue = hsl.h + turn * deep + (r.r1 - 0.5) * 2 * (dress === 'autumn' ? J.autumn : J.hue);
-  return out.setHSL(dress === 'autumn' ? Math.max(hue, J.red) : hue, hsl.s * (1 + (full - 1) * deep), hsl.l * (1 + (dark - 1) * deep) * (1 + (r.r3 - 0.5) * 2 * J.light));
+  const hue = hsl.h + (hsl.h > 0.15 && hsl.h < 0.45 ? turn * deep : 0) + // (a purple barberry does not turn bluer)
+    (r.r1 - 0.5) * 2 * (dress === 'autumn' ? J.autumn : J.hue);
+  return out.setHSL(dress === 'autumn' ? Math.max(hue, Math.min(J.red, hsl.h)) : hue, hsl.s * (1 + (full - 1) * deep), hsl.l * (1 + (dark - 1) * deep) * (1 + (r.r3 - 0.5) * 2 * J.light));
 }
 
 const VERT = `
@@ -113,7 +117,7 @@ export class SiteTrees {
     const F = T.forms[t.species], sy = t.height / F.height, [low, high] = T.squeeze;
     const sx = Math.min(THREE.MathUtils.clamp(t.r / (T.reach[t.species] * F.height), sy * low, sy * high), (t.room ?? Infinity) / (T.edge[t.species] * F.height));
     const q = new THREE.Quaternion().setFromAxisAngle(_v.set(Math.sin(t.leanTo), 0, -Math.cos(t.leanTo)), t.lean).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.yaw));
-    const matrix = new THREE.Matrix4().compose(new THREE.Vector3(t.x, t.y - T.sink, t.z), q, new THREE.Vector3(sx, sy, sx));
+    const matrix = new THREE.Matrix4().compose(new THREE.Vector3(t.x, t.y - T.sink * t.height, t.z), q, new THREE.Vector3(sx, sy, sx));
     const tree = { ...t, r: T.reach[t.species] * F.height * sx, edge: T.edge[t.species] * F.height * sx, matrix };
     this.trees.push(tree);
     (this.species.get(t.species) ?? this.species.set(t.species, { trees: [], levels: {}, pictures: {} }).get(t.species)).trees.push(tree);
@@ -124,7 +128,7 @@ export class SiteTrees {
   start() {
     if (this.started) return this;
     this.started = true;
-    Promise.all([...this.species.keys()].map((species) => this.grow({ species, form: T.forms[species], bones: true }).then(({ skeleton, crown }) => Object.assign(this.species.get(species), { skeleton, crown }))))
+    Promise.all([...this.species.keys()].filter((species) => !isShrub(species)).map((species) => this.grow({ species, form: T.forms[species], bones: true }).then(({ skeleton, crown }) => Object.assign(this.species.get(species), { skeleton, crown }))))
       .then(() => this.boned(this), (e) => { console.warn('trees: no limbs', e); this.boned(this); });
     onLodUpdate((cam, view) => this.update(cam, view));
     return this;
@@ -136,20 +140,24 @@ export class SiteTrees {
     this.want = month; this.start();
     const fresh = [], need = [];
     for (const detail of [...LEVELS].reverse()) for (const [species, s] of this.species) {
+      if (LEVELS.indexOf(detail) > LEVELS.indexOf(T.shrubs[species]?.last ?? detail)) continue;
       const season = dressOf(species, month), had = s.levels[detail];
       if (had?.season !== season) need.push([species, detail, season]);
     }
+    need.sort((a, b) => (isShrub(a[0]) && a[1] === 'light') - (isShrub(b[0]) && b[1] === 'light'));
     const first = !this.month, jobs = need.map(async ([species, detail, season]) => {
-      const s = this.species.get(species), size = detail === 'light' ? 'near' : 'far', flowers = season === 'blossom', twigs = `twigs ${size} ${flowers}`, bark = detail === 'light' ? 'bark' : null;
+      const s = this.species.get(species), size = detail === 'light' ? 'near' : 'far', flowers = season === 'blossom', twigs = `twigs ${size} ${flowers}`, two = TWO.has(detail) && !isShrub(species), bark = two ? 'bark' : null;
       const pictures = { twigs: !s.pictures[twigs], bark: !!bark && !s.pictures[bark] };
       s.pictures[twigs] ??= {}; if (bark) s.pictures[bark] ??= {}; // (asked for once: the far levels share theirs)
-      const made = await this.grow({ species, form: T.forms[species], detail, season, pictures });
+      const made = await this.grow({ species, form: T.forms[species], detail, season, one: !two, pictures });
       if (made.twigs) s.pictures[twigs].map = picture(made.twigs.pixels, made.twigs.size, made.twigs.size, true);
       if (made.bark) Object.assign(s.pictures[bark], { map: picture(made.bark.colour, made.bark.width, made.bark.height, true, true), normalMap: picture(made.bark.normal, made.bark.width, made.bark.height, false, true) });
       const level = { species, detail, season, made, twigs: s.pictures[twigs], bark: bark && s.pictures[bark] };
       if (first && this.want === month) { this.#dress(level, month); this.#tint(species, month); this.#zones(); this.sort(); } // (at the start the far trees do not wait for the near ones' leaves)
       else fresh.push(level);
     });
+    // (the shrubs' near leaves are the last to grow, and the start does not wait for them)
+    if (first) Promise.all(jobs.filter((_, i) => !(isShrub(need[i][0]) && need[i][1] === 'light'))).then(() => this.dressed(this), () => {});
     try { await Promise.all(jobs); } catch (e) { console.warn('trees: could not grow', e); if (this.want === month) this.want = this.month; this.dressed(this); return; }
     if (this.want !== month) return; // (the calendar moved on meanwhile)
     for (const level of fresh) this.#dress(level, month);
@@ -162,12 +170,12 @@ export class SiteTrees {
   #dress({ species, detail, season, made, twigs, bark }, month) {
     const s = this.species.get(species), n = s.trees.length, level = s.levels[detail] ??= { zone: { value: new THREE.Vector4(0, 0, FAR, FAR) }, bare: { value: 0 }, meshes: [] };
     level.season = season; level.bare.value = season === 'bare' ? 1 : 0; level.leafStart = made.leafStart ?? 0;
-    const parts = TWO.has(detail) ? { wood: made.wood, leaves: made.leaves } : { tree: made.mesh };
+    const parts = made.wood ? { wood: made.wood, leaves: made.leaves } : { tree: made.mesh };
     for (const [part, arrays] of Object.entries(parts)) {
       let mesh = level.meshes.find((m) => m.userData.part === part);
       const geometry = geometryOf(arrays), solid = part === 'wood';
       if (!mesh) {
-        const material = solid ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: species === 'birch' ? 0.78 : 0.95, map: bark.map, normalMap: bark.normalMap, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })
+        const material = solid ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: /birch/i.test(species) ? 0.78 : 0.95, map: bark.map, normalMap: bark.normalMap, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })
           : leafLight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, map: twigs.map, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide, alphaTest: 0.36 }));
         material.name = `tree-${part}-${detail}`;
         const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide, ...(solid ? {} : { map: twigs.map, alphaTest: 0.36 }) });
@@ -198,11 +206,12 @@ export class SiteTrees {
 
   /** Where the levels of each species take over from each other; one that is not grown yet leaves its place to the next. */
   #zones() {
-    for (const s of this.species.values()) {
+    for (const [species, s] of this.species) {
+      const k = T.shrubs[species]?.near ?? 1; // (a small shrub needs its near leaves only close by)
       const have = LEVELS.filter((d) => s.levels[d]);
       have.forEach((d, i) => {
         const [a, b] = i && !off ? Z[d] : [-2, -1], [c, e] = have[i + 1] && !off ? Z[have[i + 1]] : [FAR, FAR + 1];
-        if (off && i) s.levels[d].zone.value.set(FAR, FAR + 1, FAR, FAR + 1); else s.levels[d].zone.value.set(a, b, c, e);
+        if (off && i) s.levels[d].zone.value.set(FAR, FAR + 1, FAR, FAR + 1); else s.levels[d].zone.value.set(i ? a * k : a, i ? b * k : b, c < FAR ? c * k : c, e < FAR ? e * k : e);
       });
     }
   }

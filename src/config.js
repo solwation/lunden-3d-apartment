@@ -847,7 +847,7 @@ export const SITE = {
     // a weeping birch on the south (left) bank and a weeping willow on the north (right) bank closest to the bridges, maples under the
     // willow, reeds standing in the water margins and a dense leafy wall beyond. Positions, sizes and species are *guess* from the photo.
     // `x`: the stretch [west, east] (plan x) the reeds/extra understory fill (east end just short of the GC deck); `specimens`: [x, z, scale,
-    // kind] (`weep`: the hanging birch/willow crowns in surroundings.js); `reeds`: tall shore-growth tufts from `edge` m inside the water edge
+    // kind] (`weep`: Foundry's weeping birch and willow, #3586); `reeds`: tall shore-growth tufts from `edge` m inside the water edge
     // (`edge[0]` by the bridge, `edge[1]` at the far end, so the reed narrows the channel further away) to `edge[2]` m up the bank;
     // `shrubs`: extra understory on both banks of the stretch, `offset` [min, max] m from the water edge.
     bridgeView: {x: [-60, 14],
@@ -857,11 +857,6 @@ export const SITE = {
     },
     shoreRadius: [0.16,0.46],
     shoreLeaves: 5,
-    shrubAspect: [1,0.65,0.8],
-    twigWidth: 0.2,
-    branchReach: 2,
-    branchRise: 1,
-    branchWidth: 0.55,
   },
   // #1301: the bus stop "Lund Sankt Lars" (A) at the fork south of the river, where the asphalt cycle route to Circle K (OSM 61112061,
   // SITE.riverPark.paths) meets Sankt Lars väg. Source OSM 2026-10-18 (api.openstreetmap.org, docs/references/surrounding-views/bus-stop-sankt-lars-2026-10-18.json):
@@ -2126,8 +2121,8 @@ export const FOOTPRINTS = {
   catOuting: { slot: 1500, out: 480, chance: 0.45 },
 };
 
-// Leaf-card crowns and branching trunks (#679, src/foliage.js) for the site's trees, shrubs, the courtyard's plantings and
-// vines and the far southern woodland. All visual choices (*guess*), tuned by eye against screenshots, no measurements:
+// Leaf-card crowns (#679, src/foliage.js) for the courtyard's plantings and vines and the tree rows at the world's edge (the trees and
+// shrubs are SITE_TREES). All visual choices (*guess*), tuned by eye against screenshots, no measurements:
 // `atlas` / `atlasPhone` px of the shared leaf atlas (2 × 2 cells); `cards` per lobe [desktop, phone] per level and the
 // core's icosphere `coreDetail` (triangles: detail 0 = 20, 1 = 80; a card = 2, drawn two-sided; the old flat-shaded lobe
 // was 80), `coreHoles` leaf-shaped holes punched into the core's atlas cell; a lobe
@@ -2136,8 +2131,6 @@ export const FOOTPRINTS = {
 // `size` their edge, `tilt` rad off the tangent plane, `jitter` of their normals; `ao` the vertex-colour darkening at the
 // bottom centre, `bright` an overall lift (the texture and `ao` darken; seasons' colours were set for flat faces);
 // `leafLight` the leaves' grey range in the atlas, `coreGround` the core's; `alphaTest` the card cut-off.
-// Trunk (height 1, instance-scaled): `sides` / `farSides` of the near / far stem (as treeform.js builds them); since #2131 its radii
-// and branch orders live in TREE_FORM.branch (src/treeform.js trunkLayout); `bark` px of the bark textures, `color` / `birchColor` their tints.
 export const FOLIAGE = {
   atlas: 512, atlasPhone: 256,
   cards: { tree: [20, 18], shrub: [14, 10], far: [8, 5] }, coreDetail: { tree: 0, shrub: 0, far: 0 }, coreHoles: 220,
@@ -2146,49 +2139,25 @@ export const FOLIAGE = {
   coreScale: { tree: 1, shrub: 1, far: 0.62 }, cardScale: { tree: 1, shrub: 1, far: 1.4 },
   core: 0.42, lump: 0.18, coreJitter: 0.45, coreShade: 0.95, shell: [0.45, 0.85], size: 0.72, tilt: 0.6, jitter: 0.35,
   ao: 0.45, bright: 1.22, leafLight: [0.62, 1.0], coreGround: 0.45, alphaTest: 0.4,
-  trunk: { sides: 5, farSides: 4, color: 0x8a735f, birchColor: 0xf2efe8 },
-  bark: 64,
   // #1083: a crown standing near an Å-hus (SITE.blocks) is narrowed so its leaf cards stay `wallClearance` m outside the
   // façade instead of poking through the brick and windows (a pruned crown; *guess*, by eye — no measurement)
   wallClearance: 0.2,
-  // #1246: the site's tree batches (trunks, birches, crowns) are split into square cells of this side (m, *guess*: ~5 cells
-  // across the site, so a view drops the cells behind it while a cell stays big enough to keep draw calls modest), each its
-  // own InstancedMesh with its own bounding sphere, so frustum culling skips whole groups of trees instead of drawing all ~1500
-  // crowns and ~1200 trunks from every spot.
-  cell: 130,
-  // #1958: distance LOD of the site's trees with a dithered crossfade (src/lod.js). Between `start` and `end` m (measured to
-  // the instance centre) a tree is drawn at both levels, a Bayer-dither pattern fading the full one out and the far one in;
-  // before `start` only the full tree, after `end` only the far one (the 36-triangle 'far' lobe, a 14-triangle trunk).
-  // Narrow on purpose (both levels are drawn inside it). *guess*, by eye: 50 m is about where a lobe's cards stop reading
-  // as single cards; phones switch earlier (their frames are the tighter ones). `margin`/`step`: instances join a level's
-  // buffer `margin` m before the shader needs them and the packing is redone when the camera moved `step` m (margin > step).
-  lod: { start: 46, end: 54, startPhone: 30, endPhone: 38, margin: 2, step: 1, trunkTint: 0.72 },
   // #2133: a leaf card seen almost edge-on squeezes its leaves into long streaks (texture filtering does not cause it: the
   // streaks stay with anisotropy 16 and without mipmaps). The leaf shader fades a card out by |cos| of the angle between the
   // view ray and the card's own plane normal: gone below `cos[0]`, whole above `cos[1]` (the leaves erode from their edges in
-  // between, as alphaTest cuts the faded alpha). Only up close: full effect within `near[0]` m, none beyond `near[1]` (at most
-  // the phone LOD start), so far crowns keep their density. The opaque core is never faded. *guess*, by eye.
+  // between, as alphaTest cuts the faded alpha). Only up close: full effect within `near[0]` m, none beyond `near[1]`, so far crowns keep their density. The opaque core is never faded. *guess*, by eye.
   graze: { cos: [0.1, 0.34], near: [18, 30] },
 };
 
-// #2131: TREE_FORM — which species the site's trees are, and the branch orders of the older trunks (src/treeform.js,
+// #2131: TREE_FORM — which species the site's trees and shrubs are (src/treeform.js,
 // surroundings.js trees()). Everything is a visual *guess* by eye from ordinary Skåne park/street trees (Norway maple broad
 // and round, small-leaved lime domed, pedunculate oak irregular and open, silver birch narrow and drooping), not a survey:
 // the species of a mapped tree is a deterministic draw from its position (`mix` per site kind), not a known fact.
-// How high and wide each becomes is SITE_TREES.size (#3585). `branch`: the older shared trunk geometry, left for the weeping trees and understory twigs,
-// per bark kind (foliage.js trunkGeometry: one geometry per batch, so no new draws): main limbs (`main`, starting from
-// `from` up the stem, `reach` radial in trunk-width units, `rise` in stem heights), `second` limbs per main (one on phones),
-// `third` twigs per second limb (desktop only), `droop` (birch) how far the finer orders hang down; `leader` its top (stem heights);
-// `aspect` the kind's usual stem height : trunk width, so a sideways limb's cross-section is round in the world, not a tall slab.
+// How high and wide each becomes is SITE_TREES.size (#3585). #3586: the weeping trees are what riverPark.bridgeView says; the park's
+// `understory` and the pavement's `row` of shrubs are shares and a species of the same kind of guess.
 export const TREE_FORM = {
   seed: 2131,
-  mix: { tree: { maple: 0.45, linden: 0.3, oak: 0.25 }, big: { oak: 0.4, linden: 0.3, maple: 0.3 }, young: { youngMaple: 1 }, birch: { birch: 1 } },
-  branch: {
-    bark: { base: 0.16, top: 0.085, aspect: 2.6, leader: 1.4, main: 5, from: 0.5, reach: [0.8, 1.25], rise: [0.32, 0.6], second: 2, third: 1, droop: 0 },
-    birch: { base: 0.16, top: 0.085, aspect: 7, leader: 1.8, main: 5, from: 0.45, reach: [0.8, 1.1], rise: [0.35, 0.55], second: 2, third: 1, droop: 0.32 },
-  },
-  // triangle budgets the helper test holds the shared trunk geometries to (desktop, phone) and the far trunk (#1958: 14)
-  budget: { trunk: [190, 70], farTrunk: [32, 14] },
+  mix: { tree: { maple: 0.45, linden: 0.3, oak: 0.25 }, big: { oak: 0.4, linden: 0.3, maple: 0.3 }, young: { youngMaple: 1 }, birch: { birch: 1 }, weepingBirch: { weepingBirch: 1 }, willow: { willow: 1 }, understory: { hazel: 0.6, dogwood: 0.4 }, row: { barberry: 1 } },
 };
 
 // #3585: the site's trees, grown by Realism Foundry 3D (src/sitetrees.js). Where each stands, its
@@ -2197,36 +2166,35 @@ export const TREE_FORM = {
 // out its crown reaches as a share of its height (the leaves' outer edge, a little inside the last card), `edge` the last card's corner:
 // both measured on these forms (tools/treeformtest.mjs holds them to it). `squeeze`: how much narrower or wider than grown it may be drawn.
 // `size`: height and crown radius (m) per site kind and species at scale 1, the means of the crowns before #3585; `jitter` ± shares;
-// `lean` the most a trunk leans (rad); `sink` m its foot goes into the ground. `cherry`: the share of the ordinary trees that flower.
+// `lean` the most a trunk leans (rad); `sink` how deep its foot goes into the ground, as a share of its height (a thick trunk on a bank would show its underside). `cherry`: the share of the ordinary trees that flower.
 // `zones`: the distances (m) where a tree changes level: light → far → distant, a dithered fade a few metres wide. `shade`: how near a tree
 // outside the view must be to be kept for its shadow (computer, phone; the sun's shadows are drawn within 14 m). `turn` / `step`: how much the view turns (degrees) or moves (m) before the trees are sorted anew.
-// `wait`: the most seconds the loading waits for the trees to be grown. `months`: what the trees wear (Foundry's seasons); `cover`: the share of the leaves that is out or still on;
+// `wait`: the most seconds the loading waits for the trees to be grown. `months`: what the trees wear (Foundry's seasons); `flowers`: the species that flower, and when; `cover`: the share of the leaves that is out or still on;
 // `jitter.red`: the reddest hue an autumn tree may get (redder turns crimson). `green`: how far a month's leaves have gone from spring's to summer's colour. `deep`: summer's darker, bluer canopy (SEASON.trees' #1804 reference).
 export const SITE_TREES = {
   forms: {
     maple: { height: 9.5, spread: 1.15, pruned: 0.5, seed: 3 }, linden: { height: 10, spread: 1, pruned: 0.5, seed: 1 }, oak: { height: 9, spread: 1.05, pruned: 0.5, seed: 1 },
     birch: { height: 9, spread: 0.85, pruned: 0.35, seed: 3 }, cherry: { height: 7, spread: 1, pruned: 0.45, seed: 1 }, youngMaple: { height: 6, spread: 1, pruned: 0.2, seed: 3 },
+    weepingBirch: { height: 10, spread: 1.05, seed: 2 }, willow: { height: 9, spread: 1.2, seed: 1 },
+    hazel: { height: 2, spread: 1.3, seed: 1 }, dogwood: { height: 1.8, spread: 1.25, seed: 2 }, barberry: { height: 0.9, spread: 1.1, seed: 1 },
   },
-  reach: { maple: 0.41, linden: 0.29, oak: 0.56, birch: 0.185, cherry: 0.445, youngMaple: 0.22 },
-  edge: { maple: 0.55, linden: 0.4, oak: 0.735, birch: 0.29, cherry: 0.6, youngMaple: 0.305 }, squeeze: [0.8, 1.25],
+  // #3586: the shrubs among them: `near`: how much nearer than a tree each changes level; `last`: its coarsest level, where the next one is no lighter
+  shrubs: { hazel: { near: 0.5 }, dogwood: { near: 0.5 }, barberry: { near: 0.35, last: 'far' } },
+  reach: { maple: 0.41, linden: 0.29, oak: 0.56, birch: 0.185, cherry: 0.445, youngMaple: 0.22, weepingBirch: 0.292, willow: 0.588, hazel: 0.564, dogwood: 0.606, barberry: 0.548 },
+  edge: { maple: 0.55, linden: 0.4, oak: 0.735, birch: 0.29, cherry: 0.6, youngMaple: 0.305, weepingBirch: 0.401, willow: 0.787, hazel: 0.807, dogwood: 0.942, barberry: 0.799 }, squeeze: [0.8, 1.25],
   size: {
     tree: { maple: [6.54, 2.58], linden: [7.97, 1.92], oak: [5.53, 2.63], cherry: [6, 2.5] }, young: { youngMaple: [6.27, 1.31] }, birch: { birch: [8.62, 1.35] },
     big: { maple: [9.19, 5.38], linden: [10.95, 4], oak: [8.02, 5.35] },
+    weepingBirch: { weepingBirch: [10, 3] }, willow: { willow: [7.6, 4.9] },
+    understory: { hazel: [1.3, 0.85], dogwood: [1.15, 0.85] }, row: { barberry: [1.55, 1.1] },
   },
-  jitter: 0.1, lean: { maple: 0.03, linden: 0.025, oak: 0.05, birch: 0.05, cherry: 0.04, youngMaple: 0.03 }, sink: 0.05, cherry: 0.18,
+  jitter: 0.1, lean: { maple: 0.03, linden: 0.025, oak: 0.05, birch: 0.05, cherry: 0.04, youngMaple: 0.03, weepingBirch: 0.04, willow: 0.04, hazel: 0, dogwood: 0, barberry: 0 }, sink: 0.025, cherry: 0.18,
   zones: { far: [16, 20], distant: [50, 60], phone: { far: [9, 12], distant: [26, 32] } }, shade: [30, 18], turn: 3, step: 1, occlude: 0.5,
   wait: 4,
   months: { 1: 'bare', 2: 'bare', 3: 'bud', 4: 'spring', 5: 'spring', 6: 'summer', 7: 'summer', 8: 'summer', 9: 'summer', 10: 'autumn', 11: 'autumn', 12: 'bare' },
+  flowers: { cherry: [4, 5], dogwood: [6] },
   cover: { 3: 0.6, 4: 0.9, 10: 1, 11: 0.5 }, green: { 4: 0.25, 5: 0.7 }, deep: { 5: 0.5, 6: 1, 7: 1, 8: 1, 9: 0.8 },
   colour: { deep: [0.03, 1, 0.62], jitter: { hue: 0.025, autumn: 0.045, red: 0.022, light: 0.12 } },
-};
-
-// #2081: BARK_SURFACE — shallow near-trunk shading only; all values visual guesses.
-// Same64×128 UV/repeat as the untouched colour texture. Height spans remain sub-mm to ~1mm;
-// birch lenticels affect roughness only. Far LOD deliberately keeps no maps.
-export const BARK_SURFACE = {
-  bark: { bump: .004, groove: .28, grain: .02, bend: .30, roughness: [.90, .99], tone: .006 },
-  birch: { bump: .0015, wave: .035, fine: .014, roughness: [.84, .93], tone: .018, mark: .055 },
 };
 
 export const FENCE_HEIGHT = 1.8; // bofakta: Skärmvägg H = 1,8 m
@@ -3749,6 +3717,7 @@ export const CPU_CANVAS = { willReadFrequently: true };
 // not drawn from outside unless seen through a façade opening; re-checked after the camera moved `move` m.
 // Phone whole-box occlusion (#1361): occlusionMargin = 5 mm inside actual opaque rectangles
 // (guess); never infer solidity across a doorway or the stair opening.
+// `siteMove` (#3595): m the eye moves before the parked cars and street lamps behind a wall are looked up again (*guess*).
 // `hitch` (#592, src/hitchlog.js, `&perf`): a frame of at least `ms` is logged with what changed in it; the last `keep` are
 // kept in `__app.hitch.log`. 50 ms = three missed frames at 60 Hz, the point where a turn visibly freezes (*guess*).
 // Warm-up (#432, #592, src/warmup.js): starts `frames` frames after the scene is built; the idle texture uploads take at
@@ -3823,7 +3792,7 @@ export const WARM = { heavy: 180000, behind: { programs: 4, compileMs: 12 }, fra
 export const HUD_FPS = { everyMs: 500 };
 // #1383: phoneUnitK angular cutoff and phoneUnitPad bounding margin are visual LOD guesses for whole simple furnishings.
 export const PERF = { frustumPad: 0.01, // metres: conservative Float32 transform guard for exact-box frustum proof (#1453)
-  detail: { maxR: 0.5, k: 0.009, minDist: 3.2, maxOcclude: 4, move: 0.3, occlusionMargin: 0.005, phoneUnitK: 0.07, phoneUnitPad: 0.2, lowMemoryOutside: 0.7, lowMemoryEdgesOutside: 6, proxyExtraTris: 2000, proxyMaxVertices: 10000 }, hitch: { ms: 50, keep: 100 }, // #1540 proxy limits: *guess* (docs/development/performance.md)
+  detail: { maxR: 0.5, k: 0.009, minDist: 3.2, maxOcclude: 4, move: 0.3, occlusionMargin: 0.005, siteMove: 0.05, phoneUnitK: 0.07, phoneUnitPad: 0.2, lowMemoryOutside: 0.7, lowMemoryEdgesOutside: 6, proxyExtraTris: 2000, proxyMaxVertices: 10000 }, hitch: { ms: 50, keep: 100 }, // #1540 proxy limits: *guess* (docs/development/performance.md)
   // #1507: bounded ~60 s at 60 Hz; trace only gaps over 50 ms (diagnostic budget guesses).
   intervals: { keep: 3600, markMs: 50 },
   budget: { calls: 520, tris: 1000000, texMB: 320, lowMemory: { calls: 370, tris: 950000, texMB: 225 } } };

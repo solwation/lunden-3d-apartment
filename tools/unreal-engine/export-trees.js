@@ -1,4 +1,4 @@
-// The site's trees for Unreal (#3585): Foundry's grown trees (src/sitetrees.js) as one trunk and one crown node per tree, in place of the
+// The site's trees and shrubs for Unreal (#3585, #3586): Foundry's grown trees (src/sitetrees.js) as one trunk and one crown node per tree, in place of the
 // web's own batches, which hold only what is in view. Geometry and bark are the web's near level in summer leaf; the months travel
 // as numbers (`treeLook`), since Unreal colours and thins one crown instead of growing twelve.
 import * as THREE from 'three';
@@ -30,7 +30,7 @@ export async function exportTrees() {
   const root = new THREE.Group(); root.name = 'site-trees-export';
   for (const [species, { trees }] of siteTrees.species) {
     const made = grow(species), { bark } = made;
-    const wood = new THREE.MeshStandardMaterial({ name: `site-tree-bark-${species}`, vertexColors: true, roughness: species === 'birch' ? 0.78 : 0.95, side: THREE.DoubleSide,
+    const wood = new THREE.MeshStandardMaterial({ name: `site-tree-bark-${species}`, vertexColors: true, roughness: /birch/i.test(species) ? 0.78 : 0.95, side: THREE.DoubleSide,
       map: picture(`tree_bark_${species}`, bark.colour, bark.width, bark.height, true), normalMap: picture(`tree_bark_${species}_relief`, bark.normal, bark.width, bark.height, false) });
     const leaf = new THREE.MeshStandardMaterial({ name: `site-tree-crown_${species}`, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
     for (const [name, arrays, material] of [['tree-trunks', made.wood, wood], ['tree-crowns', made.leaves, leaf]]) {

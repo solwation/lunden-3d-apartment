@@ -1,7 +1,7 @@
 // #2133: node --test tools/leafgrazetest.mjs  (leaf cards seen edge-on fade out up close): the fragment patch sits once before
-// alphaTest in every leaf colour material (shared, LOD near/far, wind), never in their shadow depth materials; the material keeps
+// alphaTest in every leaf colour material (shared, wind), never in their shadow depth materials; the material keeps
 // its atlas filtering, alphaTest, sides and a fragment-only (native vertex) compile; the JS mirror fades edge-on cards near and
-// keeps everything beyond near[1] (≤ the phone LOD start) and face-on; only a modest share of a tree lobe's cards fades from any
+// keeps everything beyond near[1] and face-on; only a modest share of a tree lobe's cards fades from any
 // close view, and the opaque core never. Function-level checks only; no browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,18 +19,17 @@ const compile = (m, lib) => { const s = { uniforms: {}, vertexShader: T.ShaderLi
 const count = (s, x) => s.split(x).length - 1;
 
 test('every leaf colour material carries the edge-on fade once, before alphaTest; depth materials do not', () => {
-  const range = { value: new T.Vector2(46, 54) };
-  const near = Fo.lodLeafMaterial({ far: false, range }), far = Fo.lodLeafMaterial({ far: true, range }), wind = Fo.windLeafMaterial();
-  for (const m of [Fo.leafMaterial(), near.material, far.material, wind.material]) {
+  const wind = Fo.windLeafMaterial();
+  for (const m of [Fo.leafMaterial(), wind.material]) {
     const f = compile(m, 'physical').fragmentShader;
     assert.equal(count(f, 'grazeN'), 2, m.name);
     assert.ok(f.indexOf('grazeK;') < f.indexOf('#include <alphatest_fragment>'), m.name);
     assert.ok(f.includes('float faceDirection = 1.0;'), m.name); // the #679 normal patch stays
   }
   assert.ok(hasNativeVertexCompile(Fo.leafMaterial())); // fragment-only: tightfrustum / site batch audits unchanged
-  for (const d of [near.depth, far.depth, wind.depth]) assert.ok(!compile(d, 'depth').fragmentShader.includes('grazeN'), d.name);
-  const keys = new Set([Fo.leafMaterial(), near.material, far.material, wind.material].map((m) => m.customProgramCacheKey()));
-  assert.equal(keys.size, 3); /* near and far LOD share one program (#1958) */ for (const k of keys) assert.match(k, /foliage-leaves-v2/);
+  assert.ok(!compile(wind.depth, 'depth').fragmentShader.includes('grazeN'));
+  const keys = new Set([Fo.leafMaterial(), wind.material].map((m) => m.customProgramCacheKey()));
+  assert.equal(keys.size, 2); for (const k of keys) assert.match(k, /foliage-leaves-v2/);
 });
 
 test('the material keeps its atlas filtering, alphaTest and sides', () => {
@@ -39,8 +38,7 @@ test('the material keeps its atlas filtering, alphaTest and sides', () => {
   assert.equal(t.minFilter, T.LinearMipmapLinearFilter); assert.equal(t.anisotropy, 2); assert.ok(t.generateMipmaps);
 });
 
-test('fade: edge-on near cards go, face-on and far cards stay, within the LOD contract', () => {
-  assert.ok(F.graze.near[1] <= Math.min(F.lod.start, F.lod.startPhone), 'no change where the LOD levels hand over');
+test('fade: edge-on near cards go, face-on and far cards stay', () => {
   assert.equal(Fo.leafGrazeFade(0.02, 3), 0); assert.equal(Fo.leafGrazeFade(0.6, 3), 1); assert.equal(Fo.leafGrazeFade(0.02, F.graze.near[1]), 1);
   assert.ok(Fo.leafGrazeFade(0.02, 25) > 0 && Fo.leafGrazeFade(0.02, 25) < 1);
   // it erodes no face-on card at all (alphaTest cuts alpha × fade; a fully opaque texel survives while fade ≥ alphaTest)

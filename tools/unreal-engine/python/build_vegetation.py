@@ -4,8 +4,7 @@
 
 The exporter puts the vegetation that #2280's ground zones leave out (SITE_SKIP) into its own zone, `vegetation`: the
 site's trees as one node per trunk and per crown (#3585: a grown tree of Realism Foundry 3D per species, `tree-trunks|crowns
-<species>` from export-trees.js; the weeping trees still as `tree-trunks|birches|crowns <cell>` with a node per crown lobe),
-the river park's understory, the pavement shrubs, the courtyard plantings and pergola vines, the river bank's growth and
+<species>` from export-trees.js; #3586: the weeping trees, the river park's understory and the pavement's shrubs too), the courtyard plantings and pergola vines, the river bank's growth and
 the entrance boxwood.
 import_world.py imports it like any zone (Generated/vegetation/, one actor per node, a handful of
 shared meshes); that level belongs to the importer and is never edited here. This builder turns it into foliage:

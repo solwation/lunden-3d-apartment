@@ -69,9 +69,9 @@ export function sessionStartLook(name, savedCode, seed = name, month) {
     } catch { /* storage blocked or corrupt */ }
   }
   // Clothes follow the season, but a voice is a lasting choice, also with the default portrait (#3588).
-  const look = seasonalOlofLook(month);
   const voice = savedCode && decodeAvatarLook(savedCode, seed).voice;
-  return voice ? { ...look, voice } : look;
+  if (voice) return { ...seasonalOlofLook(month), voice };
+  return seasonalOlofLook(month); // Also the default used by Windows (build_save.py start_look, #3604).
 }
 
 // A peer's regular face remains regular even if their name contains Olof.

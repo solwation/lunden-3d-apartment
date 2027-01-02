@@ -1,6 +1,6 @@
 // #2131, #3585: node --test tools/treeformtest.mjs  (the site's trees: src/treeform.js, src/treegrow.js, src/sitetrees.js): deterministic species
-// and stands, the species mix, how high and wide the grown trees become, what the months dress them in, the packing per distance, and the
-// older trunk geometry that the weeping trees still use. Function-level checks only; no browser.
+// and stands, the species mix, how high and wide the grown trees become, what the months dress them in, the packing per distance and the
+// limbs. #3586: the weeping trees and the shrubs are held to the same. Function-level checks only; no browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
@@ -11,7 +11,6 @@ globalThis.document ??= { createElement: () => { const c = { width: 1, height: 1
 
 const { TREE_FORM: TF, SITE_TREES: ST } = await import('../src/config.js');
 const F = await import('../src/treeform.js');
-const { trunkGeometry } = await import('../src/foliage.js');
 const { SiteTrees, dressOf, leafColour, limbChains, treeLimbs } = await import('../src/sitetrees.js');
 const { growTree, buffersOf } = await import('../src/treegrow.js');
 const { lodCamera } = await import('../src/lod.js');
@@ -22,7 +21,6 @@ const SPECIES = Object.keys(ST.forms);
 test('species and stands are deterministic and come from the position alone', () => {
   for (const kind of ['tree', 'big', 'birch', 'young']) for (const t of grid(kind, 40)) assert.deepEqual(F.treeStand(t), F.treeStand({ ...t }));
   assert.equal(F.treeStand({ ...grid('tree')[0] }, true).species, 'cherry'); assert.notEqual(F.treeStand({ ...grid('big')[0] }, true).species, 'cherry');
-  assert.deepEqual(F.trunkLayout('bark'), F.trunkLayout('bark'));
 });
 
 test('the species mix: every site kind draws its species, ordinary and big trees a mix close to TREE_FORM.mix', () => {
@@ -35,7 +33,7 @@ test('the species mix: every site kind draws its species, ordinary and big trees
 });
 
 test('every tree is as high and wide as its kind and species, each a little its own, and leans no more than its species may', () => {
-  for (const kind of ['tree', 'big', 'birch', 'young']) {
+  for (const kind of Object.keys(ST.size)) {
     const heights = new Set();
     for (const t of grid(kind, 200)) {
       const st = F.treeStand(t), [h, r] = ST.size[kind][st.species], tree = new SiteTrees({ grow: () => new Promise(() => {}) }).add({ ...st });
@@ -69,11 +67,26 @@ test('the grown trees: their reach and edge are what the config says, in budget 
   }
 });
 
+test('a shrub is one mesh at every level, its near leaves come last and its levels change nearer', async () => {
+  const jobs = [], site = new SiteTrees({ grow: (job) => { jobs.push(job); return Promise.resolve(growTree({ ...job, pictures: {} })); } });
+  for (const kind of ['row', 'understory', 'tree']) for (const t of grid(kind, 12)) site.add({ ...F.treeStand(t), r1: 0.5, r2: 0.5, r3: 0.5, r4: 0.5 });
+  await site.setMonth(7); await site.ready;
+  for (const [species, { near, last }] of Object.entries(ST.shrubs)) {
+    const { levels } = site.species.get(species);
+    assert.deepEqual(Object.keys(levels).sort(), (last ? ['far', 'light'] : ['distant', 'far', 'light']), species);
+    for (const l of Object.values(levels)) assert.deepEqual(l.meshes.map((m) => m.userData.part), ['tree']);
+    assert.ok(Math.abs(levels.light.zone.value.w - ST.zones.far[1] * near) < 1e-9);
+  }
+  assert.ok(jobs.filter((j) => !j.bones).slice(-3).every((j) => j.species in ST.shrubs && j.detail === 'light') && !jobs.some((j) => j.bones && j.species in ST.shrubs));
+});
+
 test('the months: bare in winter, flowers on cherries only, green summers, warm autumns, each tree a little its own', () => {
   assert.deepEqual([1, 3, 4, 7, 10, 12].map((m) => dressOf('oak', m)), ['bare', 'bud', 'spring', 'summer', 'autumn', 'bare']);
   assert.ok(SPECIES.every((s) => (dressOf(s, 5) === 'blossom') === (s === 'cherry')));
+  assert.equal(dressOf('dogwood', 6), 'blossom');
   const own = (v) => ({ r1: v, r2: v, r3: v, r4: v }), hsl = {};
   for (const s of SPECIES) {
+    if (s === 'barberry') { const c = leafColour(s, 7, own(0.5)); assert.ok(c.r > c.g * 2 && c.r > c.b * 2, 'the barberry is red all summer'); continue; }
     const h = (m, v) => leafColour(s, m, own(v)).getHSL({}).h;
     for (const v of [0, 0.5, 1]) { assert.ok(h(7, v) > 0.22 && h(7, v) < 0.42, `${s} is green in July (${h(7, v).toFixed(2)})`); assert.ok(h(10, v) < 0.2 || h(10, v) > 0.94, `${s} is warm in October (${h(10, v).toFixed(2)})`); }
     assert.ok(leafColour(s, 7, own(0)).getHex() !== leafColour(s, 7, own(1)).getHex());
@@ -102,31 +115,12 @@ test('the packing: near trees at the near level, each tree at a level that cover
   const leaves = site.species.get('oak').levels.light.meshes[1].geometry; assert.ok(Math.abs(leaves.drawRange.count / leaves.index.count - ST.cover[11]) < 0.01, 'half the leaves have fallen in November');
 });
 
-test('the older trunk geometry (weeping trees, understory twigs): triangles on desktop and phone; the far trunk stays the 14-triangle LOD', () => {
-  for (const bark of ['bark', 'birch']) {
-    assert.ok(F.trunkTriangles(bark) <= TF.budget.trunk[0], `${bark} ${F.trunkTriangles(bark)}`);
-    assert.ok(F.trunkTriangles(bark, true) <= TF.budget.trunk[1], `${bark} phone ${F.trunkTriangles(bark, true)}`);
-    // more branch orders than before (#679's trunk had the stem, a leader and three limbs, two forked: 46 triangles)
-    assert.ok(new Set(F.trunkLayout(bark).map((l) => l.order)).size === 4 && F.trunkLayout(bark).filter((l) => l.order).length > 20);
-    assert.equal(new Set(F.trunkLayout(bark, true).map((l) => l.order)).size, 3);
-    assert.equal(trunkGeometry(false, bark).attributes.position.count / 3, F.trunkTriangles(bark));
-  }
-  assert.equal(F.trunkTriangles('bark', false, true), TF.budget.farTrunk[0]);
-  assert.equal(F.trunkTriangles('bark', true, true), TF.budget.farTrunk[1], 'phones keep the #1958 far trunk');
-  assert.equal(trunkGeometry(true).attributes.position.count / 3, TF.budget.farTrunk[0]);
-  assert.ok(F.farTrunkLayout().every((l) => F.trunkLayout('bark').some((n) => n.a.join() === l.a.join() && n.b.join() === l.b.join())), 'far limbs follow the near ones (no jump at the hand-over)');
-  assert.equal(trunkGeometry(true), trunkGeometry(true, 'birch'), 'one far trunk for both bark kinds (#1958)');
-  // birches droop: their finest twigs end below where they start; bark trees reach up
-  const dy = (bark) => F.trunkLayout(bark).filter((l) => l.order === 3).map((l) => l.b[1] - l.a[1]);
-  assert.ok(dy('birch').every((v) => v < 0) && dy('bark').every((v) => v > 0));
-});
-
 test('the limbs: a trunk from the foot up and main limbs that leave it, in the world', async () => {
   const site = new SiteTrees({ grow: (job) => Promise.resolve(growTree(job)) }), tree = site.add({ ...F.treeStand({ x: 12.5, y: -1, z: 140.2, s: 1.6, kind: 'tree' }) });
   site.start(); await site.bones;
   const { stem, limbs } = treeLimbs(tree, site), on = (p) => Math.min(...stem.pts.map((q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z)));
-  assert.ok(Math.hypot(stem.pts[0].x - 12.5, stem.pts[0].z - 140.2) < 1e-6 && Math.abs(stem.pts[0].y + 1 + ST.sink) < 1e-6, 'the trunk starts at the foot');
+  assert.ok(Math.hypot(stem.pts[0].x - 12.5, stem.pts[0].z - 140.2) < 1e-6 && Math.abs(stem.pts[0].y + 1 + ST.sink * tree.height) < 1e-6, 'the trunk starts at the foot');
   assert.ok(stem.pts.at(-1).y > -1 + tree.height * 0.45 && limbs.length >= 4);
   for (const l of limbs) assert.ok(on(l.pts[0]) < 0.12 && l.r[0] > l.r.at(-1) && l.r.every((v) => v > 0), 'a limb leaves the trunk and tapers');
-  for (const s of SPECIES) assert.ok(limbChains(growTree({ species: s, form: ST.forms[s], bones: true }).skeleton).limbs.length >= (s === 'youngMaple' ? 2 : 4), s);
+  for (const s of SPECIES) if (!(s in ST.shrubs)) assert.ok(limbChains(growTree({ species: s, form: ST.forms[s], bones: true }).skeleton).limbs.length >= (s === 'youngMaple' ? 2 : 4), s);
 });

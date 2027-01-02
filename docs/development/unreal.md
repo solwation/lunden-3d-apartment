@@ -11527,7 +11527,7 @@ one trunk node (`tree-trunks <species>`) and one crown node (`tree-crowns <speci
 colour and relief, the trees' seeds on the crowns. `vegetation.look.trees` carries each species' twig picture and twelve months of leaf
 colour (`low`, `high`, `cover`). `build_vegetation.py` makes `M_LundenTreeLeaf` and one `MI_LundenTree_<species>` with
 `T_LundenTwigs_<species>`: leaves that are not out are masked twig by twig and the sway grows with the height; the wood stands still.
-The weeping trees, shrubs and understory keep the lobes and `MI_LundenLeaf` (#3586). Same 574 trees and height rule as before; 2,102
+Since #3586 the weeping trees, the understory and the pavement's shrubs travel the same way, one more species each, so no crown wears `MI_LundenLeaf` any more. Same 574 trees and height rule as before; 2,102
 nodes, 3.5 million triangles when every tree is drawn (before: 344,000), so the frame time has to be measured on Windows. If it is too
 high, export the web's `far` level as a second level of detail. Without Unreal: `vegetation_material_test.py` (links, compiled code, colour
 table) and, on an export, `vegetation-look.test.mjs`.

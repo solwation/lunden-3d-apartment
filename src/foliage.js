@@ -1,14 +1,12 @@
 import {leafRgbContext,leafTone,leafSideVeins} from './leafrgb.js';
-import { applyBarkSurface } from './barksurface.js'; // #2081
 import { rememberFragmentCompile } from './vertexcompile.js';
 import * as THREE from 'three';
-import { FOLIAGE as F, TREE_FORM } from './config.js';
+import { FOLIAGE as F } from './config.js';
 import { lowMemory } from './lowmemory.js';
-import { patchDitherLod, lodDepthMaterial } from './lod.js';
 import { patchSiteWind, siteWindLeafDepth } from './sitewind.js'; // #2101
-import { trunkLayout, farTrunkLayout } from './treeform.js'; // #2131
 
-// Tree crowns and shrubs out of leaf cards (#679): instead of a flat-shaded icosahedron, every crown lobe is a slightly
+// Crown lobes out of leaf cards (#679), since #3585 and #3586 only the courtyard's plantings, the pergola's vines and the tree rows at the
+// world's edge (the trees and shrubs themselves are src/sitetrees.js): instead of a flat-shaded icosahedron, every crown lobe is a slightly
 // lumpy opaque leaf mass (the "core", so a crown still reads as a full volume when the mipmapped cards thin out at a
 // distance) wrapped in alpha-tested leaf-cluster cards that give it a ragged silhouette and let light through at the
 // edge. Normals point out from the lobe's centre (soft, round shading, no facets) with a little per-card jitter; vertex
@@ -16,8 +14,7 @@ import { trunkLayout, farTrunkLayout } from './treeform.js'; // #2131
 // + the opaque core), one material: still one InstancedMesh = one draw call per batch, and seasons.js keeps colouring
 // and shrinking the instances as before. The cards are single quads drawn two-sided, the back lit like the front (the
 // material keeps three from flipping the normal), so a lobe costs no more triangles than the old icosahedron. Shadows: three's depth material
-// copies `map` + `alphaTest`, so the cards cast lacy shadows. Trunks: tapered, with branch orders up into the crown (#2131, treeform.js), a small
-// tileable bark texture (birches white with dark streaks); in winter (no leaves) the branches carry the silhouette.
+// copies `map` + `alphaTest`, so the cards cast lacy shadows.
 
 /** A tiny seeded random generator, so the atlas and the geometry are the same on every load. */
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -152,19 +149,6 @@ export function leafMaterial() {
   return leafMat ??= makeLeafMaterial();
 }
 
-/**
- * A distance-LOD variant of the leaf material (#1958, src/lod.js): the same look, dither-fading by the instance's distance
- * (`far` false: the full lobe fading out, true: the far lobe fading in) and its matching shadow depth material. Both
- * variants share one program (the level is a uniform); the shared `leafMaterial()` itself never fades.
- * @returns {{ material: THREE.Material, depth: THREE.Material }}
- */
-export function lodLeafMaterial({ far, range }) {
-  // #2101: both levels and their shadow depth sway with the site wind (src/sitewind.js, the same GLSL and uniforms)
-  const material = patchDitherLod(patchSiteWind(makeLeafMaterial(), 'lobe'), { far, range });
-  material.name = far ? 'foliage-leaves-far' : 'foliage-leaves-lod';
-  return { material, depth: patchSiteWind(lodDepthMaterial({ far, range, map: material.map, alphaTest: material.alphaTest, side: THREE.DoubleSide }), 'lobe') };
-}
-
 let windLeaf = null;
 /**
  * #2101: the leaf material swaying with the site wind (no LOD) and its matching shadow depth material, for free-standing
@@ -237,97 +221,4 @@ export function lobeGeometry(level = 'tree') {
   geo.name = `foliage-lobe-${level}`;
   lobes.set(key, geo);
   return geo;
-}
-
-/** A tileable bark texture (`F.bark` px): grey-brown furrows, or a birch's white with dark streaks. Cached per kind. */
-const barks = new Map();
-export function barkTexture(kind = 'bark') {
-  if (barks.has(kind)) return barks.get(kind);
-  const S = F.bark, c = document.createElement('canvas');
-  c.width = S; c.height = S * 2;
-  const g = c.getContext('2d'), r = rng(kind === 'birch' ? 5 : 3);
-  if (kind === 'birch') {
-    g.fillStyle = '#ebe7de'; g.fillRect(0, 0, S, S * 2);
-    for (let i = 0; i < 26; i++) { // the dark horizontal lenticels and the black patches of a birch
-      const y = r() * S * 2, x = r() * S, w = S * (0.08 + r() * 0.35), h = 1 + r() * 3.5;
-      g.fillStyle = r() < 0.3 ? 'rgba(25,24,22,0.85)' : 'rgba(70,66,60,0.6)';
-      for (const dx of [-S, 0, S]) g.fillRect(x + dx, y, w, h);
-    }
-  } else {
-    g.fillStyle = '#b4b0aa'; g.fillRect(0, 0, S, S * 2); // greys: the material colour tints it
-    for (let i = 0; i < 40; i++) { // long vertical furrows, wrapped round
-      const x = r() * S, w = 1 + r() * 3, k = Math.round(60 + r() * 50);
-      g.fillStyle = `rgba(${k},${k},${k},0.55)`;
-      for (const dx of [-S, 0, S]) g.fillRect(x + dx, 0, w, S * 2);
-    }
-    for (let i = 0; i < 90; i++) { const x = r() * S, y = r() * S * 2, k = Math.round(110 + r() * 50); g.fillStyle = `rgba(${k},${k - 12},${k - 26},0.35)`; g.fillRect(x, y, 2 + r() * 4, 4 + r() * 10); }
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 2);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  barks.set(kind, tex);
-  return tex;
-}
-
-/**
- * A trunk of height 1 from y 0 (scaled per instance like the old cylinder): the stem tapering from the layout's base to its top
- * radius, a leader and (#2131) the branch orders of `trunkLayout(kind)` (src/treeform.js: main limbs, second limbs and, on
- * desktop, fine twigs, which carry the bare winter silhouette through the crown), in local units: the trunk's instance scale
- * stretches them with the tree. One merged geometry per bark kind ('bark' | 'birch', each its own batch already), one draw call
- * per batch as before.
- */
-const trunkGeos = new Map();
-/** `far` (#1958): a cheap trunk for the distance LOD: a 4-sided stem and the leader (14 triangles), on desktop also three main
- *  limbs (#2131, treeform.js farTrunkLayout: 32 triangles), one geometry for both bark kinds. */
-export function trunkGeometry(far = false, kind = 'bark') {
-  const key = `${far ? 'far' : kind}|${lowMemory}`;
-  if (trunkGeos.has(key)) return trunkGeos.get(key);
-  const parts = [];
-  const up = new THREE.Vector3(0, 1, 0);
-  /** A tapering limb from `start` to `end` (radii r0 → r1), `sides` round, open (its ends are buried or end in a point). */
-  const limb = (start, end, r0, r1, sides) => {
-    const v = end.clone().sub(start), len = v.length();
-    const b = new THREE.CylinderGeometry(r1, r0, len, sides, 1, true).translate(0, len / 2, 0);
-    b.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, v.normalize())).translate(start.x, start.y, start.z);
-    parts.push(b);
-  };
-  // #2131: built in a space stretched `aspect` times in y and squeezed back after the merge, so the instance's own stretch
-  // (height ≈ aspect × width) leaves a sideways limb round in the world instead of a tall slab
-  const A = TREE_FORM.branch[far ? 'bark' : kind].aspect, at = (p) => new THREE.Vector3(p[0], p[1] * A, p[2]);
-  for (const l of far ? farTrunkLayout(lowMemory) : trunkLayout(kind, lowMemory)) limb(at(l.a), at(l.b), l.r0, l.r1, l.sides);
-  // merge by hand (all non-indexed): keeps the module free of the addon import
-  const flat = parts.map((p) => p.toNonIndexed());
-  const count = flat.reduce((s, p) => s + p.attributes.position.count, 0);
-  const geo = new THREE.BufferGeometry();
-  for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) {
-    const arr = new Float32Array(count * size); let o = 0;
-    for (const p of flat) { arr.set(p.attributes[name].array, o); o += p.attributes[name].array.length; }
-    geo.setAttribute(name, new THREE.BufferAttribute(arr, size));
-  }
-  parts.forEach((p) => p.dispose()); flat.forEach((p) => p.dispose());
-  geo.scale(1, 1 / A, 1); // (normals follow through the normal matrix)
-  geo.computeBoundingSphere();
-  geo.name = far ? 'foliage-trunk-far' : 'foliage-trunk';
-  geo.userData.bark = far ? 'far' : kind;
-  trunkGeos.set(key, geo);
-  return geo;
-}
-
-/** The bark material for a trunk batch: `kind` 'bark' | 'birch'. */
-export function barkMaterial(kind = 'bark') {
-  const tex = barkTexture(kind);
-  return applyBarkSurface(new THREE.MeshStandardMaterial({ color: kind === 'birch' ? F.trunk.birchColor : F.trunk.color, map: tex, roughness: kind === 'birch' ? 0.85 : 1 }), kind);
-}
-
-/** Bark material pair for a LOD trunk batch (#1958): `kind` as barkMaterial; the far level has no texture, see lodTrunkFar. */
-export function lodBarkMaterial(kind, range) {
-  const material = patchDitherLod(barkMaterial(kind), { far: false, range });
-  return { material, depth: lodDepthMaterial({ far: false, range }) };
-}
-
-/** The far trunk material (#1958): untextured, tinted per instance (bark brown or birch white), fading in. */
-export function lodFarTrunkMaterial(range) {
-  const material = patchDitherLod(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), { far: true, range });
-  return { material, depth: lodDepthMaterial({ far: true, range }) };
 }

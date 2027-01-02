@@ -94,6 +94,10 @@ test('the seated driver changes glasses on the same mesh when the month changes'
 
 test('Olof keeps the chosen voice when the season changes the clothes (#3588)', () => {
   const saved = encodeAvatarLook({ ...olofLook(), voice: 'abc12' });
-  assert.deepEqual(sessionStartLook('Olof', saved, 'Olof', 7), { ...resetLook('Olof', 7), voice: 'abc12' });
-  assert.equal(sessionStartLook('Olof', encodeAvatarLook(olofLook())).voice, undefined);
+  const withoutVoice = encodeAvatarLook(olofLook());
+  for (let month = 1; month <= 12; month++) {
+    const seasonal = resetLook('Olof', month);
+    assert.deepEqual(sessionStartLook('Olof', withoutVoice, 'Olof', month), seasonal);
+    assert.deepEqual(sessionStartLook('Olof', saved, 'Olof', month), { ...seasonal, voice: 'abc12' });
+  }
 });

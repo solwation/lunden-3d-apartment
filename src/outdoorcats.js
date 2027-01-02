@@ -70,7 +70,7 @@ export class OutdoorCats {
   }
 
   /** The trees near the loops, each with its crown (for the branch height), like the squirrels' (squirrels.js), and its trunk's radius
-   * at the foot and height (`tr`, `th`: surroundings.js trees() and foliage.js trunkGeometry, base radius 0.2 × the trunk's width scale;
+   * at the foot and height (`tr`, `th`: surroundings.js trees(), base radius 0.2 × the trunk's width scale;
    * the tree's scale from its crown). Young maples and weeping trees are too slender or too hanging to climb. */
   climbable(feet, crowns) {
     const near = (f) => C.cats.some((s) => s.route.some(([x, z]) => Math.hypot(f.x - x, f.z - z) < C.brain.reach + C.brain.climbReach));

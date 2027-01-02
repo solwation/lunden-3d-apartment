@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { vertexCompileSlack } from './vertexcompile.js';
 import { wholeBoxOccluded } from './occlusion.js';
+import { matricesAgain, matricesOnce } from './matricesonce.js';
 import { PERF } from './config.js';
 
 // Only these fixed environment batches participate. Car LOD owns its original buffers/counts/hysteresis.
@@ -56,10 +57,8 @@ export function installSiteInstanceBatch(renderer, scene, occluders = () => []) 
   const matrix = new THREE.Matrix4(), world = new THREE.Matrix4(), inverse = new THREE.Matrix4();
   const part = new THREE.Box3(), frustum = new THREE.Frustum(), projection = new THREE.Matrix4();
   const shown = o => { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === scene) return o.material.visible !== false; } return false; };
-  const boxes = new WeakMap();
+  const boxes = new WeakMap(), behind = new WeakMap();
   function pack(camera) {
-    if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld();
-    if (!camera.parent && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld();
     root.updateWorldMatrix(true, false); inverse.copy(root.matrixWorld).invert();
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
     const opaque = occluders(), eye = camera.getWorldPosition(new THREE.Vector3()), used = [];
@@ -78,11 +77,20 @@ export function installSiteInstanceBatch(renderer, scene, occluders = () => []) 
         const box = entry.box, slack = vertexCompileSlack(source.material);
         if (box.isEmpty() || !finite(box)) continue;
         const start = n; let valid = true;
+        // #3595: what stands behind a wall does not depend on where the eye looks, only on where it is: asked again when it has moved, or the instances have
+        let known = behind.get(source);
+        const buffer = source.instanceMatrix;
+        if (!known || known.opaque !== opaque || known.box !== box || known.slack !== slack || known.array !== buffer.array || known.version !== buffer.version || known.flags.length < source.count ||
+            known.eye.distanceToSquared(eye) > PERF.detail.siteMove ** 2 || !known.world.equals(source.matrixWorld)) {
+          behind.set(source, known = { opaque, box, slack, array: buffer.array, version: buffer.version, flags: new Uint8Array(buffer.count), eye: eye.clone(), world: source.matrixWorld.clone() });
+        }
         for (let i = 0; i < source.count; i++) {
           source.getMatrixAt(i, matrix); world.multiplyMatrices(source.matrixWorld, matrix);
           part.copy(box).applyMatrix4(world).expandByScalar(PERF.frustumPad + slack); // #2101: + a bounded vertex sway (world m)
           if (!finite(part)) { n = start; valid = false; break; }
-          if (!frustum.intersectsBox(part) || (part.distanceToPoint(eye) > PERF.detail.minDist && wholeBoxOccluded(eye, part, opaque, PERF.detail.occlusionMargin))) continue;
+          if (!frustum.intersectsBox(part)) continue;
+          const flag = known.flags[i] ||= part.distanceToPoint(known.eye) > PERF.detail.minDist && wholeBoxOccluded(known.eye, part, opaque, PERF.detail.occlusionMargin) ? 2 : 1;
+          if (flag === 2) continue;
           batch.setMatrixAt(n, matrix.multiplyMatrices(inverse, world));
           if (batch.instanceColor) {
             const c = source.instanceColor;
@@ -115,11 +123,13 @@ export function installSiteInstanceBatch(renderer, scene, occluders = () => []) 
     try {
       if (parent || scene.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender || !control.enabled || renderScene !== scene || camera.layers.mask !== 1 || camera.isArrayCamera ||
           !(camera.isPerspectiveCamera || camera.isOrthographicCamera) || renderer.getRenderTarget()) {
-        return render.call(this, renderScene, camera, ...args);
+        return parent ? matricesAgain(renderScene, () => render.call(this, renderScene, camera, ...args)) : render.call(this, renderScene, camera, ...args);
       }
-      const used = pack(camera); active = { sources: used, masks: used.map(o => o.layers.mask), suspended: false };
-      root.visible = true; hide();
-      return render.call(this, renderScene, camera, ...args);
+      return matricesOnce(scene, camera, () => {
+        const used = pack(camera); active = { sources: used, masks: used.map(o => o.layers.mask), suspended: false };
+        root.visible = true; hide();
+        return render.call(this, renderScene, camera, ...args);
+      });
     } finally {
       if (active) restore(active);
       active = parent;

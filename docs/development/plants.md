@@ -23,21 +23,18 @@ src/plantwind.js       shared GPU foliage sway (#518): plantWind height/phase/st
 tools/plantwindtest.html real opening/weather transitions, all plant families, actual WebGL foliage/pot pixel checks,
                        focus brightness compatibility, movement/return and no per-frame vertex uploads.
 src/plantpots.js       shared rounded brushed-copper pot geometry/material (#491, #517)
-src/foliage.js         leaf-card crowns and branching trunks for the site's trees, shrubs, courtyard plantings/vines and the far
-                       southern woodland (#679, FOLIAGE): `lobeGeometry(level)` (core + alpha-tested cards, radial normals, AO
-                       vertex colours), `leafMaterial()` (one shared, two-sided, `leafAtlas()` 512 / 256 px), `trunkGeometry()`,
-                       `barkMaterial('bark' | 'birch')`; instancing and seasons.js unchanged
-src/sitetrees.js       the site's broadleaf trees as grown by Realism Foundry 3D (#3585): placing, month, levels, sorting, wind, shader steps
+src/foliage.js         leaf-card lobes for the courtyard's plantings, the pergola's vines and the tree rows at the world's edge (#679, FOLIAGE):
+                       `lobeGeometry(level)` (core + alpha-tested cards, radial normals, AO vertex colours), `leafMaterial()` (one
+                       shared, two-sided, `leafAtlas()` 512 / 256 px), `windLeafMaterial()`; coloured by seasons.js
+src/sitetrees.js       the site's trees (#3585), weeping trees and shrubs (#3586) as grown by Realism Foundry 3D: placing, month, levels, sorting, wind, shader steps
 src/treegrow.js        growing one species, without three.js: one mesh of wood and leaves, limbs only, the pictures
 src/treeworker.js      module worker that grows them beside the page
-src/treeform.js        which species stands where (`treeSpecies`), one tree's own size, lean and seeds (`treeStand`), and `trunkLayout` /
-                       `farTrunkLayout` for the weeping trees and the edge rows that still have lobes (#2131, #3586)
+src/treeform.js        which species stands where (`treeSpecies`), one tree's own size, lean and seeds (`treeStand`)
 tools/treeformtest.mjs node test: species mix, sizes, limbs that follow the drawn wood, levels, months
-src/lod.js             shared distance LOD with a dithered crossfade (#1958): `InstanceLod`, `patchDitherLod`, `lodDepthMaterial`; the
-                       site's trees (surroundings.js `trees()`) are its first user, see "Distance LOD of the site's trees" below
-tools/lodtest.mjs      node test (#1958): fade/zone/membership math, dither complementarity, buffer packing, seasons interplay
+src/lod.js             shared distance LOD with a dithered crossfade (#1958): `patchDitherLod`, `lodDepthMaterial`, `onLodUpdate`; the site's trees use it
+tools/lodtest.mjs      node test (#1958): fade/zone/membership math, dither complementarity, centre modes
 tools/foliagetest.html headless test (#679): every crown batch on the shared leaf material, atlas size, triangles per lobe (≤ the
-                       old 80), soft normals, cut-out shadows, branching barked trunks, January bare / July back, leafy pixels
+                       old 80), soft normals, cut-out shadows, January bare / July back, leafy pixels
                        (`?lowmem` for the phone profile)
 src/entranceplants.js  shared plant templates and door-relative entrance placement on ground and loftgång (#498)
 src/boxwood.js         merged evergreen entrance hedge and winter snow caps (#496); shared cached 256 px leaf atlas
@@ -90,7 +87,7 @@ Patio hedges (#680): `patiohedge.js` reuses boxwood’s cached 256 px grayscale 
 
 Measured with desktop `tools/perfcount.html` before/after #680 on the same scene: patio 109 → 108 calls, 512,661 → 514,965 triangles; overall peak 479 → 478 calls and 922,959 → 925,263 triangles. Texture estimate stays ~301 MB in 303 textures; both runs pass the budgets. These are render counts, not device frame-time measurements.
 
-Leaf-card trees (#679): `src/foliage.js` replaces the flat-shaded icosahedron crowns of the site's trees and pavement shrubs (`surroundings.js` `trees`), the courtyard's plantings and pergola vines (`courtyard.js`, only the two geometry/material lines; the plantings batch is named `courtyard-shrubs`) and the far southern woodland (`southbackdrop.js`). Each lobe (radius 1, instance-scaled exactly as before) is a small lumpy core (a 20-triangle icosahedron with scattered normals and leaf-shaped holes in its texture) inside alpha-tested leaf-cluster cards on a shell, tilted off the tangent plane for a ragged outline; normals point out from the lobe centre (soft shading, no facets), vertex colours darken the underside and inside. Cards are single quads drawn two-sided: the shared material patches `normal_fragment_begin` so a card's back keeps the front's radial normal instead of three's flipped one. One `DataTexture` atlas (512 px desktop, 256 px phone: three leaf clusters + the core cell; a linear tint mask, transparent texels carry the leaf colour so mipmaps get no dark rims) and one white `MeshStandardMaterial` with `alphaTest` and `shadowSide: DoubleSide` — the depth material copies `map`/`alphaTest`, so the crowns cast lacy shadows. Triangles per lobe: tree 60 (phone 56), shrub 48 (phone 40), far 36 (phone 30) — below the old 80 per lobe; the trunks (tapered, open-ended, a leader and three branches into the crown, two of them forked; 64 px tileable bark, white birch bark with dark streaks) are 46 instead of 28. Instance colours and leaf cover are still set by `seasons.js` (`registerTrees`): winter shrinks the crowns to nothing and the branches carry the bare silhouette. Trees do not sway (plant wind is only for the potted plants by open windows, #518). All shapes, counts and colours are visual *guesses* in `FOLIAGE`. #1083: `surroundings.js` `fitCrown` narrows a site-tree lobe (width only; trunk spot and crown height unchanged) whose cards would reach within `FOLIAGE.wallClearance` (0.2 m, *guess*) of a `SITE.blocks` footprint it overlaps in height — the courtyard trees drawn 1.5–2 m from Hus A/B/C (e.g. [−21, 44.4], [−43.3, 44.4]) otherwise grew through the brick and windows (probe: 10 crowns, up to 1.6 m deep, since the leaf-card crowns of #679; Hus L had none). #1723: a far lobe has only 8 (phone 5) cards, so its opaque core showed as a faceted block in the crown from the south street; `FOLIAGE.coreScale.far` (0.62) shrinks the far core and `cardScale.far` (1.4) enlarges its cards (same triangles, same draws; affects `southbackdrop.js` woodland, big trees and #1682 edge trees, which share `lobeGeometry('far')`). Not done: species-specific leaf shapes (one atlas for all), a distance LOD (InstancedMesh draws every lobe at any range; the core and mipmapped cards keep far crowns solid), the roof terraces' `terracedecor.js` balls, the window-sill plants.
+Leaf-card trees (#679; since #3585 and #3586 only the courtyard's plantings, the vines and the edge rows still look like this): `src/foliage.js` replaces the flat-shaded icosahedron crowns of the site's trees and pavement shrubs (`surroundings.js` `trees`), the courtyard's plantings and pergola vines (`courtyard.js`, only the two geometry/material lines; the plantings batch is named `courtyard-shrubs`) and the far southern woodland (`southbackdrop.js`). Each lobe (radius 1, instance-scaled exactly as before) is a small lumpy core (a 20-triangle icosahedron with scattered normals and leaf-shaped holes in its texture) inside alpha-tested leaf-cluster cards on a shell, tilted off the tangent plane for a ragged outline; normals point out from the lobe centre (soft shading, no facets), vertex colours darken the underside and inside. Cards are single quads drawn two-sided: the shared material patches `normal_fragment_begin` so a card's back keeps the front's radial normal instead of three's flipped one. One `DataTexture` atlas (512 px desktop, 256 px phone: three leaf clusters + the core cell; a linear tint mask, transparent texels carry the leaf colour so mipmaps get no dark rims) and one white `MeshStandardMaterial` with `alphaTest` and `shadowSide: DoubleSide` — the depth material copies `map`/`alphaTest`, so the crowns cast lacy shadows. Triangles per lobe: tree 60 (phone 56), shrub 48 (phone 40), far 36 (phone 30) — below the old 80 per lobe; the trunks (tapered, open-ended, a leader and three branches into the crown, two of them forked; 64 px tileable bark, white birch bark with dark streaks) are 46 instead of 28. Instance colours and leaf cover are still set by `seasons.js` (`registerTrees`): winter shrinks the crowns to nothing and the branches carry the bare silhouette. Trees do not sway (plant wind is only for the potted plants by open windows, #518). All shapes, counts and colours are visual *guesses* in `FOLIAGE`. #1083: `surroundings.js` `fitCrown` narrows a site-tree lobe (width only; trunk spot and crown height unchanged) whose cards would reach within `FOLIAGE.wallClearance` (0.2 m, *guess*) of a `SITE.blocks` footprint it overlaps in height — the courtyard trees drawn 1.5–2 m from Hus A/B/C (e.g. [−21, 44.4], [−43.3, 44.4]) otherwise grew through the brick and windows (probe: 10 crowns, up to 1.6 m deep, since the leaf-card crowns of #679; Hus L had none). #1723: a far lobe has only 8 (phone 5) cards, so its opaque core showed as a faceted block in the crown from the south street; `FOLIAGE.coreScale.far` (0.62) shrinks the far core and `cardScale.far` (1.4) enlarges its cards (same triangles, same draws; affects `southbackdrop.js` woodland, big trees and #1682 edge trees, which share `lobeGeometry('far')`). Not done: species-specific leaf shapes (one atlas for all), a distance LOD (InstancedMesh draws every lobe at any range; the core and mipmapped cards keep far crowns solid), the roof terraces' `terracedecor.js` balls, the window-sill plants.
 
 Darker, denser canopy (#1804): the Google 3D review set (docs/references/google-3d-2026-11-02) showed the canopy far darker, bluer and denser than the game's light yellow-green crowns. `SEASON.trees` (the one place every registered crown batch takes its colour from through `seasons.js`) has darker, bluer May–September values (summer ≈ hue 0.33, light 0.10–0.12; September no longer yellow-green); spring, autumn and winter months and the `seasons.js` formulas are unchanged (`tools/seasoncrowntest.mjs` still compares the formulas exactly). Size spread, no extra triangles: `SITE.south.treeHeight` / `treeRadius` 7–16 / 2.8–6.4 m (was 8–14 / 3–5, also used by the #1682 edge trees; still below `bigTrees.radius`) and `SITE.riverPark.treeScale` 1.2–2.6 (was 1.35–2.35); positions are unchanged. Density: `SITE.riverPark.infill` adds 36 smaller one-lobe trees in the gaps of six valley patches (`riverpark.js` `parkInfillSpots`, own seed, ≥ 4.5 m from every park tree), built last in `surroundings.js` `trees()` with their own random stream so every older tree and shrub is identical; desktop only (phones, `lowMemory`, get none). The south far-detail batch has no new instances (its ceiling has ~67 triangles of headroom after #1794). All values are *guess*, by eye. [Before/after](../verification/1804/README.md).
 
@@ -100,21 +97,6 @@ Hedge leaf clumps (#2094): `src/hedgeclump.js` adds a fragment-only 2D Worley fi
 
 
 Edge-on leaf cards (#2133): up close a crown's leaf cards seen almost edge-on squeezed their leaves into long sweeping streaks (in still air too, e.g. docs/verification/2101/park-calm.jpg). Diagnosis in the game: the streaks stay unchanged with the atlas at anisotropy 16 and with mipmaps off, so texture filtering is not the cause; it is the cards' geometry. `makeLeafMaterial` (foliage.js) now inserts `LEAF_GRAZE_GLSL` before `alphatest_fragment`: the card's own plane normal from the screen derivatives of `vViewPosition` (the vertex normals are radial), `g` = |cos| to the view ray, alpha × smoothstep(`FOLIAGE.graze.cos`) so alphaTest drops the card below ~0.2; only within `FOLIAGE.graze.near` (18–30 m, at most the phone LOD start) and never on the opaque core (atlas cell 3). It is in every leaf colour material (shared, LOD near/far, wind; program key `foliage-leaves-v2`), not in the shadow depth materials, so shadows, wind, LOD and seasons are unchanged; fragment-only (native vertex compile). From 4 m about a fifth of a tree lobe's card triangles are cut (they were the streaks; the core and the face-on cards keep the crown full). No new draws, textures or uniforms. Test: `tools/leafgrazetest.mjs`; browser: `tools/leafgraze2133browser.cjs`, [before/after](../verification/2133/README.md).
-
-## Distance LOD of the site's trees (#1958)
-
-`src/lod.js` is the reusable helper (API in its header comment and in [performance.md](performance.md#distance-lod-with-dithered-crossfade-1958)).
-Since #3585 this serves the weeping trees and other lobes only; the grown trees have their own levels (below).
-Trees: every `tree-crowns|trunks|birches <cell>` InstancedMesh keeps its full geometry and gets a dither-LOD material variant
-(`lodLeafMaterial`, `lodBarkMaterial`, foliage.js) plus a matching `customDepthMaterial`, so shadows fade like the trees. Two
-extra InstancedMeshes, `tree-crowns far` (the existing 36-triangle `far` lobe, #1723's look) and `tree-trunks far` (a 4-sided stem and
-the leader, 14 triangles instead of 46, untextured, one instance colour for bark and birch), hold the trees beyond
-`FOLIAGE.lod.start`; `InstanceLod` repacks the buffers (near instances to the front of each cell mesh, `count` drawn) when the
-camera moved `FOLIAGE.lod.step` m. The zone `FOLIAGE.lod.start..end` (46..54 m desktop, 30..38 m phones, *guess*) is where both levels
-draw and the 4x4 Bayer pattern hands the pixels over. `seasons.js` indexes its seeds by instance index, so `InstanceLod` reorders the
-seeds array together with the buffers and `applySeason` calls `crown.userData.lod.sync()` to refresh the far copy (colours, bare
-winter). `&nolod` (surroundings.js) puts the zone at 1e6 m for A/B measurements; `lod.setRange(a, b)` does the same at run time.
-Courtyard plantings, vines, the south woodland and the shared `leafMaterial()` are untouched (they never fade).
 
 ## Fixed entrance pots on phones (#1455)
 
@@ -154,28 +136,6 @@ The foliage comparison switch leaves rigid batching active and shows original le
 when off; per-source near/distance/opaque eligibility and empty-group handling remain.
 
 
-## Near-trunk bark surfaces (#2081)
-
-`barksurface.js` / `BARK_SURFACE` add one cached linear64×128 RGBA8 map per bark
-kind to the existing `barkMaterial`: R for shallow bump shading, G for absolute
-roughness. `lodBarkMaterial` shares those textures; the far trunk and all depth
-materials remain without these maps. `barkTexture`'s exact colour canvas, RNG stream,
-UV/repeat, trunk/branch geometry, instancing, seasonal registration and LOD code stay
-unchanged. Data rows are explicitly reversed to match the original canvas upload.
-
-Ordinary bark's smooth furrows follow the old seed's painted vertical marks through a
-private mark generator. Birch's independent, gentle height waves keep its dark lenticels
-from becoming holes; those marks affect only the matte finish. All strengths/pattern
-values are visual guesses. Height-channel span times bumpScale is about1.176mm for bark
-and0.147mm for birch (shading only, no displacement); quantized roughness ranges about
-.902–.988 and.839–.914 respectively. Mipmaps/filtering quiet the detail with distance.
-
-The two packed maps cost **65,536 base bytes /87,384 bytes including mips** in total.
-No geometry, draw, pass, light or per-frame upload is added; existing PBR fragment
-sampling increases. The existing native-vertex compile classification remains valid
-for site instance compaction. The distant southern woodland has its own plain cylinder
-material and is outside this consumer. [Matched production-consumer views and scope](../verification/2081/README.md).
-
 
 ## Leaf atlas colour details (#2085)
 
@@ -203,7 +163,7 @@ record the cost rather than claiming a free change.
 ## Site wind sway (#2101)
 
 `src/sitewind.js` makes the outdoor vegetation move in the vertex shader: the site's tree crowns and the shrubs in the same
-lobe batches (both LOD levels, `lodLeafMaterial`), the courtyard perennials (`windLeafMaterial()`, its own depth material) and
+lobe batches (since #3585 whole trees, mode `tree`), the courtyard perennials (`windLeafMaterial()`, its own depth material) and
 the river park's reeds and bank tussocks (`siteWindBend` = m above the tuft's foot, mode `bend`). A lobe sways with its tree
 (more at its top, scaled by its world height) and its outer cards flutter a little (not on phones); stalks bend by height².
 Power 0…1 and direction come from the weather's wind (#2117: `weather.wind`, the real 10 m wind or the seeded draw of
@@ -219,7 +179,7 @@ potted plants (their own window-driven `PlantWind`, #518). `&wind=power[,seconds
 
 ## The site's trees from Realism Foundry 3D (#3585)
 
-Maple, small-leaved lime, oak, birch, cherry and young maple are grown by Foundry's `tree` (parts `tree-parts`, `tree-shape`, `tree-paint`).
+Maple, small-leaved lime, oak, birch, cherry, young maple, weeping birch, willow (#3586) and the shrubs hazel, dogwood and barberry are grown by Foundry's `tree` (parts `tree-parts`, `tree-shape`, `tree-paint`).
 Here is only what the home decides. Everything tunable is in `SITE_TREES` (config.js); sizes and zones are *guesses*.
 
 - **Where and how big.** `surroundings.js` `trees()` and `southbackdrop.js` place the trees exactly as before and hand each to
@@ -239,8 +199,14 @@ Here is only what the home decides. Everything tunable is in `SITE_TREES` (confi
   Bare twigs are leaf cards with a picture of twigs; far away they cover a share of the pixels.
 - **Wind.** Mode `tree` in `sitewind.js`: nothing moves at the foot, the top and the outer limbs the most, wood and leaves alike.
 - **For others.** `aoTrees` and `treeForms` list every tree as before. `treeLimbs(tree)` gives the trunk and main limbs in the world.
-- **Not yet grown by Foundry (#3586):** the weeping birches and willow, the edge rows, shrubs and understory. They keep `foliage.js` lobes.
+- **Weeping trees and shrubs (#3586).** The two weeping birches and the willow by the bridges (`riverPark.bridgeView.specimens`) and the park's
+  understory (`parkShrubSpots`: hazel and dogwood, `TREE_FORM.mix.understory`) stand where they stood, and so does the row along the
+  pavement (`SITE.shrubs`), now one red-brown barberry hedge as #130 describes. A shrub (`SITE_TREES.shrubs`) is one mesh at every level, without a bark picture,
+  changes level at `near` times a tree's distances, and its near leaves are the last to grow. Dogwood flowers in June and has red twigs in winter.
+  Shrubs are not in `aoTrees`, `treeForms` or `treeFeet`: nothing climbs them or is stopped by them, as before.
+- **Not yet grown by Foundry (#3586):** the courtyard's plantings, the vines and the edge rows. They keep `foliage.js` lobes.
 - **Unreal** gets one trunk and one crown per tree (`tools/unreal-engine/export-trees.js`), see [Unreal version](unreal.md).
 
-Costs: [performance](performance.md#the-sites-grown-trees-3585). Pictures: [verification](../verification/3585/README.md). The older forms
+Costs: [performance](performance.md#the-sites-grown-trees-3585). Pictures: [trees](../verification/3585/README.md),
+[weeping trees and shrubs](../verification/3586/README.md). The older forms
 of #2131 (lobes on a shared trunk) are in Git history.

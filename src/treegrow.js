@@ -34,12 +34,12 @@ export function oneMesh(wood, leaves, bark) {
 const barkMean = new Map();
 /**
  * One job for one species: `form` (height, spread, pruned, seed as Foundry's `tree` takes them), `detail` and `season`. `bones`
- * asks for the limbs only, as the near level draws them. `pictures` says which are wanted: { bark, twigs } (the page has the others already).
+ * asks for the limbs only, as the near level draws them; `one` packs a near level as one mesh too (a shrub's thin stems need no bark picture). `pictures` says which are wanted: { bark, twigs } (the page has the others already).
  */
-export function growTree({ species, form, detail, season, bones, pictures = {} }) {
+export function growTree({ species, form, detail, season, bones, one = false, pictures = {} }) {
   const options = { ...form, species, detail: bones ? 'light' : detail, season };
   if (bones) { const { skeleton, crown } = drain(treeParts({ ...options, pictures: false })); return { skeleton, crown }; }
-  const far = levels[detail].bark < 256, known = barkMean.has(species), paint = pictures.bark || pictures.twigs || (far && !known);
+  const far = one || levels[detail].bark < 256, known = barkMean.has(species), paint = pictures.bark || pictures.twigs || (far && !known);
   const made = drain(treeParts({ ...options, pictures: paint })), out = { wood: made.wood, leaves: made.leaves };
   if (paint && !known && far) barkMean.set(species, meanColour(made.bark.colour));
   if (far) Object.assign(out, oneMesh(made.wood, made.leaves, barkMean.get(species)), { wood: undefined, leaves: undefined });

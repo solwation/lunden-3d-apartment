@@ -64,7 +64,6 @@ export function applySeason(month) {
     });
     crown.instanceColor.needsUpdate = true;
     crown.instanceMatrix.needsUpdate = true;
-    crown.userData.lod?.sync(); // #1958: the far copy of a distance-LOD crown follows the colours and scales
   }
   if (monthChanged) siteTrees.setMonth(month); // #3585: grown beside the page, put on when they are ready
   const snow = lies;
