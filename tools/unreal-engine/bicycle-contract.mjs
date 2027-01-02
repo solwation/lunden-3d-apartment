@@ -22,7 +22,7 @@ const player = read('src/player.js'), holdable = read('src/holdable.js'), config
 const motion = read('src/bikemotion.js'), bikeride = read('src/bikeride.js');
 const TRANSCRIBED = {
   mountBicycle: hash(body(player, '  mountBicycle(bike) {')),
-  dismountBicycle: hash(body(player, '  dismountBicycle() {')),
+  dismountBicycle: hash(body(player, '  dismountBicycle(force = false) {')),
   bikeStanding: hash(body(player, '  bikeStanding() {')),
   bicycleSavePlace: hash(body(player, '  bicycleSavePlace() {')),
   bikeSupport: hash(body(player, '  bikeSupport(p, yaw) {')),

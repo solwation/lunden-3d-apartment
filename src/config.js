@@ -9216,6 +9216,14 @@ export const SCOOTER = {
  * message this often per connection; `max`: scooter numbers the room accepts (SCOOTER.count and a margin). Our picks. */
 export const SCOOTER_TUNING = { ms: 30 * 60_000, every: 5 * 60_000, gap: 100, max: 40 };
 
+/** #3593: the vehicles everybody shares (cloudflare/vehicles.js, src/vehiclesync.js). `ms`: one left alone goes home after as long as a tuning
+ * lasts (#3473); `every` ms: how often a rider's place is saved in the room; `id`: the ids the room accepts (scooters.js, streetlife.js,
+ * courtyard.js, garage.js, the jetpack), `max` of them at once; `bound` m: coordinates; `wait` ms: how long a vehicle waits for its rider's
+ * figure, which is drawn later; `hidden` m: where one that somebody else rides is kept, under the ground; `inside` m: one left this near us is
+ * not solid until we have walked out of it. Our picks. */
+export const VEHICLE_SYNC = { ms: 30 * 60_000, every: 60_000, max: 80, bound: 2000, wait: 900, hidden: -80, inside: 1.2,
+  id: '^(jetpack|scooter-\\d{1,2}|yard-\\d{1,3}-\\d{1,3}|courtyard-\\d{1,3}|garage-\\d{1,3}-\\d{1,3}|storage-cage-[A-Z]?\\d{1,3}(-partial)?)$' };
+
 /** #2235: how a peer's figure stands on an e-scooter (figure frame: x left, y up, z forward; lifted by the pose to the model's deck).
  * All *guess*: the hips a little forward and low, a slight forward lean, the front foot ahead of the back foot, the knees soft. */
 export const SCOOTER_GHOST = { hip: [0.86, -0.04], lean: 0.1, feet: [[0.05, 0, 0.01], [-0.05, 0, -0.24]], knee: [0.3, 0.9, 1] };

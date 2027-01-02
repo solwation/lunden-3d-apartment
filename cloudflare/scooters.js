@@ -6,7 +6,7 @@ import { SCOOTER_TUNING as T } from '../src/config.js';
 //   client -> room: { t: 'sk', i } "e-scooter i is tuned and in use now"; at most one per T.gap ms per connection.
 //   room -> everybody (the sender too): { t: 'sk', i, ms } = how long it stays tuned if nobody rides it.
 //   welcome: scooters: [[i, ms], …] (left out when none is tuned).
-// The scooters' places are each client's own, so the room cannot check that the sender stands at one.
+// (Where they stand is cloudflare/vehicles.js's, #3593; the sender's distance is not checked here.)
 
 /** A client's message, or null. */
 export function cleanScooter(text) {

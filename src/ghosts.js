@@ -827,6 +827,7 @@ export class Ghosts {
       this.onSharedFish?.(m.sharedFish??null,true);
       this.onSquirrels?.(m.nutDrops??{k:'D',v:0},true);
       if (Array.isArray(m.scooters)) this.onScooters?.({ t: 'sk', list: m.scooters }); // #3473
+      this.onVehicles?.({ list: m.vehicles ?? null, me: m.i }); // #3593 (null: an older Worker)
       if (Array.isArray(m.doors)) this.onDoors?.({ t: 'dr', list: m.doors }); // the doors standing open (#1775, src/doorsync.js)
       this.onMess?.({ t: 'lm', k: 'reset' }); this.onParts?.({ t: 'lx', k: 'reset' }); this.onKitchen?.({ t: 'li', k: 'reset' }); // #1981: the room's kitchen follows in its own messages
       this.onChores?.({ welcome: true }); // #1976: say who we are; the room answers with what it remembers
@@ -863,6 +864,7 @@ export class Ghosts {
     else if (m.t === 'pk' || m.t === 'pkg') this.onPaddock?.(m); // the shared pony paddock (#1644, src/paddock.js): only sent to players near it
     else if (m.t === 'ft') this.onFootball?.(m,false);
     else if (m.t === 'tg') this.onTarget?.(m, false);
+    else if (m.t === 'vh') this.onVehicles?.(m); // a vehicle taken, left or gone home (#3593, src/vehiclesync.js)
     else if (m.t === 'sk') this.onScooters?.(m); // a tuned e-scooter in use (#3473, src/scootertuning.js)
     else if (m.t === 'dr') this.onDoors?.(m); // a door opened / shut by somebody (#1775, src/doorsync.js)
     else if (m.t === 'ch') this.onChores?.(m); // #1976: a chore's goal completed by somebody / what the room remembers (src/choresync.js)
@@ -1153,6 +1155,16 @@ export class Ghosts {
     this.sendShot();
     return true;
   }
+
+  /** A shared vehicle taken, left or gone home (#3593, src/vehiclesync.js), all kept and in order. False when not connected. */
+  vehicles(msg) {
+    if (!this.connected) return false;
+    this.outbox.push(msg); this.trimOutbox(); this.sendShot();
+    return true;
+  }
+
+  /** What has not been sent yet about that vehicle is withdrawn. */
+  unsendVehicle(id) { this.outbox = this.outbox.filter((m) => m.t !== 'vh' || m.id !== id); }
 
   /** An e-scooter's tuning (#3473, src/scootertuning.js) { t: 'sk', i }. False when not connected. */
   scooters(msg) {
