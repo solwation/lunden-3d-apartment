@@ -643,7 +643,15 @@ and after each Unreal delivery, run the
 
 ## Shared version and maintenance
 
-Shared release: **v0.23.1**, commit **384f81e39ad9a535ba0a62b5d3f73b50db46634d**. Imported with
+Shared release: **v0.23.2**, commit **0a5f335ad9b3cb6ba0969c49d6ded4d9617b7345**. Imported with
+`git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 0a5f335ad9b3cb6ba0969c49d6ded4d9617b7345 --squash`
+in [original #3597](https://github.com/solwation/lunden-3d-apartment/issues/3597) and [public #400](https://github.com/solwation/kvarteret-lunden/issues/400).
+The [reviewed v0.23.1..v0.23.2 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/384f81e39ad9a535ba0a62b5d3f73b50db46634d...0a5f335ad9b3cb6ba0969c49d6ded4d9617b7345)
+fixes same-size edits and limits new files to the exact paths written under the current claim (#135, #136).
+The optional hook remains off here. Its new JSONL file list needs no migration in this project.
+Manual checkpoints, priorities, timers and delivery to `main` are unchanged. Stable release and tag checked on 2027-01-02.
+
+Previous shared release: **v0.23.1**, commit **384f81e39ad9a535ba0a62b5d3f73b50db46634d**. Imported with
 `git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 384f81e39ad9a535ba0a62b5d3f73b50db46634d --squash`
 in [#3573](https://github.com/solwation/lunden-3d-apartment/issues/3573), paired with [public #398](https://github.com/solwation/kvarteret-lunden/issues/398).
 The [reviewed v0.22.1..v0.23.1 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/c3506dfdbcfaa5f2b9e1cf6868b2fac17e7f5b26...384f81e39ad9a535ba0a62b5d3f73b50db46634d)
