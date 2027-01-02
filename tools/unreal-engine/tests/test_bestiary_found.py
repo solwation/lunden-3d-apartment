@@ -7,7 +7,7 @@ Every pat is the real E press (Input.+key E) aimed at the animal (BPC_LundenHand
 2. The indoor cat behind a real door (#2655's draw pinned as test_cat_carry.py does, #3183: as a kitten): one pat finds
    its breed/coat kitten card;
    #2975: a second E takes it up and a click hugs it, counted once as the card's 'hug'.
-3. The book shows both cards as "Hittad · Klappningar: N" (the cat's with " · Kramar: 1") and the count line "Hittade: 2".
+3. The book shows both tiles as Hittad and counts them, and their cards list the actions (the cat's with Kramar: 1).
 4. PIE started again (a restart): the same collection from the profile's save, nothing counted twice.
 5. A second profile (the ordinary player selector): its own book without a found card; profile A's save is unchanged.
 Saves are isolated (save_isolation.py). Copy to Content/Python and run Editor.Python.Lunden.test_bestiary_found with
@@ -26,6 +26,7 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
 sys.path.insert(0, str(TOOLS / "tests"))
 sys.path.insert(0, str(TOOLS / "python"))
+import bestiary_page  # noqa: E402
 import save_isolation  # noqa: E402
 import viewport_capture  # noqa: E402
 from build_bestiary import watch_rows  # noqa: E402
@@ -105,10 +106,6 @@ def stored(profile):
     return collection(u.GameplayStatics.load_game_from_slot("LundenBestiary-" + uuid.UUID(profile).hex.upper(), 0))
 
 
-def text_of(panel, key):
-    return str(panel.get_editor_property(key).get_content().get_text())
-
-
 def open_book(world, menu):
     menu.call_method("Open", (False,))
     button(menu, "ExtBestiary")
@@ -119,14 +116,15 @@ def open_book(world, menu):
     return panels[0]
 
 
-def book_state(panel, cards):
-    rows = {}
-    for n, card in enumerate(cards):
-        seen = panel.get_editor_property(f"CardNameBox{n}").get_visibility() == VISIBLE
-        state = panel.get_editor_property(f"CardSeenBox{n}").get_visibility() == VISIBLE
-        need(seen == state, f"Card {card['id']} shows its name without its state, or the other way round")
-        rows[card["id"]] = {"seen": seen, "state": text_of(panel, f"CardSeenBox{n}") if seen else "Oupptäckt"}
-    return {"count": text_of(panel, "CountBox"), "cards": rows}
+def card_lines(panel, cards, wanted):
+    """{card id: its page's "Dina möten" after Första mötet}; leaves the book on all animals."""
+    ids, lines = [card["id"] for card in cards], {}
+    for ident in wanted:
+        panel.call_method("ShowDetail", (ids.index(ident),))
+        first, *lines[ident] = bestiary_page.meetings(panel).split("\n")
+        need(first.startswith("Första mötet: "), f"{ident}: {first}")
+    panel.call_method("ShowView", (0,))
+    return lines
 
 
 def capture(world, pc, name):
@@ -392,15 +390,15 @@ def run():
         saved_a = stored(profile_a)
         check("saved-at-once", saved_a == live(book), {"saved": saved_a})
         panel = yield from open_book(world, menu)
-        state = book_state(panel, cards)
+        state = bestiary_page.state(panel, cards)
         seen = sum(1 for r in state["cards"].values() if r["seen"])
-        check("book-shows-found", state["cards"][PONY]["state"] == "Hittad · Klappningar: 2"
-              and state["cards"][cat_id]["state"] == "Hittad · Klappningar: 1 · Kramar: 1"
-              and all(state["cards"][i]["state"] == "Hittad · Hälsningar: 1" for _, i in FIGURES)
-              and state["count"] == f"Sedda djur: {seen} av {len(cards)} · Hittade: 4 av {len(cards)}"
+        met = card_lines(panel, cards, (PONY, cat_id, *(i for _, i in FIGURES)))
+        check("book-shows-found", state["cards"][PONY]["state"] == "Hittad" and met[PONY] == ["Hittad: 2", "Klappningar: 2"]
+              and state["cards"][cat_id]["state"] == "Hittad" and met[cat_id] == ["Hittad: 2", "Klappningar: 1", "Kramar: 1"]
+              and all(state["cards"][i]["state"] == "Hittad" and met[i] == ["Hittad: 1", "Hälsningar: 1"] for _, i in FIGURES)
+              and (state["seen"], state["found"]) == (seen, 4)
               and all(r["state"] == "Sedd" for i, r in state["cards"].items() if r["seen"] and i not in (PONY, cat_id, *dict((v, k) for k, v in FIGURES))),
-              {"count": state["count"], "pony": state["cards"][PONY], "cat": state["cards"][cat_id],
-               "figures": [state["cards"][i] for _, i in FIGURES]})
+              {"seen": state["seen"], "found": state["found"], "meetings": met})
         show_card(panel, cards, PONY)
         result["viewBookA"] = yield from capture(world, pc, "profile-a-found")
         show_card(panel, cards, cat_id)
@@ -416,10 +414,11 @@ def run():
         yield from advance(world, 3 * spec["observeSeconds"])
         check("restart-keeps-collection", live(book) == saved_a and stored(profile_a) == saved_a, {"live": live(book)})
         panel = yield from open_book(world, menu)
-        state = book_state(panel, cards)
-        check("restart-book", state["cards"][PONY]["state"] == "Hittad · Klappningar: 2"
-              and state["cards"][cat_id]["state"] == "Hittad · Klappningar: 1 · Kramar: 1"
-              and all(state["cards"][i]["state"] == "Hittad · Hälsningar: 1" for _, i in FIGURES), {"count": state["count"]})
+        state = bestiary_page.state(panel, cards)
+        met = card_lines(panel, cards, (PONY, cat_id, *(i for _, i in FIGURES)))
+        check("restart-book", state["cards"][PONY]["state"] == "Hittad" and met[PONY] == ["Hittad: 2", "Klappningar: 2"]
+              and state["cards"][cat_id]["state"] == "Hittad" and met[cat_id] == ["Hittad: 2", "Klappningar: 1", "Kramar: 1"]
+              and all(state["cards"][i]["state"] == "Hittad" and met[i] == ["Hittad: 1", "Hälsningar: 1"] for _, i in FIGURES), {"seen": state["seen"], "found": state["found"], "meetings": met})
         show_card(panel, cards, PONY)
         result["viewRestart"] = yield from capture(world, pc, "restart-found")
         button(panel, "CloseButton")
@@ -440,10 +439,10 @@ def run():
         new_book = new_pc.get_component_by_class(u.load_class(None, BOOK))
         yield from wait_for(lambda: new_book.get_editor_property("Book"), 15, "B's book")
         panel = yield from open_book(replaced, new_menu)
-        state_b = book_state(panel, cards)
+        state_b = bestiary_page.state(panel, cards)
         check("profile-b-own", not live(new_book)["found"] and not state_b["cards"][PONY]["seen"]
-              and not state_b["cards"][cat_id]["seen"] and state_b["count"].endswith(f"Hittade: 0 av {len(cards)}")
-              and stored(profile_a) == saved_a, {"count": state_b["count"], "b": live(new_book)})
+              and not state_b["cards"][cat_id]["seen"] and state_b["found"] == 0
+              and stored(profile_a) == saved_a, {"seen": state_b["seen"], "b": live(new_book)})
         show_card(panel, cards, PONY)
         result["viewBookB"] = yield from capture(replaced, new_pc, "profile-b-book")
         result["profiles"] = {"a": profile_a, "b": profile_b, "savedA": saved_a}

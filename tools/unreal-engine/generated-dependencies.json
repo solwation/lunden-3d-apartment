@@ -44,6 +44,28 @@
     "Stats/Art/T_LundenEmoji_2615", "Stats/Art/T_LundenEmoji_2694", "Stats/Art/T_LundenEmoji_26a1", "Stats/Art/T_LundenEmoji_26bd",
     "Stats/Art/T_LundenEmoji_270b", "Stats/Art/T_LundenEmoji_2728", "Stats/Art/T_LundenEmoji_2754_grey"
   ],
+  "bestiaryArt": [
+    "Bestiary/Art/T_LundenBestiary1", "Bestiary/Art/T_LundenBestiary10", "Bestiary/Art/T_LundenBestiary11", "Bestiary/Art/T_LundenBestiary12",
+    "Bestiary/Art/T_LundenBestiary13", "Bestiary/Art/T_LundenBestiary14", "Bestiary/Art/T_LundenBestiary15", "Bestiary/Art/T_LundenBestiary16",
+    "Bestiary/Art/T_LundenBestiary17", "Bestiary/Art/T_LundenBestiary18", "Bestiary/Art/T_LundenBestiary19", "Bestiary/Art/T_LundenBestiary2",
+    "Bestiary/Art/T_LundenBestiary20", "Bestiary/Art/T_LundenBestiary21", "Bestiary/Art/T_LundenBestiary22", "Bestiary/Art/T_LundenBestiary23",
+    "Bestiary/Art/T_LundenBestiary24", "Bestiary/Art/T_LundenBestiary25", "Bestiary/Art/T_LundenBestiary26", "Bestiary/Art/T_LundenBestiary27",
+    "Bestiary/Art/T_LundenBestiary28", "Bestiary/Art/T_LundenBestiary29", "Bestiary/Art/T_LundenBestiary3", "Bestiary/Art/T_LundenBestiary30",
+    "Bestiary/Art/T_LundenBestiary31", "Bestiary/Art/T_LundenBestiary32", "Bestiary/Art/T_LundenBestiary33", "Bestiary/Art/T_LundenBestiary34",
+    "Bestiary/Art/T_LundenBestiary35", "Bestiary/Art/T_LundenBestiary36", "Bestiary/Art/T_LundenBestiary37", "Bestiary/Art/T_LundenBestiary38",
+    "Bestiary/Art/T_LundenBestiary39", "Bestiary/Art/T_LundenBestiary4", "Bestiary/Art/T_LundenBestiary40", "Bestiary/Art/T_LundenBestiary41",
+    "Bestiary/Art/T_LundenBestiary42", "Bestiary/Art/T_LundenBestiary43", "Bestiary/Art/T_LundenBestiary44", "Bestiary/Art/T_LundenBestiary45",
+    "Bestiary/Art/T_LundenBestiary46", "Bestiary/Art/T_LundenBestiary47", "Bestiary/Art/T_LundenBestiary48", "Bestiary/Art/T_LundenBestiary49",
+    "Bestiary/Art/T_LundenBestiary5", "Bestiary/Art/T_LundenBestiary51", "Bestiary/Art/T_LundenBestiary52", "Bestiary/Art/T_LundenBestiary53",
+    "Bestiary/Art/T_LundenBestiary54", "Bestiary/Art/T_LundenBestiary55", "Bestiary/Art/T_LundenBestiary56", "Bestiary/Art/T_LundenBestiary57",
+    "Bestiary/Art/T_LundenBestiary58", "Bestiary/Art/T_LundenBestiary59", "Bestiary/Art/T_LundenBestiary6", "Bestiary/Art/T_LundenBestiary60",
+    "Bestiary/Art/T_LundenBestiary61", "Bestiary/Art/T_LundenBestiary62", "Bestiary/Art/T_LundenBestiary63", "Bestiary/Art/T_LundenBestiary64",
+    "Bestiary/Art/T_LundenBestiary65", "Bestiary/Art/T_LundenBestiary66", "Bestiary/Art/T_LundenBestiary7", "Bestiary/Art/T_LundenBestiary8",
+    "Bestiary/Art/T_LundenBestiary9", "Bestiary/Art/T_LundenBestiaryGlow", "Bestiary/Art/T_LundenBestiaryMarkeye",
+    "Bestiary/Art/T_LundenBestiaryMarkleft", "Bestiary/Art/T_LundenBestiaryMarkright", "Bestiary/Art/T_LundenBestiaryMarkstar",
+    "Bestiary/Art/T_LundenBestiaryMarktick", "Bestiary/Art/T_LundenBestiaryPaper0", "Bestiary/Art/T_LundenBestiaryPaper1",
+    "Bestiary/Art/T_LundenBestiaryPaper2", "Bestiary/Art/T_LundenBestiaryPaper3", "Bestiary/Art/T_LundenBestiaryPaper4"
+  ],
   "dishes": ["Kitchen/DishesAudio/SW_LundenDishesScrub"],
   "pony": ["PaddockPonies/M_LundenPonyBreath"],
   "saber": ["Saber/M_LundenSaberSmoke"]

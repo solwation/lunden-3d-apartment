@@ -5,7 +5,7 @@ import { BESTIARY } from '../../src/config.js';
 
 // #2666: the families whose animals are ported to Unreal. Their modules (imported below with literal paths, so
 // sources.mjs counts them as export sources) register the web's cards as a side effect.
-const PORTED = ['cats', 'ducks', 'squirrels', 'ponies', 'fish', 'insects', 'figures', 'hedgehogs'];
+export const PORTED_FAMILIES = ['cats', 'ducks', 'squirrels', 'ponies', 'fish', 'insects', 'figures', 'hedgehogs'];
 
 const card = (entry) => ({ id: entry.id, number: entry.no, name: entry.name, variant: entry.variant,
   family: entry.family.label, rarity: entry.rarity?.label ?? '', facts: entry.facts,
@@ -19,7 +19,7 @@ export async function exportBestiary(courtyardCat) {
   const id = catEntryId(courtyardCat.breed, courtyardCat.coat);
   const kanel = registry.get(id);
   if (!kanel) throw Error(`The courtyard cat has no Web bestiary card: ${id}`);
-  const families = new Set(PORTED);
+  const families = new Set(PORTED_FAMILIES);
   const { width, height, radius, minFov, maxFov } = CAT_PHOTO_FRAME;
   return {
     version: 3,

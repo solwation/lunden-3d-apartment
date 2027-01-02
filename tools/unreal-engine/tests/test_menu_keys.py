@@ -24,7 +24,7 @@ import save_isolation  # noqa: E402
 
 ROWS = [r for r in json.loads((TOOLS / "ui-extensions.json").read_text(encoding="utf-8"))["menuButtons"] if r.get("widget")]
 FIRST = {"Look": "BtnNext", "Players": "BtnPick0", "ResetHome": "BtnNo", "Boards": "BtnCross", "Medals": "BtnCross", "Stats": "CloseButton", "Tasks": "BtnCross",
-         "Bestiary": "CloseButton", "Report": "OfflineClose"}
+         "Bestiary": "CardButton0", "Report": "OfflineClose"}
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 if not u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden"):

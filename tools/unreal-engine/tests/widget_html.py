@@ -100,6 +100,7 @@ class Page:
         widget.name = name
         if parent:
             box = self.widgets[parent]
+            widget.get_parent = lambda: box
             if box.kind in ("SizeBox", "Border", "Button", "InvalidationBox", "ScaleBox") and box.children:
                 raise RuntimeError(f"{parent} ({box.kind}) holds one widget, {name} is another")
             widget.props["slot"] = Slot(box.kind)
@@ -161,6 +162,7 @@ class Page:
             css = f"display:flex;flex-wrap:wrap;align-content:flex-start;gap:{w.get('inner_slot_padding')[1]}px {w.get('inner_slot_padding')[0]}px;"
         elif w.kind == "SizeBox":
             css += "".join(f"{key}:{w.get(key + '_override')}px;" for key in ("width", "height") if w.get(key + "_override"))
+            css += f"min-width:{w.get('min_desired_width')}px;" if w.get("min_desired_width") else ""
         elif w.kind == "Border":
             tint = w.get("brush_color", (1,) * 4)
             css += self.brush(w.get("background"), tint) + f"padding:{self.margin(w.get('padding', (0,) * 4))};"
@@ -189,8 +191,8 @@ class Page:
             art, size = brush.get("resource_object"), [float(n.split("=")[1].strip("()")) for n in str(brush.get("image_size", Rec()).get("text") or "(X=0,Y=0)").split(",")]
             css += self.brush(brush)
             if art and brush.get("margin"):
-                edge = brush.get("margin")[0]
-                css += f"border:{size[0] * edge}px solid transparent;border-image:url({self.data(art)}) {edge * 100}% fill;"
+                edge = [brush.get("margin")[i] for i in (1, 2, 3, 0)]  # CSS: top, right, bottom, left
+                css += f"border-style:solid;border-width:{' '.join(f'{e * size[1 - i % 2]}px' for i, e in enumerate(edge))};border-color:transparent;border-image:url({self.data(art)}) {' '.join(f'{100 * e}%' for e in edge)} fill;"
             elif art:
                 css += f"width:{size[0]}px;height:{size[1]}px;"
                 css += (f"background:{self.colour(brush.get('tint_color'))};mask:url({self.data(art)}) center/contain;" if brush.get("tint_color")

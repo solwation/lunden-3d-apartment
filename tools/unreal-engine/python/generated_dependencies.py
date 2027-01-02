@@ -22,6 +22,9 @@ def rebuild(project, missing):
     if "statsArt" in missing:
         import stats_window
         stats_window.pictures()  # (the same: each picture's own stamp)
+    if "bestiaryArt" in missing:
+        import bestiary_ui
+        bestiary_ui.pictures()
     if "taskAudio" in missing:
         import tasks_audio
         for package in missing["taskAudio"]:

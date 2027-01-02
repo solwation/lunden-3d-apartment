@@ -18,6 +18,7 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
 sys.path.insert(0, str(TOOLS / "tests"))
 sys.path.insert(0, str(TOOLS / "python"))
+import bestiary_page
 import save_isolation
 import viewport_capture
 from build_bestiary import watch_rows
@@ -108,23 +109,6 @@ def open_book(world, menu):
         lambda: [w for w in u.ObjectIterator(cls) if w.get_world() == world and w.is_in_viewport()], 8, "Djurbok")
     need(len(panels) == 1, f"{len(panels)} books open")
     return panels[0]
-
-
-def text_of(panel, key):
-    return str(panel.get_editor_property(key).get_content().get_text())
-
-
-def book_state(panel, cards):
-    """Each card's shown state and text, as the player sees the book."""
-    rows = {}
-    for n, card in enumerate(cards):
-        known = panel.get_editor_property(f"CardNameBox{n}").get_visibility() == VISIBLE
-        unknown = panel.get_editor_property(f"CardUnknownBox{n}").get_visibility() == VISIBLE
-        need(known != unknown, f"Card {card['id']} shows both or neither name and ???")
-        info = panel.get_editor_property(f"CardInfoBox{n}").get_visibility() == VISIBLE
-        need(info == known, f"Card {card['id']} shows its information while not seen, or hides it while seen")
-        rows[card["id"]] = {"seen": known, "name": text_of(panel, f"CardNameBox{n}")}
-    return {"count": text_of(panel, "CountBox"), "cards": rows}
 
 
 def gameplay():
@@ -311,7 +295,7 @@ def run():
         stored = saved_ids(profile_a)
         need(duck_id in stored and "pony:Zoey" in stored, f"Profile A's save lacks its sightings: {stored}")
         panel = yield from open_book(world, menu)
-        state = book_state(panel, cards)
+        state = bestiary_page.state(panel, cards)
         count = sum(1 for row in state["cards"].values() if row["seen"])
         need(state["cards"][duck_id]["seen"] and state["cards"]["pony:Zoey"]["seen"], "The book does not show the seen cards")
         # #2667's found count. #3365: walking the player up to the animals may scare a squirrel, and a scare is an
@@ -320,11 +304,10 @@ def run():
         need(all(key.endswith("|scare") and key.startswith("squirrel:") for key in found.get("actions", [])),
              f"Unexpected play action recorded: {found}")
         found_count = len(set(found.get("found", [])) & shown)
-        need(state["count"] == f"Sedda djur: {count} av {len(cards)} · Hittade: {found_count} av {len(cards)}",
-             f"Wrong count line {state['count']}; found {found}")
+        need((state["seen"], state["found"]) == (count, found_count), f"Wrong counts {state['seen']}, {state['found']}; found {found}")
         result["incidentalFinds"] = found
         need(set(i for i, row in state["cards"].items() if row["seen"]) == set(stored) & shown, "Book and save disagree")
-        result["profileA"] = {"profile": profile_a, "saved": stored, "count": state["count"]}
+        result["profileA"] = {"profile": profile_a, "saved": stored, "seen": state["seen"], "found": state["found"]}
         n = [card["id"] for card in cards].index("squirrel:Gårdsekorren")
         target = panel.get_editor_property(f"CardNameBox{n}")
         scroll = target
@@ -360,10 +343,10 @@ def run():
                                        10, "B's menu")
         need(active_call("GetPlayerId") == profile_b, "The player selector did not switch to B")
         panel = yield from open_book(replaced, new_menu)
-        state_b = book_state(panel, cards)
+        state_b = bestiary_page.state(panel, cards)
         need(not state_b["cards"][duck_id]["seen"] and not state_b["cards"]["pony:Zoey"]["seen"], "B sees A's cards")
         need(saved_ids(profile_a) == stored, "Switching to B changed A's collection")
-        result["profileB"] = {"profile": profile_b, "saved": saved_ids(profile_b), "count": state_b["count"]}
+        result["profileB"] = {"profile": profile_b, "saved": saved_ids(profile_b), "seen": state_b["seen"]}
         result["viewBookB"] = yield from capture(replaced, new_pc, "profile-b-book")
         (OUT / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_BESTIARY_SPECIES_OK " + json.dumps(result, ensure_ascii=False))

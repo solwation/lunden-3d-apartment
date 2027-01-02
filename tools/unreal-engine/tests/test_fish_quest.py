@@ -28,6 +28,7 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
 import save_isolation  # noqa: E402
+import bestiary_page  # noqa: E402
 import viewport_capture  # noqa: E402
 import task_cards  # noqa: E402  (#3055)
 
@@ -134,7 +135,7 @@ def run():
         panel.call_method("ShowDetail", ([str(k) for k in panel.get_editor_property("CardIds")].index("fish:mört"),))
         for _ in range(30):
             yield
-        words = str(panel.get_editor_property("StatsBox").get_content().get_text())
+        words = bestiary_page.meetings(panel)
         for _ in range(3):
             yield
         next(b for b in u.ObjectIterator(u.ScrollBox) if b.get_name() == "DetailScroll" and b.get_world() == state["game"]).scroll_to_end()  # ("Dina möten" is at the page's end)

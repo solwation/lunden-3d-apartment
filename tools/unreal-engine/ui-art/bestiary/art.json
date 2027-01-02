@@ -1,0 +1,274 @@
+{
+ "about": "Written by bestiary-art.cjs (#3122)",
+ "size": 320,
+ "styles": "7ef6044362633d72b37ee1a80a7516b22f21a02a412915834e53a29e3054375d",
+ "colours": [
+  "#9ca9ae",
+  "#66bd84",
+  "#6d9ee5",
+  "#ba83e1",
+  "#e8bd4c"
+ ],
+ "pictures": {
+  "cat:huskatt:svartvit:kitten": {
+   "number": 1,
+   "model": "{\"kind\":\"cat\",\"breed\":\"huskatt\",\"coat\":\"svartvit\",\"kitten\":true} v4"
+  },
+  "cat:huskatt:svartvit:adult": {
+   "number": 2,
+   "model": "{\"kind\":\"cat\",\"breed\":\"huskatt\",\"coat\":\"svartvit\",\"kitten\":false} v4"
+  },
+  "cat:huskatt:rödrandig:kitten": {
+   "number": 3,
+   "model": "{\"kind\":\"cat\",\"breed\":\"huskatt\",\"coat\":\"rödrandig\",\"kitten\":true} v4"
+  },
+  "cat:huskatt:rödrandig:adult": {
+   "number": 4,
+   "model": "{\"kind\":\"cat\",\"breed\":\"huskatt\",\"coat\":\"rödrandig\",\"kitten\":false} v4"
+  },
+  "cat:huskatt:grå:kitten": {
+   "number": 5,
+   "model": "{\"kind\":\"cat\",\"breed\":\"huskatt\",\"coat\":\"grå\",\"kitten\":true} v4"
+  },
+  "cat:huskatt:grå:adult": {
+   "number": 6,
+   "model": "{\"kind\":\"cat\",\"breed\":\"huskatt\",\"coat\":\"grå\",\"kitten\":false} v4"
+  },
+  "cat:huskatt:svart:kitten": {
+   "number": 7,
+   "model": "{\"kind\":\"cat\",\"breed\":\"huskatt\",\"coat\":\"svart\",\"kitten\":true} v4"
+  },
+  "cat:huskatt:svart:adult": {
+   "number": 8,
+   "model": "{\"kind\":\"cat\",\"breed\":\"huskatt\",\"coat\":\"svart\",\"kitten\":false} v4"
+  },
+  "cat:huskatt:vit:kitten": {
+   "number": 9,
+   "model": "{\"kind\":\"cat\",\"breed\":\"huskatt\",\"coat\":\"vit\",\"kitten\":true} v4"
+  },
+  "cat:huskatt:vit:adult": {
+   "number": 10,
+   "model": "{\"kind\":\"cat\",\"breed\":\"huskatt\",\"coat\":\"vit\",\"kitten\":false} v4"
+  },
+  "cat:huskatt:röd och vit:kitten": {
+   "number": 11,
+   "model": "{\"kind\":\"cat\",\"breed\":\"huskatt\",\"coat\":\"röd och vit\",\"kitten\":true} v4"
+  },
+  "cat:huskatt:röd och vit:adult": {
+   "number": 12,
+   "model": "{\"kind\":\"cat\",\"breed\":\"huskatt\",\"coat\":\"röd och vit\",\"kitten\":false} v4"
+  },
+  "cat:siames:siames:kitten": {
+   "number": 13,
+   "model": "{\"kind\":\"cat\",\"breed\":\"siames\",\"coat\":\"siames\",\"kitten\":true} v4"
+  },
+  "cat:siames:siames:adult": {
+   "number": 14,
+   "model": "{\"kind\":\"cat\",\"breed\":\"siames\",\"coat\":\"siames\",\"kitten\":false} v4"
+  },
+  "cat:brittiskt korthår:blå:kitten": {
+   "number": 15,
+   "model": "{\"kind\":\"cat\",\"breed\":\"brittiskt korthår\",\"coat\":\"blå\",\"kitten\":true} v4"
+  },
+  "cat:brittiskt korthår:blå:adult": {
+   "number": 16,
+   "model": "{\"kind\":\"cat\",\"breed\":\"brittiskt korthår\",\"coat\":\"blå\",\"kitten\":false} v4"
+  },
+  "cat:maine coon:rödrandig:kitten": {
+   "number": 17,
+   "model": "{\"kind\":\"cat\",\"breed\":\"maine coon\",\"coat\":\"rödrandig\",\"kitten\":true} v4"
+  },
+  "cat:maine coon:rödrandig:adult": {
+   "number": 18,
+   "model": "{\"kind\":\"cat\",\"breed\":\"maine coon\",\"coat\":\"rödrandig\",\"kitten\":false} v4"
+  },
+  "cat:maine coon:grå:kitten": {
+   "number": 19,
+   "model": "{\"kind\":\"cat\",\"breed\":\"maine coon\",\"coat\":\"grå\",\"kitten\":true} v4"
+  },
+  "cat:maine coon:grå:adult": {
+   "number": 20,
+   "model": "{\"kind\":\"cat\",\"breed\":\"maine coon\",\"coat\":\"grå\",\"kitten\":false} v4"
+  },
+  "cat:maine coon:brunrandig:kitten": {
+   "number": 21,
+   "model": "{\"kind\":\"cat\",\"breed\":\"maine coon\",\"coat\":\"brunrandig\",\"kitten\":true} v4"
+  },
+  "cat:maine coon:brunrandig:adult": {
+   "number": 22,
+   "model": "{\"kind\":\"cat\",\"breed\":\"maine coon\",\"coat\":\"brunrandig\",\"kitten\":false} v4"
+  },
+  "cat:norsk skogkatt:svartvit:kitten": {
+   "number": 23,
+   "model": "{\"kind\":\"cat\",\"breed\":\"norsk skogkatt\",\"coat\":\"svartvit\",\"kitten\":true} v4"
+  },
+  "cat:norsk skogkatt:svartvit:adult": {
+   "number": 24,
+   "model": "{\"kind\":\"cat\",\"breed\":\"norsk skogkatt\",\"coat\":\"svartvit\",\"kitten\":false} v4"
+  },
+  "cat:norsk skogkatt:grå:kitten": {
+   "number": 25,
+   "model": "{\"kind\":\"cat\",\"breed\":\"norsk skogkatt\",\"coat\":\"grå\",\"kitten\":true} v4"
+  },
+  "cat:norsk skogkatt:grå:adult": {
+   "number": 26,
+   "model": "{\"kind\":\"cat\",\"breed\":\"norsk skogkatt\",\"coat\":\"grå\",\"kitten\":false} v4"
+  },
+  "cat:norsk skogkatt:vit:kitten": {
+   "number": 27,
+   "model": "{\"kind\":\"cat\",\"breed\":\"norsk skogkatt\",\"coat\":\"vit\",\"kitten\":true} v4"
+  },
+  "cat:norsk skogkatt:vit:adult": {
+   "number": 28,
+   "model": "{\"kind\":\"cat\",\"breed\":\"norsk skogkatt\",\"coat\":\"vit\",\"kitten\":false} v4"
+  },
+  "cat:perser:vit:kitten": {
+   "number": 29,
+   "model": "{\"kind\":\"cat\",\"breed\":\"perser\",\"coat\":\"vit\",\"kitten\":true} v4"
+  },
+  "cat:perser:vit:adult": {
+   "number": 30,
+   "model": "{\"kind\":\"cat\",\"breed\":\"perser\",\"coat\":\"vit\",\"kitten\":false} v4"
+  },
+  "cat:perser:gräddvit:kitten": {
+   "number": 31,
+   "model": "{\"kind\":\"cat\",\"breed\":\"perser\",\"coat\":\"gräddvit\",\"kitten\":true} v4"
+  },
+  "cat:perser:gräddvit:adult": {
+   "number": 32,
+   "model": "{\"kind\":\"cat\",\"breed\":\"perser\",\"coat\":\"gräddvit\",\"kitten\":false} v4"
+  },
+  "cat:perser:grå:kitten": {
+   "number": 33,
+   "model": "{\"kind\":\"cat\",\"breed\":\"perser\",\"coat\":\"grå\",\"kitten\":true} v4"
+  },
+  "cat:perser:grå:adult": {
+   "number": 34,
+   "model": "{\"kind\":\"cat\",\"breed\":\"perser\",\"coat\":\"grå\",\"kitten\":false} v4"
+  },
+  "cat:sphynx:naken:kitten": {
+   "number": 35,
+   "model": "{\"kind\":\"cat\",\"breed\":\"sphynx\",\"coat\":\"naken\",\"kitten\":true} v4"
+  },
+  "cat:sphynx:naken:adult": {
+   "number": 36,
+   "model": "{\"kind\":\"cat\",\"breed\":\"sphynx\",\"coat\":\"naken\",\"kitten\":false} v4"
+  },
+  "cat:Miele:Miele:adult": {
+   "number": 37,
+   "model": "{\"kind\":\"cat\",\"breed\":\"Miele\",\"coat\":\"Miele\",\"kitten\":false} v4"
+  },
+  "squirrel:Den stora": {
+   "number": 38,
+   "model": "{\"kind\":\"squirrel\",\"name\":\"Den stora\"} v4"
+  },
+  "squirrel:Vitsvansen": {
+   "number": 39,
+   "model": "{\"kind\":\"squirrel\",\"name\":\"Vitsvansen\"} v4"
+  },
+  "squirrel:Den smala": {
+   "number": 40,
+   "model": "{\"kind\":\"squirrel\",\"name\":\"Den smala\"} v4"
+  },
+  "squirrel:Parkekorren": {
+   "number": 41,
+   "model": "{\"kind\":\"squirrel\",\"name\":\"Parkekorren\"} v4"
+  },
+  "squirrel:Gårdsekorren": {
+   "number": 42,
+   "model": "{\"kind\":\"squirrel\",\"name\":\"Gårdsekorren\"} v4"
+  },
+  "squirrel:Tofsen": {
+   "number": 43,
+   "model": "{\"kind\":\"squirrel\",\"name\":\"Tofsen\"} v4"
+  },
+  "squirrel:Klockan": {
+   "number": 44,
+   "model": "{\"kind\":\"squirrel\",\"name\":\"Klockan\"} v4"
+  },
+  "squirrel:Rödpälsen": {
+   "number": 45,
+   "model": "{\"kind\":\"squirrel\",\"name\":\"Rödpälsen\"} v4"
+  },
+  "squirrel:Svartsvansen": {
+   "number": 46,
+   "model": "{\"kind\":\"squirrel\",\"name\":\"Svartsvansen\"} v4"
+  },
+  "squirrel:Ljusbuken": {
+   "number": 47,
+   "model": "{\"kind\":\"squirrel\",\"name\":\"Ljusbuken\"} v4"
+  },
+  "duck:male": {
+   "number": 48,
+   "model": "{\"kind\":\"duck\",\"female\":false} v3"
+  },
+  "duck:female": {
+   "number": 49,
+   "model": "{\"kind\":\"duck\",\"female\":true} v3"
+  },
+  "fish:mört": {
+   "number": 51,
+   "model": "{\"kind\":\"fish\",\"name\":\"mört\"} v3"
+  },
+  "fish:abborre": {
+   "number": 52,
+   "model": "{\"kind\":\"fish\",\"name\":\"abborre\"} v3"
+  },
+  "fish:braxen": {
+   "number": 53,
+   "model": "{\"kind\":\"fish\",\"name\":\"braxen\"} v3"
+  },
+  "fish:gädda": {
+   "number": 54,
+   "model": "{\"kind\":\"fish\",\"name\":\"gädda\"} v3"
+  },
+  "fish:öring": {
+   "number": 55,
+   "model": "{\"kind\":\"fish\",\"name\":\"öring\"} v3"
+  },
+  "fish:ål": {
+   "number": 56,
+   "model": "{\"kind\":\"fish\",\"name\":\"ål\"} v3"
+  },
+  "fish:shark": {
+   "number": 57,
+   "model": "{\"kind\":\"shark\"} v3"
+  },
+  "pony:Zoey": {
+   "number": 58,
+   "model": "{\"kind\":\"pony\",\"name\":\"Zoey\"} v3"
+  },
+  "pony:Princess": {
+   "number": 59,
+   "model": "{\"kind\":\"pony\",\"name\":\"Princess\"} v3"
+  },
+  "butterfly:yellow": {
+   "number": 60,
+   "model": "{\"kind\":\"butterfly\",\"species\":\"yellow\"} v3"
+  },
+  "butterfly:orange": {
+   "number": 61,
+   "model": "{\"kind\":\"butterfly\",\"species\":\"orange\"} v3"
+  },
+  "butterfly:magic": {
+   "number": 62,
+   "model": "{\"kind\":\"magicButterfly\"} v3"
+  },
+  "figure:santa": {
+   "number": 63,
+   "model": "{\"kind\":\"santa\"} v2"
+  },
+  "figure:olof": {
+   "number": 64,
+   "model": "{\"kind\":\"olof\"} v2"
+  },
+  "figure:pingping": {
+   "number": 65,
+   "model": "{\"kind\":\"pingping\"} v2"
+  },
+  "hedgehog": {
+   "number": 66,
+   "model": "{\"kind\":\"hedgehog\"} v1"
+  }
+ }
+}

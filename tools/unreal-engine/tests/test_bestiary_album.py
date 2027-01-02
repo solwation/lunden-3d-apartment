@@ -26,6 +26,7 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
 sys.path.insert(0, str(TOOLS / "tests"))
 sys.path.insert(0, str(TOOLS / "python"))
+import bestiary_page  # noqa: E402
 import save_isolation  # noqa: E402
 import viewport_capture  # noqa: E402
 from build_bestiary import watch_rows  # noqa: E402
@@ -117,16 +118,6 @@ def open_book(world, menu):
         lambda: [w for w in u.ObjectIterator(cls) if w.get_world() == world and w.is_in_viewport()], 8, "Djurbok")
     need(len(panels) == 1, f"{len(panels)} books open")
     return panels[0]
-
-
-def book_state(panel, cards):
-    rows = {}
-    for n, card in enumerate(cards):
-        seen = panel.get_editor_property(f"CardNameBox{n}").get_visibility() == VISIBLE
-        state = panel.get_editor_property(f"CardSeenBox{n}").get_visibility() == VISIBLE
-        need(seen == state, f"Card {card['id']} shows its name without its state, or the other way round")
-        rows[card["id"]] = {"seen": seen, "state": text_of(panel, f"CardSeenBox{n}") if seen else "Oupptäckt"}
-    return {"count": text_of(panel, "CountBox"), "cards": rows}
 
 
 def capture(world, pc, name):
@@ -366,7 +357,7 @@ def run():
         check("book-grid", state_of(panel) == {"CardsHolder": True, "DetailHolder": False, "PhotoView": False}, state_of(panel))
         button(panel, f"CardButton{pony_at}")
         yield from ui_frames()
-        stats = text_of(panel, "StatsBox")
+        stats = bestiary_page.meetings(panel)
         thumbs = [panel.get_editor_property(f"Thumb{k}").get_visibility() == VISIBLE for k in range(keep)]
         shown_times = [t.export_text() for t in panel.get_editor_property("ShownTimes")]
         check("card-page", state_of(panel)["DetailHolder"] and not state_of(panel)["CardsHolder"]
@@ -417,7 +408,7 @@ def run():
         button(panel, f"CardButton{pony_at}")
         yield from ui_frames()
         thumbs = [panel.get_editor_property(f"Thumb{k}").get_visibility() == VISIBLE for k in range(keep)]
-        check("restart-card-page", all(thumbs) and f"Klappningar: {pets}" in text_of(panel, "StatsBox"), {"thumbs": thumbs})
+        check("restart-card-page", all(thumbs) and f"Klappningar: {pets}" in bestiary_page.meetings(panel), {"thumbs": thumbs})
         scroll_to(panel, "Thumb0")
         result["viewRestart"] = yield from capture(world, pc, "restart-card-page")
         button(panel, "CloseButton")

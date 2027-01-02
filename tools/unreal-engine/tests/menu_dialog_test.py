@@ -1,5 +1,5 @@
-"""#3122: Byt spelare, Återställ hemmet, Topplistor, Vardagsuppdrag and Felanmälan (menu_dialog.py, build_players.py, build_reset.py,
-build_boards.py, tasks_window.py, build_report.py) without Unreal: the web's words, and the graphs of the lists and the cards (graph_sim.py). widget_html.py draws the same trees for the eye.
+"""#3122: Byt spelare, Återställ hemmet, Topplistor, Vardagsuppdrag, Felanmälan and Djurpärmen (menu_dialog.py, build_players.py, build_reset.py,
+build_boards.py, tasks_window.py, build_report.py, bestiary_ui.py) without Unreal: the web's words, and the graphs of the lists and the cards (graph_sim.py). widget_html.py draws the same trees for the eye.
 
     python3 tools/unreal-engine/tests/menu_dialog_test.py
 """
@@ -428,6 +428,196 @@ def test_report_sent():
     world.call(me, "Submit")
     world.call(me, "HandleReply", Packet="sent\t1")
     assert not me["HasShot"] and me["Submission"] == "" and state["words"]["Status"] == m.WORDS["sent1"] and state["words"]["ShotButtonLabel"] == m.TAKE
+
+
+def creature(ident, number, name, family, rarity, variant=""):
+    return {"id": ident, "number": number, "name": name, "variant": variant, "family": family, "rarity": rarity, "facts": [name + " ett", name + " två", "tre"],
+            "info": {"size": "s" + name, "weight": "v", "where": "p", "when": "", "likes": "t"}}
+
+
+CREATURES = [creature("cat:huskatt:svart:kitten", 7, "Huskatt · kattunge", "Katter", "Vanlig", "svart"), creature("cat:huskatt:svart:adult", 8, "Huskatt", "Katter", "Vanlig", "svart"),
+             creature("fish:shark", 57, "Haj", "Fiskar", "Legendarisk"), creature("pony:Zoey", 58, "Zoey", "Ponnyer", "Vanlig")]
+LONE = creature("cat:Miele:Miele:adult", 37, "Miele", "Katter", "Legendarisk")  # a cat without a kitten
+
+
+def test_binder_words_and_rules():
+    page = widget_html.Page("bestiary_ui")
+    m = page.module
+    files, colours = m.art_files(CREATURES)
+    m.tree(page.blueprint, CREATURES, {"maxPhotos": 3}, files, colours)
+    words = {w.get("text") for w in page.widgets.values() if w.kind == "TextBlock"}
+    web, panel, book = part("binder-view"), (ROOT / "src/catbinder.js").read_text(encoding="utf-8"), (ROOT / "src/bestiary.js").read_text(encoding="utf-8")
+    web = web + WEB[WEB.index('class="dex-heading"'):WEB.index('class="dex-hint"') + 200]
+    for said in ("Djurpärmen", "Alla djur och varelser · upptäck, hitta och samla", "Till kortet"):
+        assert said in words and said in web, said
+    for said in ("Hittade", "Sedda", "Information", "Dina möten", "Mötesfoton", "Inga mötesfoton ännu.", "Former och utveckling", "Hittad", "Sedd", "? Oupptäckt", "???",
+                 "Du har inte sett den här varelsen ännu. Silhuetten visar vad som återstår att upptäcka.", *(label for _, label in m.LABELS)):
+        assert said in words and said in panel, said
+    for key, label in m.ACTION_NAMES:
+        assert f"{key}:'{label}'" in panel
+    # the families' order and the rarities with their colours (ui-art/bestiary/art.json) are the web's
+    families = re.findall(r"label:\s*'([^']+)',\s*order:\s*([\d.]+)", book)
+    assert [label for label, _ in sorted(families, key=lambda f: float(f[1])) if label in m.FAMILIES] == list(m.FAMILIES), families
+    assert re.findall(r"#\w{6}", re.search(r"level, color: \[([^\]]+)\]", book).group(1)) == colours
+    tiers = (ROOT / "src/config.js").read_text(encoding="utf-8").split("label: 'Legendarisk'")[0].splitlines()[-len(m.RARITIES):]
+    assert re.findall(r"label: '([^']+)'", "\n".join(tiers))[1 - len(m.RARITIES):] == list(m.RARITIES[:-1]), tiers
+    rule = lambda name: re.search(r"#binder-view " + re.escape(name) + r" \{([^}]*)\}", WEB).group(1)  # noqa: E731
+    assert f"min({m.WIDTH}px" in rule(".binder") and f"min({m.MOST}px" in rule(".binder") and f"{m.EDGE}px solid {m.COVER}" in rule(".binder") and m.PAPER in rule(".binder")
+    assert f"gap:{m.GAP}px" in rule(".dex-grid") and m.UNKNOWN in WEB and abs(m.CONTENT - 1081) < 0.1
+
+
+def test_binder_art_is_todays():
+    """The card's papers are drawn from the web's styles (bestiary-art.cjs digests the same lines)."""
+    import hashlib
+    art = json.loads((ROOT / "tools/unreal-engine/ui-art/bestiary/art.json").read_text(encoding="utf-8"))
+    rules = "\n".join(line for line in map(str.strip, WEB.split("\n")) if re.match(r"#binder-view \.(card|dex-card|dex-art)\b", line))
+    assert hashlib.sha256(rules.encode()).hexdigest() == art["styles"], "run tools/unreal-engine/ui-art/bestiary-art.cjs"
+    for row in art["pictures"].values():
+        assert (ROOT / f"tools/unreal-engine/ui-art/bestiary/{row['number']}.png").is_file()
+    m = sim.load("bestiary_ui")
+    groups = json.loads((ROOT / "tools/unreal-engine/generated-dependencies.json").read_text(encoding="utf-8"))
+    assert groups["bestiaryArt"] == sorted("Bestiary/Art/" + m.asset_name(f) for f in m.ART.glob("*.png"))
+
+
+def binder(book=None):
+    """The binder's graphs on a made-up collection: `book` holds the save's lists."""
+    module = sim.load("bestiary_ui")
+    bp, save = sim.Blueprint(module.WIDGET), sim.Blueprint("/Game/Lunden/Bestiary/SG_LundenBestiary")
+    cards, album = CREATURES, {"maxPhotos": 3}
+    bp.kinds.update(module.variables(save.generated_class()))
+    page = widget_html.Page("bestiary_ui")
+    art, colours = page.module.art_files(cards)
+    page.module.tree(page.blueprint, cards, album, art, colours)
+    names = [w.name for w in page.widgets.values() if w.kind in ("InvalidationBox", "Image", "Button")]
+    module = sim.load("bestiary_ui")
+    bp.kinds.update(dict.fromkeys(names, "string"))
+
+    def with_returns(self, blueprint, pin, made=sim.Graph.__init__):
+        made(self, blueprint, pin)
+        self.g.add_return_node = lambda: sim.Node("return")
+        self.g.create_node_from_name = lambda *_: sim.Node("cast")
+        self.g.retarget_node_class = lambda *_: True
+    with sim.mock.patch.object(sim.Graph, "__init__", with_returns), sim.mock.patch.object(sys.modules["bestiary_store"], "active_profile", lambda g: ("P", True)), \
+            sim.mock.patch.object(module.pp, "cast_out", lambda node: sim.Pin(node, "As"), create=True):
+        module.functions(bp, save.generated_class(), cards[0], cards, album)
+        module.photo_buttons(bp, album)
+    lists = {"SeenIds": [], "FoundIds": [], "ActionKeys": [], "ActionCounts": [], "PhotoIds": [], "PhotoSlots": [], "PhotoTimes": [], "FirstIds": [], "FirstTimes": [],
+             "BestIds": [], "BestCm": [], **(book or {})}
+    saved = sim.Obj("save", **lists)
+    bp.functions.pop("LoadBook")
+    state = sim.Obj("state", shown={}, words={}, art={}, tint={}, on={}, focus=None, closed=False, scrolled=0)
+    day = lambda InDateTime: dict(zip(("Year", "Month", "Day"), InDateTime))  # noqa: E731
+    world = sim.World({
+        "LoadBook": lambda target, /: {"Ids": lists["SeenIds"], "FoundIds": lists["FoundIds"], "ActionKeys": lists["ActionKeys"], "ActionCounts": lists["ActionCounts"], "Saved": saved},
+        "GetContent": lambda target, /: target, "Conv_StringToText": lambda InString: InString, "BreakDateTime": day, "Clamp": lambda Value, Min, Max: max(Min, min(Max, Value)),
+        "SetText": lambda target, /, InText: state["words"].__setitem__(target.name, InText),
+        "SetVisibility": lambda target, /, InVisibility: state["shown"].__setitem__(target.name, InVisibility == "Visible"),
+        "SetBrushFromTexture": lambda target, /, Texture, bMatchSize: state["art"].__setitem__(target.name, Texture),
+        "SetColorAndOpacity": lambda target, /, InColorAndOpacity: state["tint"].__setitem__(target.name, InColorAndOpacity),
+        "SetIsEnabled": lambda target, /, bInIsEnabled: state["on"].__setitem__(target.name, bInIsEnabled),
+        "SetKeyboardFocus": lambda target, /: state.__setitem__("focus", target.name), "RemoveFromParent": lambda target, /: state.__setitem__("closed", True),
+        "ScrollToStart": lambda target, /: state.__setitem__("scrolled", state["scrolled"] + 1),
+        "LoadGameFromSlot": lambda SlotName, UserIndex: sim.Obj("photo", PhotoBytes="photo " + SlotName), "ImportBufferAsTexture2D": lambda Buffer: Buffer,
+        "Array_Insert": lambda TargetArray, NewItem, Index: TargetArray.insert(Index, NewItem)})
+    me = sim.Obj(bp, **{n: sim.Obj(n) for n in names}, **module.defaults(cards, {key: key for key in art}))
+    clicks = {button: (call, pins) for button, call, pins in module.clicks(cards, album)}
+    press = lambda button: world.call(me, clicks[button][0], **clicks[button][1])  # noqa: E731
+    world.call(me, "OpenBook")
+    return module, world, me, state, press
+
+
+BOOK = {"SeenIds": ["cat:huskatt:svart:adult", "pony:Zoey"], "FoundIds": ["pony:Zoey"], "ActionKeys": ["pony:Zoey|pet", "pony:Zoey|hug"], "ActionCounts": [3, 1],
+        "FirstIds": ["pony:Zoey"], "FirstTimes": [(2026, 12, 8)], "PhotoIds": ["pony:Zoey", "cat:huskatt:svart:adult", "pony:Zoey"], "PhotoSlots": ["a", "b", "c"],
+        "PhotoTimes": [(2026, 12, 8), (2026, 12, 8), (2026, 5, 9)]}
+
+
+def test_binder_tiles():
+    m, world, me, state, press = binder(BOOK)
+    shown, words = state["shown"], state["words"]
+    tile = lambda n: [k for k in ("Name", "Unknown", "Found", "Seen", "Unseen") if shown[f"Card{k}Box{n}"]] + [k for k in ("Cover", "Ring") if shown[f"Card{k}{n}"]]  # noqa: E731
+    assert [tile(n) for n in range(4)] == [["Unknown", "Unseen", "Cover"], ["Name", "Seen"], ["Unknown", "Unseen", "Cover"], ["Name", "Found", "Ring"]], [tile(n) for n in range(4)]
+    assert [state["tint"][f"CardArt{n}"] for n in range(4)] == [m.UNSEEN_TINT, m.SEEN_TINT, m.UNSEEN_TINT, m.SEEN_TINT]
+    assert (words["FoundCountBox"], words["FoundShareBox"], words["SeenCountBox"], words["SeenShareBox"]) == ("1 / 4", "25 %", "2 / 4", "50 %")
+    cats, ponies = m.FAMILIES.index("Katter"), m.FAMILIES.index("Ponnyer")
+    assert words[f"FamilyBox{cats}"] == "1 / 2 sedda · 0 hittade" and shown[f"FamilyBox{cats}"] and not shown[f"FamilyDone{cats}"]
+    assert words[f"FamilyDoneBox{ponies}"] == "1 / 1 sedda · 1 hittade · Alla sedda, komplett" and shown[f"FamilyDone{ponies}"] and not shown[f"FamilyBox{ponies}"]
+    assert shown["CardsHolder"] and not shown["DetailHolder"] and not shown["PhotoView"]
+
+
+def test_binder_cards():
+    m, world, me, state, press = binder(BOOK)
+    shown, words = state["shown"], state["words"]
+    press("CardButton1")
+    assert shown["DetailHolder"] and state["focus"] == "DetailBack" and state["scrolled"] == 1 and words["DetailPosBox"] == "2 / 4"
+    assert [words[k] for k in ("DetailNumberBox", "DetailNameBox", "DetailFamilyBox", "InfoBox0", "FactBox1")] == ["#008", "Huskatt", "Katter · svart", "sHuskatt", "Huskatt två"]
+    assert shown["InfoRow0"] and not shown["InfoRow3"], "a card without a When has no such row"
+    assert (words["StatsBox"], words["StatsValueBox"]) == ("Första mötet\nHittad", "Inte ännu\n0")
+    # the next card beside it has not been seen: a silhouette on the legendary paper
+    assert shown["NextCard"] and words["NextDetailNameBox"] == "Oupptäckt" and words["NextDetailFamilyBox"] == "Fiskar" and state["art"]["NextPaper"] == "paper-4"
+    assert shown["NextDetailUnknown"] and not shown["NextDetailKnown"] and state["tint"]["NextDetailArt"] == m.UNSEEN_TINT and not shown["NextDetailChain"]
+    # the cat's two forms, and the way to the other
+    assert shown["DetailChain"] and (words["LinkBox0"], words["LinkBox1"]) == ("#007 ???", "#008 Huskatt") and (shown["LinkRing0"], shown["LinkRing1"]) == (False, True)
+    press("Link0")
+    assert me["Selected"] == 0 and words["DetailNameBox"] == "Oupptäckt" and words["NextDetailNameBox"] == "Huskatt" and not state["on"]["DetailPrev"]
+    press("NextLink1")
+    press("DetailNext")
+    press("DetailNext")
+    assert me["Selected"] == 3 and not shown["NextCard"] and not state["on"]["DetailNext"] and state["on"]["DetailPrev"]
+    assert (words["StatsBox"], words["StatsValueBox"]) == ("Första mötet\nHittad\nKlappningar\nKramar", "8 dec. 2026\n4\n3\n1")
+    world.call(me, "OpenCard", Index=9999)
+    assert me["Selected"] == 3
+    press("DetailBack")
+    assert shown["CardsHolder"] and state["focus"] == "CardButton3" and not state["closed"]
+    world.call(me, "Back")
+    assert state["closed"]
+
+
+def test_binder_photos():
+    m, world, me, state, press = binder(BOOK)
+    shown, words = state["shown"], state["words"]
+    press("CardButton3")
+    assert [shown[f"Thumb{k}"] for k in range(3)] == [True, True, False] and state["art"]["ThumbImage0"] == "photo c", "newest first"
+    press("Thumb0")
+    assert shown["PhotoView"] and state["art"]["LargePhoto"] == "photo c" and words["PhotoCaptionBox"] == "Zoey · Mötesfoto 1 av 2 · 9 maj 2026"
+    assert state["focus"] == "PhotoBack" and not state["on"]["PhotoPrev"] and state["on"]["PhotoNext"]
+    press("PhotoNext")
+    assert words["PhotoCaptionBox"] == "Zoey · Mötesfoto 2 av 2 · 8 dec. 2026" and not state["on"]["PhotoNext"]
+    press("PhotoNext")
+    assert me["PhotoAt"] == 1
+    press("PhotoBack")
+    assert shown["DetailHolder"] and state["focus"] == "Thumb0"
+    # the card to the right has its own album
+    press("DetailBack")
+    press("CardButton0")
+    assert shown["NextThumbStrip"] and not shown["NextNoPhotos"]
+    press("NextThumb0")
+    assert state["art"]["LargePhoto"] == "photo b" and words["PhotoCaptionBox"] == "Huskatt · Mötesfoto 1 av 1 · 8 dec. 2026"
+    world.call(me, "Back")
+    assert state["focus"] == "NextThumb0"
+
+
+def test_binder_forms():
+    """The forms are the web's chain (src/bestiarymetadata.js): kitten and adult, or the one there is."""
+    m = sim.load("bestiary_ui")
+    assert [m.chain([*CREATURES, LONE], row) for row in (*CREATURES, LONE)] == [(0, 1), (0, 1), (-1, -1), (-1, -1), (-1, 4)]
+    CREATURES.append(LONE)
+    try:
+        m, world, me, state, press = binder(BOOK)
+        press("CardButton4")
+        assert state["shown"]["DetailChain"] and not state["shown"]["LinkForm0"] and state["shown"]["LinkForm1"] and state["shown"]["LinkRing1"]
+        press("CardButton2")
+        assert not state["shown"]["DetailChain"]
+    finally:
+        CREATURES.pop()
+
+
+def test_binder_empty_and_catches():
+    m, world, me, state, press = binder()
+    assert state["words"]["SeenCountBox"] == "0 / 4" and state["words"]["SeenShareBox"] == "0 %"
+    m, world, me, state, press = binder({"SeenIds": ["fish:shark"], "FoundIds": ["fish:shark"], "ActionKeys": ["fish:shark|catch"], "ActionCounts": [2], "BestIds": ["fish:shark"],
+                                         "BestCm": [212]})
+    press("CardButton2")
+    assert state["words"]["StatsBox"] == "Första mötet\nHittad\nFångster\nLängsta fångst" and state["words"]["StatsValueBox"] == "Inte ännu\n2\n2\n212 cm"
 
 
 if __name__ == "__main__":

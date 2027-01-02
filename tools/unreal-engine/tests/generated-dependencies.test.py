@@ -17,7 +17,7 @@ class Dependencies(unittest.TestCase):
         self.project = Path(tmp.name)
         self.files = {name: self.project / "Content/Lunden/Generated" / (name + ".uasset")
                       for names in deps.GROUPS.values() for name in names}
-        self.assertEqual(len(self.files), 129)
+        self.assertEqual(len(self.files), 205)
         self.calls = []
         # The asset registry can still return a loaded asset after its package has gone missing.
         self.assets = SimpleNamespace(load_asset=lambda path: object())
@@ -56,7 +56,7 @@ class Dependencies(unittest.TestCase):
                     self.assertFalse(self.files[name].exists())
                     deps.ensure(self.project)
                     self.assertEqual(self.calls[-1], {group: [name]})
-            self.assertEqual(len(self.calls), 130)
+            self.assertEqual(len(self.calls), 206)
             self.assets.load_asset = lambda path: None
             with self.assertRaisesRegex(RuntimeError, "Cannot load"):
                 deps.ensure(self.project, check=True)

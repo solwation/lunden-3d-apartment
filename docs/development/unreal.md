@@ -4267,9 +4267,8 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   all ten rows, 45 px each, in a scroll box 310 px high with the browser's thin bar (without its arrows) 12 px right of the values (#3186, `BoardScrollHolder`).
   Without rows it shows the web's status words (`src/welcome.js`: empty, unavailable, off) and fills no row past the
   list's end, so a waiting, offline or failed bridge logs no array warning (#3144).
-  **Views opened from the menu** keep their own builders and layouts; `build_menu_views.py [--check]` gives them the same typeface,
-  card, buttons and inputs. Run it after a builder that has made its widget anew.
-  **Byt spelare, Återställ hemmet, Topplistor, Vardagsuppdrag** (`tasks_window.py`), **Medaljer and Statistik** (`stats_window.py`, a full page) **and Felanmälan** (`build_report.py`) have the web's own layout too (#3122): `menu_dialog.py` puts the start menu's card (`menu_look.Look.dialog_card`:
+  **Views opened from the menu** keep their own builders, looks and layouts; `build_menu_views.py [--check]` gives them the keys they share. Run it after a builder that has made its widget anew.
+  **Byt spelare, Återställ hemmet, Topplistor, Vardagsuppdrag** (`tasks_window.py`), **Medaljer and Statistik** (`stats_window.py`, a full page), **Djurpärmen** (`bestiary_ui.py`) **and Felanmälan** (`build_report.py`) have the web's own layout too (#3122): `menu_dialog.py` puts the start menu's card (`menu_look.Look.dialog_card`:
   ×, kicker, title, 420 px wide) over the dimmed page, and their builders add the web's rows, picker and two equal buttons. `FitStage` gives them the menu's scale
   and the lists their `32vh` and `min(340px, 60vh)`. Their trees cannot be changed in place: after a new `LAYOUT` run the builder with `--fresh`, then without.
   `tests/menu_dialog_test.py` holds the words against `index.html` and runs the list's graphs; `tests/widget_html.py <builder> <file.html>` draws a builder's
@@ -14058,10 +14057,16 @@ Visibility trace from the camera (ignoring the player and the animal) that meets
 `sightBlocked`, a hit on a part that draws nothing (the ponies' query-only pick box), on a translucent material or on
 Höje å's surface (`RiverMaterials`; the web looks at its fish under it, *guess*) is passed and traced again, at most four
 times. `Traced` tells a blocked view from one that never got to the trace. A new card is saved at once (`LundenBestiary-<profile>`), so every profile keeps
-its own collection. `WBP_LundenBestiary` shows "Sedda djur: N av M" and a card per variant in a
-scroll box: number, family and rarity, then name, **Sedd** and src/catbinder.js's information list with the first two
-facts, or **???** and **Oupptäckt**. A source widget cannot be moved or removed, so a book built for a different set
-of cards (or without #2668's card page) is deleted and made anew at the same path (the menu's class reference survives). Test: `tests/test_bestiary_species.py` (D3D12 PIE: a hidden and a walled
+its own collection. `WBP_LundenBestiary` (`bestiary_ui.py`) is the web's `#binder-view` (#3122): the blue cover with its paper, **Hittade** and
+**Sedda** as "N / M" and per cent, and the families in the web's order with eight tiles a row: picture, number, name, rarity and ✓ **Hittad**, ◉ **Sedd**
+or ? **Oupptäckt**; an unseen tile is a silhouette named ???. A card opens as a spread of two, the chosen one and the next, on its rarity's paper, with
+information, the first two facts, "Dina möten", the photos and a cat's "Former och utveckling" (kitten → adult, each opens its card).
+E, Esc or the pad's B goes one step back; ← → turn the cards, Home and End go to the first and the last.
+The pictures are drawn from the web's own models and card styles by `node tools/unreal-engine/ui-art/bestiary-art.cjs <url> [--check]` (`ui-art/bestiary/`,
+`art.json`); run it after a change of a creature's model version or of the card styles. Without editor: `tests/menu_dialog_test.py` (words, styles, every graph) and
+[the same views beside the web's](../verification/3122/bestiary.png). Unreal shows still pictures where the web turns the model and lets the
+foil shimmer. A source widget cannot be moved or removed, so a book built for a different layout or set
+of cards is deleted and made anew at the same path (the menu's class reference survives). Test: `tests/test_bestiary_species.py` (D3D12 PIE: a hidden and a walled
 mallard are not recorded, then it is; a pony, a squirrel and a fish; the book's cards; a second profile's empty book).
 Walking up to the animals may scare a squirrel, which is found (#3365): the count line expects the book's own found
 cards and accepts no recorded action other than a squirrel's `scare`.
@@ -14075,11 +14080,10 @@ counters instead of the animals calling the book, so the versioned pony and cat 
 and `!from`) with its `DiscoveryId`, and `BP_LundenIndoorCat.Pets` with the shown figure's `cat-breed:`/`cat-coat:` tags
 (src/bestiary.js `catEntryId`, adult). Each new pat since the last tick is one `record(id, 'pet')`; a world starts its
 counters at nought, so a restart or a profile change (which reloads the world) counts nothing twice, and a pat while the
-indoor cat is already gone only moves its counter. The card's state line is **Sedd**, or **Hittad** followed by the
-counted actions with src/catbinder.js `actionNames` (`Hittad · Klappningar: 2`), and the count line adds
-`Hittade: N av M`. Besides petting, feeding the mallards (#2939) and scaring a squirrel (#2947, `Record` from
+indoor cat is already gone only moves its counter. The tile says **Sedd** or **Hittad**, and the card's "Dina möten" lists the
+counted actions with src/catbinder.js `actionNames` (Klappningar 2). Besides petting, feeding the mallards (#2939) and scaring a squirrel (#2947, `Record` from
 `squirrel_scare.py`) count, and so does hugging the carried indoor cat (#2975: `BP_LundenIndoorCat.Hugs`, raised by
-`cat_care.py` `Hug`, is one `record(id, 'hug')` per new hug, `Hittad · Klappningar: 1 · Kramar: 1`). `CountPets` keeps one
+`cat_care.py` `Hug`, is one `record(id, 'hug')` per new hug). `CountPets` keeps one
 counter per doer and action (`DoerKeys`: `<actor path>|<action>`), so the cat's pats and hugs are counted apart. Feeding a
 squirrel (#2947) and feeding and catching a given fish (#2965) have no Unreal interaction yet, so their cards are found once
 those land (each then raises a counter or calls `Record`). Small difference: Unreal's indoor cat
@@ -14089,14 +14093,14 @@ hugged with a click (#3261: held for one frame of game time and pressed again wh
 three times; a console LeftMouseButton let go in the tick it was pressed never reached the controller's `UsePrimaryClick`);
 the pinned cat is a kitten with its own card (#3183); a renewed pat is not counted, a fresh one is (#3204: the renewing E comes before the shot, which a slow frame rate made outlast the 2.6 s pat); the book's lines; PIE restarted with the same collection; a second profile without it).
 
-**Card page and photo album (#2668).** As src/catbinder.js, a card is a button that opens its page in the book: the
-card's head, name, family · variant, information and first two facts; "Dina möten" with **Första mötet** (src/catbinder.js
+**Card page and photo album (#2668).** As src/catbinder.js, a tile is a button that opens its card: number,
+name, rarity, picture, family · variant, information and first two facts; "Dina möten" with **Första mötet** (src/catbinder.js
 `date()`, "8 dec. 2026", or "Inte ännu"), **Hittad** (the sum of the counted actions, the web's `foundCount`) and each
 counted action; and **Mötesfoton**, the card's photos newest first, or "Inga mötesfoton ännu.". A photo opens large
 (560 × 420, *Unreal layout*) with "<name> · Mötesfoto k av n · <date>" and steps to the album's other photos
 (← Förra fotot / Nästa foto →); ← Förra / Nästa → step between the cards as the web's detail page. Back (the buttons,
 Escape or the pad's B) goes photo → card → all animals → closed, as `BinderPanel.back()`. Not ported: the web's "Sedd"
-count on the page (Unreal does not count repeated sightings), the 3D model thumbnails and the adjacent next card.
+count on the page (Unreal does not count repeated sightings) and the turning 3D model (a still picture).
 
 The photos follow src/bestiarystore.js and src/bestiaryphotos.js: a card's first sighting (`MarkSeen`) and every
 counted play action (`Record`) ask for a photo (`RequestPhoto`: not within `perEntrySeconds` (30 s) of the card's last

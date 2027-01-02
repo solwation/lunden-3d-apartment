@@ -30,7 +30,9 @@ import bestiary_store as store
 import player_parts as pp
 from hand_place import join  # #3183
 from bestiary_photo import begin, encode_batch
-from bestiary_ui import WIDGET, build_widget
+import menu_dialog
+import menu_look
+from bestiary_ui import ART, WIDGET, build_widget
 from build_drawings import ensure_asset, save
 
 ROOT = "/Game/Lunden/Bestiary"
@@ -772,6 +774,7 @@ def main(argv):
     cards = [card for card in spec["cards"] if card["id"] in shown]
     source = [Path(__file__).with_name(name) for name in
               ("build_bestiary.py", "bestiary_store.py", "bestiary_ui.py", "bestiary_photo.py")]
+    source += [Path(menu_dialog.__file__), Path(menu_look.__file__), ART / "art.json"]  # #3122: the binder's look and pictures
     digest = hashlib.sha256(json.dumps([spec, watch], sort_keys=True).encode())
     for file in source:
         digest.update(file.read_text(encoding="utf-8").encode())
@@ -789,7 +792,7 @@ def main(argv):
         save_class = create_save()
         create_camera()
         bp = build_component(save_class, spec, watch)
-        build_widget(save_class, spec["entry"], spec["photo"], cards, spec["album"])
+        build_widget(save_class, spec["entry"], cards, spec["album"])
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, stamp)
         save(bp)
     u.log(f"LUNDEN_BESTIARY_OK {spec['entry']['id']} {len(cards)} cards {len(watch)} watched tags {stamp[:16]}")
