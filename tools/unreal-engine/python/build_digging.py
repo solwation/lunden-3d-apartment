@@ -117,9 +117,12 @@ def small(bp, spec):
                         g.op("GreaterEqual_IntInt", A=g.item(g.get("SlotItems", HAND, h), g.op("Max", A=slot, B=0)), B=0)))
 
     g, p = pp.function(bp, "HandIndex", [("Box", ACTOR)], [("Index", I)])  # which of the hand's items the grab box is (its tag carry:<id>)
-    tag = g.pure(TEXT + "Conv_NameToString", InName=g.item(g.get("Tags", "/Script/Engine.Actor", p["Box"]), 0))
-    name = g.pure(TEXT + "Conv_StringToName", InString=g.pure(TEXT + "RightChop", SourceString=tag, Count=6))
-    g.ret(Index=g.pure(A + "Array_Find", TargetArray=g.get("ItemTags", HAND, hand(g)), ItemToFind=name))
+    # (the box is asked for each tag: in an actor's own graph a Get of `Tags` reads the actor itself, whatever it is given)
+    tag, i, done = g.loop(g.get("ItemTags", HAND, hand(g)))
+    carry = g.pure(TEXT + "Conv_StringToName", InString=g.pure(TEXT + "Concat_StrStr", A="carry:", B=g.pure(TEXT + "Conv_NameToString", InName=tag)))
+    g.branch(g.pure("Actor:ActorHasTag", p["Box"], Tag=carry))
+    g.ret(Index=i)
+    g.fork(done, 500).ret(Index=-1)
 
 
 def ground(bp, spec):

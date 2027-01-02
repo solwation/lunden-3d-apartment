@@ -170,6 +170,7 @@ with tempfile.TemporaryDirectory() as temp:
     ast_module = ast.parse((HERE.parent / "python/build_lighting.py").read_text())
     body = next(a.value.value for a in ast_module.body if isinstance(a, ast.Assign)
                 and isinstance(a.targets[0], ast.Name) and a.targets[0].id == "PRECIP_HLSL")
+    body = body.replace("RAIN_CUBIC", "3.77e-7").replace("SNOW_CUBIC", "5.02e-7")  # (precip_code writes them from measurements)
     tag = {"float4":"Scene N B0n B0x B1n B1x B2n B2x B3n B3x SunDir MoonDir MoonPh",
            "float3":"WPos Cam", "float2":"Wind",
            "float":"Time Light Rain Snow Wet Soffit Radius Height Speed Length SlantPerMs SlantMax SnowSpeed Sway Size DriftPerMs DriftMax EAI Night CloudCover MoonRadius Earthshine Flash SkyThreshold Overcast CloudOffsetX CloudOffsetY"}

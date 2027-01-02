@@ -40,8 +40,10 @@ export function flatten(code) {
       for (const c of line) level += { '{': 1, '}': -1 }[c] ?? 0;
       return field ? line.replace(/^\s*/, '$&static ') : line;
     }).join('\n');
-    helpers += code.slice(0, at.index) + inside;
-    code = code.slice(end).replace(/^\s*;/, '');
+    // what comes before the struct is its constants when nothing but `static const` and the like is there, otherwise the node's own code
+    const before = code.slice(0, at.index), own = before.replace(/\/\/.*|static const[^;]*;|#.*/g, '').trim();
+    helpers += (own ? '' : before) + inside;
+    code = (own ? before : '') + code.slice(end).replace(/^\s*;/, '');
     const made = [...code.matchAll(new RegExp(`\\b${at[1]}\\s+(\\w+)\\s*;`, 'g'))];
     if (made.length !== 1) throw new Error(`struct ${at[1]} has ${made.length} instances; only one can be drawn`);
     code = code.replace(made[0][0], '').replace(new RegExp(`\\b${made[0][1]}\\.`, 'g'), '');

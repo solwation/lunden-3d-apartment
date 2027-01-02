@@ -672,7 +672,8 @@ CHARACTER_FUNCTIONS = ("UpdateSprint", "Die", "Revive", "UpdateBlackout")
 
 
 def cast_component(g, source, path):
-    """Cast an ActorComponent pin to the Blueprint component at `path` (in the chain); returns the As pin."""
+    """Cast an ActorComponent pin to the Blueprint component at `path` (its package or its class; in the chain); returns the As pin."""
+    path = path.split(".")[0]
     cls = u.load_class(None, class_path(path))
     node = g.g.create_node_from_name("Utilities|Casting|CastTo" + path.rsplit("/", 1)[1], u.Vector2D(0, 0), [])
     if not node:
