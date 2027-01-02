@@ -1954,10 +1954,9 @@ pendants, the toaster and the fruit bowl used the painted `roomEnv()`, #307), so
   signature = the daylight band (`daylightBand`, with hysteresis) + every room switch, small lamp, visited flat's lamp and the mains.
   No pass in any other frame.
 - **Programs.** 64 px everywhere, because the painted room's PMREM is 64 px too: the shiny materials have the same program
-  whichever map they show, so a quality step or a capture never compiles. Desktop draws the faces into a linear half-float
-  target (the mirror variants the warm-up compiled); phones (lowMemory) into an `isXRRenderTarget` sRGB RGBA8 target (#1561's
-  screen-output trick: the screen programs) and the PMREM's cube material decodes it (`sRGBTransferEOTF`, a setter on three
-  r170's private `_cubemapMaterial`). The faces are tone-mapped on phones before they are reflected (slightly flatter).
+  whichever map they show, so a quality step or a capture never compiles. The faces are drawn into an
+  `isXRRenderTarget` sRGB RGBA8 target (#1561's screen-output trick: the screen's programs; on desktops too since #3595) and the
+  PMREM's cube material decodes it (`sRGBTransferEOTF`, a setter on three r170's private `_cubemapMaterial`). The faces are tone-mapped before they are reflected (slightly flatter).
 - **Levels.** `probeMode`: below `minLevel` (Lägsta) the painted room, dimmed at night (`paintedScale`); phones capture once
   (the first zone after the warm-up; the cube target and PMREM are freed) and never again; `&noprobe` = no env map at all (the old
   look, for A/B). A quality knob `roomProbe` (`&perf` shows mode, zone and captures).

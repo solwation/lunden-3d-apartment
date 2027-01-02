@@ -1,4 +1,5 @@
 [
+  {"id": 2646, "date": "2027-01-02", "text": "Spelet startar snabbare på datorn och hänger sig inte längre vid spegeln.", "issues": [3595] },
   {"id": 2645, "date": "2027-01-02", "text": "Det finns en spade i varje sandlåda, och tar någon annan den kommer det snart en ny.", "issues": [3590] },
   {"id": 2644, "date": "2027-01-02", "group": "avatars", "text": "Figurernas hår faller naturligt från benan, luggarna når längre ner och knutarna är rufsigare.", "issues": [3587] },
   {"id": 2643, "date": "2027-01-02", "group": "trees", "text": "Träden är nya: varje trädslag har egna blad, egen bark och egna färger under året, och på vintern är de kala med kvistar.", "issues": [3585]},

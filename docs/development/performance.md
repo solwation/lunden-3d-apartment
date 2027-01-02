@@ -5,8 +5,8 @@
 Keep the camera's active layers and normal frustum culling during warm-up. Shadow casters still
 use the light's frustum. The phone draw list excludes invisible parent branches, and only the
 current slice has active layers during each render. The phone mirror uses the screen output path
-(#1561), so warming it separately would repeat the same shaders and uploads. Desktop keeps both
-program variants and the explicit mirror-avatar preload (#1558). Both devices leave hidden textures
+(#1561), so warming it separately would repeat the same shaders and uploads. Desktop uses that path too
+since #3595 and keeps the explicit mirror-avatar preload (#1558). Both devices leave hidden textures
 for first use. A newly visited area may therefore pay an upload cost when it first appears.
 
 **#3547: the cover waits only for the programs of the starting view.** Desktops and Android phones used to compile the whole site's
@@ -16,6 +16,19 @@ spent 27 s and 73 s there, on 354 programs. Now every device takes the active la
 waits for the one before it, so a program a frame needs never queues behind the whole site. With the menu open the slices are larger.
 The first-focus variants wait too. The quality level is held until the rest is in on desktops. In headless Chromium with SwiftShader (900×520)
 the cover went from 354 programs to 178 or fewer, and from 87 s to 60 s, 29 s of which is SwiftShader drawing the first view.
+
+**#3595: no picture waits for the local figure's shader.** Direct3D compiles a program in a second or so of processor time, and the first
+draw with an unfinished program holds the whole page. The local figure's fragment source is 180 kB and took 24 s on an i9-10900K with an
+RTX 3080 (47-78 s with the processor busy); the next heaviest program took 2.6 s. It was compiled at the start, at the mirror and behind the
+menu although Foundry's person has been what shows since #3440. Three rules keep that away:
+
+- `Avatar.dress()` gives the mesh an empty material while Foundry's person is what shows. In the suit, or when only the phone of the local
+  parts is drawn, it wears `leanMaterial`: the same shader with `uSuit` as a constant, so that the compiler drops skin, hair and cloth
+  (a seventh of the time). The full material is left for the looks Foundry cannot make, and for our own body in bed.
+- Whoever brings a heavy material asks `programsReady(meshes)` (`src/programready.js`) first and shows it when the promise resolves, after
+  `WARM.heavy` at the latest. The warm-up compiles what was asked for before everything else that is late. Foundry's person does the same.
+  Until then nothing of the figure shows: a few seconds after the suit is put on for the first time, longer on a busy computer.
+- Mirrors and the room probe use the screen's programs on every device (#1561), not only on phones.
 
 Three smaller causes went with it. The two lamp washes were added in either order, which compiled the same shader twice; `patch` now adds all
 of a scene's washes in one order. Thirteen painters of static textures drew about 200,000 strokes on canvases that Chrome keeps on the
@@ -888,7 +901,7 @@ with an sRGB, plain `RGBA8` texture (resolve texture and MSAA buffer must match,
 black): three r170 then uses the screen's tone mapping and output encoding for it, i.e. the same programs. The
 reflector decodes the image (`sRGBTransferEOTF`) and skips its own tone mapping. The target is 8-bit instead of
 half-float (half the memory). The image differs slightly from desktop: tone mapping happens before the glass tint.
-Desktop is unchanged (no flag, half-float target, 58 new programs at the first hall-mirror frame as before).
+Desktop kept its half-float target until #3595, when every device got the screen's programs.
 
 Headless Chromium/SwiftShader, iPhone UA + `&lowmem&warm`, 852×393: programs after the warm-up 416 → 220, the
 mirror compile stage 3.5 → 0.8 s and 0 new programs; with `?shot` (no warm-up) the first hall-mirror frame compiles
