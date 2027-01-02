@@ -30,11 +30,8 @@ for (const [what, line] of Object.entries(LINES)) if (!cooking.includes(line)) t
 const tasksJs = read('src/tasks.js');
 if (!tasksJs.includes("const sandwich = (data.type ?? item?.type) === 'breadSlice' && (data.parts ?? item?.parts)?.length > 0;")) throw new Error('src/tasks.js changed its sandwich rule');
 
-// #3156: the egg on the bread is src/eggmodels.js friedEgg at its cooked look (white #fff6d7, yolk #e9a827, the yolk
-// flattened to .44), laid on top of the layers before it (src/lifemodels.js sandwichLayers)
-const eggs = read('src/eggmodels.js'), layers = read('src/lifemodels.js');
-for (const line of ["lerp(new THREE.Color(0xfff6d7), t)", "lerp(new THREE.Color(0xe9a827), t)", 'yolk.scale.y = .44;'])
-  if (!eggs.includes(line)) throw new Error(`src/eggmodels.js changed the fried egg: ${line}`);
+// #3156: the egg on the bread (its shape: export-sandwich.mjs)
+const layers = read('src/lifemodels.js');
 if (!layers.includes("} else if (p.type === 'friedEgg') {")) throw new Error('src/lifemodels.js no longer lays a fried egg on the bread');
 // #2341: several slices on the board's and the plates' spots (src/lifemodels.js board / plate anchors, ITEMS carrier order),
 // the board's slices pushed onto a plate (cooking.js pushSlices: spot 0 is the workpiece and stays) and food on a carrier
@@ -59,7 +56,6 @@ const contract = {
   cucumber: { g: I.cucumber.amount, cut: I.cucumber.cut.g, end: I.cucumber.cut.end }, bites: I.breadSlice.bites, maxLayers: LIFE.sandwich.max,
   dirty: 2, // items.js clean 'dirty' (dishes-contract levels)
   board: { slots: I.board.carrier.slots, spots: boardSpots, pushFrom: 1 }, plate: { slots: I.plate.carrier.slots, spots: plateSpots },
-  egg: { whiteCm: 100 * EGG.whiteRadius, yolkCm: 100 * EGG.yolkRadius, white: 'fff6d7', yolk: 'e9a827', yolkFlat: 0.44 }, // #3156
   texts: {
     bagEmpty: 'Brödpåsen är tom', butterEmpty: 'Smöret är slut', cheeseEmpty: 'Osten är slut',
     cucumberEnd: 'Bara gurkänden är kvar – släng den', loaded: 'Det är redan smör på smörkniven', unloaded: 'Ta smör på smörkniven först',

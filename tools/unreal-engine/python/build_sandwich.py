@@ -61,8 +61,8 @@ import player_parts as pp
 import shared_mouth  # noqa: E402
 import pad_input  # noqa: E402  #3380
 import say_hud  # noqa: E402  #2874
+import sandwich_shapes  # noqa: E402  #3096: the web's own bread, layers and slices
 from build_coffee import visibility_pick  # noqa: E402
-from build_clubhouse import material  # noqa: E402
 from build_stats import count_function  # noqa: E402  #2876
 from build_network import join  # noqa: E402  #2341: the shared room's slices
 from build_network_peers import local_value, split as split_text, string_eq  # noqa: E402
@@ -88,7 +88,6 @@ CONTRACT = REPO / "tools/unreal-engine/sandwich-contract.json"
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 KEY = "l1007.sandwich."
 MAX_CUCUMBER = 6  # LIFE.sandwich.max layers: at most six cucumber slices can show
-TOASTED = 0x9a6328  # #2341: toasted bread (*guess*: a golden brown)
 USED = 1  # BPC_LundenDishes' cleanliness level for 'used' (dishes-contract.json levels)
 # #2341: several slices (src/cooking.js dispense / life.js putOn / pushSlices). The actor is the slice worked on (the one in
 # the hand, in the toaster or last touched); the others are spares, drawn by their own shapes, swapped in when touched.
@@ -102,13 +101,11 @@ SPARE_FIELDS = (("Where", "XWhere", pp.INT), ("Spot", "XSpot", pp.INT), ("PlateI
                 ("LooseX", "XLooseX", pp.REAL), ("LooseY", "XLooseY", pp.REAL), ("LooseZ", "XLooseZ", pp.REAL),
                 ("LooseYaw", "XLooseYaw", pp.REAL))
 LOOSE = 2  # #2341: Where / XWhere of a slice lying loose (the web's `world` place); 0 the board, 1 a plate
-# the shapes (cm; *assumption*, read off lifemodels.js breadSlice / cheeseSlice / cucumberSlice by eye)
-BREAD = (11.0, 10.0, 1.4)
+# the bread's size (cm, for its pick box); the shapes are sandwich_shapes.py's (#3096)
+BREAD = (11.0, 10.0, sandwich_shapes.DATA["breadTop"])
 LIFT_CM = 0.3  # the bread's bottom over the board's top face (cm)
 # where the held sandwich rides in front of the camera (cm, camera frame; *assumption*)
 HAND_AT = (32.0, 9.0, -14.0)
-CUCUMBER_SPOTS = [(-2.6, -2.4), (2.6, -2.4), (-2.6, 2.4), (2.6, 2.4), (0.0, 0.0), (0.0, -3.2)]
-COLOURS = {"bread": 0xe8d3a8, "butter": 0xf5e27a, "cheese": 0xf6dc7e, "cucumber": 0x9cc46a}  # lifemodels.js M
 # #2341: cheese and cucumber slices as things of their own (src/cooking.js slice / cut lay them on the board's result spots
 # or beside the block on the worktop; the hand moves them onto the bread, addTopping). PIECES of them at once, the board's
 # eight result spots. Where: 0 on the board's spot, 1 on a plate's spot (#3156), 2 lying loose, 3 in the hand.
@@ -116,8 +113,7 @@ PIECES = 8
 PIECE_PLATE, PIECE_LOOSE, PIECE_HAND = 1, 2, 3  # (#3156: 1 on the plate of its QPlate row, as pushSlices lays it)
 PIECE_HAND_AT = (30.0, 8.0, -12.0)  # cm, camera frame (*assumption*, as HAND_AT)
 PIECE_HAND_PITCH = 55.0  # degrees: the held slice tipped towards the eye (*assumption*)
-CHEESE_SLICE = (BREAD[0] * 0.86, BREAD[1] * 0.84, 0.3)  # the shapes of the layers on the bread
-CUCUMBER_SLICE = (3.6, 3.6, 0.4)
+CHEESE_SLICE = (8.5, 7.5)  # cm: the loose cheese slice (its pick box)
 BESIDE_CM = 9.0  # cooking.js slicePlace: a slice off a block on the worktop lies 0.09 m beside it
 HOME_NEAR = 12.0  # cm: the bread bag this close to its pantry slot is at home (taken with E), further away it gives slices
 # the web's texts that are built from a name (cooking.js `Lägg ${nm(food)} …`, life.js take) and one of Unreal's own
@@ -125,10 +121,8 @@ EXTRA_TEXTS = {"cheeseWhere": "Lägg osten på skärbrädan eller bänken först
                "cucumberWhere": "Lägg gurkan på skärbrädan först",  # cooking.js cut check, nm(cucumber)
                "station": "Lägg skärbrädan på arbetsbänken först",  # cooking.js stationReason
                "toasting": "Ta ut brödet ur brödrosten först"}  # (Unreal: one slice in the toaster is the worked one)
-# #3156: the egg's white and yolk thickness (cm): src/eggmodels.js friedEgg's white extruded 0.25 cm; the yolk is a sphere
-# flattened by the contract's yolkFlat. How far each layer below lifts it (cm, the shapes below: butter, cheese, cucumber)
-EGG_WHITE_CM = 0.25
-EGG_LIFT = (0.2, 0.35, 0.45)
+# how far each layer raises the next (cm: butter, cheese, cucumber; src/lifemodels.js sandwichLayers)
+LIFTS = tuple(sandwich_shapes.DATA["lift"][k] for k in ("butter", "cheese", "cucumber"))
 VARIABLES = {
     "BagId": pp.NAME, "ButterId": pp.NAME, "CheeseId": pp.NAME, "CucumberId": pp.NAME, "KnifeId": pp.NAME,
     "ButterKnifeId": pp.NAME, "SlicerId": pp.NAME, "BoardId": pp.NAME,
@@ -145,6 +139,9 @@ VARIABLES = {
     "EggN": pp.INT, "EggWhite": ACTOR, "EggYolk": ACTOR, "BreadTop": pp.REAL,
     # #2341: the slice in the toaster (build_toaster.py places it), toasted or not, and the bread's two looks
     "InToaster": pp.BOOL, "Toasted": pp.BOOL, "BreadLooks": pp.array(pp.BP.get_object_reference_type(u.MaterialInterface)),
+    # #3096: the bread, butter and cheese after 0 - 3 bites, which cucumber slices each leaves (six a row) and the egg's size then
+    **{name: pp.array(pp.BP.get_object_reference_type(u.StaticMesh)) for name in ("BreadShapes", "ButterShapes", "CheeseShapes")},
+    "CucLeft": pp.array(pp.BOOL), "EggSizes": pp.array(pp.REAL), "Bitten": pp.INT, "LayerAt": pp.REAL, "CucSpots": pp.array(pp.VEC),
     # #2341: where the slice lies (Where 0 the board, 1 a plate, 2 loose; its Spot, the PlateI row, Loose*), the plate it
     # was taken from (From, -1 none), the spares (X*: XWhere -1 none) and their shapes, the plates, the carriers' spots,
     # scratch values
@@ -264,6 +261,59 @@ def hide(g, thing, hidden):
     mesh = g.cast(thing, ["CastToStaticMeshActor"], u.StaticMeshActor.static_class())
     g.run("SceneComponent:SetVisibility", target=g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", mesh),
           bNewVisibility=g.op("Not_PreBool", A=hidden), bPropagateToChildren=False)
+
+
+def wear(g, thing, shape):
+    """#3096: a shape's actor takes another mesh (its material slots are the same)."""
+    actor = g.cast(thing, ["CastToStaticMeshActor"], u.StaticMeshActor.static_class())
+    g.run("StaticMeshComponent:SetStaticMesh", target=g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", actor), NewMesh=shape)
+
+
+def dress(g, state, parts, cucumbers, gone):
+    """Show / ShowSpare: one sandwich's shapes by its `state` (Bites, HasButter, CheeseN, CucN, EggN, Toasted pins) as src/lifemodels.js
+    breadSlice draws it: each bite takes a piece out of the +x end of the bread and its layers, the cucumber slices over the bitten
+    edge go, each layer raises the next, and the egg on top shrinks. `cucumbers(g, each)` calls each(graph, actor, k) per slice."""
+    g.set("Bitten", g.op("Clamp", Value=g.op("Subtract_IntInt", A=g.get("BitesFull"), B=state["Bites"]), Min=0, Max=sandwich_shapes.BITES - 1))
+    bitten = g.get("Bitten")
+    bread = g.cast(parts["bread"], ["CastToStaticMeshActor"], u.StaticMeshActor.static_class())
+    body = g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", bread)
+    g.run("StaticMeshComponent:SetStaticMesh", target=body, NewMesh=g.item(g.get("BreadShapes"), bitten))
+    for slot in (0, 1):  # (crumb, crust; then the toasted ones)
+        g.run("PrimitiveComponent:SetMaterial", target=body, ElementIndex=slot,
+              Material=g.item(g.get("BreadLooks"), g.op("SelectInt", A=2 + slot, B=slot, bPickA=state["Toasted"])))
+    hide(g, parts["bread"], gone)
+    some = {k: g.op("Greater_IntInt", A=state[k], B=0) for k in ("CheeseN", "CucN", "EggN")}
+
+    def lay(thing, x=0.0, y=0.0):
+        g.run("Actor:K2_SetActorRelativeLocation", target=thing, bSweep=False, bTeleport=True,
+              NewRelativeLocation=g.op("MakeVector", X=x, Y=y, Z=g.get("LayerAt")))
+
+    def raise_by(flag, cm):
+        g.set("LayerAt", g.op("Add_DoubleDouble", A=g.get("LayerAt"), B=g.op("SelectFloat", A=cm, B=0.0, bPickA=flag)))
+    g.set("LayerAt", g.get("BreadTop"))
+    wear(g, parts["butter"], g.item(g.get("ButterShapes"), bitten))
+    lay(parts["butter"])
+    hide(g, parts["butter"], g.op("BooleanOR", A=gone, B=g.op("Not_PreBool", A=state["HasButter"])))
+    raise_by(state["HasButter"], LIFTS[0])
+    wear(g, parts["cheese"], g.item(g.get("CheeseShapes"), bitten))
+    lay(parts["cheese"])
+    hide(g, parts["cheese"], g.op("BooleanOR", A=gone, B=g.op("Not_PreBool", A=some["CheeseN"])))
+    raise_by(some["CheeseN"], LIFTS[1])
+
+    def cucumber(c, actor, k):
+        spot = c.node_of("KismetMathLibrary:BreakVector", InVec=c.item(c.get("CucSpots"), k))
+        c.run("Actor:K2_SetActorRelativeLocation", target=actor, bSweep=False, bTeleport=True,
+              NewRelativeLocation=c.op("MakeVector", X=pp.out(spot, "X"), Y=pp.out(spot, "Y"), Z=c.get("LayerAt")))
+        left = c.item(c.get("CucLeft"), c.op("Add_IntInt", A=c.op("Multiply_IntInt", A=c.get("Bitten"), B=MAX_CUCUMBER), B=k))
+        hide(c, actor, either(c, gone, c.op("LessEqual_IntInt", A=state["CucN"], B=k), c.op("Not_PreBool", A=left)))
+    g = cucumbers(g, cucumber)
+    g.set("LayerAt", g.op("Add_DoubleDouble", A=g.get("LayerAt"), B=g.op("SelectFloat", A=LIFTS[2], B=0.0, bPickA=some["CucN"])))
+    size = g.item(g.get("EggSizes"), bitten)
+    for part in ("white", "yolk"):  # (#3156: one egg: both stand at its origin)
+        hide(g, parts[part], g.op("BooleanOR", A=gone, B=g.op("Not_PreBool", A=some["EggN"])))
+        g.run("Actor:K2_SetActorRelativeLocation", target=parts[part], bSweep=False, bTeleport=True,
+              NewRelativeLocation=g.op("MakeVector", X=0.0, Y=0.0, Z=g.get("LayerAt")))
+        g.run("Actor:SetActorRelativeScale3D", target=parts[part], NewRelativeScale=g.op("MakeVector", X=size, Y=size, Z=size))
 
 
 def unhide(g, root):
@@ -614,32 +664,18 @@ def build_functions(bp, me):
     g.ret(N=g.op("Add_IntInt", A=g.op("Add_IntInt", A=butter, B=g.op("Add_IntInt", A=g.get("CheeseN"), B=g.get("CucN"))),
                  B=g.get("EggN")))
 
-    # Show(): the parts by the state; a bitten sandwich is shorter (bites left / bites)
+    # Show(): the parts by the state (dress)
     g, _ = pp.function(bp, "Show")
-    gone = g.op("Not_PreBool", A=g.get("Exists"))
-    bread = g.cast(g.get("Bread"), ["CastToStaticMeshActor"], u.StaticMeshActor.static_class())
-    g.run("PrimitiveComponent:SetMaterial", target=g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", bread),
-          ElementIndex=0, Material=g.item(g.get("BreadLooks"), g.op("SelectInt", A=1, B=0, bPickA=g.get("Toasted"))))
-    hide(g, g.get("Bread"), gone)
-    hide(g, g.get("ButterLayer"), g.op("BooleanOR", A=gone, B=g.op("Not_PreBool", A=g.get("HasButter"))))
-    hide(g, g.get("CheeseLayer"), g.op("BooleanOR", A=gone, B=g.op("LessEqual_IntInt", A=g.get("CheeseN"), B=0)))
     g.run("Actor:SetActorEnableCollision", target=g.get("Pick"),
           bNewActorEnableCollision=both(g, g.get("Exists"), g.op("Not_PreBool", A=g.get("InHand"))))
-    left = g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("Bites")),
-                B=g.op("Conv_IntToDouble", InInt=g.get("BitesFull")))
-    g.run("Actor:SetActorScale3D", NewScale3D=g.op("MakeVector", X=g.op("FMax", A=0.25, B=left), Y=1.0, Z=1.0))
-    # #3156: the fried egg on top of the layers under it (src/lifemodels.js sandwichLayers: each layer lifts the next)
-    no_egg = g.op("BooleanOR", A=gone, B=g.op("LessEqual_IntInt", A=g.get("EggN"), B=0))
-    lift = g.get("BreadTop")
-    for flag, cm in zip((g.get("HasButter"), g.op("Greater_IntInt", A=g.get("CheeseN"), B=0),
-                         g.op("Greater_IntInt", A=g.get("CucN"), B=0)), EGG_LIFT):
-        lift = g.op("Add_DoubleDouble", A=lift, B=g.op("SelectFloat", A=cm, B=0.0, bPickA=flag))
-    for var, x, y_, up in (("EggWhite", 0.0, 0.0, EGG_WHITE_CM / 2), ("EggYolk", 0.6, 0.6, EGG_WHITE_CM)):
-        hide(g, g.get(var), no_egg)
-        g.run("Actor:K2_SetActorRelativeLocation", target=g.get(var), bSweep=False, bTeleport=True,
-              NewRelativeLocation=g.op("MakeVector", X=x, Y=y_, Z=g.op("Add_DoubleDouble", A=lift, B=up)))
-    cuc, k, _ = g.loop(g.get("Cucumbers"))
-    hide(g, cuc, g.op("BooleanOR", A=gone, B=g.op("GreaterEqual_IntInt", A=k, B=g.get("CucN"))))
+
+    def each(c, work):
+        cuc, k, done = c.loop(c.get("Cucumbers"))
+        work(c, cuc, k)
+        return c.fork(done, 900)
+    dress(g, {k: g.get(k) for k in ("Bites", "HasButter", "CheeseN", "CucN", "EggN", "Toasted")},
+          {"bread": g.get("Bread"), "butter": g.get("ButterLayer"), "cheese": g.get("CheeseLayer"), "white": g.get("EggWhite"), "yolk": g.get("EggYolk")},
+          each, g.op("Not_PreBool", A=g.get("Exists")))
 
     # Soil(Id, Level): BPC_LundenDishes on the player's pawn marks the thing used (1) or dirty (2) and saves it (#2651's hook)
     g, p = pp.function(bp, "Soil", [("Id", pp.NAME), ("Level", pp.INT)])
@@ -813,8 +849,7 @@ def build_functions(bp, me):
     where = g.item(g.get("QWhere"), p["I"])
     g.branch(g.op("Greater_IntInt", A=g.item(g.get("QKind"), p["I"]), B=0))
     g.run("Actor:K2_DetachFromActor", target=root, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
-    # (#3156: an unused piece hangs under the sandwich actor, whose X scale shows its bites (0.25 with no sandwich), so a new
-    # piece kept that squeezed width when it was detached; a piece is always its own size)
+    # (#3156: a piece is always its own size)
     g.run("Actor:SetActorScale3D", target=root, NewScale3D=g.op("MakeVector", X=1.0, Y=1.0, Z=1.0))
     held = g.branch(ieq(g, where, PIECE_HAND))
     g.run("Actor:K2_AttachToActor", target=root, ParentActor=g.pure(G + "GetPlayerCameraManager", PlayerIndex=0),
@@ -962,26 +997,14 @@ def build_functions(bp, me):
     g, p = pp.function(bp, "ShowSpare", [("I", pp.INT)])
     x = lambda name: g.item(g.get(name), p["I"])  # noqa: E731
     gone = g.op("Less_IntInt", A=x("XWhere"), B=0)
-    bread = g.cast(x("XBread"), ["CastToStaticMeshActor"], u.StaticMeshActor.static_class())
-    g.run("PrimitiveComponent:SetMaterial", target=g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", bread),
-          ElementIndex=0, Material=g.item(g.get("BreadLooks"), g.op("SelectInt", A=1, B=0, bPickA=x("XToasted"))))
-    hide(g, x("XBread"), gone)
-    hide(g, x("XButterL"), g.op("BooleanOR", A=gone, B=g.op("Not_PreBool", A=x("XButter"))))
-    hide(g, x("XCheeseL"), g.op("BooleanOR", A=gone, B=g.op("LessEqual_IntInt", A=x("XCheese"), B=0)))
     g.run("Actor:SetActorEnableCollision", target=x("XPick"), bNewActorEnableCollision=g.op("Not_PreBool", A=gone))
-    left = g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=x("XBites")), B=g.op("Conv_IntToDouble", InInt=g.get("BitesFull")))
-    g.run("Actor:SetActorScale3D", target=x("XRoot"), NewScale3D=g.op("MakeVector", X=g.op("FMax", A=0.25, B=left), Y=1.0, Z=1.0))
-    no_egg = g.op("BooleanOR", A=gone, B=g.op("LessEqual_IntInt", A=x("XEgg"), B=0))
-    lift = g.get("BreadTop")
-    for flag, cm in zip((x("XButter"), g.op("Greater_IntInt", A=x("XCheese"), B=0), g.op("Greater_IntInt", A=x("XCuc"), B=0)), EGG_LIFT):
-        lift = g.op("Add_DoubleDouble", A=lift, B=g.op("SelectFloat", A=cm, B=0.0, bPickA=flag))
-    for var, x_, y_, up in (("XEggW", 0.0, 0.0, EGG_WHITE_CM / 2), ("XEggY", 0.6, 0.6, EGG_WHITE_CM)):
-        hide(g, x(var), no_egg)
-        g.run("Actor:K2_SetActorRelativeLocation", target=x(var), bSweep=False, bTeleport=True,
-              NewRelativeLocation=g.op("MakeVector", X=x_, Y=y_, Z=g.op("Add_DoubleDouble", A=lift, B=up)))
-    for k in range(MAX_CUCUMBER):
-        cuc = g.item(g.get("XCucs"), g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=p["I"], B=MAX_CUCUMBER), B=k))
-        hide(g, cuc, g.op("BooleanOR", A=gone, B=g.op("LessEqual_IntInt", A=x("XCuc"), B=k)))
+
+    def each_spare(c, work):
+        for k in range(MAX_CUCUMBER):
+            work(c, c.item(c.get("XCucs"), c.op("Add_IntInt", A=c.op("Multiply_IntInt", A=p["I"], B=MAX_CUCUMBER), B=k)), k)
+        return c
+    dress(g, {k: x(name) for k, name in (("Bites", "XBites"), ("HasButter", "XButter"), ("CheeseN", "XCheese"), ("CucN", "XCuc"), ("EggN", "XEgg"), ("Toasted", "XToasted"))},
+          {"bread": x("XBread"), "butter": x("XButterL"), "cheese": x("XCheeseL"), "white": x("XEggW"), "yolk": x("XEggY")}, each_spare, gone)
 
     # Park(I) (#2341): the worked slice into spare row I, where it lies
     g, p = pp.function(bp, "Park", [("I", pp.INT)])
@@ -1665,7 +1688,7 @@ def bag_keys(bp, me):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(pad_input.__file__), CONTRACT)
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(pad_input.__file__), CONTRACT, Path(sandwich_shapes.__file__), sandwich_shapes.SHAPES)
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -1710,39 +1733,35 @@ def build_blueprint():
     return bp.generated_class()
 
 
-def shape(actors, parent, label, mesh, offset, size, colour):
+def shape(actors, parent, label, name, offset=(0, 0, 0)):
+    """An actor with one of sandwich_shapes.py's meshes, riding `parent`, hidden."""
     obj = actors.spawn_actor_from_class(u.StaticMeshActor, parent.get_actor_location() + u.Vector(*offset))
     obj.set_actor_label(label)
     comp = obj.static_mesh_component
     comp.set_mobility(u.ComponentMobility.MOVABLE)
-    comp.set_static_mesh(u.load_asset(mesh))
-    comp.set_material(0, material(colour))
+    comp.set_static_mesh(sandwich_shapes.mesh(name))
     comp.set_collision_profile_name("NoCollision")
-    comp.set_editor_property("cast_shadow", False)
-    obj.set_actor_scale3d(u.Vector(size[0] / 100, size[1] / 100, size[2] / 100))
+    comp.set_editor_property("cast_shadow", not name.startswith("butter"))  # (the web's butter casts none)
     obj.attach_to_actor(parent, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
     comp.set_visibility(False)  # (#2341: by its component, see hide)
     return obj
 
 
-def spare(actors, sandwich, origin, i, egg):
+# the parts of a sandwich: key, its actor's label, its mesh (sandwich_shapes.py) before a bite
+PARTS = (("bread", "bread", "bread0"), ("butter", "butter", "butter0"), ("cheese", "cheese", "cheese0"), ("white", "egg white", "eggWhite"),
+         ("yolk", "egg yolk", "eggYolk"))
+
+
+def spare(actors, sandwich, origin, i):
     """#2341: one spare slice's shapes (as the actor's own) under a root that rides its board or plate."""
     root = actors.spawn_actor_from_class(u.StaticMeshActor, origin)
     root.set_actor_label(f"Sandwich spare {i}")
     root.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
     root.attach_to_actor(sandwich, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
-    cube, cyl = "/Engine/BasicShapes/Cube.Cube", "/Engine/BasicShapes/Cylinder.Cylinder"
     bx, by, bz = BREAD
     out = {"root": root,
-           "bread": shape(actors, root, f"Spare {i} bread", cube, (0, 0, bz / 2), BREAD, COLOURS["bread"]),
-           "butter": shape(actors, root, f"Spare {i} butter", cube, (0, 0, bz + 0.1), (bx * 0.92, by * 0.9, 0.2), COLOURS["butter"]),
-           "cheese": shape(actors, root, f"Spare {i} cheese", cube, (0, 0, bz + 0.35), (bx * 0.86, by * 0.84, 0.3), COLOURS["cheese"]),
-           "cucumbers": [shape(actors, root, f"Spare {i} cucumber {k}", cyl, (x, y, bz + 0.75), (3.6, 3.6, 0.4), COLOURS["cucumber"])
-                         for k, (x, y) in enumerate(CUCUMBER_SPOTS[:MAX_CUCUMBER])],
-           "white": shape(actors, root, f"Spare {i} egg white", cyl, (0, 0, bz + EGG_WHITE_CM / 2),
-                          (2 * egg["whiteCm"], 2 * egg["whiteCm"] * 0.82, EGG_WHITE_CM), int(egg["white"], 16)),
-           "yolk": shape(actors, root, f"Spare {i} egg yolk", "/Engine/BasicShapes/Sphere.Sphere", (0.6, 0.6, bz + EGG_WHITE_CM),
-                         (2 * egg["yolkCm"], 2 * egg["yolkCm"], 2 * egg["yolkCm"] * egg["yolkFlat"]), int(egg["yolk"], 16))}
+           **{part: shape(actors, root, f"Spare {i} {label}", name) for part, label, name in PARTS},
+           "cucumbers": [shape(actors, root, f"Spare {i} cucumber {k}", "cucumberSlice") for k in range(MAX_CUCUMBER)]}
     pick = visibility_pick(actors, root, f"Spare {i} pick", "lunden:sandwich-spare",
                            [origin.x, origin.y, origin.z + bz / 2 + 0.6], [bx / 2, by / 2, bz / 2 + 0.6])
     for drawn in pick.get_components_by_class(u.PrimitiveComponent):
@@ -1759,10 +1778,8 @@ def piece(actors, sandwich, origin, i):
     root.set_actor_label(f"Sandwich piece {i}")
     root.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
     root.attach_to_actor(sandwich, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
-    cube, cyl = "/Engine/BasicShapes/Cube.Cube", "/Engine/BasicShapes/Cylinder.Cylinder"
-    out = {"root": root,
-           "cheese": shape(actors, root, f"Piece {i} cheese", cube, (0, 0, CHEESE_SLICE[2] / 2), CHEESE_SLICE, COLOURS["cheese"]),
-           "cucumber": shape(actors, root, f"Piece {i} cucumber", cyl, (0, 0, CUCUMBER_SLICE[2] / 2), CUCUMBER_SLICE, COLOURS["cucumber"])}
+    out = {"root": root, "cheese": shape(actors, root, f"Piece {i} cheese", "cheeseSlice"),
+           "cucumber": shape(actors, root, f"Piece {i} cucumber", "cucumberSlice")}
     pick = visibility_pick(actors, root, f"Piece {i} pick", "lunden:sandwich-piece",
                            [origin.x, origin.y, origin.z + 0.8], [CHEESE_SLICE[0] / 2, CHEESE_SLICE[1] / 2, 0.8])
     for drawn in pick.get_components_by_class(u.PrimitiveComponent):
@@ -1789,24 +1806,15 @@ def build_level(cls, spec, contract):
     sandwich.tags = [u.Name("lunden:sandwich")]
     if sandwich.root_component:
         sandwich.root_component.set_mobility(u.ComponentMobility.MOVABLE)
-    cube, cyl = "/Engine/BasicShapes/Cube.Cube", "/Engine/BasicShapes/Cylinder.Cylinder"
     bx, by, bz = BREAD
-    bread = shape(actors, sandwich, "Sandwich bread", cube, (0, 0, bz / 2), BREAD, COLOURS["bread"])
-    looks = [material(COLOURS["bread"]), material(TOASTED)]
-    butter = shape(actors, sandwich, "Sandwich butter", cube, (0, 0, bz + 0.1), (bx * 0.92, by * 0.9, 0.2), COLOURS["butter"])
-    cheese = shape(actors, sandwich, "Sandwich cheese", cube, (0, 0, bz + 0.35), (bx * 0.86, by * 0.84, 0.3), COLOURS["cheese"])
-    cucumbers = [shape(actors, sandwich, f"Sandwich cucumber {i}", cyl, (x, y, bz + 0.75), (3.6, 3.6, 0.4), COLOURS["cucumber"])
-                 for i, (x, y) in enumerate(CUCUMBER_SPOTS[:MAX_CUCUMBER])]
-    egg = contract["egg"]  # #3156: src/eggmodels.js friedEgg, cooked
-    white = shape(actors, sandwich, "Sandwich egg white", cyl, (0, 0, bz + EGG_WHITE_CM / 2),
-                  (2 * egg["whiteCm"], 2 * egg["whiteCm"] * 0.82, EGG_WHITE_CM), int(egg["white"], 16))
-    yolk = shape(actors, sandwich, "Sandwich egg yolk", "/Engine/BasicShapes/Sphere.Sphere", (0.6, 0.6, bz + EGG_WHITE_CM),
-                 (2 * egg["yolkCm"], 2 * egg["yolkCm"], 2 * egg["yolkCm"] * egg["yolkFlat"]), int(egg["yolk"], 16))
+    parts = {part: shape(actors, sandwich, f"Sandwich {label}", name) for part, label, name in PARTS}
+    cucumbers = [shape(actors, sandwich, f"Sandwich cucumber {i}", "cucumberSlice") for i in range(MAX_CUCUMBER)]
+    looks = [sandwich_shapes.look(name) for name in ("crumb", "crust", "toastCrumb", "toastCrust")]
     pick = visibility_pick(actors, sandwich, "Sandwich pick", "lunden:sandwich-pick",
                            [origin.x, origin.y, origin.z + bz / 2 + 0.6], [bx / 2, by / 2, bz / 2 + 0.6])
     for drawn in pick.get_components_by_class(u.PrimitiveComponent):  # (the hand unhides the board's actors: no grey shape)
         drawn.set_visibility(False)
-    spares = [spare(actors, sandwich, origin, i, egg) for i in range(SPARES)]  # #2341: the other slices
+    spares = [spare(actors, sandwich, origin, i) for i in range(SPARES)]  # #2341: the other slices
     pieces = [piece(actors, sandwich, origin, i) for i in range(PIECES)]  # #2341: cheese and cucumber slices
     top = float(spec["boardTopCm"]) + LIFT_CM
     ids = spec["ids"]
@@ -1814,8 +1822,12 @@ def build_level(cls, spec, contract):
         "BagId": u.Name(ids["bag"]), "ButterId": u.Name(ids["butter"]), "CheeseId": u.Name(ids["cheese"]),
         "CucumberId": u.Name(ids["cucumber"]), "KnifeId": u.Name(ids["knife"]), "ButterKnifeId": u.Name(ids["butterKnife"]),
         "SlicerId": u.Name(ids["slicer"]), "BoardId": u.Name(ids["board"]),
-        "EggWhite": white, "EggYolk": yolk, "BreadTop": bz,
-        "Bread": bread, "ButterLayer": butter, "CheeseLayer": cheese, "Cucumbers": cucumbers, "Pick": pick,
+        "EggWhite": parts["white"], "EggYolk": parts["yolk"], "BreadTop": bz,
+        **{key: [sandwich_shapes.mesh(f"{kind}{b}") for b in range(sandwich_shapes.BITES)]
+           for key, kind in (("BreadShapes", "bread"), ("ButterShapes", "butter"), ("CheeseShapes", "cheese"))},
+        "CucLeft": [left for row in sandwich_shapes.DATA["cucumber"]["shown"] for left in row], "EggSizes": [float(k) for k in sandwich_shapes.DATA["eggScale"]],
+        "CucSpots": [u.Vector(x, y, 0) for x, y in sandwich_shapes.DATA["cucumber"]["spots"]],
+        "Bread": parts["bread"], "ButterLayer": parts["butter"], "CheeseLayer": parts["cheese"], "Cucumbers": cucumbers, "Pick": pick,
         "BagFull": float(contract["bag"]["slices"]), "ButterFull": float(contract["butter"]["g"]),
         "CheeseFull": float(contract["cheese"]["g"]), "CucumberFull": float(contract["cucumber"]["g"]),
         "DabG": float(contract["butter"]["dab"]), "SliceG": float(contract["cheese"]["slice"]),

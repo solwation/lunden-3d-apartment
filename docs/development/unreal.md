@@ -3658,8 +3658,7 @@ and `tests/test_sandwich.py`.
   on the board or a plate they ride it. The board pushing its bread onto a plate (`Push`) pushes the cheese and cucumber
   slices on its result spots too, after the bread (#3156, `pushSlices`: the board's children); the plate's grab box stands for
   the slice or piece on it nearest the view's line (`Retarget`, within 7 cm). Saved as `.q<i>.<k w s p lx ly lz lyaw>`; one
-  saved in the hand lies on a free result spot after a restart. A piece is always its own size (#3156: an unused one hangs
-  under the sandwich actor, whose X scale shows its bites, and kept a quarter width when it was cut). The station check
+  saved in the hand lies on a free result spot after a restart. A piece is always its own size. The station check
   (`Station`) reads the board's own state (not attached to the view, its grab box on), since the hand's `HeldActor` still
   names the board after it is put down (#3118).
 - **The blocks ride the board (#3156).** The web's cheese and cucumber lying on the board are its children and move with it.
@@ -3667,9 +3666,13 @@ and `tests/test_sandwich.py`.
   attaches it to the view and its put-down detaches it. While the board is carried (attached to the view, or its grab box off: in the
   hand or a pocket) a riding block's grab box is off too; once the board lies again, a block it moved is saved where it is
   (`BPC_LundenHand.RememberHome`, `BlockSaves`). A block still takes the spot it lies on (`BlockAt`).
-- **Look.** Engine shapes in `MI_Clubhouse_<colour>` (bread, butter layer, cheese slice, up to six cucumber slices; the web's
-  colours, sizes are *assumptions*), a Visibility pick box; the sandwich rides with the board and is drawn shorter as it is
-  bitten.
+- **Look (#3096).** The web's own shapes: `export-sandwich.mjs` runs `src/lifemodels.js` and `src/eggmodels.js` and writes the
+  bread with its crust, the butter and the cheese on it after 0 - 3 bites, the loose cheese slice, the cucumber slice with its
+  painted cut face and the fried egg to `sandwich-shapes.json`. `python/sandwich_shapes.py` makes a static mesh of each and a material
+  of each look in `/Game/Lunden/Kitchen/Sandwich`. `dress` (used by `Show` and `ShowSpare`) changes the meshes with the bites,
+  hides the cucumber slices over the bitten edge, stacks the layers by the web's heights, and toasts crumb and crust.
+  A Visibility pick box the size of a whole slice is aimed at, also when it is bitten. `tests/sandwich_shapes_test.py` runs the
+  graphs without Unreal for every mix of bites and layers.
 - **Worktop test (#3153).** `test_sandwich.py` uses the exported counters on either side of the hob. It checks the
   hand's placement preview and each item's actual position after E. The board belongs between the sink and hob,
   the three dirty tools on the counter south of the hob.
@@ -3682,7 +3685,7 @@ and `tests/test_sandwich.py`.
   otherwise it is one more part (`EggN`, saved as `.e`; it counts as a layer, a topping and, eaten, a `sandwiches`
   sandwich) and the egg leaves the hand: `BP_LundenHob`'s egg is eaten up (`EggState` 0), the hand lets it go home
   (`HandHome`) and `RefreshMovedHob` parks it, as after its last bite. The bread shows src/eggmodels.js `friedEgg` at its
-  cooked look (`sandwich-contract.json` `egg`: a white disc and a flattened yolk) on top of the layers under it.
+  cooked look on top of the layers under it, smaller for each bite of the bread as on the web.
   Deviations: one egg is drawn however many lie on the bread, always with the cooked look (a burnt egg too), and a bitten
   egg goes on whole.
 - **Not yet (deviations).** A slice on a plate's outer spot is not turned to face the middle; one slice in the toaster,
@@ -3697,6 +3700,8 @@ and `tests/test_sandwich.py`.
 
 ```text
 node tools/unreal-engine/sandwich-contract.mjs [--check]
+node tools/unreal-engine/export-sandwich.mjs [--check]   (after a change of the sandwich's models on the web)
+python3 tools/unreal-engine/tests/sandwich_shapes_test.py   (without Unreal)
 node tools/unreal-engine/tasks-contract.mjs [--check]   (then build_tasks.py: makeSandwich prep / eat are signals)
 run-python.ps1 tools/unreal-engine/python/build_sandwich.py [--force | --check]   then build_hand.py and compose_world.py
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_sandwich
