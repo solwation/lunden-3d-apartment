@@ -307,12 +307,13 @@ export class Paddock {
     this.maskTex = new THREE.DataTexture(this.gm.map.bytes, W, H, THREE.RedFormat, THREE.UnsignedByteType);
     this.maskTex.minFilter = this.maskTex.magFilter = THREE.LinearFilter; this.maskTex.wrapS = this.maskTex.wrapT = THREE.ClampToEdgeWrapping;
     this.uploadGrass();
-    const spots = [];
+    // #3598. The length map is shared, so the tufts sampling it must also stand in the same places.
+    const spots = [], scatter = mulberry(1315);
     for (let x = Math.ceil(x0 / G.spacing) * G.spacing; x < x0 + W * G.cell; x += G.spacing) for (let z = Math.ceil(z0 / G.spacing) * G.spacing; z < z0 + H * G.cell; z += G.spacing) {
-      const px = x + (rnd() - 0.5) * G.spacing * 0.9, pz = z + (rnd() - 0.5) * G.spacing * 0.9;
+      const px = x + (scatter() - 0.5) * G.spacing * 0.9, pz = z + (scatter() - 0.5) * G.spacing * 0.9;
       if (!insideFence(px, pz, G.margin)) continue;
       const r = riverAt(px, pz); if (r.distance < r.width / 2 + 2) continue;
-      spots.push([px, pz, rnd() * 6.283, 0.75 + rnd() * 0.6]);
+      spots.push([px, pz, scatter() * 6.283, 0.75 + scatter() * 0.6]);
     }
     const mesh = new THREE.InstancedMesh(grassGeometry(), grassMaterial(this.maskTex, new THREE.Vector4(x0, z0, 1 / (W * G.cell), 1 / (H * G.cell))), Math.max(1, spots.length));
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);

@@ -15,6 +15,9 @@ const check = (ok, text) => { checks++; if (!ok) failures++; console.log(`${ok ?
   const open = async (name, url) => {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 } }); // own localStorage: the grass mask is not shared by the browser
     const page = await ctx.newPage(); pages.push(page);
+    const three = require('node:path').join(__dirname, '../node_modules/three/');
+    await page.route('https://cdn.jsdelivr.net/npm/three@*/**', r => r.fulfill({ path: three + new URL(r.request().url()).pathname.split(/three@[^/]+\//)[1] }));
+    page.setDefaultTimeout(180000);
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
     page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|ERR_CONNECTION_REFUSED/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
     await page.route('**/src/bootstrap.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '// fixture, no apartment' }));
@@ -70,11 +73,21 @@ const check = (ok, text) => { checks++; if (!ok) failures++; console.log(`${ok ?
     await b.waitForFunction(([x, z]) => paddock.grassAt(x, z) < 0.05, mid0, { timeout: 5000 });
     va = await v(a); vb = await v(b); gg = grassGap(va, vb);
     check(gg.mean < 0.01, `A's grazed patch reaches B (mean gap ${gg.mean.toFixed(4)})`);
-    // screenshots: the same camera at both
-    const [p0, p1] = va.ponies, mid = [(p0.x + p1.x) / 2, (p0.z + p1.z) / 2], sep = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, back = Math.max(7, sep * 1.05);
-    const eye = [mid[0] - (p1.z - p0.z) / sep * back, 3.5, mid[1] + (p1.x - p0.x) / sep * back], look = [mid[0], 0.7, mid[1]]; // side on to the line between the two ponies
-    await a.waitForTimeout(800);
-    for (const [p, nm] of [[a, 'a'], [b, 'b']]) { await p.evaluate(({ eye, look }) => { clearInterval(tick); shoot(eye, look); }, { eye, look }); await p.screenshot({ path: `${out}/hagen-spelare-${nm}.png` }); }
+    // Freeze both clients before either screenshot. Rendering one can take seconds on a software GPU.
+    const pair = [a, b];
+    await Promise.all(pair.map(p => p.evaluate(() => clearInterval(tick))));
+    const [left, right] = await Promise.all(pair.map(p => p.evaluate(() => {
+      const positions = paddock.grass.instanceMatrix.array;
+      return [paddock.grass.count, ...positions.slice(0, 64), ...positions.slice(-64)];
+    })));
+    check(left.length === right.length && left.every((v, i) => v === right[i]), 'the same tufts sample the shared grass on both clients');
+    va = await v(a);
+    const [p0, p1] = va.ponies, mid = [(p0.x + p1.x) / 2, (p0.z + p1.z) / 2], sep = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, back = Math.max(9, sep * 1.15);
+    const eye = [mid[0] - (p1.z - p0.z) / sep * back, 3.5, mid[1] + (p1.x - p0.x) / sep * back], look = [mid[0], 0.7, mid[1]];
+    for (const [p, nm] of [[a, 'a'], [b, 'b']]) {
+      await p.evaluate(({ eye, look }) => shoot(eye, look), { eye, look });
+      await p.screenshot({ path: `${out}/hagen-spelare-${nm}.png` });
+    }
     await a.evaluate(() => { window.tick = setInterval(() => { ghosts.update(0.05); paddock.update(0.05, false, 0); }, 50); });
     await b.evaluate(() => { window.tick = setInterval(() => { ghosts.update(0.05); paddock.update(0.05, false, 0); }, 50); });
     // A leaves the paddock: B leads and simulates alone
