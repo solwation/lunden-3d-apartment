@@ -3,10 +3,10 @@
   "sources": {
     "src/toilet.js": "a99df96616f83ab99de98aa10ed254c42ecf005476ca6e470428a2f3ea47c3b0",
     "src/toiletpaper.js": "b1bb0c7636d3de69fe0bb6769cb8f3bce0e287a9b3c2c5fb952e38da00b2ee52",
-    "src/config.js": "c851db169644d83b7faf02e87af1685721ea346ecec79f899124e64de0254e2b",
+    "src/config.js": "f78a3a0959eaa325621ee5dbb2f0d1c9e6593e5bfa2d079ad5f825d2ef567eac",
     "src/interior.js": "9b527cef44d2616f7df8436238d5efbec188d25e0229e474af725cf11226b3c8",
     "src/keep.js": "b34912eb232efdf85257fd37c8a9fc8f3bc2e7e06a90a582e2beba2fb344274d",
-    "tools/unreal-engine/toilet-contract.mjs": "0411ebc121ebe7ce81248714a6de8fb07cdb7ce248ffab05a3afe218cec1c63e"
+    "tools/unreal-engine/toilet-contract.mjs": "4fc23e6a48fd9d3db5873336ec6b31acada3980932b02fcab0ea01843b24fc47"
   },
   "toilet": {
     "width": 0.355,
@@ -196,6 +196,20 @@
     "strip": {
       "width": 0.096,
       "gap": 0.0015
+    },
+    "emboss": {
+      "canvas": 64,
+      "dot": {
+        "step": 8,
+        "radius": 2,
+        "shade": 0.05
+      },
+      "perforation": {
+        "step": 4,
+        "width": 2,
+        "height": 1,
+        "shade": 0.14
+      }
     },
     "rollBox": {
       "centre": [

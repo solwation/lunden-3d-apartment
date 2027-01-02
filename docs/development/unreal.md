@@ -4098,12 +4098,16 @@ The two toilets' lid, flush button and toilet paper (`src/toilet.js` #155/#321, 
 - **The flush's water (#3382, #321).** While `FlushT` < 1 `Water` runs `Flush.update`'s water: `Swirl`, the engine
   plane attached to the water's own actor at `Init` (scale 2 over its unit disc, 1 mm up, so it drains and shrinks with
   it), carries `M_LundenToiletSwirl` (additive, unlit): `swirl()`'s 256 px canvas (5 arms of 60 arcs) computed in a Custom
-  node from the plane's local position, custom primitive data 0 = glow (`0.55 × min(1, secs / 0.2) × sw`), 1 = the web's
+  node from the plane's local position (the mean of 4 × 4 points in each screen pixel, as the web's mipmaps: with one point the arms
+  broke into spots at the 30 - 60 pixels the water often covers, #3096), custom primitive data 0 = glow (`0.55 × min(1, secs / 0.2) × sw`), 1 = the web's
   `emissiveMap.rotation` (`-= dt × spin × (0.3 + 0.7 sw)`). `Run` shows `SM_LundenToiletRun` (`bowlGeo(ha, hb, 0.003,
   waterDy − 0.02)`'s five rings, 48 segments, built from the contract's `water.run.rings`) in `M_LundenToiletRun`
   (translucent, lit, two-sided, `6fc0e4` with emissive `2a6f90`): its opacity is `runlets()`, the same 40 seeded streaks
   and 0.12 film, repeated 4 × 1 and scrolled down by data 1 (`offset.y += dt × runSpeed × (0.4 + 0.6 run)`), times data 0
   (`0.85 × min(1, run)`). Both hide when the tank is full.
+- **The strip's paper (#3096).** `M_LundenToiletStrip` draws `paperTexture()` (the contract's `paper.emboss`) in a Custom node: the quilted
+  dots and the row of holes at every sheet. Custom primitive data 0 (`Shape`) is the strip's length in sheets, so the holes follow the
+  paper off the roll as `stripMap.repeat` / `offset` do.
 - **Spare rolls (#3382, #557).** `BP_LundenToiletSpares` (spawned once at the world origin by `SpareSetup`) holds the
   HAVBÄCK's five rolls (`interior.js` `door.toiletRolls`: the contract's `spares.at` in the cabinet's `frameMatrix('n')`,
   placed from the door's hinge in `measurements.json` `interaction.storage` `högskåpet`) as `toiletRoll()`'s upright roll
@@ -4114,7 +4118,7 @@ The two toilets' lid, flush button and toilet paper (`src/toilet.js` #155/#321, 
 - **Deviations / not ported.** The spent card core does not come into the hand (the web's `exchangeHand` gives it to
   the hand for the bin), a spare in the hand is not saved and goes back to its place when something else is taken
   (the web's Items hand keeps it), and the web's restocking of the rolls (`life.stock`) is only Återställ hemmet. The
-  strip's perforation texture and the hand's grip round the wad are not built; the cleaning codes do not clear a wad in
+  hand's grip round the wad is not built; the cleaning codes do not clear a wad in
   the hand or the bowl.
 - **The visited flats' toilets (#3387, #574).** The export makes each of L1004's and L1201's four toilets one
   `int_toalettlocket_*` node in `hus-l.glb` too (`export-scene.js`: the units' `lid` lids with a `flush`, as L1007's;

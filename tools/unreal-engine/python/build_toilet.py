@@ -31,7 +31,7 @@ M_LundenToiletRun), each faded as Flush.update fades it. BP_LundenToiletSpares h
 interior.js door.toiletRolls): E on one takes it into the hand, E on the empty roll with it fits it (refused as the web's
 replaceTarget: "Använd upp rullen först", "Riv av pappret först", "Vänta tills pappret dragits ut"), E on the cabinet's
 rolls with it puts it back. The fitted ones stay gone (`l1007.toilet.spares`, a bit per place) until Återställ hemmet.
-Not built: the strip's perforation texture and the hand's grip on the wad; the spent core does not come into the hand
+Not built: the hand's grip on the wad; the spent core does not come into the hand
 (the web's exchangeHand gives it to the hand for the bin), and taking something else drops the spare back on its place.
 """
 import hashlib
@@ -287,10 +287,11 @@ def text_vec(v):
 
 # --- assets ---------------------------------------------------------------------------------------------------------------
 
-def plain_material(name, hex_, roughness, metallic=0.0, two_sided=False):
-    """A flat lit colour (the web's MeshStandardMaterial colour, roughness, metalness)."""
+def plain_material(name, hex_, roughness, metallic=0.0, two_sided=False, emboss=None):
+    """A flat lit colour (the web's MeshStandardMaterial colour, roughness, metalness), times #3096's paper emboss when given
+    (custom primitive data 0 = Sheets, the strip's length in sheets)."""
     path = f"{ROOT}/{name}"
-    key = f"{hex_} {roughness} {metallic} {two_sided}"
+    key = f"{hex_} {roughness} {metallic} {two_sided}" + (hashlib.sha256(strip_code(emboss).encode()).hexdigest() if emboss else "")
     mat = pp.ASSETS.load_asset(path) if pp.ASSETS.does_asset_exist(path) else None
     if mat and pp.ASSETS.get_metadata_tag(mat, SPEC_TAG) == key:
         return mat
@@ -305,12 +306,20 @@ def plain_material(name, hex_, roughness, metallic=0.0, two_sided=False):
     rough.set_editor_property("r", float(roughness))
     metal = edit.create_material_expression(mat, u.MaterialExpressionConstant, -400, 300)
     metal.set_editor_property("r", float(metallic))
+    if emboss:
+        share = custom(mat, "paperTexture()", strip_code(emboss), {"P": expression(mat, u.MaterialExpressionLocalPosition, -1000, -250),
+                                                                  "Sheets": primitive_data(mat, "Sheets", 0, -1000, -100)}, -650, -200)
+        plain, base = base, expression(mat, u.MaterialExpressionMultiply, -200, 0)
+        if not (edit.connect_material_expressions(plain, "", base, "A") and edit.connect_material_expressions(share, "", base, "B")):
+            raise RuntimeError("Could not wire " + path)
     ok = all((edit.connect_material_property(base, "", u.MaterialProperty.MP_BASE_COLOR),
               edit.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS),
               edit.connect_material_property(metal, "", u.MaterialProperty.MP_METALLIC)))
     if not ok:
         raise RuntimeError("Could not wire " + path)
-    edit.recompile_material(mat)
+    errors = list(edit.recompile_material(mat) or [])
+    if errors:
+        raise RuntimeError(f"{path} failed to compile: {errors}")
     pp.ASSETS.set_metadata_tag(mat, SPEC_TAG, key)
     save(mat)
     return mat
@@ -349,16 +358,24 @@ def primitive_data(mat, name, index, x, y):
                       primitive_data_index=index)
 
 
+SWIRL_SAMPLES = 4  # #3096: samples each way in a screen pixel: the bowl is often 30 - 60 pixels wide, 4 - 8 canvas pixels each
+
+
 def swirl_code(W):
     """swirl() (toilet.js): 5 arms of 60 arcs each, arc k at radius first + step k px of the 256 px canvas, from
     arm * 2 pi / 5 + k * turn over `arc` rad, `width` px wide, alpha 0.75 (1 - k / 60), drawn over each other. P is the
-    disc's local position (the engine plane: +-50 = the water's edge); Angle is the web's emissiveMap.rotation."""
+    disc's local position (the engine plane: +-50 = the water's edge); Angle is the web's emissiveMap.rotation. Each screen
+    pixel is the mean of SWIRL_SAMPLES x SWIRL_SAMPLES points in it, as the web's mipmaps: one point a pixel lost the arms (#3096)."""
     S = W["swirl"]
-    half = S["canvas"] / 2
-    return f"""float2 q = P.xy / 50.0 * {half:.1f};
+    half, n = S["canvas"] / 2, SWIRL_SAMPLES
+    return f"""float2 mid = P.xy / 50.0 * {half:.1f};
+float2 px = ddx(mid), py = ddy(mid);
+float per = 6.2831853 / {S['arms']}.0;
+float sum = 0.0;
+for (int i = 0; i < {n * n}; i++) {{
+float2 q = mid + px * ((i % {n} + 0.5) / {n}.0 - 0.5) + py * ((i / {n} + 0.5) / {n}.0 - 0.5);
 float r = length(q);
 float th = atan2(q.y, q.x) + Angle;
-float per = 6.2831853 / {S['arms']}.0;
 float L = 0.0;
 float kf = (r - {S['first']:.1f}) / {S['step']:.1f};
 for (int dk = -3; dk <= 3; dk++) {{
@@ -374,7 +391,31 @@ for (int dk = -3; dk <= 3; dk++) {{
   float a = {S['alpha']} * (1.0 - k / {S['strokes']}.0) * cover;
   L = a + L * (1.0 - a);
 }}
-return L * Glow * {river_material.display_gain():.6f};"""
+sum += L;
+}}
+return sum / {n * n}.0 * Glow * {river_material.display_gain():.6f};"""
+
+
+def strip_code(E):
+    """#3096: paperTexture() (toiletpaper.js) as the share of the paper's colour left (linear): one 64 px canvas a sheet, measured from
+    the roll down; dots in a quilt and a row of holes along each sheet's upper edge. P is the plane's local position (its +Y
+    hangs down), Sheets the strip's length in sheets. Edges are a screen pixel wide, and a pixel wider than a hole gets its share."""
+    D, H, n = E["dot"], E["perforation"], float(E["canvas"])
+    return f"""float2 c = float2(P.x / 100.0 + 0.5, (P.y / 100.0 + 0.5) * Sheets) * {n};
+float2 w = max(fwidth(c), 0.001);
+float2 W = max(w, 1.0);
+float y = c.y - {n} * floor(c.y / {n});
+float row = floor(y / {D['step']}.0);
+float2 cell = float2(c.x + (row - 2.0 * floor(row / 2.0)) * {D['step'] / 2}, y);
+cell = cell - {D['step']}.0 * floor(cell / {D['step']}.0) - {D['step'] / 2};
+float far = saturate(max(w.x, w.y) / {D['step'] / 2} - 1.0);
+float dots = lerp(saturate(0.5 - (length(cell) - {D['radius']}.0) / max(W.x, W.y)), {math.pi * D['radius'] ** 2 / D['step'] ** 2:.5f}, far) * step({D['radius']}.0, c.x) * step(c.x, {n - D['radius']});
+float x = c.x - {H['step']}.0 * floor(c.x / {H['step']}.0);
+float across = lerp(saturate(0.5 - (abs(x - {H['width'] / 2}) - {H['width'] / 2}) / W.x), {H['width'] / H['step']}, saturate(w.x / {H['width']}.0 - 1.0));
+float off = y - {n} * floor(y / {n} + 0.5);
+float down = max(0.0, min(off + 0.5 * W.y, {H['height']}.0) - max(off - 0.5 * W.y, 0.0)) / W.y;
+float v = (1.0 - {D['shade']} * dots) * (1.0 - {H['shade']} * across * down);
+return pow((v + 0.055) / 1.055, 2.4);"""
 
 
 def run_code(W):
@@ -636,6 +677,7 @@ def install_toilet(bp, me, c):
     g.run("SceneComponent:K2_SetRelativeLocation", target=g.get("Strip"), bSweep=False, bTeleport=True,
           NewLocation=vec(g, ax, add(g, ay, add(g, g.get("Radius"), 100 * P["strip"]["gap"])), mid))
     g.run("SceneComponent:SetRelativeScale3D", target=g.get("Strip"), NewScale3D=vec(g, P["strip"]["width"], div(g, g.get("Len"), 100.0), 1.0))
+    g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=g.get("Strip"), DataIndex=0, Value=div(g, g.get("Len"), 100 * P["sheet"]))  # (#3096)
     g.set("StripCentre", vec(g, ax, add(g, ay, g.get("Radius")), mid))
     g.set("StripExtent", vec(g, 50 * P["stripBox"]["width"], 50 * P["stripBox"]["depth"], div(g, g.get("Len"), 2.0)))
     g.run("SceneComponent:K2_SetRelativeLocation", target=g.get("StripBox"), NewLocation=g.get("StripCentre"), bSweep=False, bTeleport=True)
@@ -1394,7 +1436,8 @@ def build(spec):
     col = spec["contract"]["paper"]["colours"]
     mats = {"steel": plain_material("M_LundenToiletSteel", col["steel"], col["steelRoughness"], col["steelMetalness"]),
             "paper": plain_material("M_LundenToiletPaper", col["paper"], col["paperRoughness"]),
-            "strip": plain_material("M_LundenToiletStrip", col["paper"], col["paperRoughness"], 0.0, True),  # DoubleSide
+            "strip": plain_material("M_LundenToiletStrip", col["paper"], col["paperRoughness"], 0.0, True,  # DoubleSide
+                                    spec["contract"]["paper"]["emboss"]),
             "card": plain_material("M_LundenToiletCard", col["card"], col["cardRoughness"]),
             "hole": plain_material("M_LundenToiletHole", col["hole"], col["holeRoughness"])}
     sounds = toilet_audio.build(PROJECT, spec["contract"]["toilet"]["refill"])
