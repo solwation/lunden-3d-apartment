@@ -284,7 +284,8 @@ public sealed class BoardsBridgeTests
         };
         object[] scores = [Row("Bo", 26321), Row("Åva", 120), Row("", 0, rowKey: key)];
         string answer = JsonSerializer.Serialize(new { boards, scores, me = new { id, name } });
-        var info = new ProcessStartInfo("node") { WorkingDirectory = WorkerRoot(), UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true };
+        var info = new ProcessStartInfo("node") { WorkingDirectory = WorkerRoot(), UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true,
+            StandardOutputEncoding = new System.Text.UTF8Encoding(false) }; // node writes UTF-8; Windows would read it as the console's code page
         info.ArgumentList.Add("unreal/Launcher.Tests/board-lists.mjs");
         using var js = Process.Start(info)!;
         await using (var input = js.StandardInput.BaseStream) await input.WriteAsync(System.Text.Encoding.UTF8.GetBytes(answer));
