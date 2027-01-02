@@ -31,6 +31,9 @@ const TRANSCRIBED = {
   schedule: hash(body(config, '  month: 12,', 'leaves: 21,')),
   giftConfig: hash(read('src/santagiftconfig.js')),
   give: hash(body(gifts, '  give() {', '\n  }\n')),
+  stackHit: hash(body(gifts, '  stackHit(raycaster, item) {', '\n  }\n')), // #3097: python/gift_stack.py
+  removeSupport: hash(body(gifts, '  removeSupport(item) {', '\n  }\n')),
+  putBack: hash(body(gifts, '  putBack() {', '\n  }\n')),
   onUse: hash(body(gifts, '  onUse() {', '\n  }\n')),
   tvConfig: hash(read('src/santatvconfig.js')),
   santaTv: hash(tv),
@@ -116,7 +119,9 @@ const giftCarry = { name: gift.name, pocketable: pocketable(gift), icon: invento
   grab: { centre: c100(swap(giftBox.getCenter(new THREE.Vector3()))), half: c100(swap(giftBox.getSize(new THREE.Vector3()).multiplyScalar(0.5))) },
   hand: handPose(gift, gift.heldPose.pos, viewQ, giftModel.scale),
   // ChristmasGifts.give: the floor 0.7 m ahead of the eye is the gift's home until it is put down somewhere
-  homeAhead: r4(SANTA_GIFTS.handReach * 100), floorLift: r4(SANTA_GIFTS.floorLift * 100) };
+  homeAhead: r4(SANTA_GIFTS.handReach * 100), floorLift: r4(SANTA_GIFTS.floorLift * 100),
+  // #3097: a parcel on another's top (stackHit, removeSupport): how far up the next one stands, and how near the middle counts as the same pile
+  stack: { step: r4(100 * (giftBox.max.y - giftBox.min.y + SANTA_GIFTS.stack.gap)), tolerance: r4(100 * SANTA_GIFTS.stack.tolerance) } };
 const contract = {
   issue: 2710,
   sources: Object.fromEntries(SOURCES.map((p) => [p, hash(read(p))])),

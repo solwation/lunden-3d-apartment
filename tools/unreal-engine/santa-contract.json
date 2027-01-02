@@ -7,13 +7,16 @@
   "src/santagiftconfig.js": "fddbc3b88451bee8e6fa4d40714c049354dd981c08879b4810d398d979e8e57c",
   "src/santatv.js": "d4090146d3abb1d26587342ab247b429d3376e7672d45f7024fb8f2d35bdf725",
   "src/santatvconfig.js": "0389031dcd7a67562488a38b6eaff87ce26e241fc938adf5a350b1f1cb596ab1",
-  "tools/unreal-engine/santa-contract.mjs": "a2260f146ecb641af5acc8a9d2a7c3224b2fcf900aa39a66d50a075a27b2f69c"
+  "tools/unreal-engine/santa-contract.mjs": "292b29e7e80238699fc1d7369d98195f9ece445f74901de8b8810979ef3f0b38"
  },
  "transcribed": {
   "santaState": "4241a6b9efe28bc6a23bdfd617067d6a76bee802e669ff6756dce8330d229390",
   "schedule": "00ef72434330f68ec63323bb376966908c79ed3c595811ab112d74e3328d445f",
   "giftConfig": "fddbc3b88451bee8e6fa4d40714c049354dd981c08879b4810d398d979e8e57c",
   "give": "0e4c05e69860c789303b80171105ede2c7dfe2b7184b5b4d37dd76a52732ad8b",
+  "stackHit": "8218e40f2ffbf513e0455d659744ae94b1e819bb3ebf6cdca4e935f66199f007",
+  "removeSupport": "e6d05b8bb7c53a07b4edc54be7fdc451b9b0ac58e49dafacaf3eacb628e04eb4",
+  "putBack": "d2782c3d20a1ddc27b6119dc95f8406738a5db36c45780eb3bac53289bd8516e",
   "onUse": "6ab0a3e396452bd8b62749f7b067645975a36c7fbf6d2ffb463ba6c726a64677",
   "tvConfig": "0389031dcd7a67562488a38b6eaff87ce26e241fc938adf5a350b1f1cb596ab1",
   "santaTv": "d4090146d3abb1d26587342ab247b429d3376e7672d45f7024fb8f2d35bdf725",
@@ -712,6 +715,10 @@
    }
   },
   "homeAhead": 70,
-  "floorLift": 0.2
+  "floorLift": 0.2,
+  "stack": {
+   "step": 12.3,
+   "tolerance": 0.5
+  }
  }
 }

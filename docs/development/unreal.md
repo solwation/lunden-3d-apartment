@@ -4184,6 +4184,8 @@ Pingping, the penguin cushion between the pillows of the big bed (`src/pingping.
   one-hand pose (`export-hand.js`).
 - **Arms.** `hand_motion.py` gives him mode 8: while the hand's held carry id is `furn_pingping`, both arms go round him
   at `PINGPING.grips` in his held pose (`hand-contract.mjs` `pingpingHug`, the same hug hand as the carried cat's).
+  #3097: `HugGrip` carries each grip with him from where he rested in the view (`HugRest`) to where he is now, so the
+  arms follow the pull and the squash of a hug, as the web's grips follow the model.
 - **Hug.** `BPC_LundenPingping` (character row `Pingping`) watches the hand. Taking him and putting him down play
   `sfx.plush` (`onTake`, `onPut`). With him in the hand, not paused and no cursor, the right mouse button or LT hugs him
   (`Holdable.use`, `useLabel` 'Krama', a new hug after `hugTime` × 0.7 s): over `hugTime` s he moves 10 cm in and 2 cm up
@@ -4204,8 +4206,9 @@ Pingping, the penguin cushion between the pillows of the big bed (`src/pingping.
   tops after the hard ones (`TopSoft`), marks the contract's `soft` item (`ItemSoft`), and `FindSpot` takes a soft top
   only while a soft thing is held. *Deviation:* a soft top of a moved sofa stays where the export had it (FollowTops
   moves the hard tops only).
-- **Deviations / not ported.** The arms stay at his held grips while he is squashed (the web's grips follow the
-  model). A left click with nothing in focus does what it does for any held thing in Unreal, not a hug.
+- **A left click (#3097, `pingping_hand.py`).** With him in the hand, nothing in focus and nowhere to put him down, a left
+  click hugs him too (the web's `held.use()`): `TryUse` counts the click in `IdleClicks`, and `BPC_LundenPingping` hugs
+  when the count changes. `build_pingping.py` therefore runs after `build_hand.py`.
 
 ```text
 node tools/unreal-engine/pingping-contract.mjs [--check]
@@ -13293,8 +13296,16 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
   use here (greet him, open the parcel in the hand, the clip on the locked TV) his marker tagged `lunden:use-claim-e` has
   its collision flag on, and the hand's `TryUse` ends the press there (right after `Look`, before every other use, but
   not a left click) and counts it in `ClaimUses` / `ClaimMarker`, which Santa acts on in the same frame. The right button
-  still opens a held parcel (the web's right click). *Not ported:* stacking parcels on each other (`stackHit`); an
-  opened toy keeps the parcel's grab box and hand pose.
+  still opens a held parcel (the web's right click). An opened toy keeps the parcel's grab box and hand pose, as the
+  web's does (`hand.js` `gripOf` remembers the grip per thing).
+- **Parcels on each other (#3097, `gift_stack.py`).** With a wrapped parcel in the hand and another one's top under the view,
+  the ghost stands on that top, in the middle and turned like the one below, and use puts it there (`stackHit`). Taking a
+  parcel from under others lets those down by one parcel (`removeSupport`), and a parcel whose own place has been taken
+  goes back on top of the pile (`putBack`). The step between two parcels (12.3 cm) is `carry.stack` in
+  `santa-contract.json`. A pile is read from where the parcels stand, not stored, so the hand's ordinary save keeps it.
+  `BP_LundenSanta` tells the hand which ones are opened (`GiftOpened`): a toy is neither piled nor piled on.
+  `tests/gift_stack_test.py` runs the graphs without Unreal (the places, a pile that comes down, the homes, and
+  Pingping's arms).
 - **Late join (#3239).** Santa follows the room's shared clock, so a player who joins later must get the same visit.
   `unreal/Launcher.Tests/SantaLateJoinTests.cs` joins two real launcher `PlayerRoom`s 1.5 s apart to one room whose welcome
   carries its running clock (`tm`, v2) at Christmas Eve 18:00; both world-time packets read the same civil time, in

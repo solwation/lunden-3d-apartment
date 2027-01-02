@@ -56,6 +56,8 @@ import spray_hand  # noqa: E402
 import balloon_hand  # noqa: E402  #3343: the balloon's basket beers
 import lounge_beer_hand  # noqa: E402  #3413: the lounge sofa's big beer
 import santa_hand  # noqa: E402  #3239
+import pingping_hand  # noqa: E402  #3097
+import gift_stack  # noqa: E402  #3097
 import binoculars_hand  # noqa: E402
 import grill_hand  # noqa: E402  #2873
 import digging_hand  # noqa: E402
@@ -110,7 +112,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
               pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_tops.FUNCTIONS + hand_place.FUNCTIONS
-             + hall_hand.FUNCTIONS + secretary_hand.FUNCTIONS + santa_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + squirrel_nut_hand.FUNCTIONS + hand_bite.FUNCTIONS + ("CleanUp", "ReturnRiverItems"))
+             + hall_hand.FUNCTIONS + secretary_hand.FUNCTIONS + santa_hand.FUNCTIONS + gift_stack.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + squirrel_nut_hand.FUNCTIONS + hand_bite.FUNCTIONS + ("CleanUp", "ReturnRiverItems"))
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
@@ -145,6 +147,9 @@ def defaults(bp, c, plan, icons, flashlight, meshes, ghost, materials=None, cont
     hand_arm.defaults(d, flute_hand.with_flute(cue_hand.with_cue(items)), meshes, rotator, materials, contract)
     cue_hand.defaults(d, items)
     flute_hand.defaults(d, cue_hand.with_cue(items))
+    if any(i["id"].startswith(santa_hand.ITEM) for i in items):
+        for name, v in gift_stack.defaults(items).items():  # #3097
+            d.set_editor_property(name, v)
     hand_stores.defaults(d, c, rotator)
     hand_tops.defaults(d, c)  # #3352
     hand_place.defaults(d, c, ghost)
@@ -218,7 +223,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
           santa=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_tops.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES, **flute_hand.VARIABLES, **hand_bite.VARIABLES, **digging_hand.VARIABLES, **sandwich_hand.VARIABLES,
-                      **(santa_hand.VARIABLES if santa else {}),
+                      **({**santa_hand.VARIABLES, **gift_stack.VARIABLES} if santa else {}), **pingping_hand.VARIABLES,
                       "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
     hand_bite.build(bp, me)  # #2341: our own bite
@@ -408,7 +413,9 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     hand_arm.build(bp, me, camera, contract)
     if remote:
         tv_hand.build(bp, carry["items"])  # #3220: RemoteOnTv, the ghost's veto while the remote aims at a TV
-    hand_place.build(bp, me, camera, veto="RemoteOnTv" if remote else None)
+    if santa:
+        gift_stack.build(bp, me)  # #3097
+    hand_place.build(bp, me, camera, veto="RemoteOnTv" if remote else None, stack=gift_stack if santa else None)
 
     # Release(Location, Rotation, Returned)
     g, p = pp.function(bp, "Release", [("Location", pp.VEC), ("Rotation", pp.ROT), ("Returned", pp.BOOL)])
@@ -728,6 +735,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     # aimed at its stack is not swapped for the one under it); at a shut front E opens it and the thing stays in the
     # hand, as the web's store target only exists while open; the press still counts as a use, so its repeats within
     # REPEAT do not put the thing in through the front it just opened
+    if santa:
+        h = gift_stack.use(h, me, acted)  # #3097: a parcel onto another one's top
     storable = h.op("GreaterEqual_IntInt", A=h.item(h.get("ItemSizes"), h.op("Max", A=h.get("Held"), B=0)), B=0)
     other_aim = h.branch(both(h, h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), storable))
     aimed = pp.out(h.node_of(me + ":AimSlot"), "Slot")
@@ -744,8 +753,12 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     h = h.fork(pp.out(onward, "then"), 1080)
     if fish:
         fishing_hand.guard_pick(h)
+    if santa:
+        h.run(me + ":AimGift")  # #3097
     taken = h.pure(me + ":TryTake", result="Targeted")
     place = h.branch(taken)
+    if santa:
+        h.run(me + ":SettleGifts")  # #3097: the parcels that stood on it come down
     acted(h)
     h = h.fork(place, 1150)
     empty = h.branch(h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0))
@@ -766,6 +779,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     door_cls = u.load_class(None, pp.class_path(hand_stores.DOOR)) if pp.ASSETS.does_asset_exist(hand_stores.DOOR) else None
     if door_cls:
         n = front_first(n, door_cls, answer)
+    n = pingping_hand.click(n, acted)  # #3097: a click with nothing in focus hugs Pingping
     if fish:
         n = fishing_hand.eat(n, me, acted, return_home)  # #2697: a bite of a cooked catch
     if hob:
@@ -1091,12 +1105,12 @@ def main(argv):
     if spray:  # #3078
         sources += (Path(spray_hand.__file__), spray_hand.CONTRACT)
     if santa:
-        sources += (Path(santa_hand.__file__),)  # (its carry rows are in `carry` below)
+        sources += (Path(santa_hand.__file__), Path(gift_stack.__file__))  # (its carry rows are in `carry` below)
     if balloon:  # #3343 (its carry rows are in `carry` below)
         sources += (Path(balloon_hand.__file__),)
     if lounge:  # #3413
         sources += (Path(lounge_beer_hand.__file__),)
-    sources += (Path(binoculars_hand.__file__),)  # #2897
+    sources += (Path(binoculars_hand.__file__), Path(pingping_hand.__file__))  # #2897, #3097
     if mess_hand.present():  # #2900
         sources += (Path(mess_hand.__file__),)
     if sandwich_hand.present():  # #2916

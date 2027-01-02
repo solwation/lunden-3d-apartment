@@ -16,7 +16,8 @@ hug's scale 1). Each hug counts `pingpingHugs` (main.js), which the stats row "K
 medal Pingpings bästis read. The prompt "Högerklick: krama" (pad "LT: krama") shows while he is held
 (WBP_LundenPingpingPrompt). #3383: every hug records 'hug' on his Djurbok card figure:pingping (discoverCreature: the
 first one finds him; BPC_LundenBestiary.Record on the controller's book, so the versioned book never names this class).
-Not ported: the arms following the squash (they stay at his held grips).
+#3097: a left click with nothing in focus hugs him too (the hand counts it, pingping_hand.py), and the arms follow him
+through the squash (hand_motion.py HugGrip).
 """
 import hashlib
 import json
@@ -262,7 +263,7 @@ def build_component(c, sounds, hearts_bp, prompt_bp):
     R = pp.REAL
     pp.variables(bp, {"PingTag": pp.NAME, "HeldBefore": pp.BOOL, "Actor": ACTOR, "BaseLocation": pp.VEC, "BaseScale": pp.VEC,
                       "HugT": R, "LastHug": R, "Hugs": pp.INT, "Plushes": pp.INT, "Squeaks": pp.INT, "Ready": pp.BOOL,
-                      "Shown": pp.STRING, "PromptWords": pp.STRING, "PadPromptWords": pp.STRING, "HugKey": pp.STRING,
+                      "Shown": pp.STRING, "PromptWords": pp.STRING, "PadPromptWords": pp.STRING, "HugKey": pp.STRING, "SeenClicks": pp.INT, "Clicked": pp.BOOL,
                       "HugTime": R, "Cooldown": R, "PullCm": R, "LiftCm": R, "SquashBy": R, "Across": R, "Up": R, "Depth": R,
                       "HeartUpCm": R, "SqueakSound": SOUND, "PlushSound": SOUND, "CardId": pp.STRING, "CardAction": pp.STRING,
                       "Hearts": pp.BP.get_object_reference_type(hearts_cls), "Prompter": pp.BP.get_object_reference_type(prompt_cls)})
@@ -279,13 +280,13 @@ def build_component(c, sounds, hearts_bp, prompt_bp):
         return pc
 
     # Holding() -> Held, Thing, Location: Pingping is the hand's held carry item (his actor and the hand's held location)
-    g, _ = pp.function(bp, "Holding", [], [("Held", pp.BOOL), ("Thing", ACTOR), ("Location", pp.VEC)])
+    g, _ = pp.function(bp, "Holding", [], [("Held", pp.BOOL), ("Thing", ACTOR), ("Location", pp.VEC), ("Clicks", pp.INT)])
     found = g.pure("Actor:GetComponentByClass", target=g.pure("ActorComponent:GetOwner"), ComponentClass=hand)
     none = g.branch(g.pure(K + "IsValid", Object=found))
     typed = pp.cast_component(g, found, HAND)
     index = local_value(g, "Index", pp.INT, g.pure(A + "Array_Find", TargetArray=g.get("ItemTags", hand, typed), ItemToFind=g.get("PingTag")))
     held = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=index, B=0), B=g.op("EqualEqual_IntInt", A=g.get("Held", hand, typed), B=index))
-    g.ret(Held=held, Thing=g.get("HeldActor", hand, typed),
+    g.ret(Held=held, Thing=g.get("HeldActor", hand, typed), Clicks=g.get("IdleClicks", hand, typed),
           Location=g.item(g.get("HeldLocation", hand, typed), g.op("Max", A=index, B=0)))
     g.fork(none, 300).ret(Held=False)
 
@@ -371,6 +372,9 @@ def build_component(c, sounds, hearts_bp, prompt_bp):
     held = local_value(g, "HeldNow", pp.BOOL, pp.out(node, "Held"))
     thing = local_value(g, "Thing", ACTOR, pp.out(node, "Thing"))
     where = local_value(g, "Where", pp.VEC, pp.out(node, "Location"))
+    clicks = local_value(g, "Clicks", pp.INT, pp.out(node, "Clicks"))
+    g.set("Clicked", g.op("NotEqual_IntInt", A=clicks, B=g.get("SeenClicks")))  # #3097: a click with nothing in focus
+    g.set("SeenClicks", clicks)
     pc = controller(g)
     # taken: onTake's plush; his place and scale in the hand
     took = g.branch(g.op("BooleanAND", A=held, B=g.op("Not_PreBool", A=g.get("HeldBefore"))))
@@ -403,7 +407,7 @@ def build_component(c, sounds, hearts_bp, prompt_bp):
     merge(g, still)
     # the right mouse button / LT hugs (Holdable.use, after its cooldown)
     g.branch(free)
-    g.branch(pad_input.key(g, pc, "RightMouseButton"))
+    g.branch(g.op("BooleanOR", A=g.get("Clicked"), B=pad_input.key(g, pc, "RightMouseButton")))
     g.branch(g.op("GreaterEqual_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("LastHug")),
                   B=g.get("Cooldown")))
     g.run(me + "Hug")

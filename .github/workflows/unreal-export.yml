@@ -131,6 +131,7 @@ jobs:
           python3 tools/unreal-engine/tests/air_legs_test.py
           python3 tools/unreal-engine/tests/hedgehog_brain_test.py
           python3 tools/unreal-engine/tests/digging_test.py
+          python3 tools/unreal-engine/tests/gift_stack_test.py
           python3 tools/unreal-engine/tests/new_year_table_test.py
           python3 tools/unreal-engine/tests/death_scene_test.py
           python3 tools/unreal-engine/tests/ride_crash_test.py
