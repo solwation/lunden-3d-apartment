@@ -237,6 +237,7 @@ def glow_mesh(surface, template):
     path = DIR + "/SM_" + surface["name"]
     mesh = (ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else
             lighting.TOOLS.duplicate_asset(path.rsplit("/",1)[1], DIR, template))
+    mesh.get_num_lods()  # (waits for the loaded mesh's own compile, which otherwise stops the engine when it is rebuilt, #3466)
     desc = u.StaticMesh.create_static_mesh_description(mesh)
     group = desc.create_polygon_group()
     slot = mesh.get_editor_property("static_materials")[0].get_editor_property("material_slot_name")

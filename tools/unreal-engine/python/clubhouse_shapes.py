@@ -35,6 +35,7 @@ def _prism(path, bottom, top, along, smooth):
             return old
     sm = asset_reuse.fresh_mesh(path)
     sm.set_editor_property("static_materials", [u.StaticMaterial(material_slot_name=u.Name("surface"))])
+    sm.get_num_lods()  # (waits for the loaded mesh's own compile, which otherwise stops the engine when it is rebuilt, #3466)
     desc = u.StaticMesh.create_static_mesh_description(sm)
     group = desc.create_polygon_group()
     desc.set_polygon_group_material_slot_name(group, u.Name("surface"))

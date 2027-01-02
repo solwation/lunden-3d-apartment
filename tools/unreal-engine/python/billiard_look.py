@@ -166,6 +166,7 @@ def cue_mesh(spec, length_m, shaft_material, tip_material):
     sm = asset_reuse.fresh_mesh(CUE)  # #3161
     sm.set_editor_property("static_materials", [u.StaticMaterial(material_interface=m, material_slot_name=u.Name(k))
                                                 for k, m in (("shaft", shaft_material), ("tip", tip_material))])
+    sm.get_num_lods()  # (waits for the loaded mesh's own compile, which otherwise stops the engine when it is rebuilt, #3466)
     desc = u.StaticMesh.create_static_mesh_description(sm)
     groups = []
     for k in ("shaft", "tip"):
