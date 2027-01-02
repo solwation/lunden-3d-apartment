@@ -738,6 +738,8 @@ def watch_rows(measurements, spec):
     # #3383: Pingping (src/bestiaryworld.js figure:pingping 0.12 m over his model): the hand's carry item, tagged by its id
     if any(i["id"] == PINGPING_TAG for i in interaction["carry"]["items"]):
         rows.append((PINGPING_TAG, "figure:pingping", 12))
+    # #3581: src/bestiaryworld.js add('hedgehog', ...): hedgehogs.py's figures, hidden while they are at home
+    rows += [(f"hedgehog:{a['name']}", "hedgehog", aim["hedgehog"]) for a in (site.get("hedgehogs") or {}).get("animals", [])]
     known = {c["id"] for c in spec["cards"]}
     missing = sorted({row[1] for row in rows} - known)
     if missing:

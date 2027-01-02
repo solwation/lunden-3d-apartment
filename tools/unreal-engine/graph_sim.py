@@ -123,7 +123,7 @@ OPS = {
                                             A["Rotation"] * B["Rotation"], tuple(a * b for a, b in zip(A["Scale"], B["Scale"]))),
     "InRange_FloatFloat": lambda Value, Min, Max, InclusiveMin=True, InclusiveMax=True: (Min <= Value if InclusiveMin else Min < Value) and (Value <= Max if InclusiveMax else Value < Max),
     "GreaterGreater_VectorRotator": lambda A, B: B.apply(A), "Conv_IntToDouble": lambda InInt: float(InInt),
-    "Round": lambda A: math.floor(A + 0.5), "Divide_IntInt": lambda A, B: int(A / B) if B else 0, "Multiply_IntInt": lambda A, B: A * B, "Add_VectorVector": _vec(lambda a, b: a + b), "Subtract_VectorVector": _vec(lambda a, b: a - b),
+    "Round": lambda A: math.floor(A + 0.5), "FFloor": lambda A: math.floor(A), "Divide_IntInt": lambda A, B: int(A / B) if B else 0, "Multiply_IntInt": lambda A, B: A * B, "Add_VectorVector": _vec(lambda a, b: a + b), "Subtract_VectorVector": _vec(lambda a, b: a - b),
     "Multiply_VectorVector": _vec(lambda a, b: a * b), "Multiply_VectorFloat": lambda A, B: tuple(a * B for a in _xyz(A)), "Dot_VectorVector": lambda A, B: sum(a * b for a, b in zip(A, B)),
     "Vector_Distance": lambda V1, V2: _dist(V1, V2), "GetForwardVector": lambda InRot: InRot.axes[0], "GetRightVector": lambda InRot: InRot.axes[1],
     "VLerp": lambda A, B, Alpha: tuple(a + (b - a) * Alpha for a, b in zip(A, B)), "RLerp": _rlerp, "FindLookAtRotation": _look, "Sqrt": lambda A: math.sqrt(max(0.0, A)),
@@ -139,6 +139,7 @@ ENGINE = {
     "KismetStringLibrary:EqualEqual_StrStr": lambda A, B: A == B, "KismetStringLibrary:Contains": lambda SearchIn, Substring, **_: Substring in SearchIn,
     "KismetArrayLibrary:Array_Length": lambda TargetArray: len(TargetArray), "KismetSystemLibrary:IsValid": lambda Object: Object is not None,
     "KismetArrayLibrary:Array_Clear": lambda TargetArray: TargetArray.clear(), "KismetArrayLibrary:Array_Add": lambda TargetArray, NewItem: TargetArray.append(NewItem),
+    "KismetArrayLibrary:Array_Find": lambda TargetArray, ItemToFind: TargetArray.index(ItemToFind) if ItemToFind in TargetArray else -1,
     "KismetArrayLibrary:Array_Contains": lambda TargetArray, ItemToFind: ItemToFind in TargetArray,
     "KismetArrayLibrary:Array_RemoveItem": lambda TargetArray, Item: TargetArray.remove(Item) if Item in TargetArray else None,
     "KismetArrayLibrary:Array_Set": lambda TargetArray, Index, Item, bSizeToFit=False: TargetArray.__setitem__(Index, Item) if Index < len(TargetArray) else None,
@@ -378,9 +379,9 @@ class World:
             return {node.name: frame.locals[node.name]}
         args = self._args(node, frame)
         if node.kind == "op":
-            if node.name not in OPS:
+            f = self.answers.get(node.name) or OPS.get(node.name)  # (the world's own first: a clock, a die)
+            if not f:
                 raise KeyError(f"graph_sim.OPS lacks {node.name}")
-            f = OPS[node.name]
             made = f(*args.values()) if f in (min, max, abs, math.sin, math.cos, math.exp, math.radians, math.degrees, _norm) else f(**args)
         else:
             made = self._engine(node, args, frame)

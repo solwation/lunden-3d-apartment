@@ -1,4 +1,5 @@
 [
+  {"id": 2625, "date": "2027-01-02", "platform": "unreal", "text": "Igelkottarna går sina rundor på gräsmattorna om natten också i Windows-versionen.", "issues": [3581]},
   {"id": 2624, "date": "2027-01-02", "text": "Blastrarna, pilarna och ljussabeln på leksakstavlan ser verkligare ut, och pilarna flyger med spetsen först.", "issues": [3567]},
   {"id": 2623, "date": "2027-01-02", "text": "Blåmusslorna i ån har fått rundare och blankare skal.", "issues": [3559]},
   {"id": 2622, "date": "2027-01-01", "text": "På kvällen kommer igelkottar som du kan mata med mask du gräver upp med spaden i sandlådan.", "issues": [3572]},

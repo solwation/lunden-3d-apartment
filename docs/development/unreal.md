@@ -12127,6 +12127,27 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
 - **Not ported (#2655, #2938):** the cross mood's flat ears (#3192's differences above). The fade, the ears and the tail's
   spring came with #3192.
 
+### Hedgehogs (#3581)
+
+The web's three hedgehogs (#3572) come from `export-hedgehogs.js` (zone `hedgehog`, exported with `omgivning`: Foundry's model
+at full detail with its nine clips, the nose merged into the skin as a second material) and live on `SiteWorld` (`hedgehogs.py`,
+called by `build_site.py`): per animal a skeletal actor tagged `hedgehog:<name>` and a BP_LundenHedgehog.
+
+- **Brain.** `hedgehogs.py` has the web's `HedgehogBrain` state by state (round, freeze, flee, curl, ball, uncurl, wait, food,
+  eat, home, in). The round is a function of the UTC clock, so it is at the same place as on the web. The export gives each
+  animal's legs, the trees round its lawn and a 0.5 m grid of the ground's height and of where it may walk.
+- **Who scares it.** The player and the other players (`BP_LundenPeer`), by how fast they move and how long they have been
+  still; crouching or sitting lets the player come nearest. Another player's crouch is not known, as on the web.
+- **Night.** Out April-October while the weather's `Daylight` is under 0.3 (home above 0.42).
+- **Worms.** The brain reads `Worms`, the worm actors that lie on grass, and adds each one it has bitten to `Eaten`; whoever
+  owns the worms fills the first and takes away the second. A meal gives hearts, `hedgehogFeeds` and the book's `feed`.
+- **Differences.** What it does at a stop follows a simpler rule than the web's hash; ten hearts instead of six; the web's faint
+  light of its own on a hedgehog in the dark is left out (#2952).
+- **Checks.** `tests/hedgehog_brain_test.py` plays the graph beside the web's brain over seven scripted nights (at most
+  0.01 cm apart) and checks the figure on a slope. Not built in Unreal yet.
+
+`baked_sound.py` makes SoundWaves from samples computed in Python (the snuffle); use it for new sounds.
+
 ### Squirrels (#2345, #2663)
 
 The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squirrel-<name>` in ASCII, exported with

@@ -231,6 +231,61 @@
             "drift": { "type": "object", "required": ["speed", "lengthM", "lanes", "chance", "cellM", "endFade", "drawDistanceCm", "size", "stretch", "alpha", "color", "leaf"] }
           }
         },
+        "hedgehogs": {
+          "type": "object", "additionalProperties": false,
+          "description": "#3581: the web's three hedgehogs (#3572): the model zone with its clips, HEDGEHOGS in cm and seconds, and per animal the night round's legs, the trees round its lawn and a grid of the ground (z, cm) with where it may walk (open, one digit per point, x fastest).",
+          "required": ["version", "source", "zone", "clipNames", "once", "clips", "drawDistanceCm", "months", "dark", "light", "epoch", "idSeconds", "paceCm", "runCm", "catchUpCm", "turn", "marginCm", "shyCm", "stillAfter", "curlAt", "freeze", "calm", "ballCalm", "flee", "smellCm", "wait", "chew", "stuck", "unseenCm", "snuffle", "hearCm", "heartScale", "gait", "animals"],
+          "properties": {
+            "version": { "const": 1 },
+            "source": { "type": "string" },
+            "zone": { "type": "string" },
+            "clipNames": { "type": "array", "minItems": 9, "maxItems": 9, "items": { "type": "string" } },
+            "once": { "type": "array", "items": { "type": "string" } },
+            "clips": { "type": "array", "minItems": 9, "maxItems": 9, "items": { "type": "object", "required": ["name", "seconds"] } },
+            "months": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 1, "maximum": 12 } },
+            "shyCm": { "type": "object", "required": ["low", "still", "creep", "walk", "run", "slow", "fast"] },
+            "freeze": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+            "snuffle": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+            "gait": { "type": "object", "required": ["runAboveCm", "run", "walk"] },
+            "drawDistanceCm": { "type": "number" },
+            "dark": { "type": "number" },
+            "light": { "type": "number" },
+            "epoch": { "type": "number" },
+            "idSeconds": { "type": "number" },
+            "paceCm": { "type": "number" },
+            "runCm": { "type": "number" },
+            "catchUpCm": { "type": "number" },
+            "turn": { "type": "number" },
+            "marginCm": { "type": "number" },
+            "stillAfter": { "type": "number" },
+            "curlAt": { "type": "number" },
+            "calm": { "type": "number" },
+            "ballCalm": { "type": "number" },
+            "flee": { "type": "number" },
+            "smellCm": { "type": "number" },
+            "wait": { "type": "number" },
+            "chew": { "type": "number" },
+            "stuck": { "type": "number" },
+            "unseenCm": { "type": "number" },
+            "hearCm": { "type": "number" },
+            "heartScale": { "type": "number" },
+            "animals": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["name", "id", "where", "size", "mouthCm", "home", "period", "legs", "trees", "grid"],
+                "properties": {
+                  "name": { "type": "string" }, "id": { "type": "integer", "minimum": 0 }, "where": { "type": "string" }, "size": { "type": "number", "exclusiveMinimum": 0 },
+                  "mouthCm": { "type": "number", "exclusiveMinimum": 0 }, "home": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+                  "period": { "type": "number", "exclusiveMinimum": 0 },
+                  "legs": { "type": "array", "minItems": 2, "items": { "type": "object", "required": ["a", "b", "yaw", "t0", "walk", "rest"] } },
+                  "trees": { "type": "array", "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } },
+                  "grid": { "type": "object", "required": ["fromCm", "cellCm", "cols", "rows", "z", "open"] }
+                }
+              }
+            }
+          }
+        },
         "squirrels": {
           "type": "object", "additionalProperties": false,
           "description": "The web's ten squirrels (#2663): each look's rigged model zone and a whole summer day of the web's own Squirrels (SquirrelBrain on the tree graph with every tree's climbing frame, the NutField), baked with nobody near. A clip of -1 is the night in the drey (hidden). Version 2 (#2663, #2952): the day keeps the drey, the morning and the evening and repeats one 15-30 min stretch of the squirrel's own day in between (day.loop).",

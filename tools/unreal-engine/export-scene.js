@@ -1973,6 +1973,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       measurements.zones.push({ id: zone, what: 'squirrel skeletal model and clips', status: 'exported', box: null });
     }
     measurements.site.squirrels = squirrels.rows;
+    // #3581: the hedgehog and what the three animals' brains need to know of their lawns
+    const { hedgehogExport } = await import('./export-hedgehogs.js');
+    const hedgehogs = await hedgehogExport({ world, ground: renderedTerrainY, trees: treeFeet }, FORMAT_VERSION);
+    glbs[`${hedgehogs.zone}.glb`] = glbBase64(hedgehogs.model);
+    zoneReport.push({ zone: hedgehogs.zone, nodes: hedgehogs.nodes, triangles: hedgehogs.triangles, bytes: hedgehogs.model.byteLength });
+    measurements.zones.push({ id: hedgehogs.zone, what: 'hedgehog skeletal model and clips', status: 'exported', box: null });
+    measurements.site.hedgehogs = hedgehogs.rows;
     // #2945: the small birds and corvids, one mesh per kind, and loops of the web's own flocks on this site's perches
     const { smallBirdExport } = await import('./export-small-birds.js');
     const birds = await smallBirdExport(world.roofs, FORMAT_VERSION);
