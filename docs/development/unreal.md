@@ -11721,7 +11721,8 @@ is still exported and imported for `catRig`, the coat master and Djurboken's car
   `TickKeep` frees it as one eaten from the hand, and the room's drop journal with it), counted (`catFishFeeds`, the
   `catfish` medal) and the cat purrs (`cat_audio.py`'s 3 s purr in its voice) and goes home. A fish taken, cooked or gone
   first, rain, or a blocked way ends it (`LetGo`). A catch held out in the hand lures it too (#2344: `CatFood`, 10 cm under to
-  `OUTDOOR_CATS.food.held` over the ground; eaten, `CatEaten` takes it out of the hand). *Not ported:* the bestiary's `feed`.
+  `OUTDOOR_CATS.food.held` over the ground; eaten, `CatEaten` takes it out of the hand). The book
+  counts the meal on the cat's own card (#3097: `Fed`, `DiscoveryId`, `build_bestiary.py` `ObserveActs`; also the indoor cat's fried and caught fish).
 - **Butterflies (#2926):** the butterfly a cat chases (`src/outdoorcatbrain.js` `bfAt` / `poseAt`: an ellipse about the
   chase spot, a bobbing height with a fast wobble, about from 6 s before the chase to 5 s after it, settling before and
   rising away after) is exported as its chases, not keys (`export-outdoor-cats.js` `flightRows`, `cats[].butterfly`):
@@ -11745,14 +11746,14 @@ is still exported and imported for `catRig`, the coat master and Djurboken's car
   and with the noses' heights within `maxHeadShift`; then the chance `chance` × (0.6 + 0.4 × their mean `social`). Both
   enter `social` (`NzJoin`) and walk there (`NzBehave`): each turns toward its goal's heading at `turn` and, once facing it
   within `face`, walks at `speed` (Walk clip); arrived, it stands nose to nose with the **Nuzzle** clip (#3097: the web's
-  head rub, `rub` and `rubHz`; both cats read it at the same game time, the lead backwards, so both heads go to the same side) and leans up to 15 cm
+  head rub, `rub` and `rubHz`, from `settle` s of contact on; both cats count the contact, the lead reads the clip backwards, so both heads go to the same side) and leans up to 15 cm
   along its heading so the nose bones touch (the web moves the head: `poseCatNuzzle`). After `settle` s of both arrived the
-  lead bursts the kiss's hearts (`BP_LundenKissHearts`, as the squirrels', at `heartScale`, `heartLift` above the noses);
+  lead bursts `hearts` of the kiss's hearts (`BP_LundenKissHearts`, as the squirrels', at `heartScale`, `heartLift` above the noses);
   after `settle` + `duration` (or `timeout`, a cat no longer available or seen, a blocked way) both get the `cooldown`
   (`NzStop` / `NzLeave`) and walk `home` onto their days. The numbers are read from `src/config.js` `OUTDOOR_CATS.nuzzle`
   (`web_social`: the export does not carry them). Sotis and Kanel share the courtyard, Findus and Smulan theirs. The other cat's
   state, nose and ground are read through `NzInfo` (impure: Blueprint gives neither a get nor a pure call of another
-  instance of its own class a target pin). *Differences:* each cat's rub starts as it arrives (the web: after `settle` s of contact); ten hearts (`KISS.hearts`) instead of the web's five, as the squirrels'.
+  instance of its own class a target pin).
 - **Chattering at birds (#2928):** as the brain's `chatter` (`outdoorcatbrain.js`, `outdoorcatprey.js`): each stop of the
   day (its clip leaving Walk, Creep, Chase or Climb) gets one chance, `chatterChance` × (0.4 + `curious`) (`ChatScan`);
   resting there (Look, Wash or Sniff) on the ground and off `chatterCool`, every 0.5 s it looks for the nearest small bird
@@ -11792,7 +11793,7 @@ is still exported and imported for `catRig`, the coat master and Djurboken's car
   cooldown, so a cat back on a stalk may go for the same squirrel again.
 - **Test:** `tests/test_outdoor_cats.py` (PIE) with the scenes in `tests/outdoor-cats-scenes.json`; the matching web
   pictures come from `tests/outdoor-cats-web.cjs`. `LUNDEN_OUTDOOR_CATS_ONLY=social` (through `WSLENV` from WSL) runs only
-  the nuzzle and chatter steps, `=prey` only the hunt's. Without the editor: `tests/outdoor_cats_clips_test.py` (which clip each pose plays) and
+  the nuzzle and chatter steps, `=prey` only the hunt's. Without the editor: `tests/outdoor_cats_clips_test.py` (which clip each pose plays, the nuzzle's hearts), `tests/bestiary_cat_meals_test.py` (the book's meals) and
   `tests/cat-rig-web.cjs` (the clips, drawn).
 - **Not ported (#2654, #2928):** the far LOD (the web draws two baked poses beyond `near`;
   Unreal keeps the skeletal mesh to the cull distance, an intended difference: it costs little and looks better).
@@ -12342,8 +12343,7 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   - **Values:** `site.squirrels.scare.lure` and each look's `lureCm` (`export-squirrels.js lureRows`). An export without
     them leaves `LureCm` 0: nothing is lured.
   - *Deviations:* feeding needs the room (Unreal has no nuts without it); the approach runs straight (no walkable rule);
-    the lure reads the pawn's ground speed, not the camera's smoothed speed; the hearts are the kiss's ten at
-    `heartScale`, not `SQUIRRELS.hearts` (8); the take shows the eat clip without the sit-up rise; after the take it
+    the lure reads the pawn's ground speed, not the camera's smoothed speed; the take shows the eat clip without the sit-up rise; after the take it
     clings for the scare's calm time; a refused feed shows the shared nuts' put notice, and the shared nuts' "Ekorren tog
     din nöt!" notice shows for every feed.
   - **Test:** `tests/test_squirrel_feed.py` (PIE `-WithRhi`, the launcher bridge as `test_squirrel_nuts.py`): standing

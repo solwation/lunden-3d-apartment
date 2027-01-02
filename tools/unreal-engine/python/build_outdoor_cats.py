@@ -107,7 +107,7 @@ NUZZLE_VARS = {"NzScan": ("scan", 1), "NzChance": ("chance", 1), "NzCooldown": (
                "NzMinCm": ("minDistance", 100), "NzSpeedCm": ("speed", 100), "NzTurn": ("turn", 57.29578), "NzFace": ("face", 57.29578),
                "NzArriveCm": ("arrive", 100), "NzSettle": ("settle", 1), "NzDuration": ("duration", 1), "NzTimeout": ("timeout", 1),
                "NzHeadCm": ("maxHeadShift", 100), "NzGapCm": ("viewerGap", 100), "NzHeartLiftCm": ("heartLift", 100),
-               "NzHeartScale": ("heartScale", 1)}
+               "NzHeartScale": ("heartScale", 1), "NzHeartCount": ("hearts", 1)}
 CHATTER_VARS = {"ChatRangeCm": ("chatterRange", 100), "ChatUpCm": ("chatterUp", 100), "ChatChance": ("chatterChance", 1),
                 "ChatCoolSecs": ("chatterCool", 1), "ChatBurstEvery": ("burstEvery", 1), "ChatLevel": ("level", 1)}
 # #2928: the hunt (outdoorcatbrain.js 'prey' / 'leap', outdoorcatprey.js pickPrey / leapTo / leapPose): variable <- (block,
@@ -169,7 +169,7 @@ VARIABLES = {
     "FishWait": pp.REAL, "FoodScanT": pp.REAL, "EatT": pp.REAL, "ChewT": pp.REAL, "Best": pp.INT, "BestCm": pp.REAL,
     "BestAt": pp.VEC, "Taken": pp.BOOL, "Chews": pp.INT, "Fed": pp.INT, "Meows": pp.INT,
     # #2928: found (cat.onFound on becoming the ordinary cat) and the hunt (src/outdoorcathunt.js)
-    "Breed": pp.STRING, "CoatLabel": pp.STRING, "Rare": pp.BOOL, "Found": pp.BOOL, "FoundBadges": pp.INT, "LastSaid": pp.STRING, "HuntIndex": pp.INT, "HuntBits": pp.array(pp.INT),
+    "Breed": pp.STRING, "CoatLabel": pp.STRING, "DiscoveryId": pp.STRING, "Rare": pp.BOOL, "Found": pp.BOOL, "FoundBadges": pp.INT, "LastSaid": pp.STRING, "HuntIndex": pp.INT, "HuntBits": pp.array(pp.INT),
     "HuntTotal": pp.INT, "HuntSpan": pp.INT, "HuntMaxLevel": pp.INT, "NearCm": pp.REAL, "HuntSeen": pp.BOOL,
     "HuntValue": pp.INT,
     "HuntMask": pp.INT, "HuntCount": pp.INT, "Sightings": pp.INT, "SeenNow": pp.BOOL,
@@ -1243,6 +1243,7 @@ def nuzzle_functions(bp):
         raise RuntimeError("BP_LundenKissHearts is required for the nuzzle's hearts (build_network_shared.py)")
     hearts = g.cast(g.get("NzHearts"), ["CastToActor"], u.Actor.static_class(), hearts_class)
     g.set("HeartScale", g.get("NzHeartScale"), pp.class_path(HEARTS), hearts)
+    g.run(ARRAY + "Array_Resize", TargetArray=g.get("Hearts", pp.class_path(HEARTS), hearts), Size=op(g, "FFloor", A=g.get("NzHeartCount")))  # (the kiss's ten less five: they stay hidden)
     g.run(pp.class_path(HEARTS) + ":Burst", hearts, At=p["At"])
 
     # NzScanPairs (the lead: every NzScan s on its day): catnuzzle.js update's scan over this cat and each later cat (Peers):
@@ -1306,7 +1307,7 @@ def nuzzle_functions(bp):
 
     # NzBehave (state social): catnuzzle.js update for this cat: it turns toward its goal's heading (turn rad/s) and, once
     # facing it within `face`, walks there at `speed`; arrived, it stands nose to nose (the Nuzzle clip, leaning up to
-    # NZ_ADJUST_CM so the noses touch as poseCatNuzzle moves the head). The lead counts the contact while both have arrived:
+    # NZ_ADJUST_CM so the noses touch as poseCatNuzzle moves the head). Both count the contact while both have arrived; the lead ends it:
     # after `settle` s the hearts burst at the noses, after settle + duration (or `timeout`, or anything failing) both go home.
     g, _ = pp.function(bp, "NzBehave")
     fails = [g.branch(valid(g, g.get("Partner")))]
@@ -1337,12 +1338,15 @@ def nuzzle_functions(bp):
     fails.append(g.branch(g.get("ClearOk")))
     left = op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.get("NzGoal"), B=g.get("NzAt")))
     g.set("NzArrived", every(g, g.get("Face"), op(g, "LessEqual_DoubleDouble", A=left, B=g.get("NzArriveCm"))))
+    both = every(g, g.get("NzArrived"), pp.out(other, "Arr"))  # (each counts the contact, so both heads start together)
+    g.set("NzContact", op(g, "Add_DoubleDouble", A=g.get("NzContact"), B=op(g, "SelectFloat", A=g.get("Dt"), B=0.0, bPickA=both)))
     walking = every(g, g.get("Face"), op(g, "Not_PreBool", A=g.get("NzArrived")))
     g.run(ME + "SetClip", Id=op(g, "SelectInt", A=WALK_CLIP, B=NUZZLE_CLIP, bPickA=walking))
-    # #3097: the rub (catnuzzlepose.js poseCatNuzzle): both heads to the same side at once, so the cat facing the other way turns
-    # its own way round: one clip on the shared clock, read backwards by the lead (side -1; its waves are odd)
+    # #3097: the rub (catnuzzlepose.js poseCatNuzzle) from `settle` s of contact on, still before: both heads to the same side at
+    # once, so the cat facing the other way turns its own way round: the lead (side -1) reads the clip backwards (its waves are odd)
     stands = g.branch(g.get("NzArrived"))
-    turn = op(g, "Percent_FloatFloat", A=g.pure("KismetSystemLibrary:GetGameTimeInSeconds"), B=NUZZLE_SECS)
+    turn = op(g, "Percent_FloatFloat", B=NUZZLE_SECS,
+              A=op(g, "FMax", A=op(g, "Subtract_DoubleDouble", A=g.get("NzContact"), B=g.get("NzSettle")), B=0.0))
     g.run("SkeletalMeshComponent:SetPosition", g.get("Figure"), bFireNotifies=False,
           InPos=op(g, "SelectFloat", A=op(g, "Subtract_DoubleDouble", A=NUZZLE_SECS, B=turn), B=turn, bPickA=g.get("NzLead")))
     join(g, g.exec, stands)
@@ -1358,8 +1362,6 @@ def nuzzle_functions(bp):
           NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=g.get("Yaw")), bSweep=False, bTeleport=True)
     g.branch(g.get("NzLead"))
     other = g.node_of(ME + "NzInfo", target=partner, P=g.get("Here"))
-    both = every(g, g.get("NzArrived"), pp.out(other, "Arr"))
-    g.set("NzContact", op(g, "Add_DoubleDouble", A=g.get("NzContact"), B=op(g, "SelectFloat", A=g.get("Dt"), B=0.0, bPickA=both)))
     over = g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("NzContact"), B=op(g, "Add_DoubleDouble", A=g.get("NzSettle"), B=g.get("NzDuration"))))
     g.branch(every(g, op(g, "Not_PreBool", A=g.get("NzBurst")), op(g, "GreaterEqual_DoubleDouble", A=g.get("NzContact"), B=g.get("NzSettle"))))
     g.set("NzBurst", True)
@@ -1957,6 +1959,7 @@ def build(import_dir):
                   # #2928: a fish, the found badge and the hunt
                   **hunt_values, "Curious": float(cat["curious"]), "Lazy": float(cat["lazy"]), "Pitch": float(cat["pitch"]),
                   "Size": float(cat["size"]), "Rare": bool(cat["rare"]), "Breed": cat["breed"],
+                  "DiscoveryId": f"cat:{cat['breed']}:{cat['coat']}:adult",  # src/bestiary.js catEntryId (build_bestiary.py ObserveActs)
                   "CoatLabel": cat["coat"] if cat["breed"] == "huskatt" else f"{cat['breed']} ({cat['coat']})", "FishIndex": -1, "HuntIndex": int(cat["hunt"]),
                   "MeowSound": sounds[cat_audio.VOICES[cat["voice"]]], "PurrSound": sounds["purr"][("Fish", cat_audio.VOICES[cat["voice"]])]}
         # #2928: nuzzling and chattering (the pair's lead scans the later cats: Peers, set below)

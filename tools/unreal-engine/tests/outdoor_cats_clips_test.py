@@ -90,22 +90,32 @@ def test_chatters_with_its_own_clip():
 
 
 def test_nuzzle_is_in_step():
-    """Arrived, both play the Nuzzle clip at the same game time, the lead backwards: at every moment their places add up to the
-    whole clip, whatever the time each arrived. On the way there they walk, and the clip is left alone."""
+    """Arrived, both stand still in the Nuzzle clip until they have touched for `settle` s (one may come later), then rub in step, the
+    lead backwards: their places add up to the whole clip. On the way there they walk, and the clip is left alone. The hearts burst
+    as the rub starts."""
     w = Cats()
     for i, (x, yaw) in enumerate(((0.0, 0.0), (60.0, 180.0))):
         w.put(i, "social", Partner=w.pair[1 - i], NzLead=i == 0, NzGoal=(x, 0.0, 0.0), NzAt=(x + (-40.0, 40.0)[i], 0.0, 0.0), NzYaw=yaw, Yaw=yaw, NzDir=(1.0 - 2.0 * i, 0.0, 0.0),
               NzPoint=(30.0, 0.0, 25.0), NzTurn=143.0, NzFace=7.0, NzSpeedCm=32.0, NzArriveCm=0.8, NzTimeout=25.0, NzSettle=0.8, NzDuration=3.0, NzRange=0.0)
     w.world.call(w.pair[0], "NzBehave")
     assert w.played[0] == ("Walk", True) and not w.at, (w.played, w.at)
-    for c in w.pair:
-        c["NzAt"] = c["NzGoal"]
-    for now in (100.0, 101.3, 104.9):
-        w.now = now
+    bursts, hearts = [], sim.Obj("hearts", Hearts=[f"heart {i}" for i in range(10)])  # (the kiss's ten)
+    w.pair[0].values.update(NzHearts=hearts, NzHeartScale=2.5, NzHeartCount=5.0)
+    w.world.answers["Array_Resize"] = lambda TargetArray, Size: TargetArray.__delitem__(slice(Size, None))
+    w.world.answers["Burst"] = lambda At: bursts.append(w.pair[0]["NzContact"])
+    w.pair[0]["NzAt"] = w.pair[0]["NzGoal"]
+    for _ in range(50):
+        w.world.call(w.pair[0], "NzBehave")
+    assert w.played[0] == ("Nuzzle", True) and w.at == {0: 2 * math.pi} and w.pair[0]["NzContact"] == 0, "the first one waits"
+    w.pair[1]["NzAt"] = w.pair[1]["NzGoal"]
+    for step in range(1, 190):
         for c in w.pair:
             w.world.call(c, "NzBehave")
         assert w.played[0] == w.played[1] == ("Nuzzle", True), w.played
-        assert abs(w.at[1] - now % (2 * math.pi)) < 1e-9 and abs(w.at[0] + w.at[1] - 2 * math.pi) < 1e-9, w.at
+        rubbed = max(0.0, 0.02 * step - 0.8)
+        assert abs(w.at[1] - rubbed) < 0.0201 and abs(w.at[0] + w.at[1] - 2 * math.pi) < 0.0201, (step, w.at)
+    assert len(bursts) == 1 and abs(bursts[0] - 0.8) < 0.0201, bursts
+    assert len(hearts["Hearts"]) == 5 and hearts["HeartScale"] == 2.5, hearts.values
 
 
 if __name__ == "__main__":
