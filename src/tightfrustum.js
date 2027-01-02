@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { wholeBoxOccluded } from './occlusion.js';
+import { matricesAgain, matricesOnce } from './matricesonce.js';
 import { PERF } from './config.js';
 import { vertexCompileSlack } from './vertexcompile.js';
 
@@ -43,10 +44,9 @@ export function installTightFrustum(renderer, occluders = null) {
       if (!control.enabled || camera.layers.mask !== 1 || camera.isArrayCamera ||
           !(camera.isPerspectiveCamera || camera.isOrthographicCamera) ||
           scene.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender || renderer.getRenderTarget()) {
-        return render.call(this, scene, camera, ...args);
+        return parent ? matricesAgain(scene, () => render.call(this, scene, camera, ...args)) : render.call(this, scene, camera, ...args);
       }
-      if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld();
-      if (!camera.parent && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld();
+      return matricesOnce(scene, camera, () => {
       const frustum = new THREE.Frustum().setFromProjectionMatrix(
         new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
       const eye = camera.getWorldPosition(new THREE.Vector3()), box = new THREE.Box3(), part = new THREE.Box3(), matrix = new THREE.Matrix4();
@@ -89,6 +89,7 @@ export function installTightFrustum(renderer, occluders = null) {
       });
       hide(state);
       return render.call(this, scene, camera, ...args);
+      });
     } finally {
       if (active) restore(active);
       active = parent;

@@ -3717,6 +3717,7 @@ export const CPU_CANVAS = { willReadFrequently: true };
 // not drawn from outside unless seen through a façade opening; re-checked after the camera moved `move` m.
 // Phone whole-box occlusion (#1361): occlusionMargin = 5 mm inside actual opaque rectangles
 // (guess); never infer solidity across a doorway or the stair opening.
+// `siteMove` (#3595): m the eye moves before the parked cars and street lamps behind a wall are looked up again (*guess*).
 // `hitch` (#592, src/hitchlog.js, `&perf`): a frame of at least `ms` is logged with what changed in it; the last `keep` are
 // kept in `__app.hitch.log`. 50 ms = three missed frames at 60 Hz, the point where a turn visibly freezes (*guess*).
 // Warm-up (#432, #592, src/warmup.js): starts `frames` frames after the scene is built; the idle texture uploads take at
@@ -3791,7 +3792,7 @@ export const WARM = { heavy: 180000, behind: { programs: 4, compileMs: 12 }, fra
 export const HUD_FPS = { everyMs: 500 };
 // #1383: phoneUnitK angular cutoff and phoneUnitPad bounding margin are visual LOD guesses for whole simple furnishings.
 export const PERF = { frustumPad: 0.01, // metres: conservative Float32 transform guard for exact-box frustum proof (#1453)
-  detail: { maxR: 0.5, k: 0.009, minDist: 3.2, maxOcclude: 4, move: 0.3, occlusionMargin: 0.005, phoneUnitK: 0.07, phoneUnitPad: 0.2, lowMemoryOutside: 0.7, lowMemoryEdgesOutside: 6, proxyExtraTris: 2000, proxyMaxVertices: 10000 }, hitch: { ms: 50, keep: 100 }, // #1540 proxy limits: *guess* (docs/development/performance.md)
+  detail: { maxR: 0.5, k: 0.009, minDist: 3.2, maxOcclude: 4, move: 0.3, occlusionMargin: 0.005, siteMove: 0.05, phoneUnitK: 0.07, phoneUnitPad: 0.2, lowMemoryOutside: 0.7, lowMemoryEdgesOutside: 6, proxyExtraTris: 2000, proxyMaxVertices: 10000 }, hitch: { ms: 50, keep: 100 }, // #1540 proxy limits: *guess* (docs/development/performance.md)
   // #1507: bounded ~60 s at 60 Hz; trace only gaps over 50 ms (diagnostic budget guesses).
   intervals: { keep: 3600, markMs: 50 },
   budget: { calls: 520, tris: 1000000, texMB: 320, lowMemory: { calls: 370, tris: 950000, texMB: 225 } } };
