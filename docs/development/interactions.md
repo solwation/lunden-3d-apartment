@@ -421,6 +421,8 @@ Knut, Lockigt), så äldre koder får Foundryhår utan att ändras. Resten är `
 Mössan (siffra 3) har kvar sitt eget hår. Hårlängden sträcker de frisyrer som har fritt hår; under hatt trycker Foundry ihop det
 (`growHair`s `hat`; `hatRoom` i `avatarhaircut.js` mäter hattens rum på spelarens huvud). Foundry färgar det också, med grått och hårband (`hairDye`), och fördelar det på huvud och axlar (`hairHold`). Kroppens gamla hårskal finns kvar i geometrin för träffar och för figurer långt bort, men syns inte när det nya håret är på.
 `tools/haircut3470.test.mjs` provar kod och hår, `tools/haircut3470browser.cjs` editorn på dator och telefon ([bilder](../verification/3470/README.md)).
+Hår med bena faller från benan över tinningen och ramar in ansiktet, och långt hår ligger delvis framför axlarna (#3587, Foundry #373). Fallet, luggarna och knutarna ändras bara i Foundry.
+`tools/haircut3587browser.cjs` ritar alla 21 frisyrer framifrån, snett och från sidan ([bilder](../verification/3587/README.md)).
 
 **Skägg och ögonbryn (#3470, #3518)** är Foundrys: `growBristles` i `hair.js` låter dem växa strå för strå på ansiktets egna trianglar, färgar dem,
 gråar hela strån och skuggar huden under. `src/avatarwhiskers.js` innehåller bara spelarens val och kopplingen. `whiskerPlaces` i `avatarhead.js`
