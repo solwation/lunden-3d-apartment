@@ -14,7 +14,7 @@ import { RiverFlora, stoneGeometry, weedGeometry, lilyGeometry, flowerGeometry }
 import { driftRiver } from '../../src/riverdriftview.js';
 import { DriftField } from '../../src/riverdrift.js';
 import { musselSpots } from '../../src/musselfield.js';
-import { musselGeometry, crackedGeometry } from '../../src/musselmodel.js';
+import { musselGeometry, crackedGeometry, musselMaterial } from '../../src/musselmodel.js';
 import { riverPath, riverAt, pierBoxes } from '../../src/riverbridge.js';
 import { swimBedY, swimWater, farWalls } from '../../src/farwalk.js';
 import { MUSSELS, RIVER_DRIFT, RIVER_FLORA, SITE, WALK } from '../../src/config.js';
@@ -177,7 +177,7 @@ export async function riverHabitatExport(formatVersion) {
     musselDrawDistanceCm: MUSSELS.near * 100,
     season: { leaves: F.lilies.months, bloom: F.lilies.bloom },
     weed: { lean: W.lean, sway: W.sway[0], hz: W.sway[1] },
-    mussel: { roughness: MUSSELS.rough, metalness: MUSSELS.metal },
+    mussel: (({ roughness, metalness }) => ({ roughness, metalness }))(musselMaterial()), // Foundry's (#3559)
     drift: {
       speed: D.speed, lengthM: r4(ribbon.length), stations: ribbon.stations, lanes: LANES, chance: CHANCE,
       // the web's density: `count` parcels over 2 x `range` m of river; a cell is as long as gives the same number per metre

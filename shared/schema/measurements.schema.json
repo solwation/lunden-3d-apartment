@@ -219,13 +219,14 @@
         "riverHabitat": {
           "type": "object",
           "description": "What grows, lies and drifts in Höje å (#2665): one static mesh per kind in zone river-habitat (the web's riverfloraview.js stone, weed, lily and flower geometries, mussels.js musselGeometry, and the drift ribbon along riverdrift.js's smoothed centre line with UV0 = (chainage m, lane) and UV1.x = the lane half width m). flora.<kind> and mussels: one instance each, t = [X, Y, Z cm, yaw, roll degrees, scale X, Y, Z], c = linear RGB (flora), s = chainage m. season: the lily pads' and flowers' months. drift: the flecks' grid (cellM long, lanes across, chance per cell) giving the web's density, speed m/s downstream and the look.",
-          "required": ["version", "zone", "nodes", "flora", "mussels", "drawDistanceCm", "season", "weed", "drift", "counts"],
+          "required": ["version", "zone", "nodes", "flora", "mussels", "mussel", "drawDistanceCm", "season", "weed", "drift", "counts"],
           "properties": {
             "version": { "const": 1 },
             "zone": { "const": "river-habitat" },
             "nodes": { "type": "object", "required": ["stone", "weed", "lily", "flower", "mussel", "drift"] },
             "flora": { "type": "object", "required": ["stones", "weeds", "lilies", "flowers"] },
             "mussels": { "type": "array", "items": { "type": "object", "required": ["t"] } },
+            "mussel": { "type": "object", "required": ["roughness", "metalness"], "properties": { "roughness": { "type": "number" }, "metalness": { "type": "number" } } },
             "drawDistanceCm": { "type": "number", "exclusiveMinimum": 0 },
             "season": { "type": "object", "required": ["leaves", "bloom"] },
             "drift": { "type": "object", "required": ["speed", "lengthM", "lanes", "chance", "cellM", "endFade", "drawDistanceCm", "size", "stretch", "alpha", "color", "leaf"] }
