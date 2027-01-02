@@ -68,7 +68,7 @@ class Yard:
             "K2_GetActorLocation": lambda target, /: where[id(target)]() if id(target) in where else self.at[id(target)],
             "K2_GetActorRotation": lambda target, /: self.turn.get(id(target), sim.Turn.make()), "K2_SetActorTransform": transform, "K2_SetActorLocationAndRotation": pose,
             "SetActorHiddenInGame": lambda target, /, bNewHidden: self.hidden.__setitem__(id(target), bNewHidden), "SetActorEnableCollision": lambda **_: None,
-            "SetStaticMesh": lambda target, /, NewMesh: self.mesh.__setitem__(id(target), NewMesh), "ActorHasTag": lambda Tag: False,
+            "SetStaticMesh": lambda target, /, NewMesh: self.mesh.__setitem__(id(target), NewMesh), "ActorHasTag": lambda who, /, Tag: any(who is box and Tag in box["Tags"] for box in boxes),
             "K2_SetActorRelativeLocation": lambda NewRelativeLocation, **_: self.rel.__setitem__("at", NewRelativeLocation),
             "K2_SetActorRelativeRotation": lambda NewRelativeRotation, **_: self.rel.__setitem__("turn", NewRelativeRotation),
             "GetMovementComponent": lambda: sim.Obj("walk"), "IsCrouching": lambda: self.crouch, "GetScalarParameterValue": lambda **_: self.snow,
