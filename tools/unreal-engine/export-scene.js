@@ -75,6 +75,7 @@ import { blindLight } from './export-blind-light.js';
 import { patioGlassData } from './export-patio-glass.js';
 import { isInnerShade, kitchenReflection, silviaBackFaces, silviaReflection, silviaSource } from './export-silvia.js';
 import { changelogNoteMeasurements } from './export-changelog-note.js';
+import { reliefOf } from './export-relief.js';
 import { webToUnrealRounded, webYawToUnrealYaw, webPitchToUnrealPitch, webRotationYToUnrealYaw, roundCm } from './coordinates.mjs';
 
 export const FORMAT_VERSION = 1;
@@ -1167,6 +1168,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
 
   // ---- build the export scenes ----
   const materials = new Map(), matCache = new Map(), furnishCache = new Map(), parquetCache = new Map(), geoCache = new Map(), materialTable = {};
+  const reliefs = { shared: new Map(), mixed: new Set() }; // #3096: a key's relief, and the keys whose looks disagree on it
   const textures = new Map(), textureOfMap = new Map(); // #2289: furnishing textures by id, and by web texture
   // #2318: every web material one key collapses (`looks`: surface class, colour-map name, and `mapIndex`, the colour map's
   // first-use order in this export, since canvas maps have no name: an untagged material drawing the same canvas as a tagged
@@ -1186,6 +1188,11 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const snowCaps = new Map();
   // `furnish` (#2289): a furniture/appliance/lamp/curtain mesh keeps its base-colour image (FURNISH_KINDS)
   const curtains = wanted.includes('l1007') ? curtainProfiles(world.blinds) : new Map();
+  const addRelief = (em, key, m) => {
+    const relief = reliefOf(m);
+    reliefs.shared.set(key, relief?.id ?? null);
+    if (relief) { em.normalMap = relief.texture; em.normalScale.set(relief.scale, relief.scale); }
+  };
   const exportMaterial = (m, furnish = false, bark = null, garageSource = null, l1007Parquet = false) => {
     const cache = l1007Parquet ? parquetCache : furnish ? furnishCache : matCache;
     if (cache.has(m)) { noteLook(m, cache.get(m).name); return cache.get(m); }
@@ -1288,6 +1295,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         em.map = tex.out; em.userData.texture = tex.id;
         em.alphaTest = m.alphaTest; // #3096: a cut-out picture (Pingping's face) keeps its holes; without this they came out black
       }
+      // #3096: the relief follows wherever the key stays on Interchange's own glTF material (a hand-made one draws its own)
+      if (!unlit && !hedge && !curtains.get(m) && (furnish || directMap || bark || tex)) addRelief(em, key, m);
       // The source already stores roughness in G and metalness in B, sampled at each trim part's constant UV.
       if (carTrim) em.roughnessMap = em.metalnessMap = m.roughnessMap;
       // #2581: a glow with a picture of its own (Långlampan's bulbs behind the weave); without it the shade glows evenly
@@ -1317,6 +1326,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       throw new Error(`${key}: emissive intensities ${materialTable[key].emissiveIntensity} and ${info.emissiveIntensity} share one key`);
     } else if (unlit && materialTable[key].powerCut !== powerCut) {
       throw new Error(`${key}: unlit labels with power-cut shares ${materialTable[key].powerCut} and ${powerCut} share one key`);
+    }
+    if (reliefs.shared.has(key) && (reliefOf(m)?.id ?? null) !== reliefs.shared.get(key)) { // looks that share a key share its material: smooth wins
+      reliefs.mixed.add(key); em.normalMap = null;
     }
     recordSourceAmbientVariant(materialTable[key], source);
     if (tex) tex.keys.add(key);
@@ -2144,7 +2156,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     measurements.interaction.popcorn = popcorn.rows;
   }
 
-  return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
+  return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, relief: { materials: [...materials].filter(([, m]) => m.normalMap).map(([key]) => key).sort(), mixed: [...reliefs.mixed].sort() }, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 
 /** GLTFExporter encodes images asynchronously (canvas.toBlob, FileReader) and appends each one's bytes when it is done,
@@ -2254,18 +2266,21 @@ function upholsteryOwners(zones, meshes) {
     for (const surface of surfaces) {
       if (!validMaterialChoice(part.webId, surface.id, probe[0].id)) continue; // the web keeps it local too
       const original = surface.choice, follows = new Map();
+      const bumpy = new Set(list.map(([, m]) => m).filter((m) => m.bumpMap));
+      let smooth = false; // #3096: another fabric than the original takes the relief away too (src/upholstery.js replaceDetails)
       try {
         for (const [k, choice] of probe.entries()) {
           surface.apply(choice.id);
           const want = new THREE.Color(choice.color).getHex();
           for (const [mesh, m] of list) if (m.color?.getHex() === want && !owned.has(m)) follows.set(m, (follows.get(m) ?? []).concat([[mesh, k]]));
+          smooth ||= [...follows.keys()].some((m) => bumpy.has(m) && !m.bumpMap);
         }
       } finally { surface.apply(original); }
       const mats = [...follows].filter(([, seen]) => new Set(seen.map(([, k]) => k)).size === probe.length).map(([m]) => m);
       for (const m of mats) owned.add(m);
       const owners = list.filter(([, m]) => mats.includes(m)).map(([mesh]) => mesh);
       for (const mesh of owners) meshes.add(mesh);
-      out.push({ part, zone, surface, materials: mats, meshes: owners });
+      out.push({ part, zone, surface, materials: mats, meshes: owners, smooth });
     }
   }
   return out;
@@ -2276,7 +2291,7 @@ function upholsteryOwners(zones, meshes) {
  * GLTFExporter, with their repeat per metre of uv1). */
 function upholsteryRows(owners, lightsInfo) {
   const surfaces = [];
-  for (const { part, zone, surface, materials, meshes } of owners) {
+  for (const { part, zone, surface, materials, meshes, smooth } of owners) {
     const slots = [];
     for (const m of materials) {
       const keys = [...(lightsInfo.materialKeys?.get(m) ?? [])], nodes = [...(lightsInfo.materialNodes?.get(m) ?? [])].sort();
@@ -2285,7 +2300,7 @@ function upholsteryRows(owners, lightsInfo) {
     }
     if (!slots.length) continue; // nothing of it is exported (hidden or web-only)
     surfaces.push({ id: part.webId, model: part.id, zone, surface: surface.id, name: surface.name ?? null, piece: part.name ?? null,
-      slots, uv1: meshes.every(mesh => !!mesh.geometry.getAttribute('uv1')) });
+      slots, uv1: meshes.every(mesh => !!mesh.geometry.getAttribute('uv1')), ...(smooth ? { smooth } : {}) });
   }
   const choices = [], sample = owners[0]?.surface;
   if (!sample) throw Error('No upholstery surface in the L1007 export');

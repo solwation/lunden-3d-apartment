@@ -5683,9 +5683,23 @@ the export and the pictures section of `notices.mjs`.
   textures (upholstery, rugs, bedding, towels, curtains, printed labels, the "THIS KITCHEN IS FOR DANCING" print) at
   once, nothing is modelled twice, and the owner's photos are never versioned as `.uasset`s (they are rebuilt with
   the generated assets, [below](#generated-assets-rebuilt-not-versioned-decided)). `/Game/Lunden/Furnishing/` and
-  `build_furnishing.py` therefore stay empty until something hand-made is needed. Not ported: normal, bump,
+  `build_furnishing.py` therefore stay empty until something hand-made is needed. Relief follows since #3096 (below). Not ported:
   roughness and alpha maps, emissive maps other than printed curtain cloth, the web's `onBeforeCompile` tweaks, video and animated canvases (the TV
   and the smart display show their first frame). The lighting and material comparisons below cover the upholstery and other furnishing surfaces.
+- **Relief (#3096, not yet built in Unreal).** `export-relief.js` writes a glTF `normalTexture` on every material that keeps
+  Interchange's own glTF material (furnishing textures, the materials with a direct map, tree trunks): the web's normal map
+  with its `normalScale`, or its bump map worked out as normals. Interchange then sets `bHasNormalTexture`, `NormalTexture`
+  and `NormalScale`; the project's copies of the glTF masters keep them, so no graph is needed.
+  three tilts a bump map's normal by `bumpScale` times the height step from one *screen pixel* to the next, whatever the distance.
+  A normal map has one fixed slope, so the export takes the slope the web shows where 1.75 texels cover a pixel (`TEXELS`,
+  measured on a cushion and a towel a step or two away).
+  The same rule means that strengths written in metres (brick 0.0045, bark 0.004, tiles 0.0008, gravel 0.0006) tilt
+  nothing one can see on the web. Those give no normal map, and their hand-made Unreal materials need none to look like the web.
+  Looks that share a key but not their relief stay smooth; the export prints both counts. A surface whose other fabrics drop the
+  relief on the web (`src/upholstery.js` `replaceDetails`) carries `smooth` in `interaction.upholstery`, and
+  `upholstery_variations` turns `bHasNormalTexture` off for them. Relief on the second UV channel is not written: Unreal takes tangents from
+  the first, and no exported piece uses it today.
+  Checks without Unreal: `node --test tools/unreal-engine/tests/export-relief.test.mjs`.
 - **Furnishing colours and source display pools (#2322, verified Linux diagnostic profile).**
   The rug, sofa and oak table import their actual sRGB image textures. The table retains the exported
   linear base tint (0.565, 0.332, 0.153) and UV scale (2, 6); the sofa retains its texture and vertex colours.
@@ -10683,7 +10697,7 @@ The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus
   (#2506). The importer's `--check` verifies the generated graph against the checked-in PNGs. To rebuild the
   instance after changing its spec, use `build_materials.build_entries` with the instance and its generated master.
   Existing mesh bindings and geometry stay valid. The maps include the original roughness, but the web's
-  sub-millimetre bump-normal relief is not ported here. Peab-derived visual dimensions remain *guess*.
+  sub-millimetre bump-normal relief is not ported: it is not visible on the web either (#3096). Peab-derived visual dimensions remain *guess*.
 - **Visit-flat parquet (#2605).** The Hus L export embeds the colour and roughness canvases from
   `parquetSurface(STANDARD.parquet)` with the source 1.2 × 4.4 m repeat. Interchange keeps them on its imported
   material for the standard three-stave oak floors and stair treads in L1004 and L1201.
@@ -10924,7 +10938,10 @@ Compare streets, yard and kitchen with the web through `tests/street-wear-views.
 
 `M_LundenTiled` draws in UV units, so these instances give `Size` and `Joint` in the web's own UV units (a Hus L brick is
 0.25 × 0.125 units, the 8 px joint 0.0156), which keeps the web's brick and joint proportions on every surface. Colours
-are the canvases' (a roof's face and seam are its key colour times the roof map's linear face 0.613 and seam 0.300).
+are the canvases' (a roof's face is its key colour times the roof map's linear face 0.613).
+The three roofs draw the web map's seam with `SeamTexels` (#3096): a shadow, a light lip and a faint back, one texel each, blended
+as the graphics card blends them. That shading is why the web's seams look raised; the roof has no bump map. `Joint` is 0 there, which
+also removes the cross joints every 50 UV units that the web does not have.
 The cobbles' round stones (square setts), bump relief, moss and roof mottle are not drawn: *guess* in each entry's `assumption`. Left on the
 import default: the old S:t Lars bays' painted window grid (`std_ffffff_r95_m0_tex`, no class) and the school façade.
 The three running-bond brick instances use `FilterBrick` to integrate mortar over the pixel footprint. Close up, two

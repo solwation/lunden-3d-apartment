@@ -982,6 +982,7 @@
                     "zone": { "enum": ["l1007", "l1007-uteplats"], "description": "The imported level that holds the nodes; the patio's are bound at run time" },
                     "name": { "type": ["string", "null"] }, "piece": { "type": ["string", "null"] },
                     "uv1": { "type": "boolean", "description": "Every mesh of the surface carries the pattern channel (TEXCOORD_1)" },
+                    "smooth": { "const": true, "description": "#3096: every choice but the original drops the material's relief (src/upholstery.js replaceDetails)" },
                     "slots": { "type": "array", "minItems": 1, "items": {
                       "type": "object", "additionalProperties": false, "required": ["key", "nodes"],
                       "properties": { "key": { "type": "string" }, "nodes": { "type": "array", "minItems": 1, "items": { "type": "string" } } } } } } } }

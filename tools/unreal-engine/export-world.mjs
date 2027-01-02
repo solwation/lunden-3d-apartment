@@ -197,6 +197,9 @@ async function main() {
   if (result.report.looseError) throw new Error(`fruit bowl/basketball/TV remote not built (#2310, #2429): ${result.report.looseError}`);
   if (result.report.extraError) throw new Error(`garage/stairwells not built: ${result.report.extraError}`);
   if (result.report.player?.error) throw new Error(`player data (#2300, export-player.js) not built: ${result.report.player.error}`);
+  const { materials: bumpy, mixed } = result.report.relief; // #3096
+  if (zones.includes('l1007') && !bumpy.length) throw new Error('no L1007 material kept its relief (export-relief.js, #3096)');
+  console.log(`  relief (#3096): ${bumpy.length} materials with a normal map${mixed.length ? `; left smooth, because looks with different relief share the key: ${mixed.join(', ')}` : ''}`);
   if (result.report.player) console.log(`  player (#2300): ${JSON.stringify(result.report.player)}`);
   const { split, unassigned } = result.report;
   console.log(`  split: ${split.atoms} merged meshes → ${split.pieces} zone pieces (${split.triangles} triangles, ${split.cut} clipped at a zone edge, ${split.dropped} in no exported zone)`);
